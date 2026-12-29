@@ -12,7 +12,8 @@ import {
 } from '../public/contracts/navigation/src/index.ts';
 import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layouts/console/src/status.ts';
 import * as React from 'react';
-import { RButton, reactPage } from './react-ui.ts';
+import { RButton } from './react-ui.ts';
+import { reactPage } from './react-page.ts';
 import { workbenchModule } from '../modules/workbench/index.ts';
 import { studioModule } from '../modules/studio/index.ts';
 import { workspaceModule } from '../modules/workspace/index.ts';
@@ -21,7 +22,7 @@ import { assetsModule } from '../modules/assets/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
-import type { AppContext, KaiwuModule, ModulePageResult } from './types.ts';
+import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage } from './types.ts';
 
 /** Kaiwu 自己的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
 export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
@@ -81,13 +82,59 @@ export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<
       React.createElement(RButton, { href: '#/workbench.home', variant: 'plain' }, '返回工作台')));
   }
   const mod = moduleForRoute(routeId);
-  const renderer = mod?.pages[routeId];
-  if (!mod || !renderer) {
+  const Page = mod?.pages[routeId];
+  if (!mod || !Page) {
     return reactPage('页面不存在', React.createElement('div', { className: 'kw-empty' },
       React.createElement('p', null, '没有找到这个页面。'),
       React.createElement(RButton, { href: '#/workbench.home', variant: 'plain' }, '返回工作台')));
   }
-  return renderer(ctx, params);
+  return renderModulePage(Page, ctx, params);
+}
+
+/**
+ * 页面登记归一：数据化页面（`load` + `view`）在服务端装载数据后渲染视图；
+ * 迁移期页面直接执行。两者输出同一种 `ModulePageResult`，调用方无需分支。
+ */
+export function renderModulePage(
+  Page: ModulePageEntry,
+  ctx: AppContext,
+  params?: Readonly<Record<string, string>>,
+): ModulePageResult {
+  if (typeof Page === 'function') return Page(ctx, params);
+  const data = Page.load(ctx, params);
+  const node = React.createElement(React.Fragment, null, Page.view(data as never));
+  return reactPage(pageTitle(Page, data), node);
+}
+
+/** 页面数据（客户端导航用）：只对数据化页面可用，返回可序列化的页面数据。 */
+export function renderModulePageData(
+  Page: ModulePageEntry,
+  ctx: AppContext,
+  params?: Readonly<Record<string, string>>,
+): { title: string; data: unknown } | null {
+  if (typeof Page === 'function') return null;
+  const data = Page.load(ctx, params);
+  return { title: pageTitle(Page, data), data };
+}
+
+/** 路由标题：csr 首屏不出页面内容时用它渲染文档标题与页签，与 ssr 同源。 */
+export function renderRouteTitle(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): string {
+  const Page = moduleForRoute(routeId)?.pages[routeId];
+  if (Page === undefined) return routeId;
+  if (typeof Page === 'function') return Page(ctx, params).title;
+  return pageTitle(Page, Page.load(ctx, params));
+}
+
+/** 页面标题的唯一来源：静态 `title` 或由数据推导的 `titleOf`。 */
+function pageTitle(Page: ModuleRoutePage<unknown>, data: unknown): string {
+  return Page.titleOf === undefined ? Page.title : Page.titleOf(data);
+}
+
+/** 某路由是否已数据化：CSR 模式与 `/api/data` 用它给出明确诊断，而不是静默降级。 */
+export function isDataPage(routeId: string): boolean {
+  const mod = moduleForRoute(routeId);
+  const Page = mod?.pages[routeId];
+  return Page !== undefined && typeof Page !== 'function';
 }
 
 export function renderOverlay(ctx: AppContext, kind: string, resourceId: string): ModulePageResult {

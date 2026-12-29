@@ -740,31 +740,30 @@ document.addEventListener('click', function (e: any) {
 });
 
 // ---- 页面作用域控制器：首屏初始化，页面切换后由客户端入口广播事件重跑 ----
+// 页签由统一应用客户端入口（React）持有，这里不再让壳运行时重画页签，否则会与 hydration 抢同一棵 DOM。
 initAssetWorkbench();
 initAssetOverview();
-if (win.KwTabs) win.KwTabs.refresh();
 document.addEventListener('kw:page-changed', function () {
   closeOverlay('route');
   closeModalDialogs('route');
   initAssetWorkbench();
   initAssetOverview();
-  if (win.KwTabs) win.KwTabs.refresh();
 });
-/** 导航片段回写：主导航与面包屑由 /api/navigation 提供，避免整页刷新。 */
+// 框架入口接管首屏后广播：此时才是页面作用域控制器该量测的那一版 DOM。
+document.addEventListener('kw:app-mounted', function () {
+  initAssetWorkbench();
+  initAssetOverview();
+});
+/** 导航刷新：把结构化导航交给框架入口重渲染，不再回写任何 React 拥有的 DOM。 */
 function applyNavigation(navigation: any): void {
   if (!navigation) return;
-  const main = pickById('nav-main');
-  if (main && typeof navigation.primaryHtml === 'string') main.innerHTML = navigation.primaryHtml;
-  const drawer = pick(document, '.tn-drawer-nav');
-  if (drawer && typeof navigation.drawerHtml === 'string' && navigation.drawerHtml) drawer.innerHTML = navigation.drawerHtml;
-  const existing = pick(document, '[data-nav-breadcrumb]');
-  if (existing) {
-    if (navigation.breadcrumbHtml) existing.outerHTML = navigation.breadcrumbHtml;
-    else existing.remove();
-  } else if (navigation.breadcrumbHtml) {
-    const page = pickById('page');
-    if (page && page.parentElement) page.parentElement.insertAdjacentHTML('beforebegin', navigation.breadcrumbHtml);
-  }
+  document.dispatchEvent(new CustomEvent('kw:nav-refresh', {
+    detail: {
+      sections: navigation.navSections,
+      context: navigation.navContext,
+      local: navigation.local === true,
+    },
+  }));
 }
 
 async function syncNavigation(routeSpec: any): Promise<void> {

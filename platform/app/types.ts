@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { AssetProjection } from './showcase/projection.ts';
+import type { CategoryCatalog } from './showcase/category-model.ts';
 
 export type ShellMode = NavigationMode;
 
@@ -54,6 +55,8 @@ export interface AppProfile {
   templateId: string;
   templateVersion: string;
   projectKind: string;
+  /** 该模板生成物的渲染时机，与 Profile 声明同源。 */
+  renderMode: string;
 }
 
 export interface AppStudioDraft {
@@ -79,9 +82,16 @@ export interface AppPendingStudioDraft {
   updatedAt?: string;
 }
 
+/** 渲染时机：由应用形态声明，不由页面写死。`static` 构建期出静态页；`ssr` 首屏服务端渲染；`csr` 首屏只出壳、数据由客户端拉取。 */
+export type RenderMode = 'static' | 'ssr' | 'csr';
+
+export const RENDER_MODES: readonly RenderMode[] = ['static', 'ssr', 'csr'];
+
 export interface AppContext {
   generatedAt: string;
   mode: ShellMode;
+  /** 当前应用实例声明的渲染时机。 */
+  renderMode: RenderMode;
   workspace: AppWorkspace | null;
   /** 非开发态资源根（发布包 resources/）；缺省时模板/Profile/资产目录按仓库相对位置读取。 */
   resourcesRoot?: string;
@@ -91,6 +101,8 @@ export interface AppContext {
   showcase: ShowcaseCatalogView[];
   /** 资产中心声明投影：槽位、外壳、组件、主题与契约均直接读取平台现行声明文件。 */
   projection: AssetProjection;
+  /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
+  categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];
   pendingStudioDrafts: AppPendingStudioDraft[];
   tasks: { running: number; failed: number; pendingConfirmations: number };
@@ -98,6 +110,33 @@ export interface AppContext {
   sync: { state: 'synced' | 'syncing' | 'queued' | 'conflict' | 'stale' | 'offline'; lastSyncedAt?: string; pendingChanges?: number };
   health: { state: 'healthy' | 'degraded' | 'down' };
 }
+
+/**
+ * 路由页面（行业通用的 route module 形态）：数据装载 + 视图分离。
+ *
+ * - `load` 只在服务端执行，可以读上下文与本地文件；
+ * - `view` 是纯框架组件，只吃 `load` 返回的可序列化数据，因此既能被服务端输出首屏，
+ *   也能在客户端渲染（`renderMode: 'csr'` 或客户端导航）。
+ * 把可选属性写成方法语法，让各模块的具体数据类型可赋值给平台统一记录类型。
+ */
+/** 页面视图：纯组件，只吃数据；客户端登记只需要它。 */
+export interface ModuleRouteView<Data = unknown> {
+  view(data: Data): ReactNode;
+}
+
+export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
+  title: string;
+  /** 标题随数据变化时由 `load` 结果推导（页签、文档标题与页面头共用同一份事实）。 */
+  titleOf?(data: Data): string;
+  load(ctx: AppContext, params?: Readonly<Record<string, string>>): Data;
+  view(data: Data): ReactNode;
+}
+
+/** 迁移期页面：直接吃上下文并返回渲染结果，客户端无法执行（CSR 模式会给出诊断）。 */
+export type LegacyModulePage = (ctx: AppContext, params?: Readonly<Record<string, string>>) => ModulePageResult;
+
+/** 模块页面登记：新页面用 `ModuleRoutePage`，未迁移页面保留旧形态。 */
+export type ModulePageEntry = ModuleRoutePage<unknown> | LegacyModulePage;
 
 /** 模块页面结果：新代码返回框架节点（react），迁移期旧代码仍可返回 HTML 字符串（html）。 */
 export interface ModulePageResult {
@@ -112,7 +151,7 @@ export interface KaiwuModule {
   registration: ModuleRegistration;
   /** 可选：按当前上下文生成动态导航分区（如资产中心按真实目录生成局部导航树）；缺省使用 registration.navigation。 */
   navigationFor?: (ctx: AppContext) => readonly NavigationSectionDef[];
-  pages: Record<string, (ctx: AppContext, params?: Readonly<Record<string, string>>) => ModulePageResult>;
+  pages: Record<string, ModulePageEntry>;
   /** 可选：为当前模块的资源提供 Overlay 内容（如项目详情检查器）。 */
   overlay?: (ctx: AppContext, kind: string, resourceId: string) => ModulePageResult | null;
 }

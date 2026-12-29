@@ -86,12 +86,13 @@ describe('console React 官方薄绑定（注入 React API）', () => {
   it('React SSR 输出包含完整壳结构契约', () => {
     const model = representativeModel();
     const binding = createConsoleShellBinding(React);
-    const reactHtml = renderToStaticMarkup(binding.ConsoleShell({
+    // 绑定是组件：必须由 React 调用，外壳交互状态（折叠 / 抽屉 / 菜单 / 溢出）由组件自己持有。
+    const reactHtml = renderToStaticMarkup(React.createElement(binding.ConsoleShell as never, {
       ...model,
       page: React.createElement('p', null, '页面内容'),
       overlay: React.createElement('p', null, '浮层内容'),
       icon: reactIcon,
-    }) as never);
+    }));
     for (const marker of ['id="shell"', 'id="nav-main"', 'id="tabs"', 'id="page"', 'id="overlay"', 'data-region="content"', 'data-region="tabstrip"', 'id="page"><p>页面内容</p>', 'id="overlay-body"><p>浮层内容</p>']) {
       assert.ok(reactHtml.includes(marker), `React 输出缺少 ${marker}`);
     }

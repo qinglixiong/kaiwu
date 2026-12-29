@@ -8,9 +8,10 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
-import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from './registry.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, moduleForRoute, renderModulePageData, renderOverlay, renderRoute } from './registry.ts';
 import { APP_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
+import type { ModulePageEntry, RenderMode } from './types.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactToast } from './react-ui.ts';
@@ -32,6 +33,8 @@ const APP_ROOT = HERE;
 const FRONTEND = path.resolve(HERE, '../frontend');
 export interface AppServerOptions {
   workspace?: string;
+  /** 应用实例声明的渲染时机；缺省 ssr。 */
+  renderMode?: RenderMode;
   port?: number;
   host?: string;
   cwd?: string;
@@ -200,6 +203,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
 
       const ctx = await loadAppContext({
         ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }),
+        ...(options.renderMode === undefined ? {} : { renderMode: options.renderMode }),
         cwd: options.cwd ?? process.cwd(),
         ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
       });
@@ -246,6 +250,24 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
         }
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/data') {
+        const pageEntry = (routeId: string): ModulePageEntry | undefined => moduleForRoute(routeId)?.pages[routeId];
+        const routeId = url.searchParams.get('route') ?? defaultRouteId();
+        if (!appRegistry().routes.has(routeId)) { sendJson(res, 404, { error: '没有找到这个路由：' + routeId }); return; }
+        const layoutId = url.searchParams.get('layout') ?? 'console';
+        if (loadShellLayout(layoutId, frontendDir).layout === null) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
+        const params: Record<string, string> = {};
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
+        const Page = pageEntry(routeId);
+        const loaded = Page === undefined ? null : renderModulePageData(Page, ctx, params);
+        if (loaded === null) {
+          sendJson(res, 409, { error: `路由 ${routeId} 的页面尚未数据化，客户端无法渲染；改用 /api/page 取服务端页面。`, route: routeId });
+          return;
+        }
+        sendJson(res, 200, { route: routeId, title: loaded.title, data: loaded.data, navigation: renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir) });
         return;
       }
 
@@ -383,6 +405,11 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
   };
 }
 
+/** 解析 `--render-mode`：null 表示取值非法（调用方据此返回用法错误）。 */
+function parseRenderMode(value: string | undefined): RenderMode | null {
+  return value === 'static' || value === 'ssr' || value === 'csr' ? value : null;
+}
+
 function usage(): string {
   return [
     'Kaiwu 统一应用（五区 Shell · 本地模式）',
@@ -392,6 +419,7 @@ function usage(): string {
     '  --workspace  指定本地工作区（默认：KAIWU_APP_WORKSPACE → 当前目录向上查找 → ../Kaiwu）',
     '  --port       本地端口（默认 4319）',
     '  --host       监听地址（默认 127.0.0.1，仅本机）',
+    '  --render-mode 渲染时机：ssr（默认，首屏服务端渲染）| csr（首屏只出壳，数据由客户端拉取）| static（构建期出静态页）',
     '',
     '统一应用消费 platform/frontend 资产与 platform/modules 业务模块；不登录、不建账号。',
   ].join('\n');
@@ -402,6 +430,7 @@ export async function runAppCli(argv: readonly string[], options: { resourcesRoo
   let workspace: string | undefined;
   let port = Number(process.env.KAIWU_APP_PORT || 4319);
   let host = '127.0.0.1';
+  let renderMode: RenderMode | null | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] as string;
     if (arg === '--help' || arg === '-h') { console.log(usage()); return 0; }
@@ -411,12 +440,17 @@ export async function runAppCli(argv: readonly string[], options: { resourcesRoo
     if (arg.startsWith('--port=')) { port = Number(arg.slice('--port='.length)); continue; }
     if (arg === '--host') { host = argv[index + 1] ?? host; index += 1; continue; }
     if (arg.startsWith('--host=')) { host = arg.slice('--host='.length); continue; }
+    if (arg === '--render-mode') { renderMode = parseRenderMode(argv[index + 1]); index += 1; continue; }
+    if (arg.startsWith('--render-mode=')) { renderMode = parseRenderMode(arg.slice('--render-mode='.length)); continue; }
     console.error('未知参数：' + arg + '\n\n' + usage());
     return 2;
   }
   if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('--port 必须是 1-65535 的整数'); return 2; }
+  if (renderMode === null) { console.error('--render-mode 只接受 static / ssr / csr'); return 2; }
+  const declared = renderMode ?? undefined;
   const handle = createAppServer({
     ...(workspace === undefined ? {} : { workspace }),
+    ...(declared === undefined ? {} : { renderMode: declared }),
     ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
     port,
     host,
@@ -426,6 +460,7 @@ export async function runAppCli(argv: readonly string[], options: { resourcesRoo
     handle.server.listen(port, host, () => resolve());
   });
   console.log(`[app] 已启动：http://${host}:${port}/`);
+  console.log(`[app] 渲染时机：${declared ?? 'ssr'}`);
   console.log(`[app] 工作区：${handle.workspaceRoot ?? '（未打开，可在页面提示中初始化后通过 --workspace 指定）'}`);
   console.log('[app] 仅监听本机回环地址；Ctrl+C 停止。');
   const shutdown = (): void => { handle.server.close(() => process.exit(0)); };

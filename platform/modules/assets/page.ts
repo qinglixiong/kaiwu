@@ -1,0 +1,288 @@
+/**
+ * 资产中心页面（route module）：`load` 选资产并算好标题，`view` 只按数据装配。
+ *
+ * 展示层只做两件事：选资产（这里）→ 由区块装配出来（showcase/blocks.ts）。
+ * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；页面不按资产手写结构。
+ */
+import * as React from 'react';
+import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/react-ui.ts';
+import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
+import type { AssetProjection } from '../../app/showcase/projection.ts';
+import { findCategory, type CategoryDef } from '../../app/showcase/category-model.ts';
+import { renderAssetView } from '../../app/showcase/blocks.ts';
+import { renderCategoryPage } from '../../app/showcase/category-view.ts';
+import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/facts.ts';
+import { renderOverview, renderSlotCoverageMatrix } from '../../app/showcase/overview.ts';
+import { phrase } from '../../app/showcase/glossary.ts';
+import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
+import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
+
+const h = React.createElement;
+
+type EndMode = 'all' | AssetPreviewEnd;
+
+/** 页面种类：`load` 判定一次，`view` 与标题都按它分派，不在渲染里重新猜参数。 */
+export type AssetPageKind =
+  | 'empty'
+  | 'slot'
+  | 'component'
+  | 'theme'
+  | 'contract'
+  | 'workbench'
+  | 'category'
+  | 'slot-catalog'
+  | 'overview'
+  | 'not-found';
+
+export interface AssetsData {
+  /** 标题在装载时一次算定：页签、文档标题与页面头共用同一份事实。 */
+  title: string;
+  kind: AssetPageKind;
+  hint: string;
+  params: Record<string, string>;
+  projection: AssetProjection;
+  showcase: readonly ShowcaseCatalogView[];
+  /** 品类声明由服务端装载；没有命中时为 null。 */
+  category: CategoryDef | null;
+}
+
+interface Selection {
+  catalog: ShowcaseCatalogView;
+  story: ShowcaseStoryView;
+  endMode: EndMode;
+  theme: AssetPreviewTheme;
+}
+
+function resolveSelection(catalogs: readonly ShowcaseCatalogView[], params: Record<string, string>): Selection | null {
+  const catalog = catalogs.find((item) => item.asset === params['asset'])
+    ?? catalogs.find((item) => item.stories.length > 0)
+    ?? catalogs[0];
+  if (!catalog) return null;
+  const story = catalog.stories.find((item) => item.id === params['story']) ?? catalog.stories[0];
+  if (!story) return null;
+  const ends = story.ends;
+  // 组件样例按桌面单端聚焦展示，避免与手机端并排后内容缩在左上角；多端外壳故事仍默认并排对比。
+  const defaultEnd: EndMode = ends.length === 1
+    ? ends[0]!.id
+    : catalog.category === 'component'
+      ? (ends.find((end) => end.id === 'desktop')?.id ?? ends[0]!.id)
+      : 'all';
+  let endMode: EndMode = defaultEnd;
+  if (ends.length > 1 && params['ends'] && params['ends'] !== 'all' && ends.some((end) => end.id === params['ends'])) endMode = params['ends'] as AssetPreviewEnd;
+  const theme = story.themes.includes(params['theme'] as AssetPreviewTheme) ? params['theme'] as AssetPreviewTheme : story.defaultTheme;
+  return { catalog, story, endMode, theme };
+}
+
+function visibleEnds(story: ShowcaseStoryView, endMode: EndMode): readonly ShowcaseEndView[] {
+  const ends = endMode === 'all' ? story.ends : story.ends.filter((end) => end.id === endMode);
+  return ends.length > 0 ? ends : story.ends;
+}
+
+function renderFrame(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, theme: AssetPreviewTheme, end: ShowcaseEndView): React.ReactElement {
+  const src = story.previewUrls[theme][end.id] ?? story.previewUrl;
+  return h('figure', { className: 'aw-frame', 'data-aw-frame': end.id },
+    h('figcaption', { className: 'aw-frame-cap' }, h('strong', null, end.label), h('span', null, `${end.width}×${end.height}`)),
+    h('div', { className: 'aw-viewport', 'data-aw-w': end.width, 'data-aw-h': end.height },
+      h('iframe', { src, width: end.width, height: end.height, title: `${catalog.title} · ${story.title} · ${end.label}`, loading: 'eager' })));
+}
+
+function renderStage(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, endMode: EndMode, theme: AssetPreviewTheme): React.ReactElement {
+  if (!catalog.renderable) {
+    return h('div', { className: 'aw-unavailable' }, catalog.diagnostic ?? '暂无预览渲染器');
+  }
+  const ends = visibleEnds(story, endMode);
+  const frames = ends.map((end) => h(React.Fragment, { key: end.id }, renderFrame(catalog, story, theme, end)));
+  const stack = endMode === 'all' && ends.length > 1 ? ' is-multi' : '';
+  return h('div', { className: `aw-stage${stack}`, 'data-aw-stage': '' }, frames);
+}
+
+function renderEndModeTabs(story: ShowcaseStoryView, endMode: EndMode): React.ReactElement {
+  const items = story.ends.length > 1
+    ? [{ id: 'all', label: '并排' }, ...story.ends.map((end) => ({ id: end.id, label: end.label }))]
+    : story.ends.map((end) => ({ id: end.id, label: end.label }));
+  return h(ReactTabs, { tabsKey: 'aw-end-mode', items, value: endMode, ariaLabel: '预览端', inline: true });
+}
+
+function renderThemeTabs(story: ShowcaseStoryView, theme: AssetPreviewTheme): React.ReactElement {
+  return h(ReactTabs, {
+    tabsKey: 'aw-theme',
+    items: story.themes.map((item) => ({ id: item, label: item === 'light' ? '浅色' : '深色' })),
+    value: theme,
+    ariaLabel: '预览主题',
+    inline: true,
+  });
+}
+
+function renderSlotCatalog(projection: AssetProjection): React.ReactElement {
+  const groups = [...new Set([...projection.slots.map((slot) => slot.group)])];
+  const ordered = ['global', 'navigation', 'content', ...groups].filter((group, index, list) => list.indexOf(group) === index);
+  const sections = ordered.map((group) => {
+    const slots = projection.slots.filter((slot) => slot.group === group).sort((a, b) => a.id.localeCompare(b.id));
+    if (slots.length === 0) return null;
+    const cards = slots.map((slot) => h('article', {
+      key: slot.id,
+      className: 'aw-card',
+      'data-aw-filter-item': '',
+      'data-search': `${slot.label} ${slot.id} ${slot.description} ${phrase('group', slot.group)}`,
+    }, renderAssetView(slotCardFacts(projection, slot), { variant: 'card' })));
+    return h('section', { key: group, className: 'aw-block aw-block--group' },
+      h('header', { className: 'aw-section-head' },
+        h('h3', { className: 'kw-section-title' }, phrase('group', group)),
+        h('span', { className: 'kw-muted' }, `${slots.length} 个`)),
+      h('div', { className: 'aw-card-grid' }, cards));
+  });
+  return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
+    h('div', { className: 'aw-head' }, h('div', null,
+      h('h2', { className: 'kw-section-title', id: 'showcase-title' }, '槽位目录'),
+      h('p', { className: 'kw-muted' }, '平台能承载哪些内容：', `${projection.slots.length} 个语义槽位，直接投影自 `, h('code', null, 'kaiwu.shell-slots/1'), ' 与各外壳 ', h('code', null, 'appearance/capabilities.json'), '。先在这里认识有哪些位置，再进外壳看它们各自摆在哪。'))),
+    renderSlotCoverageMatrix(projection),
+    h('div', { className: 'aw-ov-filterbar' },
+      h(ReactInput, { type: 'search', label: '快速定位', placeholder: '筛选槽位名称、说明或标识…', autocomplete: 'off', 'data-aw-filter': '' }),
+      h('span', { className: 'aw-ov-filter-state', 'data-aw-filter-state': '', 'aria-live': 'polite' }, '显示全部槽位')),
+    sections);
+}
+
+function renderNotFound(title: string, hint: string): React.ReactElement {
+  return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
+    h('div', { className: 'aw-head' }, h('div', null,
+      h('h2', { className: 'kw-section-title', id: 'showcase-title' }, title),
+      h('p', { className: 'kw-muted' }, hint))),
+    h(REmptyState, { message: '没有在现行声明里找到对应资产；这里不做推测性展示。' }));
+}
+
+function renderWorkbench(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], params: Record<string, string>): React.ReactElement {
+  const selection = resolveSelection(showcase, params);
+  if (!selection) {
+    return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
+      h('h2', { className: 'kw-section-title', id: 'showcase-title' }, '资产体验中心'),
+      h(REmptyState, { message: '还没有资产提供预览故事（在资产 manifest.preview 声明 stories/*.json）。' }));
+  }
+  const { catalog, story, endMode, theme } = selection;
+  const storyConfigs: Record<string, unknown> = {};
+  for (const item of showcase) {
+    for (const s of item.stories) {
+      storyConfigs[`${item.asset}::${s.id}`] = {
+        asset: item.asset, story: s.id, title: s.title, description: s.description ?? '',
+        ends: s.ends, defaultEnd: s.defaultEnd, themes: s.themes, defaultTheme: s.defaultTheme, previewUrl: s.previewUrl, previewUrls: s.previewUrls,
+      };
+    }
+  }
+  const config = {
+    default: { asset: catalog.asset, story: story.id, ends: endMode, theme },
+    catalogs: Object.fromEntries(showcase.map((item) => [item.asset, { title: item.title, version: item.version, kind: item.kind, renderable: item.renderable, diagnostic: item.diagnostic ?? '' }])),
+    stories: storyConfigs,
+  };
+  const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
+  const shell = projection.shells.find((item) => item.id === catalog.asset);
+  const declaration = shell ? renderAssetView(shellFacts(projection, shell), { blocks: ['placements', 'table', 'provenance'], variant: 'shell-declaration' }) : null;
+  return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
+    h('div', { className: 'aw-head' },
+      h('div', null,
+        h('h2', { className: 'kw-section-title', id: 'showcase-title' }, catalog.title),
+        h('p', { className: 'kw-muted' }, catalog.description ?? '应用外壳声明投影与多端故事预览：导航栏选外壳与故事，顶部切端与主题，中间画布直接交互。')),
+      h('div', { className: 'aw-toolbar', role: 'group', 'aria-label': '预览工具条' },
+        h('div', { className: 'aw-group' }, h('span', { className: 'aw-label' }, '端'), h('div', { className: 'aw-switch', 'data-aw-end-modes': '' }, renderEndModeTabs(story, endMode))),
+        h('div', { className: 'aw-group' }, h('span', { className: 'aw-label' }, '主题'), h('div', { className: 'aw-switch', 'data-aw-themes': '' }, renderThemeTabs(story, theme))),
+        h(RButton, { size: 'sm', variant: 'text', 'data-aw-refresh': '' }, '刷新预览'),
+        h(RButton, { size: 'sm', variant: 'text', 'data-aw-zoom': '', 'aria-pressed': 'false' }, '放大画布'))),
+    declaration,
+    h('div', { className: 'aw-main' },
+      h('header', { className: 'aw-story-head' },
+        h('div', null,
+          h('h3', { className: 'aw-story-title', 'data-aw-story-title': '' }, story.title),
+          h('p', { className: 'aw-story-desc', 'data-aw-story-desc': '' }, story.description ?? '')),
+        h('span', { className: 'aw-meta', 'data-aw-story-meta': '' }, `${catalog.title} v${catalog.version} · `, h('code', null, story.id))),
+      h('div', { 'data-aw-stage-wrap': '' }, renderStage(catalog, story, endMode, theme))),
+    h('script', { type: 'application/json', id: 'aw-config', dangerouslySetInnerHTML: { __html: configJson } }));
+}
+
+/** 由参数判定页面种类与标题：`load` 与 `view` 共用同一判定，避免两处各猜一次。 */
+function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: AssetPageKind; title: string; hint: string; category: CategoryDef | null } {
+  if (ctx.catalog.length === 0) return { kind: 'empty', title: '资产中心', hint: '', category: null };
+  const projection = ctx.projection;
+  if (params['slot']) {
+    const slot = projection.slots.find((item) => item.id === params['slot']);
+    return slot
+      ? { kind: 'slot', title: `资产中心 · ${slot.label}`, hint: '', category: null }
+      : { kind: 'not-found', title: '槽位不存在', hint: `没有找到槽位：${params['slot']}`, category: null };
+  }
+  if (params['component']) {
+    const component = projection.components.find((item) => item.id === params['component']);
+    return component
+      ? { kind: 'component', title: `资产中心 · ${component.title}`, hint: '', category: null }
+      : { kind: 'not-found', title: '组件不存在', hint: `没有找到组件：${params['component']}`, category: null };
+  }
+  if (params['theme-id']) {
+    const theme = projection.themes.find((item) => item.id === params['theme-id']);
+    return theme
+      ? { kind: 'theme', title: `资产中心 · ${theme.title}`, hint: '', category: null }
+      : { kind: 'not-found', title: '主题不存在', hint: `没有找到主题：${params['theme-id']}`, category: null };
+  }
+  if (params['contract']) {
+    const contract = projection.contracts.find((item) => item.id === params['contract']);
+    return contract
+      ? { kind: 'contract', title: `资产中心 · ${contract.id}`, hint: '', category: null }
+      : { kind: 'not-found', title: '契约不存在', hint: `没有找到契约：${params['contract']}`, category: null };
+  }
+  if (params['asset'] || params['story']) return { kind: 'workbench', title: '资产中心', hint: '', category: null };
+  if (params['view'] === 'category') {
+    const categoryCatalog = ctx.categoryCatalog;
+    const category = params['category'] ? findCategory(categoryCatalog, params['category']) : categoryCatalog.categories[0];
+    return category
+      ? { kind: 'category', title: `资产中心 · 品类 · ${category.title}`, hint: '', category }
+      : { kind: 'not-found', title: '品类不存在', hint: `没有找到品类：${params['category'] ?? ''}`, category: null };
+  }
+  if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
+  return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
+}
+
+export const assetsCatalog: ModuleRoutePage<AssetsData> = {
+  title: '资产中心',
+  titleOf(data: AssetsData): string {
+    return data.title;
+  },
+  load(ctx: AppContext, params?: Readonly<Record<string, string>>): AssetsData {
+    const query: Record<string, string> = { ...(params ?? {}) };
+    const page = resolvePage(ctx, query);
+    return {
+      title: page.title,
+      kind: page.kind,
+      hint: page.hint,
+      params: query,
+      projection: ctx.projection,
+      showcase: ctx.showcase,
+      category: page.category,
+    };
+  },
+  view(data: AssetsData): React.ReactNode {
+    const { projection, params } = data;
+    switch (data.kind) {
+      case 'empty':
+        return h(REmptyState, { message: '没有读取到资产目录（platform/governance/standards/能力资产目录.json）。' });
+      case 'slot': {
+        const slot = projection.slots.find((item) => item.id === params['slot']);
+        return slot ? renderAssetView(slotFacts(projection, slot, projection.brand), { variant: 'slot' }) : renderNotFound('槽位不存在', `没有找到槽位：${params['slot'] ?? ''}`);
+      }
+      case 'component': {
+        const component = projection.components.find((item) => item.id === params['component']);
+        return component ? renderAssetView(componentFacts(component), { variant: 'component' }) : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
+      }
+      case 'theme': {
+        const theme = projection.themes.find((item) => item.id === params['theme-id']);
+        return theme ? renderAssetView(themeFacts(theme), { variant: 'theme' }) : renderNotFound('主题不存在', `没有找到主题：${params['theme-id'] ?? ''}`);
+      }
+      case 'contract': {
+        const contract = projection.contracts.find((item) => item.id === params['contract']);
+        return contract ? renderAssetView(contractFacts(contract), { variant: 'contract' }) : renderNotFound('契约不存在', `没有找到契约：${params['contract'] ?? ''}`);
+      }
+      case 'workbench': return renderWorkbench(projection, data.showcase, params);
+      case 'category': return data.category === null
+        ? renderNotFound('品类不存在', `没有找到品类：${params['category'] ?? ''}`)
+        : renderCategoryPage(data.category, data.showcase);
+      case 'slot-catalog': return renderSlotCatalog(projection);
+      case 'not-found': return renderNotFound(data.title, data.hint);
+      case 'overview':
+      default: return renderOverview(projection, data.showcase, params);
+    }
+  },
+};

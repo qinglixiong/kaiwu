@@ -8,6 +8,7 @@ import { listProductProfiles, type TemplateResourceSource } from '../tools/creat
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/projection.ts';
+import { categoryCatalogPath, loadCategoryCatalog } from './showcase/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
 import type {
   AppCatalogEntry,
@@ -18,6 +19,7 @@ import type {
   AppProject,
   AppStudioDraft,
   AppWorkspace,
+  RenderMode,
 } from './types.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -80,6 +82,7 @@ function readProfiles(resourcesRoot?: string): AppProfile[] {
     templateId: profile.templateId,
     templateVersion: profile.templateVersion,
     projectKind: profile.projectKind,
+    renderMode: profile.renderMode,
   }));
 }
 
@@ -206,6 +209,8 @@ async function scanWorkspaceView(rootPath: string, resourcesRoot?: string): Prom
 
 export interface LoadAppContextOptions {
   workspace?: string;
+  /** 应用形态声明的渲染时机；缺省 ssr。 */
+  renderMode?: RenderMode;
   cwd?: string;
   now?: string;
   /** 可选资源根（发布包内的 resources/）；缺省按仓库开发态定位模板、Profile 与资产目录。 */
@@ -231,12 +236,14 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
   return {
     generatedAt: options.now ?? new Date().toISOString(),
     mode: 'local',
+    renderMode: options.renderMode ?? 'ssr',
     workspace,
     ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
     profiles: readProfiles(options.resourcesRoot),
     catalog: readCatalog(options.resourcesRoot),
     showcase: showcaseCatalogViews(frontendDirOf(options.resourcesRoot)),
     projection: loadAssetProjection(frontendDirOf(options.resourcesRoot), options.resourcesRoot, currentPageRequirements()),
+    categoryCatalog: loadCategoryCatalog(categoryCatalogPath(options.resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

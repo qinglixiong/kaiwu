@@ -2,11 +2,11 @@
  *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
  *  Shell 结构由 console 布局 React 绑定装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
 import * as React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToString } from 'react-dom/server';
 import { esc } from './html.ts';
 import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
-import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRoute } from './registry.ts';
+import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, moduleForRoute, renderModulePageData, renderRoute, renderRouteTitle } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
 import {
   type ConsoleAccountMenuItem,
@@ -24,7 +24,6 @@ import {
   type TopnavTopAction,
 } from '../frontend/layouts/topnav/src/assembly.ts';
 import { createConsoleShellBinding } from '../frontend/layouts/console/src/bindings/react.ts';
-import { consoleShellRuntimeScript } from '../frontend/layouts/console/src/runtime.ts';
 import { createTopnavShellBinding } from '../frontend/layouts/topnav/src/bindings/react.ts';
 import { topnavShellRuntimeScript } from '../frontend/layouts/topnav/src/assembly.ts';
 import { openTab } from '../frontend/layouts/console/src/tabs.ts';
@@ -381,6 +380,9 @@ export interface NavigationFragment {
   drawerHtml: string;
   breadcrumbHtml: string;
   local: boolean;
+  /** 结构化导航（框架客户端据此重渲染，不再回写 innerHTML）。 */
+  navSections?: readonly ConsoleNavSection[];
+  navContext?: ConsoleNavContext;
 }
 
 function targetHref(target: NavigationTarget | undefined): string | undefined {
@@ -485,7 +487,7 @@ export function renderNavigationUpdate(
   const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
   assertNavigationReady(layoutId, frontendDir, view);
   const iconForShell = reactIconForShell(frontendDir);
-  const markup = (node: React.ReactNode): string => renderToStaticMarkup(React.createElement(React.Fragment, null, node as never));
+  const markup = (node: React.ReactNode): string => renderToString(React.createElement(React.Fragment, null, node as never));
   const context = toNavContext(view);
   // 全局主导航已有树形导航高亮与标签页定位，不再在内容区顶部重复面包屑；只有局部导航（换根）才需要路径补位。
   const breadcrumbContext = view.root.mode !== 'local' || view.breadcrumb.length === 0 ? undefined : {
@@ -509,6 +511,8 @@ export function renderNavigationUpdate(
       // Console 局部导航的路径已在侧栏上下文块里展示；内容区不再插入一行面包屑。
       breadcrumbHtml: '',
       local: context !== undefined,
+      navSections: sections,
+      ...(context === undefined ? {} : { navContext: context }),
     };
   }
   if (layoutId === 'topnav') {
@@ -558,8 +562,9 @@ function clientPayload(
   route: string,
   boot: unknown,
   iconNames: Record<string, string>,
+  page: unknown,
 ): unknown {
-  return { layout, model, pageMarkup, iconNames, boot, route };
+  return { layout, model, pageMarkup, page, iconNames, boot, route };
 }
 
 function serializePayload(value: unknown): string {
@@ -576,7 +581,8 @@ function shellDocumentHtml(input: {
   spriteHtml: string;
   bodyMarkup: string;
   boot: unknown;
-  runtimeScript: string;
+  /** 布局壳的遗留运行时脚本（迁移期保留；React 绑定接管交互的布局不再注入）。 */
+  runtimeScript?: string;
   /** 客户端入口的壳模型：与首屏标记来自同一份绑定入参，供 hydration 复用。 */
   appPayload?: unknown;
   /** 客户端入口包地址；缺省时不加载，文档保持纯服务端渲染。 */
@@ -599,8 +605,8 @@ ${input.spriteHtml}
 ${input.appPayload === undefined ? input.bodyMarkup : `<div id="kaiwu-root">${input.bodyMarkup}</div>`}
 <script>window.__KAIWU_BOOT__ = ${serializeBoot(input.boot)};</script>
 ${input.appPayload === undefined ? '' : `<script>window.__KAIWU_APP__ = ${serializePayload(input.appPayload)};</script>
-`}<script type="module">${input.runtimeScript}</script>
-${input.clientScriptSrc === undefined ? '' : `<script type="module" src="${esc(input.clientScriptSrc)}"></script>
+`}${input.runtimeScript === undefined ? '' : `<script type="module">${input.runtimeScript}</script>
+`}${input.clientScriptSrc === undefined ? '' : `<script type="module" src="${esc(input.clientScriptSrc)}"></script>
 `}</body>
 </html>`;
 }
@@ -629,7 +635,20 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const navView = appNavigation(ctx, { routeId, ...(options.params === undefined ? {} : { params: options.params }) });
   assertNavigationReady(layoutId, frontendDir, navView);
   const navContext = toNavContext(navView);
-  const page = renderRoute(ctx, routeId, options.params);
+  // 渲染时机由应用形态声明：csr 时首屏不出页面内容，由客户端拉数据后渲染；ssr/static 出完整首屏。
+  const clientOnly = ctx.renderMode === 'csr';
+  const page = clientOnly
+    ? { title: renderRouteTitle(ctx, routeId, options.params), html: '' }
+    : renderRoute(ctx, routeId, options.params);
+  // 页面已数据化时，把装载结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
+  const pageEntry = moduleForRoute(routeId)?.pages[routeId];
+  const pageLoaded = clientOnly || pageEntry === undefined ? null : renderModulePageData(pageEntry, ctx, options.params);
+  const pagePayload = clientOnly
+    ? null
+    : pageLoaded === null
+      ? { mode: 'markup' as const, markup: page.html ?? '' }
+      : { mode: 'data' as const, title: pageLoaded.title, data: pageLoaded.data };
+
   const workspaceName = ctx.workspace?.name ?? '未打开工作区';
   const projectCount = (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length;
   const summary = bottomStatus(ctx);
@@ -714,7 +733,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       pageMarkup,
       overlayMarkup: '',
     };
-    const bodyMarkup = renderToStaticMarkup(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
+    const bodyMarkup = renderToString(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
     return shellDocumentHtml({
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
@@ -725,8 +744,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       spriteHtml,
       bodyMarkup,
       boot,
-      runtimeScript: consoleShellRuntimeScript(),
-      appPayload: clientPayload('console', consoleModel, pageMarkup, routeId, boot, iconNames),
+      appPayload: clientPayload('console', consoleModel, pageMarkup, routeId, boot, iconNames, pagePayload),
       clientScriptSrc: APP_CLIENT_ROUTE,
     });
   }
@@ -766,7 +784,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       pageMarkup,
       overlayMarkup: '',
     };
-    const bodyMarkup = renderToStaticMarkup(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, { ...topnavModel, icon: shellIcon }));
+    const bodyMarkup = renderToString(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, { ...topnavModel, icon: shellIcon }));
     return shellDocumentHtml({
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
@@ -778,7 +796,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       bodyMarkup,
       boot,
       runtimeScript: topnavShellRuntimeScript(),
-      appPayload: clientPayload('topnav', topnavModel, pageMarkup, routeId, boot, iconNames),
+      appPayload: clientPayload('topnav', topnavModel, pageMarkup, routeId, boot, iconNames, pagePayload),
       clientScriptSrc: APP_CLIENT_ROUTE,
     });
   }

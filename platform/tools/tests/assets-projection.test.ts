@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadAppContext } from '../../app/context.ts';
-import { navigationRegistry } from '../../app/registry.ts';
+import { navigationRegistry, renderModulePage } from '../../app/registry.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 
 test('资产中心声明投影：槽位目录、外壳、组件、主题与契约都直接投影现行声明', async () => {
@@ -19,7 +19,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(navIds.includes('assets.cat.theme'));
     assert.ok(navIds.includes('assets.cat.contract'));
 
-    const page = (params: Record<string, string> = {}) => assetsModule.pages['assets.catalog']!(ctx, params).html;
+    const page = (params: Record<string, string> = {}) => renderModulePage(assetsModule.pages['assets.catalog']!, ctx, params).html;
     const slots = page();
     assert.ok(slots.includes('槽位目录'));
     assert.ok(!slots.includes('项平台能力资产'), '资产中心内容区不再插入多余的页头说明');

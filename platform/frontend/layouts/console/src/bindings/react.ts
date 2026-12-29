@@ -20,6 +20,10 @@ import type {
 export interface ConsoleReactApi {
   createElement(type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
   Fragment?: unknown;
+  /** 外壳交互状态（折叠、抽屉、菜单、溢出）由组件自己持有，不依赖任何全局运行时脚本。 */
+  useState?<T>(initial: T | (() => T)): [T, (next: T | ((prev: T) => T)) => void];
+  useEffect?(effect: () => void | (() => void), deps?: readonly unknown[]): void;
+  useRef?<T>(initial: T): { current: T };
 }
 
 export type ConsoleReactNode = unknown;
@@ -54,6 +58,9 @@ const DEFAULT_LABELS: ConsoleShellLabels = {
   closeAllTabs: '关闭全部标签',
   hideRail: '隐藏侧栏',
   toggleRail: '收起侧栏',
+  expandRail: '展开侧栏',
+  openRail: '打开导航',
+  closeRail: '关闭导航',
   overlay: '详情',
   moreActions: '更多页面动作',
   resizePanel: '调整面板宽度',
@@ -83,6 +90,22 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
   const h = (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): ConsoleReactNode =>
     React.createElement(type, props, ...children.flat(Infinity));
 
+  function useShellState<T>(initial: T): [T, (next: T | ((prev: T) => T)) => void] {
+    if (typeof React.useState !== 'function') throw new TypeError('createConsoleShellBinding 需要注入 React.useState：外壳交互状态由组件持有');
+    return React.useState(initial);
+  }
+  function useShellEffect(effect: () => void | (() => void), deps: readonly unknown[]): void {
+    if (typeof React.useEffect !== 'function') throw new TypeError('createConsoleShellBinding 需要注入 React.useEffect：外壳副作用由组件持有');
+    React.useEffect(effect, deps);
+  }
+  function useShellRef<T>(initial: T): { current: T } {
+    if (typeof React.useRef !== 'function') throw new TypeError('createConsoleShellBinding 需要注入 React.useRef');
+    return React.useRef(initial);
+  }
+  const emitShellEvent = (name: string, detail?: Record<string, unknown>): void => {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail ?? {} }));
+  };
+
   function navLabel(item: ConsoleNavButton, icon: ConsoleReactIconRenderer): ConsoleReactNode {
     const badge = item.badge
       ? h('span', {
@@ -100,11 +123,17 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     return h('span', { className: 'label' }, icon(item.iconId, { size: 'sm' }), h('span', { className: 'kw-nav-label' }, item.label), badge);
   }
 
-  function NavButton({ item, icon, depth = item.depth ?? 0 }: { item: ConsoleNavButton; icon: ConsoleReactIconRenderer; depth?: number }): ConsoleReactNode {
+  interface NavToggleProps {
+    /** 分组展开态覆盖（由外壳组件持有；独立使用时省略即按模型声明渲染）。 */
+    expandedGroups?: Readonly<Record<string, boolean>>;
+    onToggleGroup?: (id: string) => void;
+  }
+
+  function NavButton({ item, icon, depth = item.depth ?? 0, expandedGroups = {}, onToggleGroup = () => {} }: { item: ConsoleNavButton; icon: ConsoleReactIconRenderer; depth?: number } & NavToggleProps): ConsoleReactNode {
     const children = item.children ?? [];
     if (children.length > 0) {
       const active = item.active === true;
-      const expanded = item.expanded !== false;
+      const expanded = expandedGroups[item.id] === undefined ? item.expanded !== false : expandedGroups[item.id] === true;
       const groupBase: ConsoleNavButton = {
         id: item.id,
         routeId: item.routeId,
@@ -121,10 +150,11 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
           'data-depth': depth,
           'aria-expanded': String(expanded),
           title: item.label,
+          onClick: (event: Event) => { event.preventDefault(); onToggleGroup(item.id); },
         }, navLabel(groupBase, icon), icon('chevron-down', { size: 'xs', className: `kw-nav-chevron${expanded ? '' : ' is-closed'}` })),
         h('div', { className: `kw-nav-children${expanded ? ' is-open' : ''}` },
           h('div', { className: 'kw-nav-children-inner' },
-            children.map((child, index) => h(React.Fragment ?? 'div', { key: child.id ?? index }, NavButton({ item: child, icon, depth: depth + 1 }))))));
+            children.map((child, index) => h(React.Fragment ?? 'div', { key: child.id ?? index }, NavButton({ item: child, icon, depth: depth + 1, expandedGroups, onToggleGroup }))))));
     }
     const active = item.active === true;
     const state = item.state ?? 'default';
@@ -173,18 +203,28 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     return h('nav', { className: 'kw-content-breadcrumb', 'data-nav-breadcrumb': '', 'aria-label': '面包屑' }, back, crumbs);
   }
 
-  function NavSections({ sections, icon }: { sections: readonly ConsoleNavSection[]; icon: ConsoleReactIconRenderer }): ConsoleReactNode {
+  function NavSections({ sections, icon, ...toggle }: { sections: readonly ConsoleNavSection[]; icon: ConsoleReactIconRenderer } & NavToggleProps): ConsoleReactNode {
     return sections.map((section, index) => h('div', {
       key: section.id ?? index,
       className: `kw-nav-section${section.system ? ' is-system' : ''}`,
       ...(section.id ? { 'data-section': section.id } : {}),
     },
       section.label ? h('div', { className: 'kw-nav-section-label' }, section.label) : null,
-      section.items.map((item, itemIndex) => h(React.Fragment ?? 'div', { key: item.id ?? itemIndex }, NavButton({ item, icon })))));
+      section.items.map((item, itemIndex) => h(React.Fragment ?? 'div', { key: item.id ?? itemIndex }, NavButton({ item, icon, ...toggle })))));
   }
 
-  function TopActions({ items, icon, labels = DEFAULT_LABELS }: { items: readonly ConsoleTopAction[]; icon: ConsoleReactIconRenderer; labels?: ConsoleShellLabels }): ConsoleReactNode {
+  function TopActions({ items, icon, labels = DEFAULT_LABELS, hiddenIds = [], moreOpen = false, onToggleMore = () => {}, onPickMore = () => {} }: {
+    items: readonly ConsoleTopAction[];
+    icon: ConsoleReactIconRenderer;
+    labels?: ConsoleShellLabels;
+    /** 放不下的动作（组件测量后持有），渲染为「更多」菜单项。 */
+    hiddenIds?: readonly string[];
+    moreOpen?: boolean;
+    onToggleMore?: () => void;
+    onPickMore?: (id: string) => void;
+  }): ConsoleReactNode {
     if (items.length === 0) return null;
+    const overflow = items.filter((item) => hiddenIds.includes(item.id));
     return [
       ...items.map((item) => {
         const inner = [item.iconId ? icon(item.iconId, { size: 'sm' }) : null, h('span', { className: 'label kw-toolbar-label' }, item.label)];
@@ -201,14 +241,24 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
         const node = item.href
           ? h('a', { ...attrs, href: item.href }, inner)
           : h('button', { ...attrs, type: 'button' }, inner);
-        return h('span', { key: item.id, className: 'kw-top-action-slot', ...(item.keep ? { 'data-keep': 'true' } : {}) }, node);
+        return h('span', {
+          key: item.id, className: 'kw-top-action-slot',
+          ...(item.keep ? { 'data-keep': 'true' } : {}),
+          ...(hiddenIds.includes(item.id) ? { hidden: true } : {}),
+        }, node);
       }),
-      h('span', { key: '__top-more', className: 'kw-top-more', id: 'top-more', hidden: true },
+      h('span', { key: '__top-more', className: 'kw-top-more', id: 'top-more', hidden: overflow.length === 0 },
         h('button', {
           type: 'button', className: 'kw-btn is-ghost is-sm is-icon-only', id: 'top-more-btn',
-          title: labels.moreActions, 'aria-label': labels.moreActions, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+          title: labels.moreActions, 'aria-label': labels.moreActions, 'aria-haspopup': 'menu',
+          'aria-expanded': String(moreOpen),
+          onClick: (event: Event) => { event.preventDefault(); onToggleMore(); },
         }, icon('ellipsis', { size: 'sm' })),
-        h('div', { className: 'kw-top-more-menu kw-panel', id: 'top-more-menu', role: 'menu', hidden: true })),
+        h('div', { className: 'kw-top-more-menu kw-panel', id: 'top-more-menu', role: 'menu', hidden: !moreOpen },
+          overflow.map((item) => h('button', {
+            key: item.id, type: 'button', className: 'kw-menu-item', role: 'menuitem', 'data-top-more-for': item.id,
+            onClick: (event: Event) => { event.preventDefault(); onPickMore(item.id); },
+          }, [item.iconId ? icon(item.iconId, { size: 'sm' }) : null, h('span', { className: 'label' }, item.label)])))),
     ];
   }
 
@@ -250,6 +300,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
       tab.pinned ? null : h('button', {
         type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close',
         'aria-label': `关闭 ${tab.title}`, title: `关闭 ${tab.title}`,
+        onClick: (event: Event) => { event.preventDefault(); event.stopPropagation(); emitShellEvent('kw:tabs-close', { id: tab.id }); },
       }, icon('x', { size: 'xs' }))));
   }
 
@@ -263,7 +314,15 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     ].flat());
   }
 
-  function RailHead({ model, icon, labels }: { model: ConsoleShellReactModel; icon: ConsoleReactIconRenderer; labels: ConsoleShellLabels }): ConsoleReactNode {
+  function RailHead({ model, icon, labels, switcherOpen, onToggleSwitcher, onPickSwitcher, onCloseRail }: {
+    model: ConsoleShellReactModel;
+    icon: ConsoleReactIconRenderer;
+    labels: ConsoleShellLabels;
+    switcherOpen: boolean;
+    onToggleSwitcher: () => void;
+    onPickSwitcher: (item: { id?: string | undefined; href?: string | undefined }) => void;
+    onCloseRail: () => void;
+  }): ConsoleReactNode {
     const switcher = model.railSwitcher;
     let brand: ConsoleReactNode;
     if (switcher) {
@@ -277,21 +336,26 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
         ? h('a', { className: 'kw-btn is-ghost is-md kw-project-switch', href: switcher.href, 'aria-label': switcher.label }, inner)
         : h('button', {
             type: 'button', className: 'kw-btn is-ghost is-md kw-project-switch', 'aria-label': switcher.label,
-            ...(switcher.items && switcher.items.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': 'false', id: 'rail-switcher-btn' } : {}),
+            ...(switcher.items && switcher.items.length > 0 ? {
+              'aria-haspopup': 'menu', 'aria-expanded': String(switcherOpen), id: 'rail-switcher-btn',
+              onClick: (event: Event) => { event.preventDefault(); event.stopPropagation(); onToggleSwitcher(); },
+            } : {}),
           }, inner);
     } else {
       brand = h('span', { className: 'kw-rail-title' }, model.railTitle);
     }
     const switcherMenu = switcher?.items && switcher.items.length > 0
-      ? h('div', { className: 'kw-top-more-menu kw-panel kw-rail-switcher-menu', id: 'rail-switcher-menu', role: 'menu', hidden: true },
+      ? h('div', { className: 'kw-top-more-menu kw-panel kw-rail-switcher-menu', id: 'rail-switcher-menu', role: 'menu', hidden: !switcherOpen },
           switcher.items.map((item, index) => item.href
             ? h('a', {
                 key: item.id ?? index, className: `kw-menu-item${item.checked ? ' is-active' : ''}`, role: 'menuitemradio',
                 'aria-checked': String(item.checked === true), href: item.href,
+                onClick: () => onPickSwitcher(item),
               }, item.label)
             : h('button', {
                 key: item.id ?? index, type: 'button', className: `kw-menu-item${item.checked ? ' is-active' : ''}`, role: 'menuitemradio',
                 'aria-checked': String(item.checked === true), 'data-switcher-id': item.id,
+                onClick: () => onPickSwitcher(item),
               }, item.label)))
       : null;
     return h('div', { className: 'kw-rail-head kw-row' },
@@ -299,26 +363,42 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
       h('button', {
         type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-rail-close', id: 'rail-close',
         'aria-label': labels.hideRail, title: labels.hideRail,
+        onClick: (event: Event) => { event.preventDefault(); onCloseRail(); },
       }, icon('x', { size: 'sm' })));
   }
 
-  function AccountBar({ model, footerNav, icon, labels }: { model: ConsoleShellReactModel; footerNav: ConsoleReactNode; icon: ConsoleReactIconRenderer; labels: ConsoleShellLabels }): ConsoleReactNode {
+  function AccountBar({ model, footerNav, icon, labels, open, onToggle, onPickAccount }: {
+    model: ConsoleShellReactModel;
+    footerNav: ConsoleReactNode;
+    icon: ConsoleReactIconRenderer;
+    labels: ConsoleShellLabels;
+    open: boolean;
+    onToggle: () => void;
+    onPickAccount: (item: { id?: string | undefined; href?: string | undefined }) => void;
+  }): ConsoleReactNode {
     const items = model.accountMenuItems ?? [];
     const trigger = h('button', {
       type: 'button', className: 'kw-btn is-ghost is-md kw-account-trigger', id: 'account-trigger',
       'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle,
-      ...(items.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': 'false' } : {}),
+      ...(items.length > 0 ? {
+        'aria-haspopup': 'menu', 'aria-expanded': String(open),
+        onClick: (event: Event) => { event.preventDefault(); event.stopPropagation(); onToggle(); },
+      } : {}),
     },
       h('span', { className: 'kw-account-avatar is-initial', 'aria-hidden': 'true' }, model.accountInitial),
       h('span', { className: 'kw-nav-label' }, model.accountName),
       icon('chevron-down', { size: 'xs', className: 'kw-account-chevron' }));
     const menu = items.length > 0
-      ? h('div', { className: 'kw-top-more-menu kw-panel kw-account-menu', id: 'account-menu', role: 'menu', hidden: true },
+      ? h('div', { className: 'kw-top-more-menu kw-panel kw-account-menu', id: 'account-menu', role: 'menu', hidden: !open },
           items.map((item, index) => item.href
-            ? h('a', { key: item.id ?? index, className: `kw-menu-item${item.danger ? ' is-danger' : ''}`, role: 'menuitem', href: item.href }, item.label)
+            ? h('a', {
+                key: item.id ?? index, className: `kw-menu-item${item.danger ? ' is-danger' : ''}`, role: 'menuitem', href: item.href,
+                onClick: () => onPickAccount(item),
+              }, item.label)
             : h('button', {
                 key: item.id ?? index, type: 'button', className: `kw-menu-item${item.danger ? ' is-danger' : ''}`, role: 'menuitem',
                 'data-account-action': item.id,
+                onClick: () => onPickAccount(item),
               }, item.label)))
       : null;
     return h('div', { className: 'kw-rail-foot kw-account-bar', id: 'nav-footer' }, footerNav, trigger, menu);
@@ -327,32 +407,227 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
   function ConsoleShell(model: ConsoleShellReactModel): ConsoleReactNode {
     const labels = { ...DEFAULT_LABELS, ...(model.labels ?? {}) };
     const navSections = model.navSections ?? [{ items: model.navItems ?? [] }];
-    const footerNav = (model.footerNavItems ?? []).map((item, index) => h(React.Fragment ?? 'div', { key: item.id ?? index }, NavButton({ item, icon: model.icon })));
+    const footerNav = (model.footerNavItems ?? []).map((item, index) => h(React.Fragment ?? 'div', { key: item.id ?? index }, NavButton({ item, icon: model.icon, expandedGroups: {}, onToggleGroup: () => {} })));
+
+    const [narrow, setNarrow] = useShellState(false);
+    const [collapsed, setCollapsed] = useShellState(false);
+    const [drawerOpen, setDrawerOpen] = useShellState(false);
+    const [previewOpen, setPreviewOpen] = useShellState(false);
+    const [accountOpen, setAccountOpen] = useShellState(false);
+    const [switcherOpen, setSwitcherOpen] = useShellState(false);
+    const [moreOpen, setMoreOpen] = useShellState(false);
+    const [overflowIds, setOverflowIds] = useShellState<readonly string[]>([]);
+    const [expandedGroups, setExpandedGroups] = useShellState<Record<string, boolean>>({});
+    const [overlayWidth, setOverlayWidth] = useShellState(0);
+    const previewTimer = useShellRef<ReturnType<typeof setTimeout> | null>(null);
+    const dragState = useShellRef<{ x: number; width: number } | null>(null);
+
+    // 分组默认展开态来自模型声明；用户点开/点收的覆盖值只存在组件状态里。
+    const groupDefaults: Record<string, boolean> = {};
+    const collectGroups = (items: readonly ConsoleNavButton[]): void => {
+      items.forEach((item) => {
+        const children = item.children ?? [];
+        if (children.length === 0) return;
+        groupDefaults[item.id] = item.expanded !== false;
+        collectGroups(children);
+      });
+    };
+    navSections.forEach((section) => collectGroups(section.items));
+
+    const closePreview = (): void => {
+      if (previewTimer.current !== null) { clearTimeout(previewTimer.current); previewTimer.current = null; }
+      setPreviewOpen(false);
+    };
+    const openPreview = (): void => {
+      if (narrow || !collapsed) return;
+      if (previewTimer.current !== null) { clearTimeout(previewTimer.current); previewTimer.current = null; }
+      setPreviewOpen(true);
+    };
+    const schedulePreviewClose = (): void => {
+      if (narrow || !collapsed) return;
+      if (previewTimer.current !== null) clearTimeout(previewTimer.current);
+      previewTimer.current = setTimeout(() => { previewTimer.current = null; setPreviewOpen(false); }, 180);
+    };
+
+    // 视口跨断点时切换形态：宽屏停靠（可折叠），窄屏抽屉。
+    useShellEffect(() => {
+      const media = window.matchMedia('(max-width: 768px)');
+      const sync = (): void => setNarrow(media.matches);
+      sync();
+      media.addEventListener('change', sync);
+      return () => { media.removeEventListener('change', sync); };
+    }, []);
+
+    useShellEffect(() => { if (!narrow) setDrawerOpen(false); }, [narrow]);
+    useShellEffect(() => { if (!collapsed || narrow) setPreviewOpen(false); }, [collapsed, narrow]);
+    useShellEffect(() => () => { if (previewTimer.current !== null) clearTimeout(previewTimer.current); }, []);
+
+    // 菜单与抽屉的全局收口：点外部关闭、Esc 逐层关闭、窄屏点导航叶项后收起抽屉。
+    useShellEffect(() => {
+      const onDocumentClick = (event: Event): void => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (target === null) return;
+        if (target.closest('#top-more') === null) setMoreOpen(false);
+        if (target.closest('#account-trigger') === null && target.closest('#account-menu') === null) setAccountOpen(false);
+        if (target.closest('#rail-switcher-btn') === null && target.closest('#rail-switcher-menu') === null) setSwitcherOpen(false);
+        if (narrow && target.closest('a.kw-nav-row[data-route]') !== null) setDrawerOpen(false);
+      };
+      const onKeyDown = (event: KeyboardEvent): void => {
+        if (event.key !== 'Escape') return;
+        if (accountOpen) { setAccountOpen(false); return; }
+        if (switcherOpen) { setSwitcherOpen(false); return; }
+        if (moreOpen) { setMoreOpen(false); return; }
+        if (narrow && drawerOpen) { event.preventDefault(); setDrawerOpen(false); return; }
+        if (previewOpen) { setPreviewOpen(false); return; }
+        if (!narrow && !collapsed) setCollapsed(true);
+      };
+      document.addEventListener('click', onDocumentClick);
+      document.addEventListener('keydown', onKeyDown);
+      return () => {
+        document.removeEventListener('click', onDocumentClick);
+        document.removeEventListener('keydown', onKeyDown);
+      };
+    }, [narrow, accountOpen, switcherOpen, moreOpen, drawerOpen, previewOpen, collapsed]);
+
+    // 顶栏动作带溢出：宽度量测走组件状态，不直接改 DOM。
+    const slotWidths = useShellRef<Record<string, number>>({});
+    useShellEffect(() => {
+      const center = document.getElementById('top-actions');
+      if (center === null) return;
+      const measure = (): void => {
+        const slots = Array.from(center.querySelectorAll('.kw-top-action-slot')) as HTMLElement[];
+        if (slots.length === 0) { setOverflowIds([]); return; }
+        slots.forEach((slot) => {
+          const id = slot.getAttribute('data-top-action') ?? slot.querySelector('[data-top-action]')?.getAttribute('data-top-action') ?? '';
+          if (id === '' || slot.hasAttribute('hidden')) return;
+          slotWidths.current[id] = slot.getBoundingClientRect().width;
+        });
+        const available = center.clientWidth;
+        if (available <= 0) return;
+        const moreReserve = 36;
+        const gap = 4;
+        const optional = slots
+          .map((slot) => ({
+            id: slot.getAttribute('data-top-action') ?? slot.querySelector('[data-top-action]')?.getAttribute('data-top-action') ?? '',
+            keep: slot.hasAttribute('data-keep'),
+          }))
+          .filter((slot) => slot.id !== '' && !slot.keep);
+        let used = optional.reduce((total, slot) => total + (slotWidths.current[slot.id] ?? 0) + gap, 0);
+        const hidden: string[] = [];
+        for (let index = optional.length - 1; index >= 0 && used > available - moreReserve; index -= 1) {
+          const slot = optional[index];
+          if (slot === undefined) break;
+          hidden.unshift(slot.id);
+          used -= (slotWidths.current[slot.id] ?? 0) + gap;
+        }
+        setOverflowIds(hidden);
+      };
+      measure();
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { window.requestAnimationFrame(measure); }) : null;
+      observer?.observe(center);
+      window.addEventListener('resize', measure);
+      return () => {
+        observer?.disconnect();
+        window.removeEventListener('resize', measure);
+      };
+    }, [model.topActions]);
+
+    const toggleRail = (): void => {
+      if (narrow) { setDrawerOpen((open) => !open); return; }
+      closePreview();
+      setCollapsed((value) => !value);
+    };
+    const closeRail = (): void => {
+      if (narrow) { setDrawerOpen(false); return; }
+      closePreview();
+      setCollapsed(true);
+    };
+    const toggleGroup = (id: string): void => {
+      setExpandedGroups((prev) => ({ ...prev, [id]: !(prev[id] === undefined ? groupDefaults[id] === true : prev[id]) }));
+    };
+    const pickTopAction = (id: string): void => {
+      setMoreOpen(false);
+      const slot = document.querySelector(`#top-actions [data-top-action="${id}"]`);
+      if (!(slot instanceof HTMLElement || slot instanceof HTMLAnchorElement)) return;
+      if (slot instanceof HTMLAnchorElement && slot.getAttribute('href')) {
+        const href = slot.getAttribute('href') ?? '';
+        window.location.hash = href.startsWith('#') ? href : `#${href}`;
+        return;
+      }
+      slot.click();
+    };
+    const pickAccount = (item: { id?: string | undefined; href?: string | undefined }): void => {
+      setAccountOpen(false);
+      if (item.id !== undefined) emitShellEvent('kw:account-action', { id: item.id });
+    };
+    const pickSwitcher = (item: { id?: string | undefined; href?: string | undefined }): void => {
+      setSwitcherOpen(false);
+      if (item.id !== undefined) emitShellEvent('kw:project-select', { id: item.id });
+    };
+
+    const railToggleIcon = narrow
+      ? model.icon(drawerOpen ? 'panel-left' : 'menu')
+      : model.icon(collapsed ? 'panel-left' : 'panel-left-open');
+    const railToggleLabel = narrow
+      ? (drawerOpen ? labels.closeRail : labels.openRail)
+      : (collapsed ? labels.expandRail : labels.toggleRail);
+
+    const railNode = h('aside', {
+      className: `kw-rail kw-panel${narrow ? ' is-drawer' : ''}`,
+      id: 'rail', 'data-region': 'side',
+      'data-collapsed': String(narrow ? true : collapsed),
+      'data-open': String(narrow ? drawerOpen : collapsed && previewOpen),
+      'data-workspace': model.workspaceName, 'data-projects': String(model.projectCount),
+      'aria-label': labels.primaryNav,
+      onMouseEnter: () => openPreview(),
+      onMouseLeave: () => schedulePreviewClose(),
+    },
+      h(RailHead, {
+        model, icon: model.icon, labels,
+        switcherOpen, onToggleSwitcher: () => setSwitcherOpen((open) => !open),
+        onPickSwitcher: pickSwitcher, onCloseRail: closeRail,
+      }),
+      h('div', { className: 'kw-rail-scroll' },
+        h('nav', { className: 'kw-nav', id: 'nav-main', 'aria-label': labels.primaryNav },
+          model.navContext ? h(NavContextBlock, { context: model.navContext, icon: model.icon }) : null,
+          h(NavSections, { sections: navSections, icon: model.icon, expandedGroups, onToggleGroup: toggleGroup }))),
+      h(AccountBar, {
+        model, footerNav, icon: model.icon, labels,
+        open: accountOpen, onToggle: () => setAccountOpen((open) => !open), onPickAccount: pickAccount,
+      }));
+
     const tabs = Tabs({ tabs: model.tabs, icon: model.icon });
     const statuses = Statuses({ statuses: model.statuses, icon: model.icon });
-    const topActions = TopActions({ items: model.topActions ?? [], icon: model.icon, labels });
+    const topActions = TopActions({
+      items: model.topActions ?? [], icon: model.icon, labels,
+      hiddenIds: overflowIds, moreOpen,
+      onToggleMore: () => setMoreOpen((open) => !open),
+      onPickMore: pickTopAction,
+    });
     const toolbar = Toolbar({ items: model.toolbar ?? [], icon: model.icon });
     const viewToggle = ViewToggle({ items: model.viewToggle ?? [] });
     const saveChip = model.saveLabel ? h('span', { className: 'kw-save-chip' }, model.saveLabel) : null;
+    const overlayPanelStyle = overlayWidth > 0 ? { width: `${overlayWidth}px` } : undefined;
+
     return [
       model.sprite ?? null,
       h('a', { key: 'skip', className: 'kw-sr-only', href: '#main-content' }, labels.skipToContent),
       h('div', { key: 'shell', className: 'kw-shell', id: 'shell' },
         h('div', { className: 'kw-body' },
-          h('div', { className: 'kw-rail-space', id: 'rail-space', 'aria-hidden': 'true', style: { width: 'var(--kw-c-rail-width)' } }),
-          h('aside', {
-            className: 'kw-rail kw-panel', id: 'rail', 'data-region': 'side', 'data-collapsed': 'false',
-            'data-workspace': model.workspaceName, 'data-projects': String(model.projectCount), 'aria-label': labels.primaryNav,
+          h('div', {
+            className: 'kw-rail-space', id: 'rail-space', 'aria-hidden': 'true',
+            style: { width: narrow || collapsed ? '0px' : 'var(--kw-c-rail-width)' },
+          }),
+          narrow ? null : railNode,
+          h('div', {
+            className: 'kw-drawer', id: 'nav-drawer', 'data-region': 'drawer',
+            'data-open': String(narrow && drawerOpen), 'aria-hidden': String(!(narrow && drawerOpen)),
           },
-            h(RailHead, { model, icon: model.icon, labels }),
-            h('div', { className: 'kw-rail-scroll' },
-              h('nav', { className: 'kw-nav', id: 'nav-main', 'aria-label': labels.primaryNav },
-                model.navContext ? h(NavContextBlock, { context: model.navContext, icon: model.icon }) : null,
-                h(NavSections, { sections: navSections, icon: model.icon }))),
-            h(AccountBar, { model, footerNav, icon: model.icon, labels })),
-          h('div', { className: 'kw-drawer', id: 'nav-drawer', 'data-region': 'drawer', 'data-open': 'false', 'aria-hidden': 'true' },
-            h('div', { className: 'kw-drawer-backdrop', role: 'presentation', id: 'nav-drawer-backdrop' }),
-            h('div', { className: 'kw-drawer-panel kw-panel', id: 'nav-drawer-panel' })),
+            h('div', {
+              className: 'kw-drawer-backdrop', role: 'presentation', id: 'nav-drawer-backdrop',
+              onClick: () => setDrawerOpen(false),
+            }),
+            h('div', { className: 'kw-drawer-panel kw-panel', id: 'nav-drawer-panel' }, narrow ? railNode : null)),
           h('div', { className: 'kw-main-col' },
             h('div', { className: 'kw-topbar-band kw-panel', 'data-region': 'header' },
               h('div', { className: 'kw-row kw-topbar', role: 'banner' },
@@ -360,8 +635,14 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                   h('div', { className: 'kw-topbar-window-controls', 'aria-hidden': 'true' }),
                   h('button', {
                     type: 'button', className: 'kw-btn is-md is-ghost is-icon-only kw-topbar-toggle', id: 'rail-toggle',
-                    'aria-label': labels.toggleRail, title: labels.toggleRail, 'aria-expanded': 'true', 'aria-controls': 'rail',
-                  }, model.icon('panel-left'))),
+                    'aria-label': railToggleLabel, title: railToggleLabel,
+                    'aria-expanded': String(narrow ? drawerOpen : !collapsed), 'aria-controls': 'rail',
+                    onClick: (event: Event) => { event.preventDefault(); toggleRail(); },
+                    onMouseEnter: () => openPreview(),
+                    onMouseLeave: () => schedulePreviewClose(),
+                    onFocus: () => openPreview(),
+                    onBlur: () => schedulePreviewClose(),
+                  }, railToggleIcon)),
                 h('div', { className: 'kw-top-center', id: 'top-actions' }, topActions),
                 h('div', { className: 'kw-topbar-actions' }, saveChip))),
             h('div', { className: 'kw-tabs kw-panel', 'data-region': 'tabstrip' },
@@ -370,6 +651,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                 h('button', {
                   type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close-all', id: 'tab-close-all',
                   title: labels.closeAllTabs, 'aria-label': labels.closeAllTabs, hidden: model.tabs.length <= 1,
+                  onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:tabs-close-all'); },
                 }, model.icon('trash-2', { size: 'sm' })))),
             h('main', { className: 'kw-center kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
               model.navContext ? h(ContentBreadcrumb, { context: model.navContext, icon: model.icon }) : null,
@@ -380,11 +662,45 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
               h('div', { className: 'kw-row' },
                 h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus }, statuses)))),
           h('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: true },
-            h('aside', { className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title' },
-              h('div', { className: 'kw-right-handle', id: 'overlay-handle', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': labels.resizePanel }),
+            h('aside', {
+              className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title',
+              ...(overlayPanelStyle === undefined ? {} : { style: overlayPanelStyle }),
+            },
+              h('div', {
+                className: 'kw-right-handle', id: 'overlay-handle', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': labels.resizePanel,
+                onPointerDown: (event: PointerEvent) => {
+                  const panel = document.getElementById('overlay-panel');
+                  if (panel === null) return;
+                  dragState.current = { x: event.clientX, width: panel.getBoundingClientRect().width };
+                  event.currentTarget instanceof Element ? event.currentTarget.classList.add('is-active') : undefined;
+                  if (event.currentTarget instanceof Element && typeof event.currentTarget.setPointerCapture === 'function') {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  }
+                  event.preventDefault();
+                },
+                onPointerMove: (event: PointerEvent) => {
+                  const drag = dragState.current;
+                  if (drag === null) return;
+                  const max = Math.min(720, Math.max(280, window.innerWidth * 0.7));
+                  const width = Math.max(280, Math.min(max, drag.width + (drag.x - event.clientX)));
+                  setOverlayWidth(width);
+                },
+                onPointerUp: (event: PointerEvent) => {
+                  dragState.current = null;
+                  if (event.currentTarget instanceof Element) event.currentTarget.classList.remove('is-active');
+                },
+                onPointerCancel: (event: PointerEvent) => {
+                  dragState.current = null;
+                  if (event.currentTarget instanceof Element) event.currentTarget.classList.remove('is-active');
+                },
+              }),
               h('div', { className: 'kw-right-head' },
                 h('h2', { className: 'kw-right-title', id: 'overlay-title' }, model.overlayTitle ?? labels.overlay),
-                h('button', { className: 'kw-btn is-sm is-ghost is-icon-only', type: 'button', id: 'overlay-close', 'aria-label': labels.close, title: labels.close }, model.icon('x', { size: 'sm' }))),
+                h('button', {
+                  className: 'kw-btn is-sm is-ghost is-icon-only', type: 'button', id: 'overlay-close',
+                  'aria-label': labels.close, title: labels.close,
+                  onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:overlay-close', { reason: 'button' }); },
+                }, model.icon('x', { size: 'sm' }))),
               h('div', { className: 'kw-right-body', id: 'overlay-body', ...(model.overlayMarkup === undefined ? {} : { dangerouslySetInnerHTML: { __html: model.overlayMarkup } }) }, model.overlayMarkup === undefined ? (model.overlay ?? null) : null))))),
     ];
   }

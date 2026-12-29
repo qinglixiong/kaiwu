@@ -165,6 +165,9 @@ export interface ConsoleShellLabels {
   closeAllTabs: string;
   hideRail: string;
   toggleRail: string;
+  expandRail: string;
+  openRail: string;
+  closeRail: string;
   overlay: string;
   moreActions: string;
   resizePanel: string;

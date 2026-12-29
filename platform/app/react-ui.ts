@@ -1,6 +1,5 @@
 /** 平台应用对框架绑定的统一消费入口：页面与浮层用 React 节点组合，组件结构仍由各资产公开绑定产出。 */
 import * as React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { createReactButtonBinding } from '../frontend/components/button/src/bindings/react.ts';
 import { createReactTableBinding } from '../frontend/components/table/src/bindings/react.ts';
 import { createReactInputBinding } from '../frontend/components/input/src/bindings/react.ts';
@@ -13,7 +12,6 @@ import { createReactSwitchBinding } from '../frontend/components/switch/src/bind
 import { createReactListTemplateBinding } from '../frontend/templates/list/index.ts';
 import type { ListTemplateProps } from '../frontend/templates/list/index.ts';
 import type { ButtonProps } from '../frontend/components/button/contract.d.ts';
-import type { ModulePageResult } from './types.ts';
 
 /** Button 资产的 React 公开绑定。 */
 export const ReactButton = createReactButtonBinding(React);
@@ -57,15 +55,4 @@ export function REmptyState(props: { message: string; action?: React.ReactNode }
 
 export function RButton(props: ButtonProps, label?: string | number): React.ReactElement {
   return ReactButton(props, label) as React.ReactElement;
-}
-
-/** 页面结果：同时保留框架节点（壳内直接渲染）与序列化 HTML（API 片段）。 */
-export function reactPage(title: string, react: React.ReactNode): ModulePageResult {
-  return { title, react, html: renderToStaticMarkup(React.createElement(React.Fragment, null, react)) };
-}
-
-/** 迁移期统一出口：模块若已返回框架节点则序列化为 HTML，否则沿用字符串。 */
-export function modulePageHtml(page: ModulePageResult): string {
-  if (page.react !== undefined) return renderToStaticMarkup(React.createElement(React.Fragment, null, page.react));
-  return page.html ?? '';
 }

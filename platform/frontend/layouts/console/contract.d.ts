@@ -90,7 +90,7 @@ export interface ConsoleRailSwitcher { label: string; iconId?: string; href?: st
 export interface ConsoleToolbarItem { id?: string; label: string; iconId?: string; href?: string; pressed?: boolean; }
 export interface ConsoleViewToggleItem { id: string; label: string; active?: boolean; }
 export interface ConsoleAccountMenuItem { id: string; label: string; href?: string; danger?: boolean; }
-export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleRail: string; overlay: string; moreActions: string; resizePanel: string; }
+export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleRail: string; expandRail: string; openRail: string; closeRail: string; overlay: string; moreActions: string; resizePanel: string; }
 export interface ConsoleShellModel {
   appTitle: string;
   documentTitle?: string;

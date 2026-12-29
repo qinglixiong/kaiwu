@@ -519,6 +519,7 @@ export async function copyManagedProject(options: CopyProjectOptions): Promise<C
     templateId: 'copy',
     templateVersion: '1.0.0',
     projectKind: loadedSource.value.kind === 'platform' || loadedSource.value.kind === 'tooling' ? 'other' : loadedSource.value.kind,
+    renderMode: 'ssr',
   };
   if (options.dryRun === true) {
     return {
