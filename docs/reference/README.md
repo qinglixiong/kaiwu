@@ -40,7 +40,7 @@ node kaiwu.ts --help         # 在平台仓库 checkout 内直接运行（开发
 | `platform/tools/` | 平台工程工具：产品生成、能力安装、资产目录、项目检查、手动诊断（check-all） |
 | `templates/` | 创建独立产品使用的项目模板 |
 | `tooling/` | 仓库级生态工具：工作区、公共目录、登记模拟器、共享校验 |
-| （仓库外）独立项目仓库 | 原 `projects/` 与 `examples/` 已拆为平台仓库之外的独立 Git 仓库，经 `tooling/workspace/workspace.config.json` 登记 |
+| （仓库外）独立项目仓库 | 原 `projects/` 与 `examples/` 已拆为平台仓库之外的独立 Git 仓库，经本机 `tooling/workspace/workspace.config.json`（不入库）登记 |
 
 完整说明见 [`仓库目录与模块职责.md`](../../platform/governance/architecture/仓库目录与模块职责.md)。
 

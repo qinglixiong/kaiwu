@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * 文档检查：只校验入口文档与 Markdown 相对链接。
+ * 文档检查：校验入口文档、Markdown 相对链接与现行文档中的内联仓库路径。
  * - 核心入口文档存在，根 README 链接到架构与治理索引，CLAUDE.md 只转发 AGENTS.md；
- * - 全仓 Markdown（跳过生成目录与依赖目录）的相对链接均可解析。
+ * - 全仓 Markdown（跳过生成目录与依赖目录）的相对链接均可解析；
+ * - 现行文档反引号里的仓库相对路径必须存在（历史记录、第三方 pstack 与本机配置除外）。
  * 不限制新增文档，不做文件白名单、ADR 编号或主题权威登记表校验。
  *
  * 用法：npm run check:docs 或 node platform/tools/check-docs.ts
@@ -29,6 +30,10 @@ const REQUIRED = [
   'docs/README.md',
 ];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', '历史归档', 'generated', '.local', '.workbuddy', '.workbuddy-ai']);
+const INLINE_PATH_PREFIXES = ['platform/', 'docs/', 'templates/', 'tooling/', '.claude/', '.github/'];
+const INLINE_PATH_SKIP_FILES = new Set(['CHANGELOG.md']);
+const INLINE_PATH_SKIP_PREFIXES = ['platform/governance/decisions/adr/', 'platform/method/pstack/'];
+const LOCAL_ONLY_PATHS = new Set(['tooling/workspace/workspace.config.json']);
 
 const errors: string[] = [];
 
@@ -52,13 +57,28 @@ function collectMarkdown(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+function inlineRepoPath(raw: string): string | null {
+  const token = raw.trim();
+  if (!token || !INLINE_PATH_PREFIXES.some((prefix) => token.startsWith(prefix))) return null;
+  if (/[\s*?<>{}[\]$|"'`]/.test(token) || token.includes('...')) return null;
+  const candidate = token.split('#')[0]!.replace(/:\d+(?::\d+)?$/, '').replace(/\/+$/, '');
+  if (!candidate || LOCAL_ONLY_PATHS.has(candidate)) return null;
+  return candidate;
+}
+
 const files = collectMarkdown(REPO_ROOT).sort();
 const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
+const inlineCodeRe = /`([^`\n]+)`/g;
 let checked = 0;
+let inlineChecked = 0;
 for (const file of files) {
+  const rel = path.relative(REPO_ROOT, file);
   const text = fs.readFileSync(file, 'utf8');
+  const checkInlinePaths = !INLINE_PATH_SKIP_FILES.has(rel) && !INLINE_PATH_SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix));
   let inFence = false;
+  let lineNo = 0;
   for (const line of text.split(/\r?\n/)) {
+    lineNo++;
     if (/^\s*```/.test(line)) { inFence = !inFence; continue; }
     if (inFence) continue;
     for (const match of line.matchAll(linkRe)) {
@@ -69,7 +89,16 @@ for (const file of files) {
       checked++;
       const resolved = path.resolve(path.dirname(file), target);
       if (!fs.existsSync(resolved)) {
-        errors.push(`断链：${path.relative(REPO_ROOT, file)} → ${raw}`);
+        errors.push(`断链：${rel} → ${raw}`);
+      }
+    }
+    if (!checkInlinePaths) continue;
+    for (const match of line.matchAll(inlineCodeRe)) {
+      const candidate = inlineRepoPath(match[1] ?? '');
+      if (!candidate) continue;
+      inlineChecked++;
+      if (!fs.existsSync(path.join(REPO_ROOT, candidate))) {
+        errors.push(`内联路径不存在：${rel}:${lineNo} → ${candidate}（改为仓库内真实路径；历史记录不写进现行文档，由 Git 追溯）`);
       }
     }
   }
@@ -80,4 +109,4 @@ if (errors.length) {
   for (const error of errors) console.error(` - ${error}`);
   process.exit(1);
 }
-console.log(`文档入口与链接一致：${files.length} 份文档 / ${checked} 条相对链接`);
+console.log(`文档入口与链接一致：${files.length} 份文档 / ${checked} 条相对链接 / ${inlineChecked} 条内联路径`);
