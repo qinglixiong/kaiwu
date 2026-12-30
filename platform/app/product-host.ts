@@ -67,7 +67,7 @@ export interface RenderProductOptions {
 export function renderProductDocument(document: ProductDocument, options: RenderProductOptions = {}): string {
   const base = options.base ?? '/';
   const assetUrl = (href: string): string => base + href.replace(/^\//, '');
-  const sheets = (document.stylesheets ?? []).map((href) => `<link rel="stylesheet" href="${escapeHtml(assetUrl(href))}" />`).join('');
+  const sheets = (document.stylesheets ?? []).map((href) => `<link rel="stylesheet" href="${escapeHtml(assetUrl(href))}" />`).join('\n');
   const client = options.inlineClient === undefined
     ? `<script type="module" src="${escapeHtml(assetUrl(options.clientEntry ?? 'app.js'))}"></script>`
     : `<script type="module">${options.inlineClient.replace(/<\/script/gi, '<\\/script')}</script>`;
