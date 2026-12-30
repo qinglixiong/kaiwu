@@ -22,7 +22,6 @@ function makeRepo(): string {
   write('platform/a/src/violation.js', 'export const x = 1;\n');
   write('platform/a/src/ok.ts');
   write('platform/a/dist/build-output.mjs', 'export const y = 1;\n');
-  write('archive/history.mjs', 'export const z = 1;\n');
   write('platform/method/pstack/skills/demo/demo.js', 'export const d = 1;\n');
   write('platform/b/src/cjs.ts', CJS_EXPORT);
   write('tooling/c/src/violation.mjs', 'export const c = 1;\n');
@@ -49,9 +48,8 @@ test('只报第一方源码区的 JS 文件与 CJS 导出', () => {
   }
 });
 
-test('生成物、历史归档与第三方资产豁免', () => {
+test('生成物与第三方资产豁免', () => {
   assert.equal(isExempt('platform/a/dist/build-output.mjs'), true);
-  assert.equal(isExempt('archive/history.mjs'), true);
   assert.equal(isExempt('platform/method/pstack/skills/demo/demo.js'), true);
   assert.equal(isExempt('platform/a/src/violation.js'), false);
 });

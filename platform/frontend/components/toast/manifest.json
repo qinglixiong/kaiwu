@@ -18,13 +18,6 @@
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "archive/legacy-platform/app-shell/A01_view/src/toast.mjs",
-    "archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs",
-    "archive/legacy-platform/design-system/A02_interaction/src/toast.mjs",
-    "archive/legacy-platform/client-runtime/A03_state/src/toast-state.mjs",
-    "archive/legacy-platform/design-system/A10_design_system/components/toast/default/*"
-  ],
   "maturity": {
     "level": "evidence-backed",
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",

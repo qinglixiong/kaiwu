@@ -45,13 +45,6 @@
     ]
   },
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "archive/legacy-platform/app-shell/A01_view/src/select.mjs",
-    "archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs",
-    "archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs",
-    "archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs",
-    "archive/legacy-platform/design-system/A02_interaction/src/select.mjs"
-  ],
   "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "S05 可移植核心（core.ts）+ S06 宿主注入绑定（React/Vue）+ 兼容声明式 VNode/静态 HTML 输出；开合状态迁移消费平台统一触发契约 trigger-contract，不私藏第二份状态机",
   "maturity": {

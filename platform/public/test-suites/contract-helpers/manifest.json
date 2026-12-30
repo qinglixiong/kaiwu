@@ -13,9 +13,5 @@
     "defineStoreContractTests 约定（contract.d.ts）"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "archive/legacy-platform/data/E04_persistence/tests/contract-suite.mjs",
-    "archive/legacy-platform/contracts/D08_port/contracts/contract-suite.md"
-  ]
+  "thirdPartyDependencies": []
 }

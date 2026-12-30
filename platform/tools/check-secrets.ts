@@ -7,7 +7,7 @@
  * projectId 是 Project Manifest Schema 强制的 UUIDv7 业务标识，不是密钥；子目录 Manifest、
  * 其他字段、UUIDv4、普通文件里的同类 UUID 一律仍然红灯。递归扫描与 --staged 扫描共用同一判定函数。
  *
- * 该文件是密钥扫描的活跃实现；`platform/governance/archive/` 下的同名历史脚本只保留只读留档，
+ * 该文件是密钥扫描的唯一实现，
  * 手动诊断（platform/tools/check-all.ts）与可选提交前钩子只调用本文件。
  *
  * 用法：

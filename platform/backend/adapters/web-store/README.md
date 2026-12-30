@@ -32,7 +32,3 @@
 
 项目侧删除 `assets/<cap>/` 即完成退出；源码以拷源码方式分发，升级走显式同步，本包不注册、不上报、不依赖其它能力包。
 
-## 来源竖切
-
-- `platform/backend/adapters/file-store`（同一行为契约的宿主差异实现）
-- `platform/public/contracts/storage-port`（conformance 套件 + 浏览器宿主环境）

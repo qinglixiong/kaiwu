@@ -79,7 +79,6 @@ npm run evidence        # 按需运行：找不到浏览器时提示并跳过，
 - `themes/standard-theme` → 由 `themes/cockpit-theme` 取代。
 - `layouts/console/appearance/look.css`（archive 壳体样式）→ 由驾驶舱 `shell.css` 取代。
 
-两套令牌不是简单改值可互换（变量数、分层、命名都不同），因此不做兼容桥，直接单套收敛。`archive/` 下的历史资料只读，不因存在于 archive 就视为可交付能力。
 
 ## 组合原则
 

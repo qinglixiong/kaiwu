@@ -21,6 +21,3 @@
 项目侧删除 `assets/<cap>/` 即完成退出；源码以拷源码方式分发，升级走显式同步，本包不注册、不上报、不依赖其它能力包。
 `tests/` 下的卸载测试以临时目录拷贝-删除并扫描平台桶跨包引用，验证删除后项目与其它包零残留依赖。
 
-## 来源竖切
-
-- archive/legacy-platform/data/E04_persistence/src/json_file_store.mjs

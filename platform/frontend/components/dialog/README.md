@@ -21,14 +21,6 @@ Dialog 标准声明式模态对话框能力：role=dialog + aria-modal + aria-la
 
 项目侧删除 `assets/dialog/` 即完成退出；升级走显式同步（`copy-asset --diff` 审查后 `--upgrade --apply`），不静默覆盖本地修改。
 
-## 来源竖切
-
-- archive/legacy-platform/app-shell/A01_view/src/dialog.mjs
-- archive/legacy-platform/app-shell/A01_view/src/standard-props.mjs
-- archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs
-- archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs
-- archive/legacy-platform/design-system/A02_interaction/src/dialog.mjs
-
 ## 外观皮肤
 
 `appearance/look.css` + `appearance/appearance.json`：默认皮肤只消费驾驶舱语义令牌与组件绑定变量；宿主须先加载 `cockpit-tokens` 与 `base.css`。

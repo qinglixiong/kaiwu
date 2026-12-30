@@ -26,8 +26,5 @@
       "license": "ISC",
       "usage": "全量 SVG 图标源；规范化线宽后随资产落盘，许可声明随文件与 LICENSE 保留"
     }
-  ],
-  "sourceProvenance": [
-    "npm:lucide-static@1.96.0/icons/*.svg（ISC，规范化 stroke-width 2 → 1.75）"
   ]
 }

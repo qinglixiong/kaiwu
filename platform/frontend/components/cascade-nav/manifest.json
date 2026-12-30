@@ -16,10 +16,6 @@
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "热铁盒项目 frontend/js/core/workbench/index.js 的 createWorkbench（功能 › 模块 › 界面，浏览/打开分离与唯一真相源）",
-    "平台 kaiwu.navigation/1 的任意深度导航树与 params 子集匹配模型"
-  ],
   "interactionModel": "Headless 级联状态：上一级决定下一级候选；browse 级不覆盖已打开工作；open 级推进打开路径；浏览路径分叉时不高亮为打开态",
   "maturity": {
     "level": "evidence-backed",

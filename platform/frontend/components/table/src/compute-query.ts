@@ -1,7 +1,7 @@
 import type { TableRow, TableColumn, TableDataMode, TableSelectionMode, TableRowKey, PaginationState, PaginationResult, RowSelectionInput, RowSelectionState, ColumnPinningState, SelectionSummary, ToggleRowSelectionOptions, TableStateDraft, NormalizedTableState, ApplyTableQueryInput, TableQueryResult } from './types.d.ts';
 export type { TableDataMode, TableSelectionMode, TableRowKey, PaginationInput, PaginationState, PaginationResult, RowSelectionInput, RowSelectionState, ColumnPinningState, SelectionSummary, ToggleRowSelectionOptions, TableStateDraft, NormalizedTableState, ApplyTableQueryInput, TableQueryResult } from './types.d.ts';
 
-// Table 能力资产 · 分页 / 行选择 / 列状态 / 查询管线纯计算（拷源码来自 archive/legacy-platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs）
+// Table 能力资产 · 分页 / 行选择 / 列状态 / 查询管线纯计算
 import { normalizeColumns, resolveColumns, computePinnedOffsets, columnValue } from './compute-core.ts';
 import { normalizeSorting, sortRows } from './compute-core.ts';
 import { normalizeColumnFilters, filterRowsByColumns, filterRowsByGlobal } from './compute-core.ts';

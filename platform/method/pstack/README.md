@@ -92,8 +92,6 @@ morning.
 
 </details>
 
-
-
 when invoked it:
 
 1. matches your task to a [playbook](./skills/poteto-mode/playbooks/) and opens a todo list whose first items are its steps, copied in verbatim.
@@ -162,12 +160,9 @@ to keep [`/poteto-mode`](./skills/poteto-mode/SKILL.md) on across turns, pick it
 
 </details>
 
-
-
 ### examples
 
 mostly i type [`/poteto-mode`](./skills/poteto-mode/SKILL.md) at the start of a task and let it route to a playbook. the other skills fire as the steps need them. a few i reach for directly.
-
 
 <details>
 <summary>all the examples</summary>
