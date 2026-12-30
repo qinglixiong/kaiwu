@@ -20,11 +20,12 @@
     "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
-    "trigger-contract"
+    "trigger-contract",
+    "view-runtime"
   ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
-    "runtime": "zero-platform-runtime",
+    "runtime": "host-provided",
     "files": [
       "src/core.ts",
       "src/view.ts",
@@ -33,9 +34,7 @@
       "src/bindings/controller.ts",
       "src/bindings/react.ts",
       "src/bindings/vue.ts",
-      "conformance/vectors.ts"
-    ],
-    "includes": [
+      "conformance/vectors.ts",
       "../../primitives/trigger-contract/index.ts",
       "../../primitives/trigger-contract/contract.d.ts",
       "../../primitives/trigger-contract/src/state-machine.ts"

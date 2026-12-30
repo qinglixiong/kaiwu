@@ -43,7 +43,9 @@
       "removable": true,
       "contract": "platform/backend/adapters/file-store/contract.d.ts",
       "summary": "createJsonFileStore(options): RecordStore",
-      "dependencies": [],
+      "dependencies": [
+        "storage-port"
+      ],
       "publicSurface": [
         "createJsonFileStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
@@ -70,7 +72,9 @@
       "removable": true,
       "contract": "platform/backend/adapters/sqlite-store/contract.d.ts",
       "summary": "createSqliteFileStore(options): RecordStore",
-      "dependencies": [],
+      "dependencies": [
+        "storage-port"
+      ],
       "publicSurface": [
         "createSqliteFileStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
@@ -97,7 +101,9 @@
       "removable": true,
       "contract": "platform/backend/adapters/web-store/contract.d.ts",
       "summary": "createWebStorageStore(options): RecordStore",
-      "dependencies": [],
+      "dependencies": [
+        "storage-port"
+      ],
       "publicSurface": [
         "createWebStorageStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions / WebStorageLike)"
@@ -124,7 +130,9 @@
       "removable": true,
       "contract": "platform/frontend/bindings/view-bindings/contract.d.ts",
       "summary": "toReact(React, vnode, opts) / toVue(VueApi, vnode, opts) / reactEventName",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "toReact(React, vnode, opts) / toVue(VueApi, vnode, opts) / reactEventName",
         "createReactBindings / createVueBindings / defineStandardElement",
@@ -152,7 +160,9 @@
       "removable": true,
       "contract": "platform/frontend/components/button/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
         "createReactButtonBinding(ReactApi) / toReactButtonNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -250,7 +260,9 @@
       "removable": true,
       "contract": "platform/frontend/components/checkbox/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
         "createReactCheckboxBinding(ReactApi) / toReactCheckboxNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -281,7 +293,9 @@
       "removable": true,
       "contract": "platform/frontend/components/dialog/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Dialog、React 绑定与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Dialog、React 绑定与类型，不 import 内部 src/）",
         "createReactDialogBinding(ReactApi) / toReactDialogNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -313,7 +327,9 @@
       "removable": true,
       "contract": "platform/frontend/components/input/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
         "createReactInputBinding(ReactApi) / toReactInputNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -346,7 +362,8 @@
       "contract": "platform/frontend/components/select/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
       "dependencies": [
-        "trigger-contract"
+        "trigger-contract",
+        "view-runtime"
       ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
@@ -383,7 +400,9 @@
       "removable": true,
       "contract": "platform/frontend/components/switch/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
         "createReactSwitchBinding(ReactApi) / toReactSwitchNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -414,7 +433,9 @@
       "removable": true,
       "contract": "platform/frontend/components/table/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
         "createReactTableBinding(ReactApi) / toReactTableNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -479,7 +500,9 @@
       "removable": true,
       "contract": "platform/frontend/components/toast/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
         "createReactToastBinding(ReactApi) / toReactToastNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -543,7 +566,8 @@
       "contract": "platform/frontend/layouts/console/contract.d.ts",
       "summary": "createShellState(options): ShellState",
       "dependencies": [
-        "cockpit-tokens"
+        "cockpit-tokens",
+        "shell-slots"
       ],
       "publicSurface": [
         "createShellState(options): ShellState",
@@ -584,7 +608,8 @@
       "contract": "platform/frontend/layouts/topnav/contract.d.ts",
       "summary": "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
       "dependencies": [
-        "cockpit-tokens"
+        "cockpit-tokens",
+        "shell-slots"
       ],
       "publicSurface": [
         "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
@@ -700,7 +725,9 @@
       "removable": true,
       "contract": "platform/frontend/templates/list/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
         "createReactListTemplateBinding(ReactApi) / toReactListNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -903,7 +930,9 @@
       "removable": true,
       "contract": "platform/public/contracts/deployment/contract.d.ts",
       "summary": "kaiwu.release-manifest/1",
-      "dependencies": [],
+      "dependencies": [
+        "host-capability"
+      ],
       "publicSurface": [
         "kaiwu.release-manifest/1",
         "kaiwu.deployment-manifest/1",
@@ -1098,7 +1127,10 @@
       "removable": true,
       "contract": "platform/public/deploy-adapters/deploy-adapter-cloudflare/contract.d.ts",
       "summary": "getAdapterDescriptor(): AdapterDescriptor",
-      "dependencies": [],
+      "dependencies": [
+        "deployment",
+        "host-capability"
+      ],
       "publicSurface": [
         "getAdapterDescriptor(): AdapterDescriptor",
         "plan(manifest, profile, envConfig): AdapterResult<AdapterPlan>",

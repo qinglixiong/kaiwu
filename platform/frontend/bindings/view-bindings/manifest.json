@@ -11,7 +11,9 @@
     "createReactBindings / createVueBindings / defineStandardElement",
     "h / cls / portal / fragment / iconVNode"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "view-runtime"
+  ],
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed",

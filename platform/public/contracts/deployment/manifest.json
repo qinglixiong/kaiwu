@@ -22,7 +22,9 @@
     "verifyDeploymentChain / projectDeployment / appendDeploymentEvent",
     "schemas/versions.json"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "host-capability"
+  ],
   "thirdPartyDependencies": [
     "ajv@8.17.1",
     "ajv-formats@3.0.1",

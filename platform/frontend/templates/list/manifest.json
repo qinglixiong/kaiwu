@@ -63,10 +63,12 @@
       }
     ]
   },
-  "dependencies": [],
+  "dependencies": [
+    "view-runtime"
+  ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
-    "runtime": "zero-platform-runtime",
+    "runtime": "host-provided",
     "files": [
       "src/component.ts",
       "src/bindings/react.ts"

@@ -10,6 +10,8 @@
     "createSqliteFileStore(options): RecordStore",
     "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "storage-port"
+  ],
   "thirdPartyDependencies": []
 }
