@@ -17,6 +17,7 @@
     "appearance/look.css 由平台应用样式栈登记为 /assets/toast.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
+    "view-bindings",
     "view-runtime"
   ],
   "thirdPartyDependencies": [],
