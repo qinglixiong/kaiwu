@@ -123,6 +123,9 @@ if (CHECK) {
   }
   console.log(`build-shell-tokens: ${OUTPUT} 与契约一致（${contract.tokens.length} 个变量）`);
 } else {
-  fs.writeFileSync(outAbs, next);
+  // 原子替换：并发跑生成器与 --check 时，读取方只会看到完整旧版或完整新版，不会读到半截文件
+  const tmp = `${outAbs}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, next);
+  fs.renameSync(tmp, outAbs);
   console.log(`build-shell-tokens: 写入 ${OUTPUT}（${contract.tokens.length} 个变量）`);
 }

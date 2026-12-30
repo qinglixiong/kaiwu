@@ -38,3 +38,6 @@ platform/app/generated/
 # 其他 AI 工具本地残留，不入库（历史由 Git 跟踪）
 .trae/
 .workbuddy/
+
+# 生成器原子写入的临时文件
+*.tmp-*
