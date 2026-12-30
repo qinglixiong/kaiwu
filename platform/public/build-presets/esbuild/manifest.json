@@ -1,0 +1,14 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "esbuild",
+  "bucket": "public",
+  "kind": "build-presets",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "bundleEntry(input, options): Promise<BundleResult>（保留位：签名先定死，实现未到）"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": []
+}

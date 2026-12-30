@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
@@ -12,7 +12,8 @@
     "Button(props, label): VNode",
     "createButtonController(props): Controller<ButtonState>",
     "buttonReducer / buttonActions / selectButtonBusy",
-    "appearance/look.css + appearance/appearance.json"
+    "appearance/look.css + appearance/appearance.json",
+    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],

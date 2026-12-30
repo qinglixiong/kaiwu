@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import 级联状态函数 与类型，不 import 内部 src/）",
@@ -12,7 +12,8 @@
     "initialCascadeState / selectCascade / selectBrowse / resolveCascade（任意多级级联纯状态机，hover 预览与点击确认分离）",
     "CascadeLevelDef.action = browse | open（浏览与打开分离，唯一真相源 open）",
     "CascadeView.openPath 与 CascadeLevelView.honest / opened（诚实高亮）",
-    "宿主把每行 CascadeLevelView 绑定标准行容器 .kw-row，不复制行几何"
+    "宿主把每行 CascadeLevelView 绑定标准行容器 .kw-row，不复制行几何",
+    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
