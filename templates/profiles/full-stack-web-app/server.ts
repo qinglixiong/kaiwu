@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_RENDERER } from '#kaiwu/renderers';
 import { createProductAppHost, renderProductDocument, type ProductDocument } from '#kaiwu/product-host';
 import { build } from './build.ts';
 import { createPageResolver } from '#kaiwu/page-definition';

@@ -26,16 +26,16 @@ export interface AppShape {
 }
 
 export const APP_SHAPES: Readonly<Record<string, AppShapeDeclaration>> = {
-  'ssr:react': { renderMode: 'ssr', host: 'node-http', client: 'react', renderer: 'react' },
-  'static:react': { renderMode: 'static', host: 'static-export', client: 'react', renderer: 'react' },
-  'csr:react': { renderMode: 'csr', host: 'node-http', client: 'react', renderer: 'react' },
-  'ssr:vue': { renderMode: 'ssr', host: 'node-http', client: 'vue', renderer: 'vue' },
-  'static:vue': { renderMode: 'static', host: 'static-export', client: 'vue', renderer: 'vue' },
-  'csr:vue': { renderMode: 'csr', host: 'node-http', client: 'vue', renderer: 'vue' },
+  'ssr-react': { renderMode: 'ssr', host: 'node-http', client: 'react', renderer: 'react' },
+  'static-react': { renderMode: 'static', host: 'static-export', client: 'react', renderer: 'react' },
+  'csr-react': { renderMode: 'csr', host: 'node-http', client: 'react', renderer: 'react' },
+  'ssr-vue': { renderMode: 'ssr', host: 'node-http', client: 'vue', renderer: 'vue' },
+  'static-vue': { renderMode: 'static', host: 'static-export', client: 'vue', renderer: 'vue' },
+  'csr-vue': { renderMode: 'csr', host: 'node-http', client: 'vue', renderer: 'vue' },
 };
 
 export function appShapeKey(renderMode: RenderMode, framework = 'react'): string {
-  return `${renderMode}:${framework}`;
+  return `${renderMode}-${framework}`;
 }
 
 export function assertAppShape(shape: AppShape): void {
