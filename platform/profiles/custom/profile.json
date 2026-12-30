@@ -3,7 +3,7 @@
   "id": "custom",
   "version": "2.0.0",
   "templateId": "custom",
-  "templateVersion": "1.3.0",
+  "templateVersion": "1.4.0",
   "templateRoot": "templates/profiles/custom",
   "kinds": [
     "custom"

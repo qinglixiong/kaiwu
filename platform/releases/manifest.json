@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T04:17:05.975Z",
-  "templatesSha256": "382e62296d852b367242485a08ae2cb87b80ca89bf88e42c7040fc8f07be1a6d",
+  "generatedAt": "2026-12-30T04:23:46.789Z",
+  "templatesSha256": "5faacd32120991f2e57bfc0a8d7b86a4acc4822d303041ff6e214d05d92ba1c1",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -190,51 +190,51 @@
     {
       "id": "browser-web-app",
       "version": "2.0.0",
-      "templateVersion": "1.3.0",
+      "templateVersion": "1.4.0",
       "semanticDigest": "bdd8c7316645b2aea780f286a4fe27b539c91621d64bcc38bad4a7a55894c13e"
     },
     {
       "id": "cli",
       "version": "2.0.0",
-      "templateVersion": "1.3.0",
+      "templateVersion": "1.4.0",
       "semanticDigest": "0ff40adc1fcb3b084d41b6e2d1b4fa5571577bb70049197897892b7ac9303e68"
     },
     {
       "id": "cloudflare-worker",
       "version": "2.0.0",
-      "templateVersion": "1.3.0",
+      "templateVersion": "1.4.0",
       "semanticDigest": "f9cb6682babbbe54b9cb369f722c4e068ebdf1a2dd57d3c6f065d542bcfe976e"
     },
     {
       "id": "custom",
       "version": "2.0.0",
-      "templateVersion": "1.3.0",
+      "templateVersion": "1.4.0",
       "semanticDigest": "96dc5ec32670f460c39c365d02c044b1be0fa624b9f2deeaa3e64d6b0e88bb4d"
     },
     {
       "id": "full-stack-web-app",
       "version": "2.0.0",
-      "templateVersion": "1.3.1",
+      "templateVersion": "1.4.0",
       "semanticDigest": "b8bb2566c1a50a77d49c96858cc76af91d8d950d1981d26eba48168efe740be0"
     },
     {
       "id": "library",
       "version": "2.0.0",
-      "templateVersion": "1.3.0",
+      "templateVersion": "1.4.0",
       "semanticDigest": "e15fc29801f9fbec259d3af22cabb17bab278921f9614570529b355b6e650de5"
     },
     {
       "id": "node-service",
-      "version": "2.0.0",
-      "templateVersion": "2.3.0",
+      "version": "2.1.0",
+      "templateVersion": "2.4.0",
       "semanticDigest": "285f807a5b098fb94da3a739d7e16c1064cb6ba4494a84253dd3880548da8493"
     },
     {
       "id": "static-site",
       "version": "2.0.0",
-      "templateVersion": "1.3.0",
+      "templateVersion": "1.4.0",
       "semanticDigest": "07cb2244a3d5d69e052147d85730a6080d1319cc1100e6b41b71500495c7a733"
     }
   ],
-  "resourceDigest": "74afbfc60a22eb5f784212abd99ba81af8e383187d8c7563e579d34316ac8c67"
+  "resourceDigest": "2079a4fda42b608e6f6a9520741d75ea95c34a7ddb012d3e7f4dae8caaf74d02"
 }

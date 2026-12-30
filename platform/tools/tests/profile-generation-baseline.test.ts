@@ -4,6 +4,7 @@
  *
  * 归一化只允许两处，因为它们每次生成必然不同、与生成逻辑无关：
  *   - `kaiwu.project.json` 的 `metadata["kaiwu.product"].templateProvenance.generatedAt`（写入时刻）
+ *   - `project-context.json` 的 `updatedAt`（与 generatedAt 同一次生成的写入时刻）
  *   - 生成时随机分配的 projectId（出现在 Manifest 与 project-context 等文本产物里）
  * 除此以外任何字节变化都会让测试失败。
  *
@@ -32,7 +33,9 @@ const baseline = JSON.parse(
 ) as Record<string, BaselineEntry>;
 
 const GENERATED_AT = /("generatedAt": ")[^"]*(")/;
+const UPDATED_AT = /("updatedAt": ")[^"]*(")/;
 const MANIFEST = 'kaiwu.project.json';
+const CONTEXT = 'project-context.json';
 const TEXT_EXTENSIONS = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
 /**
  * 运行时分发产物不是模板产物：`deps/` 与 `kaiwu.deps.lock.json` 由 runtime-bundle 按平台版本现场生成，
@@ -58,6 +61,7 @@ function normalize(raw: Buffer, relative: string, projectId: string): Buffer {
   if (!TEXT_EXTENSIONS.has(path.extname(relative))) return raw;
   let text = raw.toString('utf8').split(projectId).join('<projectId>');
   if (relative === MANIFEST) text = text.replace(GENERATED_AT, '$1<generatedAt>$2');
+  if (relative === CONTEXT) text = text.replace(UPDATED_AT, '$1<updatedAt>$2');
   return Buffer.from(text, 'utf8');
 }
 
