@@ -38,3 +38,23 @@ export interface RecordStore {
 }
 
 export type RecordStoreFactory = (options?: StoreOptions) => RecordStore;
+
+/** Minimal synchronous Web Storage surface (window.localStorage satisfies it). */
+export interface WebStorageLike {
+  readonly length: number;
+  key(index: number): string | null;
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface StorageAdapterEnvironment {
+  /** Injected Web Storage for browser storage adapters (e.g. window.localStorage or in-memory test storage). */
+  readonly webStorage?: WebStorageLike;
+}
+
+/** Uniform factory exported by every storage adapter package entry (src/index.ts) as `createStore`. */
+export type StorageAdapterFactory = (
+  options?: StoreOptions,
+  environment?: StorageAdapterEnvironment,
+) => RecordStore;

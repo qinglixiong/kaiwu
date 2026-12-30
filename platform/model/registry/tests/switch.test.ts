@@ -49,9 +49,13 @@ test('planTargetSwitch renders deterministic marker-first controlled files insid
     checkCombination: createAppShapeCombinationChecker(SHAPES),
     moduleSpecifiers: MODULES,
   });
-  assert.equal(plan.files.length, 4);
+  assert.equal(plan.files.length, 8);
   assert.deepEqual(plan.files.map((f) => f.path), [
+    `${CONTROLLED_DIR}/build.ts`,
+    `${CONTROLLED_DIR}/client.ts`,
+    `${CONTROLLED_DIR}/deploy.ts`,
     `${CONTROLLED_DIR}/entry.ts`,
+    `${CONTROLLED_DIR}/server.ts`,
     `${CONTROLLED_DIR}/storage.ts`,
     `${CONTROLLED_DIR}/target.ts`,
     `${CONTROLLED_DIR}/view.ts`,

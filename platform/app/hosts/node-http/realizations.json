@@ -9,7 +9,7 @@
       "implements": [
         "runtime/RuntimeTopology/node-server-process"
       ],
-      "entrypoint": "platform/app/hosts/node-http/server.ts",
+      "entrypoint": "platform/app/hosts/node-http/fetch-server.ts",
       "summary": "长驻 Node HTTP 宿主：进程内装配应用上下文并对外提供本机回环 HTTP 服务。"
     }
   ]

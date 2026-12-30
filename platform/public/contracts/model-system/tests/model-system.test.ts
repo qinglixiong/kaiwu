@@ -9,6 +9,7 @@ import {
   RealizationsDocumentSchema,
   TargetConfigSchema,
   ProductModelDocumentSchema,
+  ModelControlledManifestSchema,
 } from '../types/schema-literals.generated.ts';
 import {
   buildRealizationCatalog,
@@ -17,6 +18,7 @@ import {
   validateRealizationsDocument,
   validateTargetConfig,
   validateProductModelDocument,
+  validateModelControlledManifest,
 } from '../src/index.ts';
 import type { ModelRealizationEntry } from '../types/index.js';
 
@@ -137,3 +139,59 @@ test('package metadata versions stay consistent and contract.d.ts is thin', () =
   const dts = readFileSync(path.join(PKG_DIR, 'contract.d.ts'), 'utf8');
   assert.ok(!dts.includes('interface ') && !dts.includes('type TargetConfig ='), 'contract.d.ts must not hand-declare duplicate fields');
 });
+
+test('model-controlled manifest JSON Schema and pure validator align on valid fixture and invalid cases (incl \\S whitespace rule)', () => {
+  const ajv = createContractAjv();
+  ajv.addSchema(ModelSystemCommonSchema);
+  ajv.addSchema(RealizationsDocumentSchema);
+  ajv.addSchema(TargetConfigSchema);
+  ajv.addSchema(ProductModelDocumentSchema);
+  ajv.addSchema(ModelControlledManifestSchema);
+
+  const ajvValidate = ajv.getSchema(ModelControlledManifestSchema.$id)!;
+  const validDoc = loadJson('fixtures/valid/model-controlled-manifest-basic.json') as Record<string, unknown>;
+  assert.equal(ajvValidate(validDoc), true, JSON.stringify(ajvValidate.errors));
+  assert.equal(validateModelControlledManifest(validDoc).ok, true);
+
+  const sha = 'b'.repeat(64);
+  const fileAt = (pathValue: string) => ({ ...validDoc, files: [{ path: pathValue, sha256: sha }] });
+  const invalidSharedCases: Array<[string, unknown]> = [
+    ['not an object', 42],
+    ['wrong schema const', { ...validDoc, schema: 'kaiwu.model-controlled/2' }],
+    ['extra top-level key', { ...validDoc, extra: true }],
+    ['blank framework string (\\S)', { ...validDoc, targetConfig: { ...(validDoc.targetConfig as object), framework: '   ' } }],
+    ['whitespace-only storage string (\\S)', { ...validDoc, targetConfig: { ...(validDoc.targetConfig as object), storage: '\t\n ' } }],
+    ['path outside controlled dir', fileAt('src/business/foo.ts')],
+    ['parent traversal segment', fileAt('.kaiwu/generated/../escape.ts')],
+    ['current dir segment', fileAt('.kaiwu/generated/./entry.ts')],
+    ['empty path segment', fileAt('.kaiwu/generated/a//entry.ts')],
+    ['backslash in path segment', fileAt('.kaiwu/generated/a\\entry.ts')],
+    ['non-.ts file', fileAt('.kaiwu/generated/entry.js')],
+    ['relative dir outside prefix without trailing slash confusion', fileAt('.kaiwu/generated-elsewhere/entry.ts')],
+    ['short sha256', { ...validDoc, files: [{ path: '.kaiwu/generated/entry.ts', sha256: 'abc123' }] }],
+    ['uppercase sha256', { ...validDoc, files: [{ path: '.kaiwu/generated/entry.ts', sha256: 'A'.repeat(64) }] }],
+    ['extra key in file entry', { ...validDoc, files: [{ path: '.kaiwu/generated/entry.ts', sha256: sha, mode: 420 }] }],
+  ];
+  for (const [name, candidate] of invalidSharedCases) {
+    const ajvOk = Boolean(ajvValidate(candidate));
+    const pureOk = validateModelControlledManifest(candidate).ok;
+    assert.equal(ajvOk, false, `Ajv should reject: ${name}`);
+    assert.equal(pureOk, false, `pure validator should reject: ${name}`);
+  }
+
+  // 纯校验器语义查重：路径相同但 sha256 不同的重复条目拒绝
+  const dup = { ...validDoc, files: [(validDoc.files as unknown[])[0] as object, { path: '.kaiwu/generated/entry.ts', sha256: sha }] };
+  assert.equal(validateModelControlledManifest(dup).ok, false);
+
+  // 其他两份 Schema 的纯空白字符串同样被 Ajv 与纯校验器同时拒绝
+  const realizations = loadJson('fixtures/valid/realizations-frameworks.json') as Record<string, unknown>;
+  const firstReal = (realizations.realizations as Record<string, unknown>[])[0] as Record<string, unknown>;
+  const blankSummaryRealizations = { ...realizations, realizations: [{ ...firstReal, summary: '   ' }] };
+  ajvValidateRealizations(ajv, blankSummaryRealizations);
+  assert.equal(validateRealizationsDocument(blankSummaryRealizations).ok, false, 'whitespace-only summary rejected by pure validator');
+});
+
+function ajvValidateRealizations(ajv: ReturnType<typeof createContractAjv>, doc: unknown): void {
+  const fn = ajv.getSchema(RealizationsDocumentSchema.$id)!;
+  assert.equal(fn(doc), false, 'Ajv must reject whitespace-only realization summary');
+}

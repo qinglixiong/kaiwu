@@ -29,8 +29,11 @@ import {
   assertSafeControlledPath,
   createAppShapeCombinationChecker,
   createControlledManifest,
+  defaultModuleSpecifiers,
   planTargetSwitch,
 } from '../model/registry/switch.ts';
+import { installTargetRuntimeDependency } from './target-runtime-deps.ts';
+import { LOCK_FILE } from './platform-deps.ts';
 import type {
   ModelControlledManifest,
   ModelControlledManifestFile,
@@ -50,6 +53,8 @@ export interface ApplyTargetSwitchOptions {
   readonly moduleSpecifiers?: Partial<SkeletonModuleSpecifiers>;
   /** 仅测试故障注入用：提交阶段完成第 N 个文件替换后抛错，验证回滚还原（正常调用不传）。 */
   readonly testOnlyFailAfterCommitStep?: number;
+  /** 仅测试故障注入用：每次完成一步提交（含 manifest）后同步回调，可用于测试真实 SIGKILL 崩溃（正常调用不传）。 */
+  readonly testOnlyOnCommitStep?: (completedStep: number, totalSteps: number) => void;
 }
 
 export interface ApplyTargetSwitchResult {
@@ -205,6 +210,166 @@ export function assertControlledTreeSafe(projectDir: string, writeRelPaths: read
   for (const rel of writeRelPaths) checkPath(rel);
 }
 
+const SWITCH_RECOVERY_REL_DIR = '.kaiwu/switch-recovery';
+const SWITCH_JOURNAL_SCHEMA = 'kaiwu.switch-journal/1';
+
+interface SwitchJournalEntry {
+  readonly relPath: string;
+  readonly existed: boolean;
+  readonly backupName: string | null;
+}
+
+interface SwitchJournal {
+  readonly schema: typeof SWITCH_JOURNAL_SCHEMA;
+  readonly txId: string;
+  readonly phase: 'prepared' | 'committing' | 'manifest-committed' | 'rolling-back';
+  readonly entries: readonly SwitchJournalEntry[];
+}
+
+/**
+ * 锁前引导安全检查：在 `acquireSwitchLock` 创建/写 `.kaiwu/switch.lock` 之前，
+ * 拒绝 `.kaiwu`、恢复目录、锁文件或 manifest 路径上存在符号链接或非目录祖先。
+ * 防止 `.kaiwu` 是指向项目外的符号链接时把锁或恢复文件写到项目外（TOCTOU 前置阻断）。
+ */
+export function assertSwitchBootstrapSafe(projectDir: string): void {
+  const fail = (rel: string, reason: string): never => {
+    throw new TargetSwitchError('CONTROLLED_PATH_FORBIDDEN', [{
+      code: 'CONTROLLED_PATH_FORBIDDEN',
+      message: `Unsafe switch bootstrap path "${rel}": ${reason} (0 files changed).`,
+    }]);
+  };
+  const lstatOrNull = (abs: string): fs.Stats | null => {
+    try { return fs.lstatSync(abs); } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw err;
+    }
+  };
+  const checkChain = (rel: string, leafKind: 'dir' | 'file'): void => {
+    const parts = rel.split('/');
+    let cur = projectDir;
+    for (let i = 0; i < parts.length; i++) {
+      cur = path.join(cur, parts[i]!);
+      const st = lstatOrNull(cur);
+      if (!st) return;
+      if (st.isSymbolicLink()) fail(rel, `symbolic link is forbidden: ${parts.slice(0, i + 1).join('/')}`);
+      const isLeaf = i === parts.length - 1;
+      if (!isLeaf && !st.isDirectory()) fail(rel, `non-directory ancestor: ${parts.slice(0, i + 1).join('/')}`);
+      if (isLeaf && leafKind === 'dir' && !st.isDirectory()) fail(rel, 'expected directory');
+      if (isLeaf && leafKind === 'file' && !st.isFile()) fail(rel, 'expected regular file');
+    }
+  };
+  checkChain('.kaiwu', 'dir');
+  checkChain(SWITCH_RECOVERY_REL_DIR, 'dir');
+  checkChain(SWITCH_LOCK_REL_PATH, 'file');
+  checkChain(CONTROLLED_MANIFEST_REL_PATH, 'file');
+}
+
+function writeAtomicFileSync(fileAbs: string, data: string | Buffer): void {
+  fs.mkdirSync(path.dirname(fileAbs), { recursive: true });
+  const tmp = `${fileAbs}.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    fs.writeFileSync(tmp, data, typeof data === 'string' ? { encoding: 'utf8', flush: true } : { flush: true });
+    fs.renameSync(tmp, fileAbs);
+  } catch (err) {
+    try { if (fs.existsSync(tmp)) fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    throw err;
+  }
+}
+
+function writeJournalFile(txDir: string, journal: SwitchJournal): void {
+  writeAtomicFileSync(path.join(txDir, 'journal.json'), JSON.stringify(journal, null, 2) + '\n');
+}
+
+function assertValidJournalEntry(entry: SwitchJournalEntry): void {
+  if (entry.relPath === CONTROLLED_MANIFEST_REL_PATH) return;
+  if (!entry.relPath.startsWith(`${CONTROLLED_DIR}/`)) {
+    throw new TargetSwitchError('MANIFEST_INVALID', [{ code: 'MANIFEST_INVALID', message: `Recovery journal entry escapes controlled dir: ${entry.relPath}` }]);
+  }
+  assertSafeControlledPath(entry.relPath, []);
+}
+
+/** 幂等地按磁盘备份恢复单个事务目录（只有全部恢复成功后才删除 journal 目录）。 */
+function restoreSwitchJournalDir(projectDir: string, txDir: string): string {
+  const journalAbs = path.join(txDir, 'journal.json');
+  const raw = JSON.parse(fs.readFileSync(journalAbs, 'utf8')) as SwitchJournal;
+  if (raw.schema !== SWITCH_JOURNAL_SCHEMA || typeof raw.txId !== 'string' || !Array.isArray(raw.entries)) {
+    throw new TargetSwitchError('MANIFEST_INVALID', [{ code: 'MANIFEST_INVALID', message: `Invalid recovery journal: ${journalAbs}` }]);
+  }
+  const txDirReal = fs.realpathSync(txDir);
+  for (const entry of raw.entries) {
+    assertValidJournalEntry(entry);
+    if (entry.backupName !== null && !/^b-\d+\.bin$/.test(entry.backupName)) {
+      throw new TargetSwitchError('MANIFEST_INVALID', [{ code: 'MANIFEST_INVALID', message: `Invalid backup name in journal: ${entry.backupName}` }]);
+    }
+    const backupAbs = entry.backupName === null ? null : path.join(txDir, 'backups', entry.backupName);
+    if (backupAbs !== null) {
+      const relToTx = path.relative(txDirReal, backupAbs);
+      if (relToTx.startsWith('..') || path.isAbsolute(relToTx)) {
+        throw new TargetSwitchError('MANIFEST_INVALID', [{ code: 'MANIFEST_INVALID', message: 'Backup path escapes transaction directory' }]);
+      }
+    }
+    const targetAbs = path.join(projectDir, entry.relPath);
+    assertControlledTreeSafe(projectDir, [entry.relPath]);
+    if (entry.existed) {
+      if (backupAbs === null || !fs.existsSync(backupAbs)) {
+        throw new TargetSwitchError('MANIFEST_INVALID', [{ code: 'MANIFEST_INVALID', message: `Missing recovery backup for ${entry.relPath}` }]);
+      }
+      writeAtomicFileSync(targetAbs, fs.readFileSync(backupAbs));
+    } else if (fs.existsSync(targetAbs)) {
+      fs.rmSync(targetAbs, { force: true });
+      if (entry.relPath !== CONTROLLED_MANIFEST_REL_PATH) {
+        removeEmptyDirsUpTo(path.dirname(targetAbs), path.join(projectDir, CONTROLLED_DIR));
+      }
+    }
+  }
+  // 清理该事务残留的 staging 临时文件
+  const genDir = path.join(projectDir, CONTROLLED_DIR);
+  if (fs.existsSync(genDir) && fs.statSync(genDir).isDirectory()) {
+    for (const name of fs.readdirSync(genDir)) {
+      if (name.endsWith(`.stage-${raw.txId}.tmp`)) {
+        try { fs.rmSync(path.join(genDir, name), { force: true }); } catch { /* ignore */ }
+      }
+    }
+  }
+  fs.rmSync(txDir, { recursive: true, force: true });
+  return raw.txId;
+}
+
+/**
+ * 手动触发崩溃恢复（公开入口）：自行获取排他切换锁，拒绝在有活跃切换运行时抢占恢复。
+ * 若当前已有进程持有锁，抛 CONCURRENT_SWITCH_IN_PROGRESS 且 0 修改。
+ */
+export function recoverInterruptedSwitches(projectDir: string): string[] {
+  assertSwitchBootstrapSafe(projectDir);
+  const token = `recover-${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const release = acquireSwitchLock(projectDir, token);
+  try {
+    return recoverInterruptedSwitchesLocked(projectDir);
+  } finally {
+    release();
+  }
+}
+
+/** 调用者必须已持有 projectDir 的切换锁（applyTargetSwitch 内部路径复用，避免不可重入锁死锁）。 */
+function recoverInterruptedSwitchesLocked(projectDir: string): string[] {
+  const rootAbs = path.join(projectDir, SWITCH_RECOVERY_REL_DIR);
+  assertSwitchBootstrapSafe(projectDir);
+  if (!fs.existsSync(rootAbs)) return [];
+  const recovered: string[] = [];
+  for (const dirent of fs.readdirSync(rootAbs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!dirent.isDirectory() || dirent.isSymbolicLink()) continue;
+    const txDir = path.join(rootAbs, dirent.name);
+    if (fs.existsSync(path.join(txDir, 'journal.json'))) {
+      recovered.push(restoreSwitchJournalDir(projectDir, txDir));
+    } else {
+      // 还没写出 journal（备份阶段尚未开始提交）：受控文件未被改动，直接清掉残留目录
+      fs.rmSync(txDir, { recursive: true, force: true });
+    }
+  }
+  try { fs.rmdirSync(rootAbs); } catch { /* non-empty or absent */ }
+  return recovered;
+}
+
 /** 纯内存预检 + 受控落盘。预检任何失败都发生在第一次写盘之前。 */
 export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTargetSwitchResult {
   const projectDir = path.resolve(options.projectDir);
@@ -212,19 +377,18 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
     throw new Error(`Project directory does not exist or is not a directory: ${projectDir}`);
   }
   const repoRoot = path.resolve(options.repoRoot ?? DEFAULT_REPO_ROOT);
-  const repoRootPosix = toPosix(repoRoot);
-  const defaultSpecifiers: SkeletonModuleSpecifiers = {
-    renderers: `${repoRootPosix}/platform/app/renderers/index.ts`,
-    renderModes: `${repoRootPosix}/platform/app/render-modes/index.ts`,
-    repoRoot: repoRootPosix,
-  };
-  const moduleSpecifiers: SkeletonModuleSpecifiers = { ...defaultSpecifiers, ...options.moduleSpecifiers };
+  const moduleSpecifiers: SkeletonModuleSpecifiers = { ...defaultModuleSpecifiers(), ...options.moduleSpecifiers };
   const protectedPaths = options.protectedPaths ?? ['src/domain', 'src/business'];
   const dryRun = options.dryRun ?? false;
 
   const token = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  if (!dryRun) assertSwitchBootstrapSafe(projectDir);
   const releaseLock = dryRun ? null : acquireSwitchLock(projectDir, token);
   try {
+    if (!dryRun) {
+      assertSwitchBootstrapSafe(projectDir);
+      recoverInterruptedSwitchesLocked(projectDir);
+    }
     // 锁内重新读取 manifest 与计算规划：若等待锁期间别的切换已提交，这里拿到的是最新状态
     const previousManifestRaw = readManifestFromDisk(projectDir);
     const catalog = options.catalog ?? loadCatalogEntries(repoRoot);
@@ -247,6 +411,8 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
       ...plan.files.map((f) => f.path),
       ...plan.deletePaths,
       CONTROLLED_MANIFEST_REL_PATH,
+      'deps/app-runtime/entry/.switch-safety-check.ts',
+      LOCK_FILE,
     ]);
 
     const manifestFiles: ModelControlledManifestFile[] = plan.files
@@ -318,32 +484,55 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
       };
     }
 
-    // —— 事务式提交：先备份原字节 + 全量 staging，再替换；任一失败自动回滚 ——
-    const touchedRelPaths = [...new Set([...writtenPaths, ...deletedPaths, CONTROLLED_MANIFEST_REL_PATH])];
-    const backup = new Map<string, Buffer | null>();
-    for (const rel of touchedRelPaths) {
+    // —— 平台运行时依赖（deps/app-runtime + kaiwu.deps.lock.json）：先在 staging 安装校验后原子换入 ——
+    installTargetRuntimeDependency({ projectDir, repoRoot, catalog });
+
+    // —— 持久化 Journal + 磁盘原字节备份事务：抗进程崩溃 / SIGKILL ——
+    const recoveryRoot = path.join(projectDir, SWITCH_RECOVERY_REL_DIR);
+    const txDir = path.join(recoveryRoot, token);
+    fs.mkdirSync(path.join(txDir, 'backups'), { recursive: true });
+    const touchedRelPaths = [...new Set([...writtenPaths, ...deletedPaths, CONTROLLED_MANIFEST_REL_PATH])].sort();
+    const entries: SwitchJournalEntry[] = [];
+    for (let i = 0; i < touchedRelPaths.length; i++) {
+      const rel = touchedRelPaths[i]!;
       const abs = path.join(projectDir, rel);
-      backup.set(rel, fs.existsSync(abs) ? fs.readFileSync(abs) : null);
+      const existed = fs.existsSync(abs);
+      const backupName = existed ? `b-${String(i).padStart(4, '0')}.bin` : null;
+      if (existed && backupName !== null) {
+        const orig = fs.readFileSync(abs);
+        fs.writeFileSync(path.join(txDir, 'backups', backupName), orig, { flush: true });
+      }
+      entries.push({ relPath: rel, existed, backupName });
     }
-    const stagedTmpPaths: { tmpAbs: string; abs: string }[] = [];
+    const writePhase = (phase: SwitchJournal['phase']): void => {
+      writeJournalFile(txDir, { schema: SWITCH_JOURNAL_SCHEMA, txId: token, phase, entries });
+    };
+    writePhase('prepared');
+
+    const totalSteps = writtenPaths.length + deletedPaths.length + 1;
     let committedSteps = 0;
     const tick = (): void => {
       committedSteps += 1;
+      if (options.testOnlyOnCommitStep) options.testOnlyOnCommitStep(committedSteps, totalSteps);
       if (options.testOnlyFailAfterCommitStep !== undefined && committedSteps === options.testOnlyFailAfterCommitStep) {
         throw new Error(`Simulated target switch commit failure after step ${committedSteps} (injected by test)`);
       }
     };
+    const stagedTmpPaths: string[] = [];
     try {
+      writePhase('committing');
       for (const f of plan.files) {
         if (unchangedPaths.includes(f.path)) continue;
         const abs = path.join(projectDir, f.path);
         fs.mkdirSync(path.dirname(abs), { recursive: true });
         const tmpAbs = `${abs}.stage-${token}.tmp`;
         fs.writeFileSync(tmpAbs, f.content, 'utf8');
-        stagedTmpPaths.push({ tmpAbs, abs });
+        stagedTmpPaths.push(tmpAbs);
       }
-      for (const { tmpAbs, abs } of stagedTmpPaths) {
-        fs.renameSync(tmpAbs, abs);
+      const changedSet = new Set(writtenPaths);
+      for (const f of plan.files) {
+        if (!changedSet.has(f.path)) continue;
+        fs.renameSync(`${path.join(projectDir, f.path)}.stage-${token}.tmp`, path.join(projectDir, f.path));
         tick();
       }
       for (const rel of deletedPaths) {
@@ -355,31 +544,25 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
         tick();
       }
       const manifestAbs = path.join(projectDir, CONTROLLED_MANIFEST_REL_PATH);
-      fs.mkdirSync(path.dirname(manifestAbs), { recursive: true });
       const tmpManifest = `${manifestAbs}.stage-${token}.tmp`;
       fs.writeFileSync(tmpManifest, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+      stagedTmpPaths.push(tmpManifest);
       fs.renameSync(tmpManifest, manifestAbs);
       tick();
+      writePhase('manifest-committed');
+      fs.rmSync(txDir, { recursive: true, force: true });
+      try { fs.rmdirSync(recoveryRoot); } catch { /* non-empty or absent */ }
     } catch (commitErr) {
-      // 回滚：恢复原文件原字节与旧 manifest；删除本次新建的文件；清掉临时文件
-      for (const [rel, orig] of backup) {
-        const abs = path.join(projectDir, rel);
-        try {
-          if (orig === null) {
-            if (fs.existsSync(abs)) fs.rmSync(abs, { force: true });
-          } else {
-            fs.mkdirSync(path.dirname(abs), { recursive: true });
-            const rtmp = `${abs}.rollback-${token}.tmp`;
-            fs.writeFileSync(rtmp, orig);
-            fs.renameSync(rtmp, abs);
-          }
-        } catch { /* 尽力回滚其余文件 */ }
-      }
-      for (const { tmpAbs } of stagedTmpPaths) {
+      for (const tmpAbs of stagedTmpPaths) {
         if (fs.existsSync(tmpAbs)) {
           try { fs.rmSync(tmpAbs, { force: true }); } catch { /* ignore */ }
         }
       }
+      try {
+        writePhase('rolling-back');
+      } catch { /* best effort */ }
+      restoreSwitchJournalDir(projectDir, txDir);
+      try { fs.rmdirSync(recoveryRoot); } catch { /* non-empty or absent */ }
       throw commitErr;
     }
 

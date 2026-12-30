@@ -64,7 +64,8 @@ export const RealizationsDocumentSchema = {
     "package": {
       "type": "string",
       "minLength": 1,
-      "description": "Owning capability package id; realizations live beside the real code they declare."
+      "description": "Owning capability package id; realizations live beside the real code they declare.",
+      "pattern": "\\S"
     },
     "realizations": {
       "type": "array",
@@ -89,12 +90,14 @@ export const RealizationsDocumentSchema = {
         "id": {
           "type": "string",
           "minLength": 1,
-          "description": "Realization id within its slot, e.g. react, vue, file-store."
+          "description": "Realization id within its slot, e.g. react, vue, file-store.",
+          "pattern": "\\S"
         },
         "slot": {
           "type": "string",
           "minLength": 1,
-          "description": "Target slot dimension, e.g. framework, renderMode, storage, deployTarget, host, client, shellAdapter, buildPreset, or a component-binding slot."
+          "description": "Target slot dimension, e.g. framework, renderMode, storage, deployTarget, host, client, shellAdapter, buildPreset, or a component-binding slot.",
+          "pattern": "\\S"
         },
         "status": {
           "$ref": "urn:kaiwu:schema:model-system:common:1#/$defs/lifecycleStatus"
@@ -112,11 +115,13 @@ export const RealizationsDocumentSchema = {
         "entrypoint": {
           "type": "string",
           "minLength": 1,
-          "description": "Path to real entrypoint relative to repository root (or owning package when inside package)."
+          "description": "Path to real entrypoint relative to repository root (or owning package when inside package).",
+          "pattern": "\\S"
         },
         "summary": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "version": {
           "type": "string",
@@ -126,7 +131,8 @@ export const RealizationsDocumentSchema = {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           }
         }
       }
@@ -150,35 +156,43 @@ export const TargetConfigSchema = {
     },
     "framework": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "renderMode": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "storage": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "deployTarget": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "host": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "client": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "shellAdapter": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "buildPreset": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "extensions": {
       "type": "object",
@@ -208,11 +222,13 @@ export const ProductModelDocumentSchema = {
     },
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "title": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "delivery": {
       "type": "object",
@@ -225,7 +241,8 @@ export const ProductModelDocumentSchema = {
         "kind": {
           "type": "string",
           "minLength": 1,
-          "description": "Delivery archetype such as fullstack-web, static-site, edge-api, cli, library."
+          "description": "Delivery archetype such as fullstack-web, static-site, edge-api, cli, library.",
+          "pattern": "\\S"
         },
         "pages": {
           "type": "array",
@@ -241,25 +258,30 @@ export const ProductModelDocumentSchema = {
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "path": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "title": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "purpose": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "sections": {
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "pattern": "\\S"
                 }
               }
             }
@@ -270,7 +292,8 @@ export const ProductModelDocumentSchema = {
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "description": "Product-relative paths owned by hand-written AI/business logic that config switching never overwrites."
         }
@@ -291,7 +314,8 @@ export const ProductModelDocumentSchema = {
           "minItems": 1,
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           }
         }
       }
@@ -316,7 +340,8 @@ export const ProductModelDocumentSchema = {
             "properties": {
               "name": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "rowSchema": {
                 "type": "object",
@@ -326,7 +351,8 @@ export const ProductModelDocumentSchema = {
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "pattern": "\\S"
                 }
               }
             }
@@ -337,10 +363,58 @@ export const ProductModelDocumentSchema = {
   }
 } as const;
 
-export type ModelSystemCommon = FromSchema<typeof ModelSystemCommonSchema, { references: [typeof RealizationsDocumentSchema, typeof TargetConfigSchema, typeof ProductModelDocumentSchema, typeof ModelSystemCommonSchema] }>;
+export const ModelControlledManifestSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:model-system:model-controlled-manifest:1",
+  "title": "Kaiwu Model Controlled Manifest (kaiwu.model-controlled/1)",
+  "description": "Ownership manifest for generated skeleton files under .kaiwu/generated/. Only listed files with matching sha256 and marker may be overwritten or removed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "targetConfig",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.model-controlled/1"
+    },
+    "targetConfig": {
+      "$ref": "urn:kaiwu:schema:model-system:target-config:1"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^\\.kaiwu/generated/[^/\\\\\\u0000]+(?:/[^/\\\\\\u0000]+)*\\.ts$",
+            "not": {
+              "pattern": "(^|/)\\.\\.?(/|$)"
+            }
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+} as const;
 
-export type RealizationsDocument = FromSchema<typeof RealizationsDocumentSchema, { references: [typeof ModelSystemCommonSchema, typeof TargetConfigSchema, typeof ProductModelDocumentSchema, typeof RealizationsDocumentSchema] }>;
+export type ModelSystemCommon = FromSchema<typeof ModelSystemCommonSchema, { references: [typeof RealizationsDocumentSchema, typeof TargetConfigSchema, typeof ProductModelDocumentSchema, typeof ModelControlledManifestSchema, typeof ModelSystemCommonSchema] }>;
 
-export type TargetConfig = FromSchema<typeof TargetConfigSchema, { references: [typeof ModelSystemCommonSchema, typeof RealizationsDocumentSchema, typeof ProductModelDocumentSchema, typeof TargetConfigSchema] }>;
+export type RealizationsDocument = FromSchema<typeof RealizationsDocumentSchema, { references: [typeof ModelSystemCommonSchema, typeof TargetConfigSchema, typeof ProductModelDocumentSchema, typeof ModelControlledManifestSchema, typeof RealizationsDocumentSchema] }>;
 
-export type ProductModelDocument = FromSchema<typeof ProductModelDocumentSchema, { references: [typeof ModelSystemCommonSchema, typeof RealizationsDocumentSchema, typeof TargetConfigSchema, typeof ProductModelDocumentSchema] }>;
+export type TargetConfig = FromSchema<typeof TargetConfigSchema, { references: [typeof ModelSystemCommonSchema, typeof RealizationsDocumentSchema, typeof ProductModelDocumentSchema, typeof ModelControlledManifestSchema, typeof TargetConfigSchema] }>;
+
+export type ProductModelDocument = FromSchema<typeof ProductModelDocumentSchema, { references: [typeof ModelSystemCommonSchema, typeof RealizationsDocumentSchema, typeof TargetConfigSchema, typeof ModelControlledManifestSchema, typeof ProductModelDocumentSchema] }>;
+
+export type ModelControlledManifestDocument = FromSchema<typeof ModelControlledManifestSchema, { references: [typeof ModelSystemCommonSchema, typeof RealizationsDocumentSchema, typeof TargetConfigSchema, typeof ProductModelDocumentSchema, typeof ModelControlledManifestSchema] }>;

@@ -40,6 +40,7 @@ function makeHarness(): Harness {
   fs.mkdirSync(path.join(projectDir, 'src/business'), { recursive: true });
   fs.mkdirSync(path.join(projectDir, 'src/domain'), { recursive: true });
   fs.mkdirSync(bundleDir, { recursive: true });
+  fs.symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(projectDir, 'node_modules'), 'dir');
   fs.writeFileSync(path.join(projectDir, 'src/business/pricing.ts'), 'export const price = 120;\n', 'utf8');
   fs.writeFileSync(path.join(projectDir, 'src/domain/order.ts'), 'export const currency = "CNY";\n', 'utf8');
   return { root, projectDir, bundleDir };
@@ -66,11 +67,11 @@ function snapshotDir(dir: string): Record<string, string> {
 
 function assertNonControlledUnchanged(before: Record<string, string>, after: Record<string, string>): void {
   for (const [rel, hash] of Object.entries(before)) {
-    if (rel.startsWith(`${CONTROLLED_DIR}/`) || rel === CONTROLLED_MANIFEST_REL_PATH) continue;
+    if (rel.startsWith(`${CONTROLLED_DIR}/`) || rel === CONTROLLED_MANIFEST_REL_PATH || rel.startsWith('deps/') || rel === 'kaiwu.deps.lock.json') continue;
     assert.equal(after[rel], hash, `non-controlled file changed: ${rel}`);
   }
   for (const rel of Object.keys(after)) {
-    assert.ok(before[rel] !== undefined || rel.startsWith(`${CONTROLLED_DIR}/`) || rel === CONTROLLED_MANIFEST_REL_PATH, `unexpected new non-controlled file: ${rel}`);
+    assert.ok(before[rel] !== undefined || rel.startsWith(`${CONTROLLED_DIR}/`) || rel === CONTROLLED_MANIFEST_REL_PATH || rel.startsWith('deps/') || rel === 'kaiwu.deps.lock.json', `unexpected new non-controlled file: ${rel}`);
   }
 }
 
@@ -133,7 +134,7 @@ test('switch react/ssr/file-store -> vue/static/sqlite-store -> back keeps busin
     // A: React SSR + file-store
     const ra1 = applyTargetSwitch({ projectDir: h.projectDir, targetConfig: CONFIG_A });
     assert.equal(ra1.ok, true);
-    assert.equal(ra1.writtenPaths.length, 4);
+    assert.equal(ra1.writtenPaths.length, 8);
     assertControlledManifestConsistent(h);
     const aFiles = new Map<string, string>();
     for (const f of ra1.manifest.files) {
@@ -206,7 +207,7 @@ test('switch react/ssr/file-store -> vue/static/sqlite-store -> back keeps busin
     // B -> A 往返：受控文件逐字节回到首轮 A
     const ra2 = applyTargetSwitch({ projectDir: h.projectDir, targetConfig: CONFIG_A });
     assert.equal(ra2.ok, true);
-    assert.equal(ra2.writtenPaths.length, 4);
+    assert.equal(ra2.writtenPaths.length + ra2.unchangedPaths.length, 8);
     for (const [rel, content] of aFiles) {
       const buf = fs.readFileSync(path.join(h.projectDir, rel), 'utf8');
       assert.equal(buf, content, `roundtrip byte mismatch for ${rel}`);

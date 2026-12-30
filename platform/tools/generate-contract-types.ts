@@ -32,6 +32,7 @@ const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }
       ['RealizationsDocumentSchema', 'RealizationsDocument', 'platform/public/contracts/model-system/schemas/realizations.schema.json'],
       ['TargetConfigSchema', 'TargetConfig', 'platform/public/contracts/model-system/schemas/target-config.schema.json'],
       ['ProductModelDocumentSchema', 'ProductModelDocument', 'platform/public/contracts/model-system/schemas/product-model.schema.json'],
+      ['ModelControlledManifestSchema', 'ModelControlledManifestDocument', 'platform/public/contracts/model-system/schemas/model-controlled-manifest.schema.json'],
     ],
   },
   {

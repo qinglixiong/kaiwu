@@ -33,3 +33,14 @@ Storage Port 的公共行为契约与共享 Conformance Suite。适配器（如 
 ## 边界
 
 本包只定义 Port 与 Conformance，不实现持久化、事务调度、迁移或备份；不绑定具体存储引擎或云厂商。
+
+## 统一适配器工厂导出（`StorageAdapterFactory` / `createStore`）
+
+所有存储适配器包的运行时公开入口（`src/index.ts`）统一导出 `createStore`（类型别名 `StorageAdapterFactory`）：
+`(options?: StoreOptions, environment?: StorageAdapterEnvironment) => RecordStore`。
+
+- `file-store` / `sqlite-store`：`createStore({ dir })`，`dir` 省略时默认 `.kaiwu-store`；
+- `web-store`：`createStore({ dir }, { webStorage })`（亦兼容首参 `options.storage` 与浏览器 `globalThis.localStorage`），未提供可用 Web Storage 时显式抛错、绝不静默丢持久化。
+
+消费方（如受控骨架 `storage.ts`）只写 `import { createStore } from '<适配器锚点>'`，不再需要按实现 id 猜测 `createJsonFileStore` 等导出名映射。
+

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 模型体系切换与可移植接线（#282）
+
+- 受控骨架从 4 文件扩展为按执行阶段拆分的 8 个受控文件（`target`/`view`/`entry`/`storage`/`client`/`server`/`build`/`deploy.ts`），新增 `storage`（统一 `createStore`）、`shellAdapter`（`resolveShellAdapter`）、`client`（`mountKaiwuApp`/`mountVueApp`）、`host`（`startNodeHttpHost` 服务端 / `exportStaticPages` 静态导出）、`buildPreset`（esbuild / ts-node）与 `deployTarget`（Cloudflare `plan`）真实代码接线；`deploy.ts` 只产计划，执行须宿主注入授权上下文。
+- 非 dry-run 的 `applyTargetSwitch` 会把骨架运行时闭包经 `installDependency({ kind: 'app-runtime' })` 安装到项目内 `deps/app-runtime/<version>` 与无版本号镜像 `deps/app-runtime/entry/`，并更新 `kaiwu.deps.lock.json`；生成代码只引用项目相对 `deps/` 路径，不再包含平台仓库绝对路径。
+- 受控落盘新增锁前 `assertSwitchBootstrapSafe`（`.kaiwu`/`switch.lock`/恢复目录符号链接在拿锁前拒绝）、`.kaiwu/switch-recovery/` 持久化 Journal 与磁盘原字节备份（支持真实 SIGKILL 后下次持锁自动恢复）；新增公共契约 `kaiwu.model-controlled/1`（`ModelControlledManifestSchema` 与 `validateModelControlledManifest`），非空字符串字段统一加 `pattern: "\\S"`；Transform 新增轻量 `assessSchemaCompatibility` 分级；存储三适配器统一以 `src/index.ts` 导出 `createStore`。
+
 ### 模型体系契约（model-system 0.1.0）
 
 - 新增公开契约包 `platform/public/contracts/model-system`：`kaiwu.realizations/1`（能力包共址 `realizations.json` 多套实现清单）、`kaiwu.target-config/1`（多套切换配置）、`kaiwu.product-model/1`（渐进式产品模型实例）三份 JSON Schema，TS 类型经 `generate-contract-types.ts` 自动派生，`contract.d.ts` 保持薄转发。

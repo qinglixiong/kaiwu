@@ -1,5 +1,5 @@
 /** Pure, runtime-neutral structural validators (zero node:* / framework imports). */
-import type { ModelRealizationEntry, ProductModelDocument, RealizationsDocument, TargetConfig } from '../types/index.ts';
+import type { ModelControlledManifestDocument, ModelRealizationEntry, ProductModelDocument, RealizationsDocument, TargetConfig } from '../types/index.ts';
 
 export type ValidationResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -169,5 +169,43 @@ export function validateProductModelDocument(input: unknown): ValidationResult<P
   }
   return errors.length === 0
     ? { ok: true, value: input as ProductModelDocument }
+    : { ok: false, errors };
+}
+
+/** Pure structural validator for `kaiwu.model-controlled/1`; sha256/path rules mirror the JSON Schema. */
+export function validateModelControlledManifest(input: unknown): ValidationResult<ModelControlledManifestDocument> {
+  const errors: string[] = [];
+  if (!isRecord(input)) return { ok: false, errors: ['manifest: must be an object'] };
+  onlyKeys(input, ['schema', 'targetConfig', 'files'], 'manifest', errors);
+  if (input.schema !== 'kaiwu.model-controlled/1') errors.push('manifest.schema: must be "kaiwu.model-controlled/1"');
+  const target = validateTargetConfig(input.targetConfig);
+  if (!target.ok) errors.push(...target.errors.map((e) => `manifest.targetConfig -> ${e}`));
+  if (!Array.isArray(input.files)) {
+    errors.push('manifest.files: must be an array');
+  } else {
+    const seen = new Set<string>();
+    input.files.forEach((f, i) => {
+      if (!isRecord(f)) {
+        errors.push(`manifest.files[${i}]: must be an object`);
+        return;
+      }
+      onlyKeys(f, ['path', 'sha256'], `manifest.files[${i}]`, errors);
+      if (!nonEmptyString(f.path) || !f.path.startsWith('.kaiwu/generated/')) {
+        errors.push(`manifest.files[${i}].path: must be a non-empty path under .kaiwu/generated/`);
+      } else {
+        const segs = f.path.split('/');
+        if (segs.some((s) => s === '' || s === '.' || s === '..') || f.path.includes('\\') || f.path.includes('\0') || !f.path.endsWith('.ts')) {
+          errors.push(`manifest.files[${i}].path: must be a safe posix .ts path without dot segments`);
+        }
+        if (seen.has(f.path)) errors.push(`manifest.files[${i}].path: duplicate path "${f.path}"`);
+        seen.add(f.path);
+      }
+      if (typeof f.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(f.sha256)) {
+        errors.push(`manifest.files[${i}].sha256: must be 64 lowercase hex chars`);
+      }
+    });
+  }
+  return errors.length === 0
+    ? { ok: true, value: input as unknown as ModelControlledManifestDocument }
     : { ok: false, errors };
 }

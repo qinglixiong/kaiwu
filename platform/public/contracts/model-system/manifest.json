@@ -10,6 +10,7 @@
     "kaiwu.realizations/1（能力包共址 realizations.json 多套实现声明）",
     "kaiwu.target-config/1（多套切换配置）",
     "kaiwu.product-model/1（渐进式产品模型实例）",
+    "kaiwu.model-controlled/1（受控骨架清单与逐文件 sha256 归属契约）",
     "buildRealizationCatalog / resolveTargetConfig（纯函数解析；reserved 选中显式报错不降级）"
   ],
   "dependencies": [

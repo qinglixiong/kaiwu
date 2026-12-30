@@ -6,6 +6,7 @@ export type {
   RealizationsDocument,
   TargetConfig,
   ProductModelDocument,
+  ModelControlledManifestDocument,
 } from './schema-literals.generated.js';
 
 export type ModelRealizationEntry = RealizationsDocument['realizations'][number];
