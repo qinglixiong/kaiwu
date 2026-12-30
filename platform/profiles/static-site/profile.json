@@ -1,9 +1,9 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "static-site",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "templateId": "static-site",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.5.0",
   "templateRoot": "templates/profiles/static-site",
   "kinds": [
     "static-site"
@@ -13,6 +13,7 @@
   "renderMode": "static",
   "sharedFiles": [
     "check.ts",
-    "serve.ts"
+    "serve.ts",
+    "scripts/build-support.ts"
   ]
 }

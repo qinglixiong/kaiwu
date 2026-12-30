@@ -1,84 +1,31 @@
 /**
- * 浏览器应用构建：esbuild 打包 React 客户端入口（框架运行时随包内联，产物零运行依赖），
+ * 浏览器应用构建：esbuild 把 React 客户端入口打成单个 IIFE（框架运行时随包内联，产物零运行依赖），
  * 静态资源与组件外观一并落到 dist，可直接静态托管或用浏览器打开。
- * 同时保留既有产物契约：`src` 下每个 .ts 模块在 dist 同路径编译为 .mjs（零依赖 stripTypeScriptTypes）。
+ *
+ * 产物怎么来的逻辑（逐模块类型剥离、打包配置、样式按依赖入口拼接）统一在 `build-support.ts`，
+ * 这里只声明本形态额外的产物：入口 HTML 与站点样式。
  */
-import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { readFileSync, type Dirent } from 'node:fs';
-import { dirname, extname, join, relative } from 'node:path';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripTypeScriptTypes } from 'node:module';
-import { build as bundle } from 'esbuild';
+import { PRODUCT_STYLESHEETS, assetFile, bundleBrowserEntry, compileModules } from '#kaiwu/build-support';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(root, 'src');
 const outDir = join(root, 'dist');
-/** 样式来源：按依赖入口解析版本目录，不写死副本路径。令牌层是外观的唯一样式来源。 */
-const STYLESHEETS: ReadonlyArray<readonly [string, string]> = [
-  ['cockpit-tokens', 'appearance/tokens.css'],
-  ['cockpit-tokens', 'appearance/base.css'],
-  ['button', 'appearance/look.css'],
-  ['dialog', 'appearance/look.css'],
-];
-
-function assetFile(assetId: string, assetRelative: string): string {
-  const entry = JSON.parse(readFileSync(join(root, 'deps', 'assets', assetId, 'entry.json'), 'utf8')) as { version: string };
-  return join(root, 'deps', 'assets', assetId, entry.version, assetRelative);
-}
-
-async function listSourceFiles(dir: string): Promise<string[]> {
-  const out: string[] = [];
-  let entries: Dirent[];
-  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...(await listSourceFiles(full)));
-    else if (entry.isFile() && !entry.name.startsWith('.')) out.push(full);
-  }
-  return out;
-}
-
-async function compileModules(): Promise<string[]> {
-  const written: string[] = [];
-  for (const file of await listSourceFiles(srcDir)) {
-    const rel = relative(srcDir, file);
-    if (extname(file) !== '.ts' || file.endsWith('.d.ts')) continue;
-    const raw = await readFile(file, 'utf8');
-    const stripped = stripTypeScriptTypes(raw, { mode: 'strip', sourceUrl: rel })
-      .replace(/((?:from|import)\s*['"])(\.\.?\/[^'"]+)\.ts(['"])/g, '$1$2.mjs$3');
-    const target = join(outDir, rel.replace(/\.ts$/, '.mjs'));
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, stripped, 'utf8');
-    written.push(relative(root, target));
-  }
-  return written;
-}
 
 export async function build(): Promise<string[]> {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
-  const written: string[] = [];
+  const written: string[] = [...await compileModules({ root, srcDir, outDir })];
 
-  written.push(...await compileModules());
-
-  await bundle({
-    entryPoints: [join(srcDir, 'main.ts')],
-    outfile: join(outDir, 'app.js'),
-    bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    target: 'es2022',
-    jsx: 'transform',
-    jsxFactory: 'React.createElement',
-    jsxFragment: 'React.Fragment',
-    logLevel: 'silent',
-  });
+  await bundleBrowserEntry({ entry: join(srcDir, 'main.ts'), outfile: join(outDir, 'app.js') });
   written.push(relative(root, join(outDir, 'app.js')));
 
   await copyFile(join(srcDir, 'index.html'), join(outDir, 'index.html'));
   written.push(relative(root, join(outDir, 'index.html')));
 
-  const sheets = await Promise.all(STYLESHEETS.map(([assetId, assetRelative]) => readFile(assetFile(assetId, assetRelative), 'utf8')));
+  const sheets = await Promise.all(PRODUCT_STYLESHEETS.map(([assetId, assetRelative]) => readFile(assetFile(root, assetId, assetRelative), 'utf8')));
   await writeFile(join(outDir, 'components.css'), sheets.join('\n'), 'utf8');
   written.push(relative(root, join(outDir, 'components.css')));
 

@@ -171,11 +171,20 @@ export function parseProfileDocument(text: string, file: string, dirName: string
 
   const rawShared = doc['sharedFiles'];
   if (rawShared !== undefined && !Array.isArray(rawShared)) fail(file, 'sharedFiles 必须是字符串数组');
+  // 共享入口是 `templates/shared` 下的相对路径：根目录脚本写 `check.ts`，
+  // 构建支撑这类非产品入口放子目录写 `scripts/build-support.ts`，落位即产品内相对路径。
   const sharedFiles = (Array.isArray(rawShared) ? rawShared : []).map((name) => {
-    if (typeof name !== 'string' || name.trim() === '' || name.includes('/') || name.includes('\\') || name.startsWith('.')) {
-      fail(file, `sharedFiles 元素必须是 templates/shared 下的裸文件名，实际 ${String(name)}`);
+    const normalized = typeof name === 'string' ? name.split('\\').join('/') : '';
+    const segments = normalized.split('/');
+    if (
+      normalized === ''
+      || path.posix.isAbsolute(normalized)
+      || segments.some((segment) => segment === '' || segment === '.' || segment === '..')
+      || !/\.[cm]?[jt]s$/.test(normalized)
+    ) {
+      fail(file, `sharedFiles 元素必须是 templates/shared 下的相对 .ts 路径，实际 ${String(name)}`);
     }
-    return name;
+    return normalized;
   });
   if (new Set(sharedFiles).size !== sharedFiles.length) fail(file, 'sharedFiles 不可重复');
 

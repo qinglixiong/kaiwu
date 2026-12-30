@@ -1,9 +1,9 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "cli",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "templateId": "cli",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.5.0",
   "templateRoot": "templates/profiles/cli-library",
   "kinds": [
     "cli"
@@ -11,6 +11,7 @@
   "includeGate": true,
   "projectKind": "cli",
   "sharedFiles": [
-    "check.ts"
+    "check.ts",
+    "scripts/build-support.ts"
   ]
 }

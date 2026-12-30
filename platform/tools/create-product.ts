@@ -29,11 +29,15 @@ interface PlatformDependencyDeclaration {
  * app-runtime 按 `deps/app-runtime/entry/<name>.ts` 镜像，资产按 `deps/assets/<name>/index.ts`。
  * 入口跟着依赖走，模板不用维护映射表。
  */
-async function writeDependencyImports(output: string, declaration: PlatformDependencyDeclaration): Promise<void> {
+async function writeDependencyImports(
+  output: string,
+  declaration: PlatformDependencyDeclaration | undefined,
+  sharedFiles: readonly string[],
+): Promise<void> {
   const pkgFile = path.join(output, 'package.json');
   const pkg = JSON.parse(await readFile(pkgFile, 'utf8')) as { imports?: Record<string, string> };
   const imports: Record<string, string> = { ...(pkg.imports ?? {}) };
-  for (const dependency of declaration.dependencies) {
+  for (const dependency of declaration?.dependencies ?? []) {
     if (dependency.kind === 'app-runtime') {
       const mirror = path.join(output, DEPENDENCY_ROOT, 'app-runtime', 'entry');
       for (const file of await readdir(mirror)) {
@@ -45,6 +49,13 @@ async function writeDependencyImports(output: string, declaration: PlatformDepen
     if (dependency.kind === 'assets') {
       imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/assets/${dependency.name}/index.ts`;
     }
+  }
+  // 共享入口（`sharedFiles` 合并到产品根的文件）同样以平台子路径导入消费，
+  // 模板源码与生成产物用同一个说明符，构建脚本不必按环境改 import。
+  for (const name of sharedFiles) {
+    if (!name.endsWith('.ts')) continue;
+    const stem = name.split('/').pop()!.replace(/\.ts$/, '');
+    imports[`#kaiwu/${stem}`] = `./${name}`;
   }
   pkg.imports = Object.fromEntries(Object.entries(imports).sort(([a], [b]) => a.localeCompare(b)));
   await writeFile(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
@@ -485,9 +496,9 @@ export async function createProduct(input: CreateProductInput, source?: Template
       } finally {
         await rm(staging, { recursive: true, force: true });
       }
-      // 包内入口由依赖决定：模板只声明依赖，不手写映射，新增平台入口不会漏改模板。
-      await writeDependencyImports(output, platformDeps);
     }
+    // 包内入口由依赖与共享入口决定：模板只声明依赖，不手写映射，新增平台入口不会漏改模板。
+    await writeDependencyImports(output, platformDeps, profile.sharedFiles);
     // 工具依赖与运行时、资产同一个 `deps/` 根：位置、版本与逐文件摘要都落在锁文件里。
     for (const tooling of toolingDeps) {
       installDependency({ projectDir: output, name: tooling.name, kind: 'tooling', version: tooling.version, sourceDir: tooling.sourceDir });
