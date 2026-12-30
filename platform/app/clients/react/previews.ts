@@ -383,8 +383,8 @@ export function AssetOverviewHost(): React.ReactElement | null {
         patchRouteParams({ view: 'overview', shell: value, item: '', region: '' });
         return;
       }
-      if (key === 'ov-region-tab') {
-        patchRouteParams({ view: 'overview', facet: 'region', region: value === '__all' ? '' : value, item: '' });
+      if (key === 'ov-theme') {
+        patchRouteParams({ view: 'overview', theme: value });
         return;
       }
       if (key === 'ov-item') {
@@ -399,7 +399,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-region-tab', 'ov-item', 'ov-end'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
