@@ -6,7 +6,8 @@
  */
 import * as React from 'react';
 import { definePage, type PageDefinition } from '#kaiwu/page-definition';
-import { App, TITLE } from './app.ts';
+import { App } from './app.ts';
+import { TITLE } from './meta.ts';
 
 export interface SiteData {
   readonly title: string;

@@ -42,6 +42,7 @@
     "#kaiwu/button": "./platform/frontend/components/button/index.ts",
     "#kaiwu/dialog": "./platform/frontend/components/dialog/index.ts",
     "#kaiwu/page-definition": "./platform/app/page-definition.ts",
+    "#kaiwu/product-document": "./platform/app/product-document.ts",
     "#kaiwu/product-host": "./platform/app/product-host.ts",
     "#kaiwu/renderers": "./platform/app/renderers/index.ts",
     "#kaiwu/view-bindings": "./platform/frontend/bindings/view-bindings/index.ts",

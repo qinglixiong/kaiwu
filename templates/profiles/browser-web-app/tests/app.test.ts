@@ -36,11 +36,16 @@ test('视图模型支持新增且忽略空白输入', () => {
   assert.equal(initial.items.length, 0);
 });
 
-test('浏览器产物为内联框架运行时的单文件入口，不残留 ESM 导入', async () => {
+test('浏览器产物是自包含文档：框架运行时内联、不外链脚本、不残留 ESM 导入', async () => {
   await build();
-  const app = await readFile(new URL('../dist/app.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(app, /^\s*import\s/m);
-  assert.match(app, /createRoot/);
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<title>/, '文档要有标题');
+  assert.match(html, /<div id="app"><\/div>/, '纯客户端形态只留挂载点，不含首屏标记');
+  assert.doesNotMatch(html, /<script[^>]+src=/, '文档不外链脚本：双击打开即可运行');
+  assert.doesNotMatch(html, /window\.__KAIWU_PRODUCT__/, '不序列化应用载荷');
+  const inline = /<script type="module">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+  assert.match(inline, /createRoot/, '内联脚本是打包后的客户端入口');
+  assert.doesNotMatch(inline, /^\s*import\s/m, '打包结果不残留 ESM 导入');
   const css = await readFile(new URL('../dist/components.css', import.meta.url), 'utf8');
   assert.match(css, /--kw-s-color-brand-fill/);
 });

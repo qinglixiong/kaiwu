@@ -24,7 +24,6 @@
       "required": true,
       "include": [
         "**/*.ts",
-        "**/*.html",
         "**/*.css"
       ],
       "exclude": []

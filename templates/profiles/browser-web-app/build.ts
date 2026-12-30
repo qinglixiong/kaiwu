@@ -3,12 +3,14 @@
  * 静态资源与组件外观一并落到 dist，可直接静态托管或用浏览器打开。
  *
  * 产物怎么来的逻辑（逐模块类型剥离、打包配置、样式按依赖入口拼接）统一在 `build-support.ts`，
- * 这里只声明本形态额外的产物：入口 HTML 与站点样式。
+ * 这里只声明本形态额外的产物：文档（由平台渲染、客户端脚本内联）与站点样式。
  */
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderProductDocument } from '#kaiwu/product-document';
 import { PRODUCT_STYLESHEETS, assetFile, bundleBrowserEntry, compileModules } from '#kaiwu/build-support';
+import { TITLE } from './src/meta.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(root, 'src');
@@ -19,10 +21,14 @@ export async function build(): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
   const written: string[] = [...await compileModules({ root, srcDir, outDir })];
 
-  await bundleBrowserEntry({ entry: join(srcDir, 'main.ts'), outfile: join(outDir, 'app.js') });
-  written.push(relative(root, join(outDir, 'app.js')));
-
-  await copyFile(join(srcDir, 'index.html'), join(outDir, 'index.html'));
+  // 纯客户端形态：文档只有挂载点，没有首屏标记与应用载荷，客户端脚本内联进文档，
+  // 产物是一个自包含 html——双击用浏览器打开就能跑，不依赖 http 服务与外部脚本加载。
+  const client = await bundleBrowserEntry({ entry: join(srcDir, 'main.ts'), react: true });
+  const document = renderProductDocument(
+    { title: TITLE, stylesheets: ['/components.css', '/styles.css'] },
+    { base: './', inlineClient: client },
+  );
+  await writeFile(join(outDir, 'index.html'), document, 'utf8');
   written.push(relative(root, join(outDir, 'index.html')));
 
   const sheets = await Promise.all(PRODUCT_STYLESHEETS.map(([assetId, assetRelative]) => readFile(assetFile(root, assetId, assetRelative), 'utf8')));
