@@ -11,7 +11,7 @@
   "entries": [
     {
       "asset": "button",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/button",
       "side": "frontend",
@@ -75,7 +75,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/cascade-dropdown",
       "side": "frontend",
@@ -94,7 +94,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/toast",
       "side": "frontend",

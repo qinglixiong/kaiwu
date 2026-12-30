@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T04:45:34.295Z",
+  "generatedAt": "2026-12-30T04:49:17.457Z",
   "templatesSha256": "f3a53806152bfbf7d712c00e8afe117dcd35afee759ceee204cdbf53ec045902",
   "assets": [
     {
@@ -22,13 +22,13 @@
     },
     {
       "asset": "button",
-      "version": "0.5.0",
-      "sha256": "20fc75b251a2d4ccf11b899df31a31425320cb7c7e3589c2e613f63f7599676e"
+      "version": "0.5.1",
+      "sha256": "0a0b224723af1198f565e252fe811157bf953fcee3f662c50324187823e0032b"
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.0",
-      "sha256": "cc7bf09a5899f21096dc3927919e0144fc92624ca6c70665adfd0ee4dde27921"
+      "version": "0.3.1",
+      "sha256": "187912d10f6fde251b78977bb15f62277faff52972ff2cf752a823d7be211914"
     },
     {
       "asset": "cascade-nav",
@@ -38,7 +38,7 @@
     {
       "asset": "checkbox",
       "version": "0.2.0",
-      "sha256": "7b33a0a968364e0f5e2f60dc5ff25e658eed63425e3545ab4ac5af5abf0e242c"
+      "sha256": "872aa698eb4302c049e3624b5e9171a1a8db39437ba0e13133416b95b15ae5a8"
     },
     {
       "asset": "cockpit-theme",
@@ -73,7 +73,7 @@
     {
       "asset": "dialog",
       "version": "0.5.0",
-      "sha256": "9a511f53709509f70f4a12915e5394e3857e6b8f33ea7ab44ddf4d7d439887ec"
+      "sha256": "2d79d15d83991e62b71ed368caece8733761629fb8110cf342149c07beeb83eb"
     },
     {
       "asset": "file-store",
@@ -88,7 +88,7 @@
     {
       "asset": "input",
       "version": "0.5.0",
-      "sha256": "8dba5d262df7dc3acdcb82826c9161d9fec3556ad4d6cc62b9e5fabc66d6d52a"
+      "sha256": "2585cd86247964ee993449bb4082abd660ae8d99676f3a594a80fcddcf04c311"
     },
     {
       "asset": "navigation",
@@ -103,7 +103,7 @@
     {
       "asset": "select",
       "version": "0.6.0",
-      "sha256": "2a8bf53e34964ef860a2b5844516b3b7bbfbd5d9e97c7ca102feb004254c5250"
+      "sha256": "8959a606cf66a0b220d6e1f45ba387c16f13bc24542a6e34ee949f164e4d3217"
     },
     {
       "asset": "shared-types",
@@ -133,12 +133,12 @@
     {
       "asset": "switch",
       "version": "0.2.0",
-      "sha256": "1175c5cba5507111e406c6eebdbfdb6b53be728553c9a21b02e15fcb299c1950"
+      "sha256": "1ceeb407d19d8cfe6ab3c004322181dec62754b1c9b246824a384f5839791c2a"
     },
     {
       "asset": "table",
       "version": "0.5.0",
-      "sha256": "41bac7c1c94c751c0079133c58dd1db57337849feba4c714b6b00bc418473ecf"
+      "sha256": "09baa207f7c7d30d1fe3f3e5eae0af3b2ead03c0b7ec37bff8007b5e87dfbe89"
     },
     {
       "asset": "tabs",
@@ -152,8 +152,8 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.0",
-      "sha256": "5af7a440170f912f7eacb4465a36bd22b91bf4cfa546176a46461ebb55f28268"
+      "version": "0.5.1",
+      "sha256": "186475630f807dbb3daef465e1cbb13bc7ce1116144ddc6c2b7a69617c702bef"
     },
     {
       "asset": "topnav",
@@ -236,5 +236,5 @@
       "semanticDigest": "3113b398fb777abd4ab5fd13fe0f8dc233c8c7bb499f42afe722e068d4c0b081"
     }
   ],
-  "resourceDigest": "a30ead452017a381a20d40572b4dd346f2a1df1b8cff51ea7ad4aa5d0c610862"
+  "resourceDigest": "a020a3c699c223ef153a85c860035b0b07c1c7eec12a3bae07461453b241d6e8"
 }

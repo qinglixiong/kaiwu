@@ -141,7 +141,7 @@
     },
     {
       "asset": "button",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -172,7 +172,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "platform/frontend/components/cascade-dropdown",
       "sourceExists": true,
       "legacySource": false,
@@ -459,7 +459,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
