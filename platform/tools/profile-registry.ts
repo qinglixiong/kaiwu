@@ -38,10 +38,11 @@ const PROFILE_FIELDS: readonly string[] = [
   'includeGate',
   'projectKind',
   'renderMode',
+  'sharedFiles',
 ];
 
 /** 可选字段：出现则校验取值，不出现按 id 缺省补齐。 */
-const PROFILE_OPTIONAL_FIELDS: readonly string[] = ['renderMode'];
+const PROFILE_OPTIONAL_FIELDS: readonly string[] = ['renderMode', 'sharedFiles'];
 
 const PROFILE_FILE = 'profile.json';
 const PROFILE_README = 'README.md';
@@ -71,6 +72,8 @@ export interface ProfileDefinition {
   readonly projectKind: ProjectKind;
   /** 生成物的渲染时机；未声明时按 Profile id 缺省补齐（见 RENDER_MODE_DEFAULTS）。 */
   readonly renderMode: ProfileRenderMode;
+  /** 从 `templates/shared/<文件名>` 并入本 Profile 产物的共享入口（如 check.ts、serve.ts），单一来源。 */
+  readonly sharedFiles: readonly string[];
 }
 
 /** 校验失败：message 已包含可定位的文件与原因。 */
@@ -166,6 +169,16 @@ export function parseProfileDocument(text: string, file: string, dirName: string
   }
   const renderMode: ProfileRenderMode = (declaredMode as ProfileRenderMode | undefined) ?? RENDER_MODE_DEFAULTS[id] ?? 'ssr';
 
+  const rawShared = doc['sharedFiles'];
+  if (rawShared !== undefined && !Array.isArray(rawShared)) fail(file, 'sharedFiles 必须是字符串数组');
+  const sharedFiles = (Array.isArray(rawShared) ? rawShared : []).map((name) => {
+    if (typeof name !== 'string' || name.trim() === '' || name.includes('/') || name.includes('\\') || name.startsWith('.')) {
+      fail(file, `sharedFiles 元素必须是 templates/shared 下的裸文件名，实际 ${String(name)}`);
+    }
+    return name;
+  });
+  if (new Set(sharedFiles).size !== sharedFiles.length) fail(file, 'sharedFiles 不可重复');
+
   return Object.freeze({
     id,
     version,
@@ -176,6 +189,7 @@ export function parseProfileDocument(text: string, file: string, dirName: string
     includeGate,
     projectKind: projectKind as ProjectKind,
     renderMode,
+    sharedFiles: Object.freeze(sharedFiles) as readonly string[],
   });
 }
 
@@ -229,6 +243,8 @@ export interface TemplateProfile {
   readonly kinds: readonly string[];
   readonly includeGate: boolean;
   readonly projectKind: ProjectKind;
+  /** 从 `templates/shared/` 并入本 Profile 产物的共享入口文件名。 */
+  readonly sharedFiles: readonly string[];
 }
 
 export interface ProfileRegistry {
@@ -249,6 +265,7 @@ function buildRegistry(definitions: readonly ProfileDefinition[], repoRoot: stri
       includeGate: definition.includeGate,
       projectKind: definition.projectKind,
       renderMode: definition.renderMode,
+      sharedFiles: definition.sharedFiles,
     });
     for (const kind of definition.kinds) kindToProfile[kind] = definition.id;
   }

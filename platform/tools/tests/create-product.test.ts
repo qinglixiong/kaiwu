@@ -38,7 +38,8 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     assert.equal(result.dryRun, false);
     assert.equal(result.gitInitialized, false);
     assert.equal(result.templateId, 'standalone-node-service');
-    assert.equal(result.templateVersion, '2.3.0');
+    const profileDoc = JSON.parse(await readFile(path.resolve(import.meta.dirname, '../../profiles/node-service/profile.json'), 'utf8')) as { templateVersion: string };
+    assert.equal(result.templateVersion, profileDoc.templateVersion, '生成物模板版本必须与 Profile 声明一致');
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');

@@ -1,13 +1,16 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "node-service",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "templateId": "standalone-node-service",
-  "templateVersion": "2.3.0",
+  "templateVersion": "2.4.0",
   "templateRoot": "templates/standalone",
   "kinds": [
     "node-service"
   ],
   "includeGate": true,
-  "projectKind": "service"
+  "projectKind": "service",
+  "sharedFiles": [
+    "check.ts"
+  ]
 }

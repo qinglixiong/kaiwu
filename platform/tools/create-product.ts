@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
-import type { Dirent } from 'node:fs';
+import { existsSync, type Dirent } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
@@ -287,6 +287,20 @@ interface TemplateFile {
   content?: Buffer;
 }
 
+/**
+ * 共享入口层：与 Profile 无关的产物文件（项目门禁入口、静态托管）只保留 `templates/shared/` 一份，
+ * 由 Profile 的 `sharedFiles` 声明并入。Profile 目录里重复定义同名文件属于结构错误，直接拒绝。
+ */
+function mergeSharedFiles(templateFiles: readonly TemplateFile[], shared: readonly { name: string; absolute: string }[]): TemplateFile[] {
+  const byRelative = new Map(templateFiles.map((file) => [file.relative, file]));
+  for (const file of shared) {
+    if (!existsSync(file.absolute)) throw new Error(`Profile 声明的共享入口不存在：${file.absolute}`);
+    if (byRelative.has(file.name)) throw new Error(`共享入口不得在 Profile 模板内重复定义：${file.name}（唯一来源为 ${SHARED_TEMPLATE_ROOT}/）`);
+    byRelative.set(file.name, { absolute: file.absolute, relative: file.name });
+  }
+  return [...byRelative.values()].sort((a, b) => (a.relative < b.relative ? -1 : a.relative > b.relative ? 1 : 0));
+}
+
 async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFile[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const files: TemplateFile[] = [];
@@ -310,6 +324,7 @@ function outputRelativePath(relative: string): string {
 const UUID_V7_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROJECT_MANIFEST_FILE = 'kaiwu.project.json';
 const PROJECT_MANIFEST_TEMPLATE = 'kaiwu.project.json.tpl';
+const SHARED_TEMPLATE_ROOT = 'templates/shared';
 
 function resolveProjectId(requested: string | undefined): string {
   if (requested === undefined) return generateUuidV7();
@@ -383,7 +398,10 @@ export async function createProduct(input: CreateProductInput, source?: Template
   } catch (error) {
     if (!hasErrorCode(error, 'ENOENT')) throw error;
   }
-  const templateFiles = (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE);
+  const templateFiles = mergeSharedFiles(
+    (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE),
+    profile.sharedFiles.map((name) => ({ name, absolute: path.join(roots.repoRoot, SHARED_TEMPLATE_ROOT, name) })),
+  );
   // 门禁与控制面按 `deps/tooling/<name>/<version>` 投放（与运行时、资产同一个依赖根），产品里不留平台副本。
   const toolingDeps = profile.includeGate
     ? [
