@@ -14,6 +14,6 @@ export function reactPage(title: string, react: React.ReactNode): ModulePageResu
 }
 
 /** 页面节点的 HTML 序列化（`/api/page` 片段与 `/api/overlay` 使用）；页面本身不含字符串分支。 */
-export function modulePageHtml(page: ModulePageResult): string {
-  return reactRenderer(page.view);
+export async function modulePageHtml(page: ModulePageResult): Promise<string> {
+  return await reactRenderer(page.view);
 }

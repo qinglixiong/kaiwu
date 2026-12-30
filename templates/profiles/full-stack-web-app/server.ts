@@ -1,12 +1,10 @@
 /**
- * 全栈入口：文档由平台宿主生成，页面标记用 React 渲染后交给同一份宿主；
+ * 全栈入口：文档由平台宿主生成，页面标记经统一渲染器端口渲染后交给同一份宿主；
  * 静态资源、404 与业务接口都由 `#kaiwu/product-host` 处理，模板只写自己的数据和路由。
  */
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { createProductAppHost, renderProductDocument, type ProductDocument } from '#kaiwu/product-host';
 import { build } from './build.ts';
 import { createPageResolver } from '#kaiwu/page-definition';
@@ -18,8 +16,9 @@ const dist = join(root, 'dist');
 
 /** 路由求值器：页面只声明 `load` 与 `view`，匹配、取数与拼装都由平台契约完成。 */
 const resolvePage = createPageResolver(pages, {
-  render: (node) => renderToStaticMarkup(node as React.ReactElement),
+  render: DEFAULT_RENDERER,
   fallbackTitle: '{{title}}',
+  renderMode: 'ssr',
 });
 
 /** 首页数据：与页面声明同源，接口与健康检查不另写一份。 */

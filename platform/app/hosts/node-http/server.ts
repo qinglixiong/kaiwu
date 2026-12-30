@@ -14,14 +14,14 @@ import { DEFAULT_CLIENT_RUNTIME } from '../../clients/index.ts';
 import { createAppDocumentHost } from '../../host.ts';
 import { installConsoleModules } from '../../platform-modules.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, contextFingerprint, renderNavigationUpdate, renderShellDocument } from '../../render.ts';
-import { memoized, trackReadText } from '../../fs-track.ts';
+import { memoized, memoizedAsync, trackReadText } from '../../fs-track.ts';
 import { createHash } from 'node:crypto';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from '../../assets.ts';
 import type { AppContext, ModulePageEntry, RenderMode } from '../../types.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactToast } from '../../renderers/react/ui.ts';
-import { modulePageHtml } from '../../renderers/react/page.ts';
+import { renderPageHtml } from '../../page-html.ts';
 import { loadShellLayout } from '../../shell.ts';
 import { renderShowcasePreview } from '../../showcase/index.ts';
 import {
@@ -209,10 +209,6 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      if (method === 'GET' && pathname === APP_CLIENT_ROUTE) {
-        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: DEFAULT_CLIENT_RUNTIME.consoleEntry });
-        return;
-      }
       if (method === 'GET' && pathname === PREVIEW_CLIENT_ROUTE) {
         await sendClientBundle(req, res, options, { resources: 'app/preview-client.js', fallback: 'generated/preview-client.js', entry: DEFAULT_CLIENT_RUNTIME.previewEntry });
         return;
@@ -227,6 +223,16 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         cwd: options.cwd ?? process.cwd(),
         ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
       });
+
+      if (method === 'GET' && pathname === APP_CLIENT_ROUTE) {
+        const clientFramework = ctx.renderer?.framework ?? DEFAULT_CLIENT_RUNTIME.framework;
+        await sendClientBundle(req, res, options, {
+          resources: clientFramework === 'react' ? 'app/client.js' : `app/client.${clientFramework}.js`,
+          fallback: clientFramework === 'react' ? 'generated/client.js' : `generated/client.${clientFramework}.js`,
+          entry: ctx.renderer?.clientEntry ?? DEFAULT_CLIENT_RUNTIME.consoleEntry,
+        });
+        return;
+      }
 
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, {
@@ -266,7 +272,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const params: Record<string, string> = {};
         for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
         try {
-          sendJson(res, 200, renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir));
+          sendJson(res, 200, await renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir));
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
         }
@@ -288,9 +294,10 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           return;
         }
         // 与文档缓存同一失效口径：contextFingerprint 兜住 ctx 派生变化，渲染期 track* 依赖由 fs-track 登记并上抛。
-        const payload = memoized(`api-data:${contextFingerprint(ctx)}:${layoutId}:${routeId}:${paramsKey}:${frontendDir}`, () => {
-          const loaded = renderModulePageData(Page, ctx, params)!;
-          return { route: routeId, title: loaded.title, data: loaded.data, navigation: renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir) };
+        const payload = await memoizedAsync(`api-data:${contextFingerprint(ctx)}:${rendererFramework(ctx)}:${layoutId}:${routeId}:${paramsKey}:${frontendDir}`, async () => {
+          const loaded = await renderModulePageData(Page, ctx, params);
+          const navigation = await renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir);
+          return { route: routeId, title: loaded?.title ?? routeId, data: loaded?.data, navigation };
         });
         sendJson(res, 200, payload);
         return;
@@ -305,10 +312,10 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const layoutId = url.searchParams.get('layout') ?? 'console';
         const params: Record<string, string> = {};
         for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
-        const page = renderRoute(ctx, routeId, params);
+        const page = await renderRoute(ctx, routeId, params);
         try {
-          const navigation = renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir);
-          sendJson(res, 200, { route: routeId, title: page.title, html: modulePageHtml(page), navigation });
+          const navigation = await renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir);
+          sendJson(res, 200, { route: routeId, title: page.title, html: await renderPageHtml(ctx, page), navigation });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
         }
@@ -402,7 +409,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
 
       // 文档路由（ADR-20261230 D4）：判定集中在宿主入口，服务端只做 http 适配。
       if (method === 'GET') {
-        const outcome = createAppDocumentHost(ctx, {
+        const outcome = await createAppDocumentHost(ctx, {
           frontendDir,
           layouts: LAYOUT_STYLESHEETS,
           requireLayout: (layoutId: string) => loadShellLayout(layoutId, frontendDir).layout !== null,
@@ -416,7 +423,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      sendHtml(res, 404, renderShellDocument(ctx, { frontendDir }));
+      sendHtml(res, 404, await renderShellDocument(ctx, { frontendDir }));
     })().catch((error: unknown) => {
       if (!res.headersSent) sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
       else res.end();
@@ -431,6 +438,10 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
 }
 
 /** 解析 `--render-mode`：null 表示取值非法（调用方据此返回用法错误）。 */
+function rendererFramework(ctx: { renderer?: { framework: string } }): string {
+  return ctx.renderer?.framework ?? 'react';
+}
+
 function parseRenderMode(value: string | undefined): RenderMode | null {
   return value === 'static' || value === 'ssr' || value === 'csr' ? value : null;
 }

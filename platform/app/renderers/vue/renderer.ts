@@ -1,13 +1,19 @@
 /**
- * Vue 渲染器：保留位。
- *
- * 结构上这里就是第二套页面渲染的位置，签名与 React 那套完全相同；实现等真实 Vue 消费方
- * 出现时补上（`@vue/server-renderer` 的 `renderToString`）。被选中即抛出，不静默降级。
+ * Vue 3 页面渲染器：直接用官方 `vue/server-renderer` 把 Vue VNode 渲染为 HTML 字符串。
+ * 返回 Promise（官方 API 为异步），渲染管线统一 `await`。
  */
+import { Fragment, h, isVNode, type VNode } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import type { PageRenderer } from '../../page-definition.ts';
 
-export const RESERVED_REASON = 'Vue 页面渲染器尚未实现：等真实 Vue 消费方出现时补 @vue/server-renderer 的 renderToString';
+export function vueFragment(children: unknown[]): VNode {
+  return h(Fragment as never, null, children as never) as unknown as VNode;
+}
 
-export const vueRenderer: PageRenderer = () => {
-  throw new Error(RESERVED_REASON);
+export function toVueVNode(view: unknown): VNode {
+  return isVNode(view) ? view : vueFragment([view]);
+}
+
+export const vueRenderer: PageRenderer = async (view: unknown): Promise<string> => {
+  return renderToString(toVueVNode(view) as never);
 };

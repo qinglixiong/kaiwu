@@ -41,6 +41,7 @@
     "#kaiwu/build-support": "./templates/shared/scripts/build-support.ts",
     "#kaiwu/button": "./platform/frontend/components/button/index.ts",
     "#kaiwu/dialog": "./platform/frontend/components/dialog/index.ts",
+    "#kaiwu/document-envelope": "./platform/app/document-envelope.ts",
     "#kaiwu/page-definition": "./platform/app/page-definition.ts",
     "#kaiwu/product-document": "./platform/app/product-document.ts",
     "#kaiwu/product-host": "./platform/app/product-host.ts",

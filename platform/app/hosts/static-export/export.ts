@@ -117,14 +117,14 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
   // 第二遍：默认态 + 每个声明状态各一页；页面里的链接已按索引落到状态目录。
   for (const { routeId, states } of planned) {
     const relative = routeFilePath(routeId);
-    write(relative, renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false }));
+    write(relative, await renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false }));
     if (routeId === home) {
       fs.copyFileSync(path.join(outDir, relative), path.join(outDir, 'index.html'));
       files.push('index.html');
     }
     for (const state of states) {
       const stateRelative = path.join(routeFilePath(routeId), '..', state.id, 'index.html');
-      write(stateRelative, renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false, params: state.params }));
+      write(stateRelative, await renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false, params: state.params }));
     }
   }
   for (const preview of previews) {

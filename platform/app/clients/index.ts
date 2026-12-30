@@ -28,10 +28,10 @@ export const CLIENT_RUNTIMES: Readonly<Record<string, ClientRuntime>> = {
   },
   vue: {
     framework: 'vue',
-    status: 'reserved',
+    status: 'available',
     consoleEntry: 'platform/app/clients/vue/index.ts',
-    shellEntry: 'platform/app/clients/vue/index.ts',
-    previewEntry: 'platform/app/clients/vue/index.ts',
+    shellEntry: 'platform/app/clients/vue/app.ts',
+    previewEntry: 'platform/app/clients/vue/preview.ts',
   },
 };
 

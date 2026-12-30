@@ -21,6 +21,7 @@ const outDir = join(root, 'dist');
 const resolvePage = createPageResolver(pages, {
   render: DEFAULT_RENDERER,
   fallbackTitle: TITLE,
+  renderMode: 'static',
 });
 
 export async function build(): Promise<string[]> {

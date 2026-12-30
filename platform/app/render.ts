@@ -1,37 +1,18 @@
 /** 统一应用骨架渲染（第二层）：唯一 Shell 文档，五区结构与模块内容全部由注册表装配。
  *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
- *  Shell 结构由 console 布局 React 绑定装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
+ *  Shell 结构由当前框架的布局薄绑定装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
 import { createHash } from 'node:crypto';
-import * as React from 'react';
-import { renderToString } from 'react-dom/server';
-import { esc } from './html.ts';
-import { memoized } from './fs-track.ts';
+import { memoizedAsync } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
-import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
+import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
-import {
-  type ConsoleAccountMenuItem,
-  type ConsoleNavButton,
-  type ConsoleNavContext,
-  type ConsoleNavSection,
-  type ConsoleTabView,
-  type ConsoleTopAction,
-} from '../frontend/layouts/console/src/assembly.ts';
-import {
-  type TopnavAccountMenuItem,
-  type TopnavNavContext,
-  type TopnavNavItem,
-  type TopnavNavSection,
-  type TopnavTopAction,
-} from '../frontend/layouts/topnav/src/assembly.ts';
-import { createConsoleShellBinding } from '../frontend/layouts/console/src/bindings/react.ts';
-import { createTopnavShellBinding } from '../frontend/layouts/topnav/src/bindings/react.ts';
-import { openTab } from '../frontend/layouts/console/src/tabs.ts';
 import { appHref } from './links.ts';
-import { preflightNavigation, type NavigationResolution, type NavigationTarget, type ResolvedNavigationNode, type ResolvedNavigationSection } from '../public/contracts/navigation/src/index.ts';
+import { preflightNavigation, type NavigationResolution, type NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 import { RENDER_MODES } from './render-modes/index.ts';
-import type { AppContext } from './types.ts';
+import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
+import { renderDocumentEnvelope } from './document-envelope.ts';
+import type { AppContext, AppRenderer, ShellIconNode } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
   'package',
@@ -381,177 +362,8 @@ export interface NavigationFragment {
   breadcrumbHtml: string;
   local: boolean;
   /** 结构化导航（框架客户端据此重渲染，不再回写 innerHTML）。 */
-  navSections?: readonly ConsoleNavSection[];
-  navContext?: ConsoleNavContext;
-}
-
-function targetHref(target: NavigationTarget | undefined, policy: NavHrefPolicy): string | undefined {
-  return target ? policy(target) : undefined;
-}
-
-function toConsoleNavButton(node: ResolvedNavigationNode, policy: NavHrefPolicy, fallbackIcon = 'box'): ConsoleNavButton {
-  const target = node.target;
-  const href = targetHref(target, policy);
-  return {
-    id: node.id,
-    routeId: target?.routeId ?? '',
-    ...(href === undefined ? {} : { href }),
-    label: node.labelKey,
-    iconId: node.iconId ?? fallbackIcon,
-    active: node.active,
-    ...(node.activeTrail ? { activeTrail: true } : {}),
-    state: node.state,
-    expanded: node.expanded,
-    ...(node.subtitle === undefined ? {} : { subtitle: node.subtitle }),
-    ...(node.badge === undefined ? {} : { badge: node.badge }),
-    ...(node.children === undefined ? {} : { children: node.children.map((child) => toConsoleNavButton(child, policy, node.iconId ?? fallbackIcon)) }),
-  };
-}
-
-function toConsoleNavSections(sections: readonly ResolvedNavigationSection[], policy: NavHrefPolicy): ConsoleNavSection[] {
-  return sections.map((section) => ({
-    id: section.id,
-    ...(section.labelKey === undefined ? {} : { label: section.labelKey }),
-    system: section.role === 'utility',
-    items: section.items.map((item) => toConsoleNavButton(item, policy)),
-  }));
-}
-
-function toTopnavNavItem(node: ResolvedNavigationNode, policy: NavHrefPolicy, fallbackIcon = 'box'): TopnavNavItem {
-  const target = node.target;
-  const href = targetHref(target, policy);
-  return {
-    id: node.id,
-    routeId: target?.routeId ?? '',
-    ...(href === undefined ? {} : { href }),
-    label: node.labelKey,
-    iconId: node.iconId ?? fallbackIcon,
-    ...(node.active ? { active: true } : {}),
-    ...(node.activeTrail ? { activeTrail: true } : {}),
-    state: node.state,
-    ...(node.badge === undefined ? {} : { badge: node.badge }),
-    ...(node.children === undefined ? {} : { children: node.children.map((child) => toTopnavNavItem(child, policy, node.iconId ?? fallbackIcon)) }),
-  };
-}
-
-function toTopnavNavSections(sections: readonly ResolvedNavigationSection[], policy: NavHrefPolicy): TopnavNavSection[] {
-  return sections.map((section) => ({
-    id: section.id,
-    ...(section.labelKey === undefined ? {} : { label: section.labelKey }),
-    system: section.role === 'utility',
-    items: section.items.map((item) => toTopnavNavItem(item, policy)),
-  }));
-}
-
-function toNavContext(view: NavigationResolution, policy: NavHrefPolicy): ConsoleNavContext | undefined {
-  if (view.root.mode !== 'local') return undefined;
-  const backHref = targetHref(view.root.backTarget, policy);
-  return {
-    title: view.root.labelKey ?? '',
-    ...(view.root.iconId === undefined ? {} : { iconId: view.root.iconId }),
-    ...(backHref === undefined ? {} : { backHref, backLabel: '返回' }),
-    breadcrumb: view.breadcrumb.map((item) => {
-      const href = targetHref(item.target, policy);
-      return {
-        label: item.labelKey,
-        ...(href === undefined ? {} : { href }),
-        current: item.current,
-      };
-    }),
-  };
-}
-
-function collectNavIconIds(sections: readonly ResolvedNavigationSection[]): string[] {
-  const ids: string[] = [];
-  const visit = (node: ResolvedNavigationNode): void => {
-    if (node.iconId) ids.push(node.iconId);
-    for (const child of node.children ?? []) visit(child);
-  };
-  for (const section of sections) for (const item of section.items) visit(item);
-  return ids;
-}
-
-const navPreflightCache = new WeakMap<object, WeakSet<object>>();
-
-function assertNavigationReady(layoutId: string, frontendDir: string, view: NavigationResolution): void {
-  // loadNavigationCapabilities 走 fs-track，调用它本身即把 capabilities.json 依赖上抛给外层派生。
-  const capabilities = loadNavigationCapabilities(layoutId, frontendDir);
-  if (!capabilities) throw new Error(`布局 ${layoutId} 缺少有效的 appearance/navigation.json（kaiwu.navigation-layout/1）`);
-  if (navPreflightCache.get(capabilities)?.has(view)) return;
-  const preflight = preflightNavigation(capabilities, view);
-  if (!preflight.ok) throw new Error(`布局 ${layoutId} 无法承载当前导航：${preflight.diagnostics.map((item) => item.message).join('；')}`);
-  let okViews = navPreflightCache.get(capabilities);
-  if (!okViews) { okViews = new WeakSet(); navPreflightCache.set(capabilities, okViews); }
-  okViews.add(view);
-}
-
-/** 按当前路由与参数解析导航，并生成目标布局的导航 DOM 片段（首屏与客户端切换共用）。 */
-export function renderNavigationUpdate(
-  ctx: AppContext,
-  layoutId: string,
-  routeId: string,
-  params: Readonly<Record<string, string>> | undefined,
-  frontendDir: string = DEFAULT_FRONTEND_DIR,
-): NavigationFragment {
-  const paramsKey = params === undefined ? '' : JSON.stringify(Object.entries(params).sort());
-  return memoized(
-    `navigation:${contextFingerprint(ctx)}:${layoutId}:${routeId}:${paramsKey}:${frontendDir}`,
-    () => buildNavigationUpdate(ctx, layoutId, routeId, params, frontendDir),
-  );
-}
-
-function buildNavigationUpdate(
-  ctx: AppContext,
-  layoutId: string,
-  routeId: string,
-  params: Readonly<Record<string, string>> | undefined,
-  frontendDir: string,
-): NavigationFragment {
-  const navHref = defaultNavHref(ctx);
-  const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
-  assertNavigationReady(layoutId, frontendDir, view);
-  const iconForShell = reactIconForShell(frontendDir);
-  const markup = (node: React.ReactNode): string => renderToString(React.createElement(React.Fragment, null, node as never));
-  const context = toNavContext(view, navHref);
-  // 全局主导航已有树形导航高亮与标签页定位，不再在内容区顶部重复面包屑；只有局部导航（换根）才需要路径补位。
-  const breadcrumbContext = view.root.mode !== 'local' || view.breadcrumb.length === 0 ? undefined : {
-    title: view.root.labelKey ?? '',
-    ...(view.root.iconId === undefined ? {} : { iconId: view.root.iconId }),
-    breadcrumb: view.breadcrumb.map((item) => {
-      const href = targetHref(item.target, navHref);
-      return {
-        label: item.labelKey,
-        ...(href === undefined ? {} : { href }),
-        current: item.current,
-      };
-    }),
-  };
-  if (layoutId === 'console') {
-    const sections = toConsoleNavSections(view.sections, navHref);
-    const contextNode = context ? React.createElement(ConsoleNavContext as never, { context, icon: iconForShell }) : null;
-    return {
-      primaryHtml: markup(contextNode) + markup(React.createElement(ConsoleNavSections as never, { sections, icon: iconForShell })),
-      drawerHtml: '',
-      // Console 局部导航的路径已在侧栏上下文块里展示；内容区不再插入一行面包屑。
-      breadcrumbHtml: '',
-      local: context !== undefined,
-      navSections: sections,
-      ...(context === undefined ? {} : { navContext: context }),
-    };
-  }
-  if (layoutId === 'topnav') {
-    const sections = toTopnavNavSections(view.sections, navHref);
-    return {
-      primaryHtml: markup(React.createElement(TopnavNav as never, { sections, icon: iconForShell, context })),
-      drawerHtml: markup(React.createElement(TopnavDrawerNav as never, { sections, icon: iconForShell, context })),
-      breadcrumbHtml: markup(React.createElement(TopnavBreadcrumb as never, { context: breadcrumbContext, icon: iconForShell })),
-      local: context !== undefined,
-      // 结构化导航是客户端唯一来源；标记只服务预览与历史通道，客户端不接受 HTML。
-      navSections: sections,
-      ...(context === undefined ? {} : { navContext: context }),
-    };
-  }
-  throw new Error(`布局 ${layoutId} 缺少导航片段装配适配器`);
+  navSections?: unknown;
+  navContext?: unknown;
 }
 
 export interface RenderShellOptions {
@@ -573,31 +385,86 @@ function defaultNavHref(ctx: AppContext): NavHrefPolicy {
   return (target) => appHref(ctx, target.routeId, target.params);
 }
 
-const { ConsoleShell, ConsoleNavContext, ConsoleContentBreadcrumb, ConsoleNavSections } = createConsoleShellBinding(React);
-const { TopnavShell, TopnavNav, TopnavDrawerNav, TopnavBreadcrumb } = createTopnavShellBinding(React);
-
-function serializeBoot(boot: unknown): string {
-  return JSON.stringify(boot)
-    .replace(/</g, '\\u003c')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
+function collectNavIconIds(sections: NavigationResolution['sections']): string[] {
+  const ids: string[] = [];
+  const visit = (node: { iconId?: string; children?: readonly unknown[] }): void => {
+    if (node.iconId) ids.push(node.iconId);
+    for (const child of node.children ?? []) visit(child as { iconId?: string; children?: readonly unknown[] });
+  };
+  for (const section of sections) for (const item of section.items) visit(item);
+  return ids;
 }
 
-/** 文档信封（head / 样式 / 启动脚本 / 壳运行时）；壳与页面结构由布局 React 绑定产出，应用不自拼壳标记。 */
-/** 客户端入口包的固定路由；`server.ts` 以同一常量提供服务。 */
+const navPreflightCache = new WeakMap<object, WeakSet<object>>();
+
+function assertNavigationReady(layoutId: string, frontendDir: string, view: NavigationResolution): void {
+  const capabilities = loadNavigationCapabilities(layoutId, frontendDir);
+  if (!capabilities) throw new Error(`布局 ${layoutId} 缺少有效的 appearance/navigation.json（kaiwu.navigation-layout/1）`);
+  if (navPreflightCache.get(capabilities)?.has(view)) return;
+  const preflight = preflightNavigation(capabilities, view);
+  if (!preflight.ok) throw new Error(`布局 ${layoutId} 无法承载当前导航：${preflight.diagnostics.map((item) => item.message).join('；')}`);
+  let okViews = navPreflightCache.get(capabilities);
+  if (!okViews) { okViews = new WeakSet(); navPreflightCache.set(capabilities, okViews); }
+  okViews.add(view);
+}
+
+function rendererOf(ctx: AppContext): AppRenderer {
+  return ctx.renderer ?? DEFAULT_APP_RENDERER;
+}
+
+/** 壳内联图标工厂：图标 id → 雪碧符号名解析 + 当前框架的 SVG 节点构造。 */
+function shellIconFor(renderer: AppRenderer, frontendDir: string): ShellIconNode {
+  return (iconId, iconOptions) => renderer.icon(resolveAppIconName(iconId, frontendDir), iconOptions);
+}
+
+/** 客户端入口包的固定路由；`server.ts` 以同一常量提供服务（按 ctx.renderer.clientEntry 出对应框架 bundle）。 */
 export const APP_CLIENT_ROUTE = '/client.js';
-/** 资产预览客户端入口：预览页与统一应用同一套绑定，只是各自一个包。 */
 export const PREVIEW_CLIENT_ROUTE = '/preview-client.js';
 
-/**
- * 组装客户端入口的壳模型：外壳绑定的同一份入参（去掉函数与页面节点）+ 首屏页面标记 + 图标名映射。
- * 客户端据此 hydration，不重新推导任何服务端已经决定的装配结果。
- *
- * 页面节点与浮层节点不进载荷：客户端按 `/api/data` 回来的数据自己渲染这两处（`client/app.ts` 里
- * `page`、`overlay` 都是本地组件树覆盖上去的），序列化元素树只会把首屏标记再付一遍字节。
- */
+/** 按当前路由与参数解析导航，由布局绑定产出导航模型、由渲染器产出本框架标记（首屏与客户端切换共用）。 */
+export function renderNavigationUpdate(
+  ctx: AppContext,
+  layoutId: string,
+  routeId: string,
+  params: Readonly<Record<string, string>> | undefined,
+  frontendDir: string = DEFAULT_FRONTEND_DIR,
+): Promise<NavigationFragment> {
+  const paramsKey = params === undefined ? '' : JSON.stringify(Object.entries(params).sort());
+  return memoizedAsync(
+    `navigation:${contextFingerprint(ctx)}:${rendererOf(ctx).framework}:${layoutId}:${routeId}:${paramsKey}:${frontendDir}`,
+    () => buildNavigationUpdate(ctx, layoutId, routeId, params, frontendDir),
+  );
+}
+
+async function buildNavigationUpdate(
+  ctx: AppContext,
+  layoutId: string,
+  routeId: string,
+  params: Readonly<Record<string, string>> | undefined,
+  frontendDir: string,
+): Promise<NavigationFragment> {
+  const renderer = rendererOf(ctx);
+  const navHref = defaultNavHref(ctx);
+  const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
+  assertNavigationReady(layoutId, frontendDir, view);
+  const binding = renderer.layout(layoutId);
+  const icon = shellIconFor(renderer, frontendDir);
+  const navModel = binding.navigationModel(view, navHref);
+  const parts = binding.navigation(navModel, icon);
+  const markup = async (nodes: readonly unknown[]): Promise<string> =>
+    (await Promise.all(nodes.map((node) => renderer.hydrate(renderer.group(node))))).join('');
+  return {
+    primaryHtml: await markup(parts.primary),
+    drawerHtml: await markup(parts.drawer),
+    breadcrumbHtml: await markup(parts.breadcrumb),
+    local: navModel.local,
+    navSections: navModel.navSections,
+    ...(navModel.navContext === undefined ? {} : { navContext: navModel.navContext }),
+  };
+}
+
 function clientPayload(
-  layout: 'console' | 'topnav',
+  layout: string,
   model: Record<string, unknown>,
   route: string,
   boot: unknown,
@@ -608,96 +475,40 @@ function clientPayload(
   return { layout, model: shellModel, page, iconNames, boot, route };
 }
 
-function serializePayload(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-}
-
-function shellDocumentHtml(input: {
-  appTitle: string;
-  documentTitle?: string;
-  pageTitle: string;
-  theme: string;
-  stylesheets: readonly string[];
-  appCss: string;
-  spriteHtml: string;
-  bodyMarkup: string;
-  boot: unknown;
-  /** 布局壳的遗留运行时脚本（迁移期保留；React 绑定接管交互的布局不再注入）。 */
-  runtimeScript?: string;
-  /** 客户端入口的壳模型：与首屏标记来自同一份绑定入参，供 hydration 复用。 */
-  appPayload?: unknown;
-  /** 客户端入口包地址；缺省时不加载，文档保持纯服务端渲染。 */
-  clientScriptSrc?: string;
-}): string {
-  const stylesheets = input.stylesheets.map((href) => `<link rel="stylesheet" href="${esc(href)}">`).join('\n');
-  const appCss = input.appCss ? `<style>${input.appCss}</style>` : '';
-  return `<!doctype html>
-<html lang="zh-CN" data-theme="${esc(input.theme)}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="application-name" content="${esc(input.appTitle)}">
-<title>${esc(input.documentTitle ?? input.appTitle)} · ${esc(input.pageTitle)}</title>
-${stylesheets}
-${appCss}
-</head>
-<body>
-${input.spriteHtml}
-${input.appPayload === undefined ? input.bodyMarkup : `<div id="kaiwu-root">${input.bodyMarkup}</div>`}
-<script>window.__KAIWU_BOOT__ = ${serializeBoot(input.boot)};</script>
-${input.appPayload === undefined ? '' : `<script>window.__KAIWU_APP__ = ${serializePayload(input.appPayload)};</script>
-`}${input.runtimeScript === undefined ? '' : `<script type="module">${input.runtimeScript}</script>
-`}${input.clientScriptSrc === undefined ? '' : `<script type="module" src="${esc(input.clientScriptSrc)}"></script>
-`}</body>
-</html>`;
-}
-
-function reactIconForShell(frontendDir: string): (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) => React.ReactElement {
-  return (iconId, iconOptions) => {
-    const className = iconOptions?.className === undefined ? 'kw-icon' : `kw-icon ${iconOptions.className}`;
-    return React.createElement('svg', {
-      className, 'data-size': iconOptions?.size ?? 'md', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-      strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
-    }, React.createElement('use', { href: `#icon-${resolveAppIconName(iconId, frontendDir)}` }));
-  };
-}
-
-/** 渲染唯一 Kaiwu 应用文档：布局资产提供物理结构，应用提供统一导航视图与页面。 */
-export function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): string {
+/** 唯一 Render Pipeline 的壳文档装配：AppShape 解析 → load 求值 → 模型装配 → 能力预检 → 薄绑定 → 序列化 → Document Envelope。 */
+export async function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): Promise<string> {
+  const renderer = rendererOf(ctx);
   const registry = appRegistry();
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
   const layoutId = options.layoutId ?? 'console';
-  // 组合根在渲染前加载目标布局槽位声明并对当前模块/页面需求预检；不满足明确失败，不做静默降级。
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
-  const sideSlots = regionSlots(shellLayout, 'side', 'desktop');
-  const headerSlots = regionSlots(shellLayout, 'header', 'desktop');
+  const binding = renderer.layout(layoutId);
+  binding.assertPrimaryNavPlacement?.({
+    side: regionSlots(shellLayout, 'side', 'desktop'),
+    header: regionSlots(shellLayout, 'header', 'desktop'),
+  });
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();
   const navHref = defaultNavHref(ctx);
   const navView = appNavigation(ctx, { routeId, ...(options.params === undefined ? {} : { params: options.params }) });
   assertNavigationReady(layoutId, frontendDir, navView);
-  const navContext = toNavContext(navView, navHref);
-  // 渲染时机由应用形态声明：csr 时首屏不出页面内容，由客户端拉数据后渲染；ssr/static 出完整首屏。
+
   const clientOnly = !RENDER_MODES[ctx.renderMode].emitsPageMarkup;
-  const resolved = clientOnly ? null : renderRouteWithData(ctx, routeId, options.params);
-  const page = resolved === null
-    ? { title: renderRouteTitle(ctx, routeId, options.params), view: null }
-    : resolved.page;
-  // 页面已数据化时，把同一次装载的结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
+  const resolved = clientOnly ? null : await renderRouteWithData(ctx, routeId, options.params);
+  const pageTitle = resolved === null ? await renderRouteTitle(ctx, routeId, options.params) : resolved.page.title;
+  const pageNode = resolved === null ? null : resolved.page.view;
   const pageLoaded = resolved?.loaded ?? null;
   const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, route: routeId, title: pageLoaded.title, data: pageLoaded.data };
 
-  const workspaceName = ctx.workspace?.name ?? '未打开工作区';
-  const projectCount = (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length;
+  const brand = ctx.projection.brand;
   const summary = bottomStatus(ctx);
-  const activeRouteDef = registry.routes.get(routeId);
-  const activeIconId = activeRouteDef?.iconId ?? 'home';
+  const activeIconId = registry.routes.get(routeId)?.iconId ?? 'home';
   const routeIcons: Record<string, string> = {};
   for (const [id, route] of registry.routes) routeIcons[id] = resolveAppIconName(route.iconId ?? 'home', frontendDir);
   const boot = {
     route: routeId,
     layout: layoutId,
-    title: page.title,
+    title: pageTitle,
     docTitle: 'Kaiwu',
     routeIcons,
     icons: {
@@ -709,19 +520,6 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       close: resolveAppIconName('x', frontendDir),
     },
   };
-  const brand = ctx.projection.brand;
-  const projectSwitcherLabel = brand.projectSwitcherLabel ?? brand.fullName;
-  const railTitle = brand.railTitle ?? projectSwitcherLabel;
-  const projectSwitcher = {
-    label: projectSwitcherLabel,
-    iconId: brand.markIconId,
-    href: navHref({ routeId: brand.homeRoute ?? 'workspace.overview' }),
-  };
-  const accountMenuItems: ConsoleAccountMenuItem[] = [
-    { id: 'workspace', label: '工作空间', href: navHref({ routeId: 'workspace.overview' }) },
-    { id: 'projects', label: '我的项目', href: navHref({ routeId: 'projects.list' }) },
-  ];
-  const topActions: ConsoleTopAction[] = [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }];
   const spriteIds = [
     ...SHELL_ICON_NAMES,
     'box',
@@ -729,124 +527,46 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
     'file-text',
     'circle-check',
     'circle-alert',
-    ...topActions.flatMap((item) => (item.iconId ? [item.iconId] : [])),
+    'moon',
     'layout-grid',
     ...collectNavIconIds(navView.sections),
     ...summary.items.map((item) => item.iconId),
-    ...registry.routes.values().map((route) => route.iconId ?? 'home'),
+    ...Array.from(registry.routes.values()).map((route) => route.iconId ?? 'home'),
   ];
   const spriteHtml = renderIconSprite(spriteIds, frontendDir);
   const iconNames: Record<string, string> = {};
   for (const name of spriteIds) iconNames[name] = resolveAppIconName(name, frontendDir);
   for (const [id, name] of Object.entries(routeIcons)) iconNames[id] = name;
-  const shellIcon = reactIconForShell(frontendDir);
-  const stylesheets = layoutStylesheets(layoutId);
 
-  if (layoutId === 'console') {
-    const primaryNavBoundToSide = sideSlots.some((entry) => entry.slot === 'primary-nav');
-    if (!primaryNavBoundToSide) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 side，不能装配侧栏主导航`);
-    const navSections: ConsoleNavSection[] = toConsoleNavSections(navView.sections, navHref);
-    const initialTabState = openTab({ tabs: [], activeId: null }, { viewId: routeId, title: page.title, contextKey: 'local', iconId: activeIconId });
-    const tabs: ConsoleTabView[] = initialTabState.tabs.map((tab) => ({
-      id: tab.id,
-      viewId: tab.viewId,
-      title: tab.title,
-      ...(tab.iconId === undefined ? {} : { iconId: tab.iconId }),
-      href: appHref(ctx, routeId, options.params),
-      pinned: tab.pinned,
-      active: tab.id === initialTabState.activeId,
-    }));
-    const consoleModel: Record<string, unknown> = {
-      appTitle: brand.fullName,
-      documentTitle: brand.internationalName,
-      workspaceName,
-      projectCount,
-      railTitle,
-      railSwitcher: projectSwitcher,
-      accountName: '本地用户',
-      accountSubtitle: 'Local · 仅本机',
-      accountInitial: '本',
-      accountMenuItems,
-      navSections,
-      ...(navContext === undefined ? {} : { navContext }),
-      topActions,
-      tabs,
-      statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
-      page: page.view as never,
-      overlay: null,
-    };
-    const bodyMarkup = renderToString(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
-    const withClient = options.clientScript !== false;
-    return shellDocumentHtml({
-      appTitle: brand.fullName,
-      documentTitle: brand.internationalName,
-      pageTitle: page.title,
-      theme: 'cockpit',
-      stylesheets,
-      appCss: appCss(),
-      spriteHtml,
-      bodyMarkup,
-      boot,
-      ...(withClient ? {
-        appPayload: clientPayload('console', consoleModel, routeId, boot, iconNames, pagePayload),
-        clientScriptSrc: APP_CLIENT_ROUTE,
-      } : {}),
-    });
-  }
-
-  if (layoutId === 'topnav') {
-    const primaryNavBoundToHeader = headerSlots.some((entry) => entry.slot === 'primary-nav');
-    if (!primaryNavBoundToHeader) throw new Error(`布局 ${layoutId} 的声明未把 primary-nav 绑定到 header，不能装配顶栏主导航`);
-    const topnavSections: TopnavNavSection[] = toTopnavNavSections(navView.sections, navHref);
-    const topnavActions: TopnavTopAction[] = topActions.map((item) => ({
-      id: item.id,
-      label: item.label,
-      ...(item.iconId === undefined ? {} : { iconId: item.iconId }),
-      ...(item.keep === undefined ? {} : { keep: item.keep }),
-      ...(item.pressed === undefined ? {} : { pressed: item.pressed }),
-    }));
-    const topnavAccountItems: TopnavAccountMenuItem[] = accountMenuItems.map((item) => ({
-      id: item.id,
-      label: item.label,
-      ...(item.href === undefined ? {} : { href: item.href }),
-      ...(item.danger === undefined ? {} : { danger: item.danger }),
-    }));
-    const topnavModel: Record<string, unknown> = {
-      appTitle: brand.fullName,
-      documentTitle: brand.internationalName,
-      workspaceName,
-      projectCount,
-      projectTitle: railTitle,
-      projectSwitcher,
-      accountName: '本地用户',
-      accountSubtitle: 'Local · 仅本机',
-      accountInitial: '本',
-      accountMenuItems: topnavAccountItems,
-      navSections: topnavSections,
-      ...(navContext === undefined ? {} : { navContext }),
-      topActions: topnavActions,
-      page: page.view as never,
-      overlay: null,
-    };
-    const bodyMarkup = renderToString(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, { ...topnavModel, icon: shellIcon }));
-    return shellDocumentHtml({
-      appTitle: brand.fullName,
-      documentTitle: brand.internationalName,
-      pageTitle: page.title,
-      theme: 'cockpit',
-      stylesheets,
-      appCss: appCss(),
-      spriteHtml,
-      bodyMarkup,
-      boot,
-      ...(options.clientScript === false ? {} : {
-        appPayload: clientPayload('topnav', topnavModel, routeId, boot, iconNames, pagePayload),
-        clientScriptSrc: APP_CLIENT_ROUTE,
-      }),
-    });
-  }
-
-  throw new Error(`布局 ${layoutId} 已通过槽位预检，但缺少统一应用装配适配器`);
+  const shellModel = binding.shellModel({
+    brand,
+    workspaceName: ctx.workspace?.name ?? '未打开工作区',
+    projectCount: (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length,
+    nav: navView,
+    hrefFor: navHref,
+    routeHref: appHref(ctx, routeId, options.params),
+    routeId,
+    routeIconId: activeIconId,
+    pageTitle,
+    pageNode,
+    summaryItems: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
+  });
+  const bodyMarkup = await renderer.hydrate(binding.shell({ ...shellModel, icon: shellIconFor(renderer, frontendDir) }));
+  const withClient = options.clientScript !== false;
+  return renderDocumentEnvelope({
+    appName: brand.fullName,
+    theme: 'cockpit',
+    documentTitle: `${brand.internationalName} · ${pageTitle}`,
+    stylesheets: layoutStylesheets(layoutId),
+    inlineCss: appCss(),
+    bodyPrefix: spriteHtml,
+    rootHtml: withClient ? `<div id="kaiwu-root">${bodyMarkup}</div>` : bodyMarkup,
+    payloads: [
+      { globalName: 'window.__KAIWU_BOOT__', value: boot },
+      ...(withClient ? [{ globalName: 'window.__KAIWU_APP__', value: clientPayload(layoutId, shellModel, routeId, boot, iconNames, pagePayload) }] : []),
+    ],
+    scripts: withClient ? [{ type: 'module', src: APP_CLIENT_ROUTE }] : [],
+  });
 }
 
 /**
@@ -887,10 +607,10 @@ function digestOf(value: unknown): string {
 /** 文档渲染结果的内容寻址键；参数按名排序，同一组参数不因书写顺序换键。 */
 export function documentRenderKey(ctx: AppContext, options: RenderShellOptions = {}): string {
   const params = options.params === undefined ? '' : JSON.stringify(Object.entries(options.params).sort());
-  return `document:${contextFingerprint(ctx)}:${options.layoutId ?? 'console'}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
+  return `document:${contextFingerprint(ctx)}:${rendererOf(ctx).framework}:${options.layoutId ?? 'console'}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
 }
 
 /** 同一份上下文的重复文档请求复用上次标记；命中只付一次 stat 校验，不重跑 React 装配。 */
-export function renderShellDocumentCached(ctx: AppContext, options: RenderShellOptions = {}): string {
-  return memoized(documentRenderKey(ctx, options), () => renderShellDocument(ctx, options));
+export function renderShellDocumentCached(ctx: AppContext, options: RenderShellOptions = {}): Promise<string> {
+  return memoizedAsync(documentRenderKey(ctx, options), () => renderShellDocument(ctx, options));
 }
