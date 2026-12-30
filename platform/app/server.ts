@@ -3,6 +3,7 @@
  * Kaiwu 统一应用入口（第二层 composition root）。
  * `node kaiwu.ts app [--workspace <目录>] [--port 4319]`：只监听本机，无账号，五区 Shell 由 platform/frontend 资产提供。
  */
+import './runtime-env.ts';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';

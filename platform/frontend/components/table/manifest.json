@@ -7,11 +7,9 @@
   "version": "0.5.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
+    "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
     "createReactTableBinding(ReactApi) / toReactTableNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "Table(props): VNode",
-    "renderToHtml(node, options): string (01-html-serialize-v1)",
-    "h / cls / fragment / text / iconVNode / escapeHtml",
     "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
     "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
     "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
@@ -23,15 +21,12 @@
     "runtime": "zero-platform-runtime",
     "files": [
       "src/table.ts",
-      "src/runtime.ts",
-      "src/serialize.ts",
       "src/compute-core.ts",
       "src/compute-query.ts",
       "src/bindings/react.ts"
     ]
   },
   "thirdPartyDependencies": [],
-  "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "data-* 事件委托钩子（data-sort-field / data-page-action / data-row-select / data-select-all）",
   "maturity": {
     "level": "evidence-backed",

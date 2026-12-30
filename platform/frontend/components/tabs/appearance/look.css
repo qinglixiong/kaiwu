@@ -1,4 +1,4 @@
-/* tabs · 页内页签标准皮肤（只写外观，行为在 src/runtime.ts）
+/* tabs · 页内页签标准皮肤（只写外观，行为在 src/bindings/react.ts）
    根节点挂平台标准行容器 .kw-row：行高、外边距与元素间距只由 row.css 与组件令牌给出；
    信息密度取紧凑专业档，交互目标不小于 --kw-s-size-control-sm（24px）。 */
 .kw-tabs {

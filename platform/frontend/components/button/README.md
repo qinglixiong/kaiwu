@@ -17,7 +17,6 @@
 - `createReactButtonBinding(ReactApi)` / `toReactButtonNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
 - `createButtonController(props): Controller<ButtonState>`
 - `buttonReducer / buttonActions / selectButtonBusy`
-- `h / cls / portal / fragment / text / iconVNode`
 - `appearance/look.css + appearance/appearance.json`
 
 ## 退出方式

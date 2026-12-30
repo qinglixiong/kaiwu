@@ -85,6 +85,7 @@ export function toReactToastNode(React: ReactToastApi, node: unknown, key?: stri
   const translatedChildren = children
     .map((child, index) => toReactToastNode(React, child, index))
     .filter((child) => child !== null);
+  if (node['tag'] === '#fragment' || node['tag'] === '#portal') return translatedChildren;
   return React.createElement(node['tag'], translatedProps, ...translatedChildren);
 }
 

@@ -4,8 +4,8 @@
 
 ## 职责
 
-标准声明式表格能力：列模型、多键排序、列筛选与全局搜索、分页、行选择、列显隐/顺序/宽度/固定与状态行（空/加载/错误/禁用），输出结构 VNode 或按 `01-html-serialize-v1` 输出 HTML 字符串。
-项目安装后在项目内部独立运行，不依赖平台运行时；纯函数 HTML 字符串渲染与交互事件委托均可使用，不强制统一渲染技术。
+标准声明式表格能力：列模型、多键排序、列筛选与全局搜索、分页、行选择、列显隐/顺序/宽度/固定与状态行（空/加载/错误/禁用）。
+项目安装后在项目内部独立运行，不依赖平台运行时；消费侧通过 React 官方薄绑定渲染，排序/分页/行选择复用纯函数。
 
 ## 契约面
 
@@ -15,12 +15,10 @@
 
 - `Table(props): VNode`
 - `createReactTableBinding(ReactApi)` / `toReactTableNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import；事件接线复用 compute-* 纯函数）
-- `renderToHtml(node, options): string`（`01-html-serialize-v1`，事件函数默认拒绝 / `omit` 显式丢弃 / 危险 URL 拒绝 / `script|style` 原始文本需 `{ allowRawText: true }`）
-- `h / cls / fragment / text / iconVNode / escapeHtml`
 - `normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf`
 - `toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection`
 
-交互接管：静态 HTML 输出不等于交互已实现。组件输出 `data-sort-field`、`data-page-action`、`data-row-select`、`data-select-all` 等委托钩子，由项目侧客户端事件委托接线；默认拒绝 `on*` 事件属性，须丢弃时显式传 `{ eventHandlers: 'omit' }`。
+交互接管：排序、分页、行选择由 `createReactTableBinding` 直接接到 `compute-*` 纯函数；宿主只处理变更回调，不手写 DOM 事件委托。
 
 ## 退出方式
 

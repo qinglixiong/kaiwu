@@ -14,7 +14,7 @@
 2. `initialCascadeState(levels, initialSelected?)` 从声明与深链建立唯一状态。
 3. 用户点某一级时 `selectCascade(state, levels, index, optionId)`，更深层自动落到新分支首项。
 4. `resolveCascade(levels, state)` 得到每级候选、选中、`honest` / `opened` 与 `openPath`。
-5. 宿主把 `levels[i]` 直接绑定自己的标准行容器（平台里是 `renderTabs`，根节点挂 `.kw-row`），内容区只认 `openPath`。
+5. 宿主把 `levels[i]` 直接绑定自己的标准行容器（平台里是 tabs 组件的 React 绑定，根节点挂 `.kw-row`），内容区只认 `openPath`。
 
 ## 为什么这样设计
 

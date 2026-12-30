@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
@@ -12,7 +12,6 @@
     "Button(props, label): VNode",
     "createButtonController(props): Controller<ButtonState>",
     "buttonReducer / buttonActions / selectButtonBusy",
-    "h / cls / portal / fragment / text / iconVNode",
     "appearance/look.css + appearance/appearance.json"
   ],
   "dependencies": [],

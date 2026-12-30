@@ -10,7 +10,7 @@
  */
 import { appRegistry, resolveRouteRequest } from './registry.ts';
 import { routePath } from './links.ts';
-import { renderShellDocument } from './render.ts';
+import { renderShellDocumentCached } from './render.ts';
 import type { AppContext } from './types.ts';
 
 export type AppDocumentOutcome =
@@ -46,7 +46,7 @@ export function createAppDocumentHost(ctx: AppContext, options: AppDocumentHostO
   const lang = options.lang ?? 'zh-CN';
   const layouts = Object.keys(options.layouts);
   const renderWith = (layoutId: string, routeId: string | undefined, params: Record<string, string> | undefined): string =>
-    renderShellDocument(ctx, {
+    renderShellDocumentCached(ctx, {
       ...(options.frontendDir === undefined ? {} : { frontendDir: options.frontendDir }),
       layoutId,
       ...(routeId === undefined ? {} : { routeId }),

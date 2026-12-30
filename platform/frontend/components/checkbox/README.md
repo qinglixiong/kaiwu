@@ -14,8 +14,6 @@
 
 - `Checkbox(props, content?): VNode`（`content` 支持徽标等富文本标签）
 - `createReactCheckboxBinding(ReactApi)` / `toReactCheckboxNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
-- `renderToHtml(node, options): string`
-- `h / cls / fragment / text / escapeHtml / assertProps`
 
 ## 退出方式
 

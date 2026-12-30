@@ -71,8 +71,10 @@ describe('React 宿主交互：排序、分页、行选择与 SSR hydration', ()
     try {
       const assetDir = path.join(temp, 'assets', 'table');
       copyAsset(assetDir);
+      fs.cpSync(path.join(ROOT, 'platform/frontend/runtime/view-runtime'), path.join(temp, 'assets', 'view-runtime'), { recursive: true });
       fs.writeFileSync(path.join(temp, 'package.json'), JSON.stringify({
         name: 'table-react-consumer', private: true, type: 'module',
+        imports: { '#kaiwu/view-runtime': './assets/view-runtime/index.ts' },
         peerDependencies: { react: '>=19', 'react-dom': '>=19' },
       }, null, 2) + '\n');
       fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(temp, 'node_modules'), 'dir');

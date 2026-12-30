@@ -1,5 +1,5 @@
 /** 统一应用槽位装配（composition root）：加载布局槽位声明、生成项目 Profile 并执行切布局预检。 */
-import fs from 'node:fs';
+import { trackReadText } from './fs-track.ts';
 import path from 'node:path';
 import {
   BASELINE_FEATURES,
@@ -26,7 +26,7 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
   const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/capabilities.json');
   let raw: unknown;
   try {
-    raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+    raw = JSON.parse(trackReadText(file)) as unknown;
   } catch {
     return { layout: null, errors: [`无法读取布局槽位声明：${file}`] };
   }
@@ -42,7 +42,7 @@ export function loadNavigationCapabilities(layoutId: string, frontendDir: string
   const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/navigation.json');
   let raw: unknown;
   try {
-    raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+    raw = JSON.parse(trackReadText(file)) as unknown;
   } catch {
     return null;
   }

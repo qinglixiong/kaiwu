@@ -10,10 +10,6 @@ export interface CheckboxProps {
   [dataOrAria: `data-${string}` | `aria-${string}`]: unknown;
 }
 export declare function Checkbox(props?: CheckboxProps, content?: CheckboxContent): VNode;
-export declare function renderToHtml(node: VNode | string, options?: { eventHandlers?: 'error' | 'omit'; allowRawText?: boolean }): string;
-export declare const h: (tag: string, props?: Record<string, unknown>, children?: unknown) => VNode;
-export declare const escapeHtml: (value: unknown) => string;
-export declare const SERIALIZE_PROTOCOL: '01-html-serialize-v1';
 
 export interface ReactReactCheckboxApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;

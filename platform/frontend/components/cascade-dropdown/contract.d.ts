@@ -21,8 +21,6 @@ export interface CascadeDropdownTriggerProps {
   readonly level: number;
   readonly ariaLabel: string;
 }
-export declare function renderCascadeDropdownTrigger(props: CascadeDropdownTriggerProps): string;
-export declare function renderCascadeDropdown(data: CascadeDropdownData): string;
 
 export interface ReactCascadeDropdownApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;

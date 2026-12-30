@@ -11,7 +11,7 @@
   "entries": [
     {
       "asset": "button",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/button",
       "side": "frontend",
@@ -75,7 +75,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/cascade-dropdown",
       "side": "frontend",
@@ -94,7 +94,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/toast",
       "side": "frontend",
@@ -240,8 +240,8 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.3",
-      "semver": "0.5.3",
+      "version": "0.5.4",
+      "semver": "0.5.4",
       "date": "2026-12-30",
       "source": "platform/public/test-suites/project-gate",
       "side": "public",
@@ -250,8 +250,8 @@
     },
     {
       "asset": "ai-dev-control-plane",
-      "version": "0.1.1",
-      "semver": "0.1.1",
+      "version": "0.1.2",
+      "semver": "0.1.2",
       "date": "2026-12-30",
       "source": "platform/public/ai-engineering/ai-dev-control-plane",
       "side": "public",
@@ -350,12 +350,12 @@
     },
     {
       "asset": "view-runtime",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "date": "2026-12-30",
       "source": "platform/frontend/runtime/view-runtime",
       "side": "frontend",
       "contractSurface": true,
-      "removable": false
+      "removable": true
     }
   ]
 }

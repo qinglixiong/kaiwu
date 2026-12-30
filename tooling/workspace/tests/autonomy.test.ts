@@ -38,10 +38,15 @@ test('独立生成的产品仓库脱离平台主仓库：独立 checkout 完成 
     const check = run(process.execPath, ['check.ts'], isolated);
     assert.equal(check.status, 0, check.stdout + check.stderr);
     assert.match(check.stdout, /通过：schema=kaiwu\.project\/1/);
-    assert.match(check.stdout, /能力副本=2/);
-    // 生成物自带准入策略基线（随模板生成到产品内），测试不从平台仓库直接复制该文件作为 fixture
-    const policyPath = path.join(isolated, 'assets/project-gate/data/admission.json');
-    assert.ok(fs.existsSync(policyPath), '生成的产品应自带准入策略基线：' + policyPath);
+    assert.match(check.stdout, /能力副本=0/);
+    // 准入策略基线随工具按依赖投放，位置只由锁文件给出，产品内不留副本
+    const lock = JSON.parse(fs.readFileSync(path.join(isolated, 'kaiwu.deps.lock.json'), 'utf8')) as {
+      dependencies: Array<{ kind: string; name: string; path: string }>;
+    };
+    const gate = lock.dependencies.find((dep) => dep.kind === 'tooling' && dep.name === 'project-gate');
+    assert.ok(gate, '锁文件应登记 project-gate 工具依赖');
+    const policyPath = path.join(isolated, String(gate?.path), 'data/admission.json');
+    assert.ok(fs.existsSync(policyPath), '工具依赖应带准入策略基线：' + policyPath);
     assert.equal(JSON.parse(fs.readFileSync(policyPath, 'utf8')).schema, 'kaiwu.admission-policy/3');
     const tests = run(process.execPath, ['--test', 'tests/*.test.ts'], isolated);
     assert.equal(tests.status, 0, tests.stdout + tests.stderr);

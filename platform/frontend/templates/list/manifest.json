@@ -12,24 +12,55 @@
     "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
     "createReactListTemplateBinding(ReactApi) / toReactListNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "ListTemplate(props): VNode（列表页骨架；header / toolbar / collection / footer 由宿主以 VNode 注入，state 驱动必备状态）",
-    "renderToHtml(node, options): string",
-    "h / cls / fragment / text / escapeHtml / assertProps",
     "appearance/look.css + appearance/appearance.json（骨架布局与多端折叠规则，只消费驾驶舱令牌）",
     "appearance/look.css 由平台应用样式栈登记为 /assets/template-list.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "pageTemplate": {
     "type": "list",
     "regions": [
-      { "id": "page-header", "label": "页头", "role": "标题、说明与页面操作" },
-      { "id": "toolbar", "label": "搜索/筛选/视图切换工具条", "role": "搜索框、筛选选择器、清空全部与视图切换" },
-      { "id": "collection", "label": "集合区", "role": "表格或卡片列表；内置加载、空态、筛选无结果与错误状态" },
-      { "id": "footer", "label": "分页 / 批量操作条", "role": "分页、已选数与批量动作；手机端批量条固定底栏" }
+      {
+        "id": "page-header",
+        "label": "页头",
+        "role": "标题、说明与页面操作"
+      },
+      {
+        "id": "toolbar",
+        "label": "搜索/筛选/视图切换工具条",
+        "role": "搜索框、筛选选择器、清空全部与视图切换"
+      },
+      {
+        "id": "collection",
+        "label": "集合区",
+        "role": "表格或卡片列表；内置加载、空态、筛选无结果与错误状态"
+      },
+      {
+        "id": "footer",
+        "label": "分页 / 批量操作条",
+        "role": "分页、已选数与批量动作；手机端批量条固定底栏"
+      }
     ],
-    "states": ["normal", "loading", "empty", "no-results", "error", "batch", "row-actions"],
+    "states": [
+      "normal",
+      "loading",
+      "empty",
+      "no-results",
+      "error",
+      "batch",
+      "row-actions"
+    ],
     "responsive": [
-      { "end": "desktop", "rule": "表格多列" },
-      { "end": "tablet", "rule": "隐藏次要列或容器内横向滚动" },
-      { "end": "mobile", "rule": "卡片列表，筛选进抽屉或底部面板，批量操作固定底栏" }
+      {
+        "end": "desktop",
+        "rule": "表格多列"
+      },
+      {
+        "end": "tablet",
+        "rule": "隐藏次要列或容器内横向滚动"
+      },
+      {
+        "end": "mobile",
+        "rule": "卡片列表，筛选进抽屉或底部面板，批量操作固定底栏"
+      }
     ]
   },
   "dependencies": [],
@@ -37,13 +68,11 @@
     "policy": "self-contained-source-copy",
     "runtime": "zero-platform-runtime",
     "files": [
-      "src/runtime.ts",
       "src/component.ts",
       "src/bindings/react.ts"
     ]
   },
   "thirdPartyDependencies": [],
-  "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "纯结构骨架：区域与状态由 props 驱动，工具条与集合区的交互由宿主注入的组件承担；零运行时常驻脚本",
   "maturity": {
     "level": "evidence-backed",

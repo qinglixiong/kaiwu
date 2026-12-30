@@ -14,8 +14,10 @@ test('能力资产目录由清单生成且当前文件一致', () => {
   assert.equal(gate.side, 'public');
   assert.equal(gate.contractSurface, true);
   assert.equal(gate.removable, true);
-  assert.match(gate.install, /copy-asset\.ts/);
-  assert.match(gate.upgrade, /--upgrade/);
+  // project-gate 按依赖投放：口令落到锁文件重装，不再走副本命令
+  assert.match(gate.install, /deps install/);
+  assert.match(gate.uninstall, /deps\/tooling\/project-gate/);
+  assert.doesNotMatch(gate.install, /copy-asset\.ts/);
 });
 
 test('目录包含消费侧/种类统计；平台仓库不再内嵌项目副本', () => {

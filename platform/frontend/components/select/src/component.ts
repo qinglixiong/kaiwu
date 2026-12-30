@@ -74,7 +74,7 @@ export function Select(props: SelectProps = {}, content?: unknown): VNode {
   return renderSelectView(model, state, props as unknown as Record<string, unknown>, dispatch);
 }
 
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
+export { h, cls, fragment, text, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
 export { renderSelectView } from './view.ts';
 export type { SelectAction, SelectEffect, SelectModel } from './core.ts';
 export type { SelectDispatch } from './view.ts';

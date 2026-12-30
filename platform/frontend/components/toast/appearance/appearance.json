@@ -10,26 +10,26 @@
   ],
   "states": {
     "default": {
-      "root.bg": "var(--color-bg-surface)",
-      "root.fg": "var(--color-text-primary)"
+      "root.bg": "var(--kw-s-color-surface-panel)",
+      "root.fg": "var(--kw-s-color-label-primary)"
     },
     "hover": "not-applicable",
     "active": "not-applicable",
     "focus-visible": {
-      "root.ring": "var(--color-border-focus)"
+      "root.ring": "var(--kw-s-color-border-focus)"
     },
     "disabled": "not-applicable",
     "selected": "not-applicable",
     "invalid": {
-      "root.border": "var(--color-danger-text)"
+      "root.border": "var(--kw-s-color-state-danger)"
     },
     "loading": "not-applicable"
   },
   "sizes": {
     "sm": "not-applicable",
     "md": {
-      "padding": "var(--space-inset-md)",
-      "radius": "var(--radius-surface)"
+      "padding": "var(--kw-s-space-field)",
+      "radius": "var(--kw-s-radius-panel)"
     },
     "lg": "not-applicable",
     "xs": "not-applicable",
@@ -37,8 +37,8 @@
   },
   "tone": {
     "brand": {
-      "bg": "var(--color-brand-bg)",
-      "fg": "var(--color-brand-text-on)"
+      "bg": "var(--kw-s-color-brand-fill)",
+      "fg": "var(--kw-s-color-label-on-brand)"
     }
   },
   "tokens": [
@@ -57,9 +57,9 @@
   "layout": {
     "display": "flex",
     "align": "center",
-    "gap": "var(--space-inline-sm)",
-    "radius": "var(--radius-surface)",
-    "font": "var(--text-body)",
-    "shadow": "var(--elevation-overlay)"
+    "gap": "var(--kw-s-space-inline)",
+    "radius": "var(--kw-s-radius-panel)",
+    "font": "var(--kw-s-font-body)",
+    "shadow": "var(--kw-s-shadow-2)"
   }
 }
