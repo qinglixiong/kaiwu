@@ -347,6 +347,15 @@
       "side": "public",
       "contractSurface": true,
       "removable": true
+    },
+    {
+      "asset": "view-runtime",
+      "version": "0.1.0",
+      "date": "2026-12-30",
+      "source": "platform/frontend/runtime/view-runtime",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": false
     }
   ]
 }

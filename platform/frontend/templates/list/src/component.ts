@@ -2,8 +2,8 @@
 //   ListTemplate({ state, header, toolbar, collection, footer, stateTitle, stateDescription, stateAction })
 // 只定义单页骨架的区域顺序、必备状态与响应式约束，不含具体业务数据；
 // 区域内容由宿主用组件公开入口组合后注入，外观在 appearance/look.css。
-import { h, fragment, cls, assertProps, pickEnum, pickDataAriaProps } from './runtime.ts';
-import type { VNode, VNodeChild } from './runtime.ts';
+import { h, fragment, cls, assertProps, pickEnum, pickDataAriaProps } from '#kaiwu/view-runtime';
+import type { VNode, VNodeChild } from '#kaiwu/view-runtime';
 
 export type ListTemplateState = 'normal' | 'loading' | 'empty' | 'no-results' | 'error' | 'batch' | 'row-actions';
 export type ListTemplateSlot = VNode | string | number | null | undefined | false | ReadonlyArray<VNode | string | number | null | undefined | false>;
@@ -86,4 +86,4 @@ export function ListTemplate(props: ListTemplateProps = {}): VNode {
   ]);
 }
 
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertProps, pickEnum, pickDataAriaProps, SERIALIZE_PROTOCOL } from './runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, assertProps, pickEnum, pickDataAriaProps, SERIALIZE_PROTOCOL } from '#kaiwu/view-runtime';

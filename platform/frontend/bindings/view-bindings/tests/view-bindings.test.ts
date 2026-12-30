@@ -11,7 +11,7 @@ registerHooks({
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { h, fragment, portal, iconVNode } from '../src/runtime.ts';
+import { h, fragment, portal, iconVNode } from '#kaiwu/view-runtime';
 import { reactEventName, toReact, toVue } from '../src/translate.ts';
 import { createReactBindings, createVueBindings, defineStandardElement } from '../src/bind.ts';
 import type { ReactApi, VueApi } from '../src/translate.ts';

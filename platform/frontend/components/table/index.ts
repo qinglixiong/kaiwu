@@ -2,7 +2,7 @@
 export { Table } from './src/table.ts';
 export { createReactTableBinding, toReactTableNode } from './src/bindings/react.ts';
 export type { ReactTableApi, ReactTableProps } from './src/bindings/react.ts';
-export { h, cls, fragment, text, iconVNode, escapeHtml } from './src/runtime.ts';
+export { h, cls, fragment, text, iconVNode, escapeHtml } from '#kaiwu/view-runtime';
 export { renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL } from './src/serialize.ts';
 export {
   COLUMN_TYPES,
@@ -38,7 +38,7 @@ export {
   toggleAllPageSelection,
 } from './src/compute-query.ts';
 export type { TableVariant, TableDensity, TableLocaleText, TableProps } from './src/types.d.ts';
-export type { VNode, VNodeChild } from './src/runtime.ts';
+export type { VNode, VNodeChild } from '#kaiwu/view-runtime';
 export type {
   TableRow,
   TableColumn,

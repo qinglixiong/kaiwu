@@ -3,9 +3,9 @@
 //   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid, multiline }, content?)
 //   multiline=true 输出多行文本域（textarea），其余属性与单行输入一致。
 // 只产结构 VNode：类名与 data-* 由本入口统一输出；外观在 A10 look.css，交互行为由 A02 控制器负责。
-import { h } from './runtime.ts';
-import type { VNode } from './runtime.ts';
-import { assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
+import { h } from '#kaiwu/view-runtime';
+import type { VNode } from '#kaiwu/view-runtime';
+import { assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
 
 export type InputType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'url' | 'date';
 export type InputSize = 'sm' | 'md' | 'lg';
@@ -124,4 +124,4 @@ export function Input(props: InputProps = {}, content?: string | number): VNode 
     ],
   );
 }
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';

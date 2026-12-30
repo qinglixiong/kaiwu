@@ -22,6 +22,7 @@
   "imports": {
     "#kaiwu/app-host": "./deps/app-runtime/entry/product-host.ts",
     "#kaiwu/page-definition": "./deps/app-runtime/entry/page-definition.ts",
+    "#kaiwu/view-runtime": "./deps/app-runtime/entry/view-runtime.ts",
     "#kaiwu/button": "./deps/assets/button/index.ts",
     "#kaiwu/dialog": "./deps/assets/dialog/index.ts"
   }

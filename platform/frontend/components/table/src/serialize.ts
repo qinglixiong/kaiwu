@@ -4,7 +4,7 @@ export type { SerializeOptions } from './types.d.ts';
 // Table 能力资产 · VNode → HTML 字符串（协议 01-html-serialize-v1 的随包实现）
 //   与 A01 headless/serialize 同口径：布尔属性、style 对象、void 元素、事件函数默认拒绝、omit 显式丢弃。
 //   安全边界：属性名白名单字符、危险 URL 协议拒绝、script/style 原始文本需显式可信声明。
-import { escapeHtml } from './runtime.ts';
+import { escapeHtml } from '#kaiwu/view-runtime';
 
 export const SERIALIZE_PROTOCOL = '01-html-serialize-v1';
 

@@ -5,7 +5,7 @@ export type { TableVariant, TableDensity, TableLocaleText, TableProps } from './
 //   Table({ columns, rows, rowKey, ... })
 // 只产结构 VNode：类名与 data-* 由本入口统一输出，项目/页面不接触底层类名；
 // 纯计算在 A05，状态模型在 A03，键盘/拖拽/分页交互在 A02，外观与令牌只在 A10。
-import { h } from './runtime.ts';
+import { h } from '#kaiwu/view-runtime';
 import { normalizeColumns, sortStateOf } from './compute-core.ts';
 import { applyTableQuery, formatCellValue, rowKeyOf, isRowSelectable, selectionSummary } from './compute-query.ts';
 const PROPS: readonly string[] = Object.freeze([
@@ -395,7 +395,7 @@ export function Table(props: TableProps = {}): VNode {
 }
 
 // 随包公开面：安装后项目仅从 ./assets/table/src/table.ts 导入，零平台引用。
-export { h, cls, fragment, text, iconVNode, escapeHtml } from './runtime.ts';
+export { h, cls, fragment, text, iconVNode, escapeHtml } from '#kaiwu/view-runtime';
 export { renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL } from './serialize.ts';
 export * from './compute-core.ts';
 export * from './compute-query.ts';

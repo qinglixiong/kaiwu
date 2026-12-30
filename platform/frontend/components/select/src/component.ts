@@ -1,7 +1,7 @@
 // select 能力资产 · 声明式结构入口与兼容包装
 // 结构对齐 WAI-ARIA APG Combobox：触发器 role=combobox + aria-expanded，弹层 role=listbox，选项 aria-selected。
 // 核心转移在 ./core.ts（S05），VNode 结构在 ./view.ts（S07）；本文件只做既有 Select(props) 兼容包装。
-import { assertProps, pickBool, pickEnum, pickFn } from './runtime.ts';
+import { assertProps, pickBool, pickEnum, pickFn } from '#kaiwu/view-runtime';
 import {
   alignActiveIndexForOpen,
   createSelectModel,
@@ -12,7 +12,7 @@ import {
 import type { SelectAction, SelectOption, SelectState } from './core.ts';
 import { renderSelectView } from './view.ts';
 import type { SelectSize, VNode } from './view.ts';
-import type { VNode as RuntimeVNode } from './runtime.ts';
+import type { VNode as RuntimeVNode } from '#kaiwu/view-runtime';
 
 export type { SelectOption, SelectState as SelectBehaviorState };
 export type { SelectSize, VNode };
@@ -74,7 +74,7 @@ export function Select(props: SelectProps = {}, content?: unknown): VNode {
   return renderSelectView(model, state, props as unknown as Record<string, unknown>, dispatch);
 }
 
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
 export { renderSelectView } from './view.ts';
 export type { SelectAction, SelectEffect, SelectModel } from './core.ts';
 export type { SelectDispatch } from './view.ts';

@@ -15,7 +15,7 @@ import { Toast } from '../src/toast.ts';
 import { createToastController } from '../src/controller.ts';
 import { toastActions, toastReducer, createAutoDismiss, createToastManager } from '../src/state.ts';
 import type { ToastTimers } from '../src/state.ts';
-import type { VNode } from '../src/runtime.ts';
+import type { VNode } from '#kaiwu/view-runtime';
 
 describe('toast 契约测试', () => {
   it('普通语调使用 status/polite，危险语调使用 alert/assertive', () => {
