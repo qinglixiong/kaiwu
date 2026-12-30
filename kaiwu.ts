@@ -106,7 +106,7 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     return result.status ?? 1;
   }
   if (command === 'export') {
-    const script = path.join(repoRoot, 'platform/tools/export-static.ts');
+    const script = path.join(repoRoot, 'platform/app/hosts/static-export/export.ts');
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), stdio: 'inherit' });
     return result.status ?? 1;
   }

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { exportStatic } from '../export-static.ts';
+import { exportStatic } from '../../app/hosts/static-export/export.ts';
 
 function tempOut(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'kw-static-'));
