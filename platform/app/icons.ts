@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveIconName, type IconCatalog } from '../frontend/icons/svg-icons/src/icons.ts';
 import { loadSprite } from '../frontend/icons/svg-icons/src/sprite-node.ts';
+import { trackPath } from './fs-track.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../frontend');
@@ -38,6 +39,8 @@ function catalogPath(frontendDir: string): string {
 }
 
 function appIconCatalog(frontendDir: string): IconCatalog {
+  // 目录内容是图标解析的唯一依据；登记后，图标库改动会连带让复用它的渲染结果失效。
+  trackPath(catalogPath(frontendDir));
   let catalog = catalogCache.get(frontendDir);
   if (!catalog) {
     catalog = JSON.parse(fs.readFileSync(catalogPath(frontendDir), 'utf8')) as IconCatalog;
@@ -77,5 +80,7 @@ export function renderIcon(iconId: string, options: AppIconOptions = {}): string
 export function renderIconSprite(iconIds: readonly string[], frontendDir: string = DEFAULT_FRONTEND_DIR): string {
   const names = [...new Set(iconIds.map((iconId) => resolveAppIconName(iconId, frontendDir)))].sort();
   const svgDir = path.join(frontendDir, 'icons/svg-icons/appearance/svg');
+  // 逐个登记雪碧源文件：SVG 内容改动同样要让复用这份标记的渲染结果失效。
+  for (const name of names) trackPath(path.join(svgDir, name + '.svg'));
   return loadSprite(svgDir, names);
 }
