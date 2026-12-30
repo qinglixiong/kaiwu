@@ -2,7 +2,7 @@
 /**
  * 文档检查：只校验入口文档与 Markdown 相对链接。
  * - 核心入口文档存在，根 README 链接到架构与治理索引，CLAUDE.md 只转发 AGENTS.md；
- * - 全仓 Markdown（跳过 archive/、生成目录与依赖目录）的相对链接均可解析。
+ * - 全仓 Markdown（跳过生成目录与依赖目录）的相对链接均可解析。
  * 不限制新增文档，不做文件白名单、ADR 编号或主题权威登记表校验。
  *
  * 用法：npm run check:docs 或 node platform/tools/check-docs.ts
@@ -28,7 +28,7 @@ const REQUIRED = [
   'platform/governance/standards/文档规范.md',
   'docs/README.md',
 ];
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', 'archive', '历史归档', 'generated', '.local', '.workbuddy', '.workbuddy-ai']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', '历史归档', 'generated', '.local', '.workbuddy', '.workbuddy-ai']);
 
 const errors: string[] = [];
 

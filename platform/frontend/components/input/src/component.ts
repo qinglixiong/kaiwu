@@ -1,4 +1,4 @@
-// input 能力资产 · 声明式结构入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/input.mjs）
+// input 能力资产 · 声明式结构入口
 // A01 视图层 · Input 标准声明式 API（与 A10 input 清单/外观同源）
 //   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid, multiline }, content?)
 //   multiline=true 输出多行文本域（textarea），其余属性与单行输入一致。

@@ -11,8 +11,5 @@
     "rewriteSpecifiers(code, baseDir): string"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "examples/migrated-storefront/build.ts"
-  ]
+  "thirdPartyDependencies": []
 }

@@ -14,10 +14,5 @@
     "AGENTS 入口段（AGENTS.snippet.md）"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "platform/governance/standards/文档规范.md",
-    "platform/tools/control-plane.ts",
-    "platform/governance/standards/资产版本清单.json"
-  ]
+  "thirdPartyDependencies": []
 }

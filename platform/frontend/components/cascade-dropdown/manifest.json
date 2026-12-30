@@ -21,12 +21,6 @@
     "trigger-contract"
   ],
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "Ant Design Cascader（固定列宽与下拉高度、expandTrigger、changeOnSelect、逐级向右展开）",
-    "Radix NavigationMenu + W3C Disclosure Navigation（导航语义与时序）",
-    "Material Design Cascading Menus / Navigation Drawer（层级上限与小屏下钻）",
-    "平台 cascade-nav 的 browse / open 双状态模型"
-  ],
   "interactionModel": "closed / hover / pinned 三态：横向标准行容器常驻且只占三行标准行高；hover→click 同触发器只升级为 pinned 绝不关闭，pinned 不受指针离开与宿主重绘影响；关闭只允许 Esc、pinned 再点同触发器、点击浮层外部（画布 iframe 由透明遮罩接管）、点击候选项确认、切换另一浮层五个显式入口；小屏一屏一列下钻与返回，drill=0 隐藏返回按钮",
   "maturity": {
     "level": "evidence-backed",

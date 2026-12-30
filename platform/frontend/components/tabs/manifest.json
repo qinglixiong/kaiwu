@@ -18,10 +18,6 @@
     "trigger-contract"
   ],
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "docs/design/tabs-wai-aria-apg",
-    "用户当前选择的标准行容器 + 网格快选交互"
-  ],
   "interactionModel": "WAI-ARIA Tabs：tablist/tab/tabpanel、roving tabindex、自动激活方向键、Escape 关闭网格选择；disablePicker 时点已选页签派发 kw:tabs-reselect 交给宿主的行末下拉",
   "maturity": {
     "level": "evidence-backed",

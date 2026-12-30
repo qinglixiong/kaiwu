@@ -17,10 +17,5 @@
     "kaiwu.project-context/1 项目上下文 Schema"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "platform/public/test-suites/project-gate",
-    "platform/public/contracts/project-model/schemas",
-    "platform/governance/standards/资产版本清单.json"
-  ]
+  "thirdPartyDependencies": []
 }

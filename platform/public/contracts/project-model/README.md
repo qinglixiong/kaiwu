@@ -31,7 +31,6 @@ Authoritative S03 Project and Workspace engineering declarations. This package d
 - Cross-reference integrity and module dependency graphs are handled by the pure in-memory semantic analysis API in Step 2B. Step 2A loads only the fixed Project Manifest file; Step 2C resolves declared Locations against the filesystem through an explicit, bounded, read-only API.
 - No legacy schema reader, dual-write path, or compatibility alias is provided.
 
-
 ## Core / loader layering
 
 - `src/core/**` 是 runtime-neutral 子路径：Manifest 解析、Schema 校验、语义分析、依赖图、Workspace 成员图、能力链接校验、工程事实投影、预算与 portable glob/路径校验，全部不导入 `node:*` 或 Node 内置模块；runtime-neutral 消费者从 `src/core/index.ts` 导入。
@@ -57,9 +56,7 @@ All functions return the Shared `Result<T>` envelope. Expected input and filesys
 
 The Location Resolver requires an explicit absolute root and a caller-supplied `LocationResolutionBudget` (`maxFiles`, `maxEntries`, `maxDepth`, `maxBytes`). How the unified limits and the shared usage are passed in is defined once under Resolution contracts below. It does not discover Projects from directory names; callers pass the other declared Project roots explicitly. A Location rooted inside an excluded Project fails with `LOCATION_EXCLUDED_ROOT`. It applies the portable Glob subset defined in the architecture specification, checks lexical and realpath containment, rejects symlink escape/cycles and case-colliding entries, and returns deterministic immutable file metadata. It never reads file contents, executes commands, reads environment variables, or downloads dependencies. Optional missing Locations are represented with an explicit `missing` status and warning; inaccessible optional Locations use `unavailable` status. Budget exhaustion and security violations fail without returning partial results.
 
-
 Workspace Manifest parsing and membership analysis are exposed through `parseWorkspaceManifest`, `validateWorkspaceManifest`, and `analyzeWorkspaceManifest`. Member-scoped diagnostics use the exact `/members/<index>/...` pointer and the corresponding `memberId` as Shared Diagnostic `subjectRef`; Project Manifest structural/semantic diagnostics use `projectId`. Workspace membership paths always identify the owning Project root relative to the Workspace root; an Engineering Package member selects a Package within that Project and does not reinterpret the path as a package directory. Filesystem resolution and cross-Project graph assembly are implemented by `resolveWorkspace(workspaceRoot, budget, options?)`. It reads only the fixed `kaiwu.workspace.json` and each unique member Project's `kaiwu.project.json`, resolves member paths within the Workspace root, validates Project/Package identities, and returns a deterministic immutable Workspace Module Graph. Workspace paths always identify Project roots, including Package members. External Project dependencies remain external; no repository is cloned and no Git checkout state is queried. The caller must provide explicit member, project, path-entry and manifest-byte budgets.
-
 
 Membership is declared, never discovered: the filesystem only verifies declared member paths (existence, casing, containment, schema shape), a directory that happens to contain `kaiwu.project.json` never becomes a member, and no path pattern is expanded into members.
 

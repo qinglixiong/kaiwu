@@ -30,13 +30,6 @@
     ]
   },
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "platform/public/contracts/deployment/schemas/adapter-descriptor.schema.json",
-    "platform/public/contracts/deployment/schemas/deployment-manifest.schema.json",
-    "platform/public/contracts/deployment/schemas/cleanup-plan.schema.json",
-    "platform/public/contracts/host-capability/fixtures/valid/host-capability-cloudflare.json",
-    "platform/governance/architecture/专项-应用运行时与部署交付架构.md §8.2 / §8.5 / §10"
-  ],
   "maturity": {
     "level": "fake-host-verified",
     "evidence": "契约校验（deployment adapter-descriptor / deployment-manifest / cleanup-plan + host-capability profile 摘要）+ plan/planCleanup 纯函数测试 + fake-host 取消/超时/错误/授权拒绝/清理失败/回滚失败注入测试 + 无网络 CLI dry-run 测试",

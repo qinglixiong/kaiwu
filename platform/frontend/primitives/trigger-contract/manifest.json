@@ -14,11 +14,6 @@
   ],
   "dependencies": [],
   "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "WAI-ARIA APG Disclosure / Menu Button 模式",
-    "Ant Design Cascader 与 Radix NavigationMenu 的触发时序",
-    "平台 cascade-dropdown 的三态稳定性重构事故（hover 已开点击被误关、pinned 被异步重绘收起）"
-  ],
   "interactionModel": "只有 closed / hover / pinned 三态；hover→click 同触发器只升级为 pinned 绝不关闭；pinned 不受指针离开、宿主重绘、resize / 滚动影响；关闭只允许五个显式入口",
   "maturity": {
     "level": "evidence-backed",

@@ -27,14 +27,6 @@
 项目侧删除 `assets/table/` 即完成退出；升级走显式同步（`copy-asset --diff` 审查后 `--upgrade --apply`），不静默覆盖本地修改。本包不注册、不上报、不依赖其它能力包。
 `tests/uninstall.test.ts` 以临时目录拷贝-删除并扫描平台桶跨包引用，验证删除后项目与其它包零残留依赖。
 
-## 来源竖切与依赖闭包
-
-- `archive/legacy-platform/app-shell/A01_view/src/table.mjs` → `src/table.ts`
-- `archive/legacy-platform/app-shell/A01_view/src/headless/vnode.mjs` → `src/runtime.ts`（含 `escapeHtml`）
-- `archive/legacy-platform/app-shell/A01_view/src/headless/serialize.mjs` → `src/serialize.ts`
-- `archive/legacy-platform/client-runtime/A05_compute/src/table/{columns,sorting,filtering}.mjs` → `src/compute-core.ts`
-- `archive/legacy-platform/client-runtime/A05_compute/src/table/{pagination,selection,column-state,query}.mjs` → `src/compute-query.ts`
-
 ## 外观皮肤
 
 `appearance/look.css` + `appearance/appearance.json`：默认皮肤只消费驾驶舱语义令牌与组件绑定变量；宿主须先加载 `cockpit-tokens` 与 `base.css`。

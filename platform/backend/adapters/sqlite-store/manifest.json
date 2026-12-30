@@ -11,8 +11,5 @@
     "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": [],
-  "sourceProvenance": [
-    "archive/legacy-platform/data/E04_persistence/src/sqlite_file_store.mjs"
-  ]
+  "thirdPartyDependencies": []
 }
