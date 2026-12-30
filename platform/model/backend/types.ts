@@ -160,3 +160,56 @@ export interface AccessControlRealization {
   readonly policyEngine: string;
   readonly status: ModelStatus;
 }
+
+/** 事件契约规范（PIM）：跨模块/前后端通过事件名通信时的载荷契约，不依赖发送方与接收方知道彼此内部实现。 */
+export interface EventContractSpec {
+  readonly contractId: string;
+  readonly topic: string;
+  readonly transport: 'dom-custom-event' | 'domain-event-bus';
+  /** CustomEvent.detail（或事件总线 payload）必须满足的 JSON Schema。 */
+  readonly payloadSchema: JsonSchema;
+  businessMeaning: string;
+  useWhen: string;
+}
+
+/** 事件实现绑定（PSM）：代码中真实发出或监听某个 topic 的模块位置。 */
+export interface EventBindingRealization {
+  readonly bindingId: string;
+  readonly topic: string;
+  readonly transport: 'dom-custom-event' | 'domain-event-bus';
+  readonly direction: 'emit' | 'listen';
+  readonly modulePath: string;
+  readonly status: ModelStatus;
+}
+
+export interface WorkflowStateTransitionSpec {
+  readonly transitionId: string;
+  readonly event: string;
+  readonly from: string;
+  readonly to: string;
+  /** 触发该迁移的业务条件说明（人话描述，不执行任意字符串代码）。 */
+  readonly guard?: string;
+}
+
+/** 工作流 / 有限状态机规范（PIM）：一个业务过程有哪些状态、什么事件让状态发生什么迁移、初始态与终态是什么。 */
+export interface WorkflowStateMachineSpec {
+  readonly machineId: string;
+  readonly title: string;
+  readonly states: readonly string[];
+  readonly initialState: string;
+  readonly terminalStates: readonly string[];
+  readonly transitions: readonly WorkflowStateTransitionSpec[];
+  /** 是否允许 from === to 的自环迁移（默认 false，不允许无意义自环）。 */
+  readonly allowSelfLoops?: boolean;
+  businessMeaning: string;
+  useWhen: string;
+}
+
+/** 状态机实现（PSM）：仓库中真实承载状态与迁移逻辑的 reducer / 迁移函数模块。 */
+export interface StateMachineImplementationRealization {
+  readonly implementationId: string;
+  readonly machineId: string;
+  readonly modulePath: string;
+  readonly entryExport: string;
+  readonly status: ModelStatus;
+}
