@@ -29,6 +29,21 @@ describe('静态导出', () => {
     fs.rmSync(out, { recursive: true, force: true });
   });
 
+  it('按路由声明的视图状态展开：每个状态一页，链接直接落到状态目录', async () => {
+    const out = tempOut();
+    const result = await exportStatic({ out, layout: 'console' });
+    const statePage = path.join(out, 'assets/catalog/asset-console-overview/index.html');
+    assert.ok(fs.existsSync(statePage), '资产中心应按 states() 声明导出外壳故事状态页');
+    const html = fs.readFileSync(statePage, 'utf8');
+    assert.ok(html.includes('href="/assets/catalog/asset-console-overview/"'), '导航应指向已导出的状态目录，而不是带查询的目录');
+    assert.ok(!html.includes('/assets/preview/console?'), '预览链接应落到已导出的预览目录');
+    assert.match(html, /src="\/assets\/preview\/console\/story-overview-light-desktop\/"/, '预览 iframe 指向静态预览目录');
+    assert.ok(result.files.includes('assets/preview/console/story-overview-light-desktop/index.html'), '预览状态也要落成静态页');
+    assert.ok(result.files.includes('preview-client.js'), '预览页需要同一个预览客户端触发交互');
+    assert.ok(fs.existsSync(path.join(out, 'assets/preview/console/story-overview-light-desktop/index.html')));
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+
   it('链接走目录路径：外壳导航与页面内动作都不再是 hash 路由', async () => {
     const out = tempOut();
     await exportStatic({ out, layout: 'console' });

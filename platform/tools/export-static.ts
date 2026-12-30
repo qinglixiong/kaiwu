@@ -2,15 +2,19 @@
  * 静态导出：按应用形态声明的 `renderMode: static`，在构建期把每个路由渲染成独立 HTML。
  *
  * 只产出「标记 + 样式」：不挂客户端入口、不序列化应用载荷，托管在任意静态主机即可。
- * 路由清单来自统一导航注册表，禁止另写一份页面清单。
+ * 路由清单来自统一导航注册表，状态清单来自路由自己的 `states()` 声明，禁止另写页面清单。
+ * 先算状态索引再渲染，页面里的链接才能直接指向已生成的状态目录。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_ROUTES } from '../app/assets.ts';
+import type { AssetPreviewEnd, AssetPreviewTheme } from '../public/contracts/asset-preview/src/index.ts';
 import { loadAppContext } from '../app/context.ts';
-import { appRegistry, defaultRouteId } from '../app/registry.ts';
+import { appRegistry, defaultRouteId, routeStates } from '../app/registry.ts';
 import { renderShellDocument } from '../app/render.ts';
+import { previewStateKey, staticStateKey } from '../app/links.ts';
+import { renderShowcasePreview } from '../app/showcase/index.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FRONTEND_ROOT = path.join(REPO_ROOT, 'platform/frontend');
@@ -74,19 +78,63 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
   fs.mkdirSync(outDir, { recursive: true });
   const files: string[] = [];
   const home = defaultRouteId();
-  for (const routeId of requested) {
-    const html = renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false });
-    const relative = routeFilePath(routeId);
+  // 第一遍：算状态清单与索引（键 = 路由 + 规范化查询，值 = 状态页相对路径）。
+  const planned = requested.map((routeId) => ({ routeId, states: routeStates(ctx, routeId) }));
+  const index = new Map<string, string>();
+  for (const { routeId, states } of planned) {
+    for (const state of states) {
+      const relative = path.join(routeFilePath(routeId), '..', state.id, 'index.html');
+      index.set(staticStateKey(routeId, state.params), relative);
+    }
+  }
+  ctx.staticStates = index;
+  // 预览状态：资产中心的内容是活样例，静态形态必须把他们也落成页面，否则详情页里的 iframe 指向需要服务端的宿主路由。
+  const previewIndex = new Map<string, string>();
+  const previews: { asset: string; story: string; theme: AssetPreviewTheme; end: AssetPreviewEnd; relative: string }[] = [];
+  for (const view of ctx.showcase) {
+    if (!view.renderable) continue;
+    for (const story of view.stories) {
+      for (const theme of story.themes) {
+        for (const end of story.ends) {
+          const relative = path.join('assets', 'preview', view.asset, `story-${story.id}-${theme}-${end.id}`, 'index.html');
+          previewIndex.set(previewStateKey(view.asset, story.id, { theme, end: end.id }), relative);
+          previews.push({ asset: view.asset, story: story.id, theme, end: end.id, relative });
+        }
+      }
+    }
+  }
+  ctx.staticPreviews = previewIndex;
+  const write = (relative: string, html: string): void => {
     const target = path.join(outDir, relative);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, html);
     files.push(relative);
+  };
+  // 第二遍：默认态 + 每个声明状态各一页；页面里的链接已按索引落到状态目录。
+  for (const { routeId, states } of planned) {
+    const relative = routeFilePath(routeId);
+    write(relative, renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false }));
     if (routeId === home) {
-      fs.writeFileSync(path.join(outDir, 'index.html'), html);
+      fs.copyFileSync(path.join(outDir, relative), path.join(outDir, 'index.html'));
       files.push('index.html');
     }
+    for (const state of states) {
+      const stateRelative = path.join(routeFilePath(routeId), '..', state.id, 'index.html');
+      write(stateRelative, renderShellDocument(ctx, { routeId, layoutId: options.layout, clientScript: false, params: state.params }));
+    }
+  }
+  for (const preview of previews) {
+    const rendered = renderShowcasePreview(preview.asset, { story: preview.story, theme: preview.theme, end: preview.end }, FRONTEND_ROOT);
+    if (rendered.status !== 200) throw new Error(`预览状态渲染失败：${preview.asset} · ${preview.story} · ${preview.theme} · ${preview.end}`);
+    write(preview.relative, rendered.html);
   }
   const assets = writeAssets(outDir);
+  // 预览页与首页共用同一个预览客户端；静态站点不带服务端，只能靠这个已构建的包接管交互。
+  const previewClient = path.join(REPO_ROOT, 'platform/app/generated/preview-client.js');
+  if (fs.existsSync(previewClient)) {
+    fs.copyFileSync(previewClient, path.join(outDir, 'preview-client.js'));
+    files.push('preview-client.js');
+  }
   return { files, assets, out: outDir };
 }
 

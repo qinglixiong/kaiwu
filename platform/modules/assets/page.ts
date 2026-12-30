@@ -15,7 +15,8 @@ import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, th
 import { renderOverview, renderSlotCoverageMatrix } from '../../app/showcase/overview.ts';
 import { phrase } from '../../app/showcase/glossary.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
-import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
+import { previewHref } from '../../app/links.ts';
+import type { AppContext, ModuleRoutePage, RouteViewState } from '../../app/types.ts';
 
 const h = React.createElement;
 
@@ -246,8 +247,49 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
 }
 
+/**
+ * 预览链接按应用形态解析：视图里的 URL 只是默认拼法，装载时统一过 `previewHref`，
+ * 静态形态才能指到已导出的预览页而不是需要服务端的预览宿主路由。
+ */
+function withPreviewLinks(ctx: AppContext, showcase: readonly ShowcaseCatalogView[]): ShowcaseCatalogView[] {
+  return showcase.map((view) => ({
+    ...view,
+    stories: view.stories.map((story) => {
+      const previewUrls: Record<string, Partial<Record<string, string>>> = {};
+      for (const [theme, byEnd] of Object.entries(story.previewUrls)) {
+        const rewritten: Partial<Record<string, string>> = {};
+        for (const [end, url] of Object.entries(byEnd ?? {})) {
+          if (url === undefined) continue;
+          rewritten[end] = previewHref(ctx, view.asset, story.id, { theme: theme as AssetPreviewTheme, end: end as AssetPreviewEnd });
+        }
+        previewUrls[theme] = rewritten;
+      }
+      return {
+        ...story,
+        previewUrl: previewHref(ctx, view.asset, story.id, { theme: story.defaultTheme, end: story.defaultEnd }),
+        previewUrls: previewUrls as ShowcaseStoryView['previewUrls'],
+      };
+    }),
+  }));
+}
+
+/** 静态导出用的视图状态：每个资产一个 canonical 首屏（首个故事 + 其默认主题与端）。 */
+function catalogStates(ctx: AppContext): readonly RouteViewState[] {
+  return ctx.showcase.filter((view) => view.renderable).flatMap((view) => {
+    const story = view.stories[0];
+    if (story === undefined) return [];
+    const params: Record<string, string> = { asset: view.asset, story: story.id, theme: story.defaultTheme, ends: story.defaultEnd };
+    return [{
+      id: `asset-${view.asset}-${story.id}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
+      params,
+      title: `${view.title} · ${story.title}`,
+    }];
+  });
+}
+
 export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   title: '资产中心',
+  states: catalogStates,
   titleOf(data: AssetsData): string {
     return data.title;
   },
@@ -260,7 +302,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       hint: page.hint,
       params: query,
       projection: ctx.projection,
-      showcase: ctx.showcase,
+      showcase: withPreviewLinks(ctx, ctx.showcase),
       category: page.category,
     };
   },

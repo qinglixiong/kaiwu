@@ -110,7 +110,7 @@ export function Input(props: InputProps = {}, content?: string | number): VNode 
   };
   // 多行文本域用 textarea 承载同一份值与校验语义；单行保持 input + type。
   const field = multiline
-    ? h('textarea', common, value)
+    ? h('textarea', { ...common, value })
     : h('input', { ...common, type, value, min: props.min, max: props.max, step: props.step });
 
   return h(

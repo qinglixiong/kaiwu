@@ -21,7 +21,9 @@ node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--host 127.0.0.
 node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layout console|topnav] [--route <routeId>]  # 构建期导出静态页面
 ```
 
-渲染时机由**应用形态声明**决定，不写死：profile 的 `renderMode` 缺省 `ssr`（首屏服务端渲染 + 客户端接管），`csr` 只出壳、页面数据走 `/api/data`，`static` 由 `kaiwu.ts export` 在构建期把每个路由渲染成 `/<route 目录>/index.html`，只带标记与样式、不挂客户端入口。链接形态同一口径：`appHref(ctx, routeId, params)` 在 ssr/csr 下产出 `#/routeId`，在 static 下产出 `/route 目录/`。静态导出覆盖的是**路由默认态**：需要查询参数才成立的详情视图（如资产详情的 `?asset=`）仍由 ssr 提供，不预生成变体。
+渲染时机由**应用形态声明**决定，不写死：profile 的 `renderMode` 缺省 `ssr`（首屏服务端渲染 + 客户端接管），`csr` 只出壳、页面数据走 `/api/data`，`static` 由 `kaiwu.ts export` 在构建期把每个路由渲染成 `/<route 目录>/index.html`，只带标记与样式、不挂客户端入口。链接形态同一口径：`appHref(ctx, routeId, params)` 在 ssr/csr 下产出 `#/routeId`，在 static 下产出 `/route 目录/`。静态导出覆盖**路由默认态 + 路由声明的视图状态**：路由模块可选实现 `states(ctx)`，返回 `RouteViewState[]`（id 即状态目录名），导出器据此为每个状态渲染一页（如资产详情 `?asset=` 落到 `/assets/catalog/asset-<资产>-<故事>/`），并在构建期建索引 `ctx.staticStates`，`appHref` 命中索引就产出状态目录、参数退化为普通查询串。作用等价于生态里的 `generateStaticParams`（Next.js）/`getStaticPaths`（Astro）：状态是**声明**，不是枚举页面代码。
+
+资产中心的预览同理：`previewHref(ctx, asset, storyId, {theme, end})` 是预览链接的唯一出口，ssr/csr 回落到预览宿主路由 `/assets/preview/<asset>?...`，static 命中 `ctx.staticPreviews` 索引落到已导出的预览目录（导出器把每个资产的可渲染故事的「主题 × 端」组合都落成页面，并复制同一个 `preview-client.js` 供其接管交互）。因此静态站点里资产详情页的 iframe 不需要任何服务端。
 
 - 工作区/项目核心 `tooling/workspace/manager` 是 Kaiwu 自身的本地领域能力，统一应用（上下文/工作区解析）、Studio 内核与根 CLI `workspace`/`project` 共用同一份实现并随 `kaiwu-cli` 分发；它不作为 Kaiwu 创建出来的产品运行依赖。
 - 统一应用随 `kaiwu-cli` 发布包一体分发：发布态由 `bin` 装配 bundled adapter 后调用 `server.ts` 的 `runAppCli`，前端资产、模板、Profile 与资产目录取自包内 `resources/`；开发态由 `dev-entry.ts` 装配平台 adapter，默认读仓库相对位置。

@@ -23,7 +23,7 @@ import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
 import { appHref } from './links.ts';
-import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage } from './types.ts';
+import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage, RouteViewState } from './types.ts';
 
 /** Kaiwu 自己的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
 export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
@@ -116,6 +116,13 @@ export function renderModulePageData(
   if (typeof Page === 'function') return null;
   const data = Page.load(ctx, params);
   return { title: pageTitle(Page, data), data };
+}
+
+/** 路由声明的视图状态：只有数据化页面可以声明；未声明视为「只有默认态」。 */
+export function routeStates(ctx: AppContext, routeId: string): readonly RouteViewState[] {
+  const Page = moduleForRoute(routeId)?.pages[routeId];
+  if (Page === undefined || typeof Page === 'function' || Page.states === undefined) return [];
+  return Page.states(ctx);
 }
 
 /** 路由标题：csr 首屏不出页面内容时用它渲染文档标题与页签，与 ssr 同源。 */

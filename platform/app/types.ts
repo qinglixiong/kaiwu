@@ -92,6 +92,13 @@ export interface AppContext {
   mode: ShellMode;
   /** 当前应用实例声明的渲染时机。 */
   renderMode: RenderMode;
+  /**
+   * 静态形态的视图状态索引：键为 `routeId?规范化 query`，值为状态页相对路径。
+   * 只由静态导出注入；链接据此落到已生成的状态目录，不猜路径。
+   */
+  staticStates?: ReadonlyMap<string, string>;
+  /** 静态形态的预览状态索引：键为 `asset?规范化 query`，值为预览页相对路径。 */
+  staticPreviews?: ReadonlyMap<string, string>;
   workspace: AppWorkspace | null;
   /** 非开发态资源根（发布包 resources/）；缺省时模板/Profile/资产目录按仓库相对位置读取。 */
   resourcesRoot?: string;
@@ -130,6 +137,8 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   titleOf?(data: Data): string;
   load(ctx: AppContext, params?: Readonly<Record<string, string>>): Data;
   view(data: Data): ReactNode;
+  /** 可选：声明可在构建期静态求值的视图状态；静态导出据此展开，运行期仍按请求参数求值。 */
+  states?(ctx: AppContext): readonly RouteViewState[];
 }
 
 /** 迁移期页面：直接吃上下文并返回渲染结果，客户端无法执行（CSR 模式会给出诊断）。 */
@@ -137,6 +146,17 @@ export type LegacyModulePage = (ctx: AppContext, params?: Readonly<Record<string
 
 /** 模块页面登记：新页面用 `ModuleRoutePage`，未迁移页面保留旧形态。 */
 export type ModulePageEntry = ModuleRoutePage<unknown> | LegacyModulePage;
+
+/**
+ * 视图状态：一个路由在构建期可静态求值的具体状态（等价于框架里的静态路径参数）。
+ * `params` 与运行期查询同一套键，`id` 只用于静态目录名，必须能落成 URL 安全的一段。
+ */
+export interface RouteViewState {
+  id: string;
+  params: Readonly<Record<string, string>>;
+  /** 可选，用于导出清单与调试可读性；页面标题仍由 `title` / `titleOf` 决定。 */
+  title?: string;
+}
 
 /** 模块页面结果：新代码返回框架节点（react），迁移期旧代码仍可返回 HTML 字符串（html）。 */
 export interface ModulePageResult {
