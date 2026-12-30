@@ -357,7 +357,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
         : renderCategoryPage(data.category, data.showcase, catalogHref);
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
-      case 'models': return renderLiveModelOverview(data.liveModelOverview, catalogHref);
+      case 'models': return renderLiveModelOverview(data.liveModelOverview, catalogHref, params);
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
       default: return renderOverview(projection, data.showcase, params, catalogHref);
