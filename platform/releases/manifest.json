@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T05:42:42.844Z",
-  "templatesSha256": "f0f7fc4a1551225e3b3290730a05f1b9f9fbc8b6cbbc814119653d97eb7c8198",
+  "generatedAt": "2026-12-30T05:51:28.155Z",
+  "templatesSha256": "1ee08aad6c9d849c7486b2a6c2f66d8cb442126e7e07a1a62f49e043d3b638ba",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -28,7 +28,7 @@
     {
       "asset": "cascade-dropdown",
       "version": "0.3.4",
-      "sha256": "c1ad9363a93e06d9559cd54c3a7a92c3933fe6b8145d9edd2634936ffd97c2f8"
+      "sha256": "0718b54e331f3a1f0641f933c44516b7a27936311a1a64f33e8937a0cbee791a"
     },
     {
       "asset": "cascade-nav",
@@ -58,7 +58,7 @@
     {
       "asset": "contract-helpers",
       "version": "0.1.1",
-      "sha256": "cd94c9cbd23c17542170c5e755c17cf4ba3a6b48fe59f4ff01a459d14268a7b9"
+      "sha256": "bf500a873f67b39f77244908f2343a4ae8e7c9014b38b2cef61503146f57a2ff"
     },
     {
       "asset": "deploy-adapter-cloudflare",
@@ -83,7 +83,7 @@
     {
       "asset": "esbuild",
       "version": "0.2.0",
-      "sha256": "79fe31d5aab98a10be35b12af230515e0bc5a5c3576f6305108a6dbbae690098"
+      "sha256": "efa58d1e9ae809284849c9d383548a9e99afec4705082c8ef6e7e689323f0d55"
     },
     {
       "asset": "file-store",
@@ -199,39 +199,39 @@
   "profiles": [
     {
       "id": "browser-web-app",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "de2fb955af81ac87a30569a2e6c6e1ac393af2fa69ae64f5a73e40dc64fd287a"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "1d368bdfeacbfe9dbe184b7cb78e07e45c9cc567a1aa4d4b34f09e147a0f4ff8"
     },
     {
       "id": "cli",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "a68a0cd35a19aa3d9c251d18f0e59268ab71bdd762838e14f3a6689a39bf6783"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "dc627b84e67c22801657a9f854e147e878e98ed1221a89c1da44b73042cc266f"
     },
     {
       "id": "cloudflare-worker",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "f9432b417c426bbec06ccec0a41811f8de18338e83b2d8d76454e9596d4205e4"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "55a15e73486ce9ce02ee343ea9197864492e9abf0ffa1e7867d5c954939993d7"
     },
     {
       "id": "custom",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "d094326285c68e54cac21a734a4b56d0d8ab73303da1d2cad39b1f63c486d94e"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "3064263b7d6032c537568dc537db234bf7ef026c9020cbf2be6023c82935689c"
     },
     {
       "id": "full-stack-web-app",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "9b3a50d167ae8e7595c6a325a328209d53e6ac194acfe506e17ad6fdbe5c4166"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "96765df394b2e8311040824b0f1da4b474afa8db0119350b1fd1bca102ad9cf8"
     },
     {
       "id": "library",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "b70374bc344687c41f8b43ed67ab94f6e1f5c76e36da1ede9b02f69793e1cc40"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "cda406f0282add7fed8d527efbc5f31bdbbc9e0c61dc814016c9f50e5f407d93"
     },
     {
       "id": "node-service",
@@ -241,10 +241,10 @@
     },
     {
       "id": "static-site",
-      "version": "2.1.0",
-      "templateVersion": "1.4.0",
-      "semanticDigest": "3113b398fb777abd4ab5fd13fe0f8dc233c8c7bb499f42afe722e068d4c0b081"
+      "version": "2.3.0",
+      "templateVersion": "1.5.0",
+      "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "e4dcb2bf13c25fdc97366a765c488bd10c2c6aeb257b6b597d8856d79ff84468"
+  "resourceDigest": "6495a79826847daae2a69a79b27037a8e2e770bc24698a0f7ddc7d144395e19c"
 }
