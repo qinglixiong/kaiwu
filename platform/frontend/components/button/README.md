@@ -1,7 +1,5 @@
 # button
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/button`
-
 公开入口：`index.ts`（跨包只从这里 import 本包能力与类型，不直接引用 `src/`）。
 
 ## 职责

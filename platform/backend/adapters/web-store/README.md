@@ -1,7 +1,5 @@
 # web-store
 
-> 消费侧桶 `backend` · 种类 `adapters` · 版本 `0.1.0` · 来源 `platform/backend/adapters/web-store`
-
 ## 职责
 
 浏览器宿主存储适配器：实现与 `file-store` / `sqlite-store` 同一份 `RecordStore` 行为契约，

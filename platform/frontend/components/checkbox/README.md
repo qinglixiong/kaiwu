@@ -1,7 +1,5 @@
 # checkbox
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.2.0` · 来源 `platform/frontend/components/checkbox`
-
 ## 职责
 
 勾选框：用原生 `input[type=checkbox]` 承担勾选状态、Space 切换与表单提交，可见勾选框与标签由组件结构与皮肤绘制；零运行时。

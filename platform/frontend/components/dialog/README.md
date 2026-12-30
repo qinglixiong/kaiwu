@@ -1,7 +1,5 @@
 # dialog
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/dialog`
-
 ## 职责
 
 Dialog 标准声明式模态对话框能力：role=dialog + aria-modal + aria-labelledby、打开/关闭生命周期、Escape 与遮罩点击、焦点进入/归还指令（零 DOM）。

@@ -1,7 +1,5 @@
 # tabs
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.4.0` · 来源 `platform/frontend/components/tabs`
-
 ## 职责
 
 页内页签（Tabs）标准组件：在同一内容区里切换互斥的分类/视图。根节点使用平台标准行容器 `.kw-row`，单行不换行；窄屏横向滚动并在溢出时显示左右箭头；点击已选页签或行首网格按钮弹出网格快选面板。

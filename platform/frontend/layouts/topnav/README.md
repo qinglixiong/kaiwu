@@ -1,7 +1,5 @@
 # topnav · 顶栏 + 内容区布局
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.1.0` · 来源 `platform/frontend/layouts/topnav`
-
 ## 职责
 
 轻量顶栏应用外壳：顶栏承载项目切换、主导航、全局动作与账号入口，内容区通栏；窄屏主导航进入抽屉，详情与顶层容器走右浮层。物理结构只有 `header / content / overlay / drawer`，不包含侧边分区、标签带和底栏。

@@ -1,7 +1,5 @@
 # file-store
 
-> 消费侧桶 `backend` · 种类 `adapters` · 版本 `0.1.3` · 来源 `platform/backend/adapters/file-store`
-
 ## 职责
 
 本地 JSON 文件存储适配器（一目录一数据仓，<dir>/<collection>.json 存数组），写入走临时文件+原子改名。

@@ -1,7 +1,5 @@
 # sqlite-store
 
-> 消费侧桶 `backend` · 种类 `adapters` · 版本 `0.1.0` · 来源 `platform/backend/adapters/sqlite-store`
-
 ## 职责
 
 SQLite 文件存储适配器（node:sqlite 内置模块，零第三方依赖，同步接口）：与 file-store 同形状，换库不改业务代码。
