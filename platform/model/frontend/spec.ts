@@ -132,7 +132,12 @@ export const COMPONENT_SPECS: readonly ComponentSpec[] = [
     componentId: 'cascade-dropdown', title: '级联下拉', category: 'navigation',
     propsSchema: {
       type: 'object',
-      properties: { items: { type: 'array', items: { type: 'object' } }, value: optStr, open: optBool, disabled: optBool, label: optStr },
+      required: ['dropdownKey', 'ariaLabel', 'levels', 'browse', 'open'],
+      properties: {
+        dropdownKey: { type: 'string', minLength: 1, description: '组件稳定标识（React key 保留字的公开别名，映射数据 key）' },
+        levels: { type: 'array', minItems: 1, items: { type: 'object', required: ['id', 'ariaLabel', 'options'], properties: { id: { type: 'string' }, ariaLabel: optStr, options: { type: 'array', minItems: 1, items: { type: 'object', required: ['id', 'label'], properties: { id: { type: 'string' }, label: { type: 'string' } } } } } } },
+        ariaLabel: optStr, browse: { type: 'array', items: { type: 'string' } }, open: { type: 'array', items: { type: 'string' } }, level: { type: 'integer' },
+      },
     },
     events: [{ name: 'onSelect', payloadSchema: { type: 'object', required: ['path'], properties: { value: optStr, path: { type: 'array', items: { type: 'string' } } } }, description: '选中某级路径节点' }],
     states: ['closed', 'open', 'parent-hover', 'leaf-selected'],
@@ -147,7 +152,8 @@ export const COMPONENT_SPECS: readonly ComponentSpec[] = [
     componentId: 'cascade-nav', title: '级联导航', category: 'navigation',
     propsSchema: {
       type: 'object',
-      properties: { levels: { type: 'array', items: { type: 'object' } }, selectedPath: { type: 'array', items: { type: 'string' } } },
+      required: ['levels'],
+      properties: { levels: { type: 'array', minItems: 1, items: { type: 'object', required: ['id', 'action'], properties: { id: { type: 'string' }, ariaLabel: optStr, action: { type: 'string', enum: ['browse', 'open'] } } } } },
     },
     events: [{ name: 'onSelect', payloadSchema: { type: 'object', required: ['path'], properties: { path: { type: 'array', items: { type: 'string' } } } }, description: '选中导航路径变化' }],
     states: ['level-1-active', 'branch-expanded', 'leaf-active'],
@@ -162,8 +168,8 @@ export const COMPONENT_SPECS: readonly ComponentSpec[] = [
     componentId: 'dialog', title: '对话框', category: 'overlay-feedback',
     propsSchema: {
       type: 'object',
-      required: ['open'],
-      properties: { open: { type: 'boolean' }, title: optStr, modal: optBool, closeOnOverlayClick: optBool, closeOnEscape: optBool },
+      required: ['open', 'title'],
+      properties: { open: { type: 'boolean' }, title: { type: 'string', minLength: 1 }, modal: optBool, closeOnOverlayClick: optBool, closeOnEscape: optBool },
     },
     events: [{ name: 'onOpenChange', payloadSchema: { type: 'object', required: ['open'], properties: { open: optBool } }, description: '弹窗关闭请求' }],
     states: ['open', 'closed', 'confirming'],
@@ -178,12 +184,11 @@ export const COMPONENT_SPECS: readonly ComponentSpec[] = [
     componentId: 'tabs', title: '标签页', category: 'navigation',
     propsSchema: {
       type: 'object',
-      required: ['items', 'activeId'],
+      required: ['tabsKey', 'items', 'ariaLabel'],
       properties: {
-        items: { type: 'array', items: { type: 'object', required: ['id', 'label'], properties: { id: { type: 'string' }, label: { type: 'string' } } } },
-        activeId: { type: 'string' },
-        orientation: { type: 'string', enum: ['horizontal', 'vertical'] },
-        activationMode: { type: 'string', enum: ['automatic', 'manual'] },
+        tabsKey: { type: 'string', minLength: 1, description: '标签组稳定标识（TabsProps.key 的宿主别名）' },
+        items: { type: 'array', minItems: 1, items: { type: 'object', required: ['id', 'label'], properties: { id: { type: 'string' }, label: { type: 'string' } } } },
+        value: optStr, ariaLabel: { type: 'string', minLength: 1 }, level: { type: 'string', enum: ['primary', 'secondary'] }, inline: optBool,
       },
     },
     events: [{ name: 'onChange', payloadSchema: { type: 'object', required: ['activeId'], properties: { activeId: { type: 'string' } } }, description: '激活标签变化' }],
@@ -199,8 +204,7 @@ export const COMPONENT_SPECS: readonly ComponentSpec[] = [
     componentId: 'toast', title: '轻提示', category: 'overlay-feedback',
     propsSchema: {
       type: 'object',
-      required: ['message'],
-      properties: { message: { type: 'string' }, tone: { type: 'string', enum: ['info', 'success', 'warning', 'danger'] }, duration: { type: 'number', minimum: 0 }, open: optBool },
+      properties: { tone: { type: 'string', enum: ['brand', 'success', 'warning', 'danger', 'info'] }, title: optStr, open: optBool, dismissible: optBool, icon: optStr, id: optStr, children: { type: 'string', description: '轻提示正文（绑定从 children 读取后传给无头 Toast 第二参数 content）' } },
     },
     events: [{ name: 'onDismiss', payloadSchema: { type: 'object', properties: {} }, description: '轻提示消失或被关闭' }],
     states: ['entering', 'visible', 'leaving'],

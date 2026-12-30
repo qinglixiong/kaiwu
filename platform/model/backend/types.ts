@@ -104,6 +104,10 @@ export interface ApiOperationSpec {
   readonly pathParams?: JsonSchema;
   readonly requestBodySchema?: JsonSchema;
   readonly responseSchema: JsonSchema;
+  /** 非 2xx 响应体的 JSON Schema（错误契约），未声明时按 responseSchema 处理。 */
+  readonly errorResponseSchema?: JsonSchema;
+  /** 请求体 Content-Type（默认 application/json；表单接口声明 application/x-www-form-urlencoded）。 */
+  readonly requestContentType?: string;
   readonly statusCodes: readonly number[];
   readonly businessMeaning: string;
   readonly useWhen: string;
