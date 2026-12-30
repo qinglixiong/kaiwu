@@ -1,11 +1,12 @@
 import commonSchemaJson from '../../schemas/common.schema.json' with { type: 'json' };
 import projectSchemaJson from '../../schemas/project.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
-import { createContractAjv } from '../../../shared/src/ajv.ts';
+import { createContractAjv } from '#kaiwu/shared/ajv';
 import { PROJECT_SCHEMA_VERSIONS, negotiateProjectSchema } from './schema-versions.ts';
 import type { ProjectSchemaVersionEntry } from './schema-versions.ts';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 
 /**
  * 注册表登记的 schemaFile → 随包携带的 schema 原文。
@@ -40,30 +41,6 @@ function currentEntry(): ProjectSchemaVersionEntry {
   const entry = PROJECT_SCHEMA_VERSIONS.find((item) => item.status === 'current');
   if (entry === undefined) throw new Error('Project Model 注册表缺少 current 版本。');
   return entry;
-}
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
-  return compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message);
-}
-
-function diagnosticPointer(error: ErrorObject): string | undefined {
-  let pointer = error.instancePath;
-  const params = error.params as Record<string, unknown>;
-  const property = error.keyword === 'required'
-    ? params.missingProperty
-    : error.keyword === 'additionalProperties'
-      ? params.additionalProperty
-      : undefined;
-  if (typeof property === 'string') {
-    pointer += '/' + property.replace(/~/g, '~0').replace(/\//g, '~1');
-  }
-  return pointer || undefined;
 }
 
 function diagnosticMessage(error: ErrorObject): string {

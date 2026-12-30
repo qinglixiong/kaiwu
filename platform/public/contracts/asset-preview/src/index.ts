@@ -40,7 +40,8 @@ export interface AssetPreviewStory {
 export interface AssetPreviewCatalog {
   schema: 'kaiwu.asset-preview/1';
   asset: string;
-  version: string;
+  /** 资产版本；省略时宿主取资产 manifest 的 version，同一版本号不必写两遍。 */
+  version?: string;
   kind: AssetPreviewKind;
   /** 资产在工作台六层分类里的归属；省略时由统一应用按 kind 退化归类。 */
   category?: AssetPreviewCategory;
@@ -117,7 +118,7 @@ export function validateAssetPreviewCatalog(value: unknown): AssetPreviewValidat
   if (!isRecord(value)) return { ok: false, errors: ['catalog 必须是对象'] };
   if (value.schema !== ASSET_PREVIEW_SCHEMA_ID) errors.push(`schema 必须是 ${ASSET_PREVIEW_SCHEMA_ID}`);
   if (typeof value.asset !== 'string' || !SLUG.test(value.asset)) errors.push('asset 必须是 kebab-case 标识');
-  if (typeof value.version !== 'string' || !SEMVER.test(value.version)) errors.push('version 必须是 SemVer');
+  if (value.version !== undefined && (typeof value.version !== 'string' || !SEMVER.test(value.version))) errors.push('version 必须是 SemVer');
   if (typeof value.kind !== 'string' || !(ASSET_PREVIEW_KINDS as readonly string[]).includes(value.kind)) errors.push('kind 必须是 layout/component/theme/contract');
   if (value.category !== undefined && (typeof value.category !== 'string' || !(ASSET_PREVIEW_CATEGORIES as readonly string[]).includes(value.category))) errors.push('category 必须是 app-shell/page-template/block/component/theme/contract');
   if (typeof value.title !== 'string' || !value.title.trim()) errors.push('title 不能为空');

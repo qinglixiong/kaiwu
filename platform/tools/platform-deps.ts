@@ -3,9 +3,10 @@
  *
  * 平台依赖在项目里占一个独立目录 `deps/`（`.kaiwu/` 已被工作区本地状态占用，不复用这个叫法），与项目自身依赖分开，按层落盘：
  *   deps/app-runtime/<version>/     宿主、渲染层、布局与外观、状态声明
- *   deps/contracts/<version>/       公开契约与类型
+ *   deps/contracts/<name>/<version>/ 公开契约与类型（按契约名分目录，多契约同版本互不覆盖）
  *   deps/assets/<asset-id>/<version>/  外壳、组件、主题、令牌、图标
- *   deps/adapters/<runtime>/<version>/ 运行时适配（node / workers / browser）
+ *   deps/adapters/<asset-id>/<version>/ 部署适配器（如 deploy-adapter-cloudflare），一家一套
+ *   deps/tooling/<name>/<version>/     随项目走的平台工具（门禁、控制面），产品里不留源码副本
  *
  * 模板用 `kaiwu.platform-deps.json` 声明要哪几类依赖（名称 + 类别），
  * 落到什么写在 `kaiwu.deps.lock.json`（具体版本 + 落盘路径 + 逐文件摘要）。
@@ -20,9 +21,9 @@ export const DEPENDENCY_ROOT = 'deps';
 export const LOCK_FILE = 'kaiwu.deps.lock.json';
 export const LOCK_SCHEMA = 'kaiwu.platform-deps/1';
 
-export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters';
+export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters' | 'tooling';
 
-export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters'];
+export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters', 'tooling'];
 
 export interface LockedFile {
   readonly path: string;
@@ -61,11 +62,13 @@ export function dependencyPath(kind: DependencyKind, name: string, version: stri
     case 'app-runtime':
       return `${DEPENDENCY_ROOT}/app-runtime/${version}`;
     case 'contracts':
-      return `${DEPENDENCY_ROOT}/contracts/${version}`;
+      return `${DEPENDENCY_ROOT}/contracts/${name}/${version}`;
     case 'assets':
       return `${DEPENDENCY_ROOT}/assets/${name}/${version}`;
     case 'adapters':
       return `${DEPENDENCY_ROOT}/adapters/${name}/${version}`;
+    case 'tooling':
+      return `${DEPENDENCY_ROOT}/tooling/${name}/${version}`;
     default: {
       const never: never = kind;
       throw new Error('未知依赖类别：' + String(never));
@@ -105,6 +108,12 @@ function sha256(file: string): string {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
+/** 计算镜像文件到目标模块的相对导入说明符（镜像位于子目录时自动补 `../`，始终带 `./`/`../` 前缀）。 */
+function relativeModulePath(fromFile: string, toFile: string): string {
+  const rel = path.relative(path.dirname(fromFile), toFile).split(path.sep).join('/');
+  return rel.startsWith('.') ? rel : `./${rel}`;
+}
+
 /** 把一个来源目录装成平台依赖：落到 `deps/` 固定位置，并写进锁文件。 */
 export function installDependency(input: InstallInput): LockedDependency {
   const projectDir = path.resolve(input.projectDir);
@@ -115,6 +124,10 @@ export function installDependency(input: InstallInput): LockedDependency {
   }
   const relative = dependencyPath(input.kind, input.name, input.version);
   const target = path.join(projectDir, relative);
+  if (input.kind === 'contracts') {
+    // 契约稳定入口镜像放在版本目录同级，重装同名契约时先清旧镜像与旧版本目录，避免残留。
+    fs.rmSync(path.dirname(target), { recursive: true, force: true });
+  }
   fs.rmSync(target, { recursive: true, force: true });
   const files: LockedFile[] = [];
   for (const file of walkFiles(source)) {
@@ -136,7 +149,7 @@ export function installDependency(input: InstallInput): LockedDependency {
         const name = specifier.replace(/^\.\//, '');
         const file = path.join(mirror, `${name}.ts`);
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, `export * from '../${input.version}/${relative.replace(/^\.\//, '')}';\n`);
+        fs.writeFileSync(file, `export * from '${relativeModulePath(file, path.join(target, relative))}';\n`);
       }
     }
   }
@@ -152,11 +165,85 @@ export function installDependency(input: InstallInput): LockedDependency {
       fs.writeFileSync(path.join(assetRoot, 'index.ts'), `export * from './${input.version}/index.ts';\n`);
     }
   }
+  // 契约按 src/ 下的子路径生成稳定入口镜像：产品用 `#kaiwu/<name>` 与 `#kaiwu/<name>/<subpath>` 消费，
+  // 升级契约版本只换镜像指向，不改适配器与契约消费方代码。
+  if (input.kind === 'contracts') {
+    const contractRoot = path.join(projectDir, DEPENDENCY_ROOT, 'contracts', input.name);
+    const srcDir = path.join(target, 'src');
+    fs.mkdirSync(contractRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(contractRoot, 'entry.json'),
+      JSON.stringify({ schema: 'kaiwu.contract-entry/1', name: input.name, version: input.version }, null, 2) + '\n',
+    );
+    if (fs.existsSync(srcDir) && fs.statSync(srcDir).isDirectory()) {
+      for (const rel of walkFiles(srcDir)) {
+        if (!rel.endsWith('.ts')) continue;
+        const mirrorFile = path.join(contractRoot, rel);
+        fs.mkdirSync(path.dirname(mirrorFile), { recursive: true });
+        fs.writeFileSync(mirrorFile, `export * from '${relativeModulePath(mirrorFile, path.join(srcDir, rel))}';\n`);
+      }
+    }
+  }
   const entry: LockedDependency = { name: input.name, kind: input.kind, version: input.version, path: relative, files };
   const lock = readLock(projectDir);
   const kept = lock.dependencies.filter((dep) => !(dep.name === entry.name && dep.kind === entry.kind));
   writeLock(projectDir, { schema: LOCK_SCHEMA, root: DEPENDENCY_ROOT, dependencies: [...kept, entry] });
   return entry;
+}
+
+/** 扫描源码里以 `#kaiwu/` 开头的平台入口说明符（含 `export ... from` 与动态 import）。 */
+export function listKaiwuSpecifiers(source: string): string[] {
+  const out: string[] = [];
+  for (const match of source.matchAll(/(?:from|import)\s*\(?\s*['"](#kaiwu\/[a-z0-9-]+(?:\/[a-z0-9._/-]+)?)['"]/g)) {
+    out.push(match[1] as string);
+  }
+  return out;
+}
+
+/** 判断 `#kaiwu/...` 说明符是否已被 imports 的精确键或通配键（`*`）覆盖。 */
+export function specifierCoveredByImports(specifier: string, imports: Record<string, string>): boolean {
+  if (specifier in imports) return true;
+  return Object.keys(imports).some((key) => {
+    const star = key.indexOf('*');
+    if (star === -1) return false;
+    return specifier.startsWith(key.slice(0, star)) && specifier.endsWith(key.slice(star + 1));
+  });
+}
+
+/**
+ * 按契约源码里实际的 `#kaiwu/<name>` 引用计算契约传递依赖闭包，返回拓扑序（先依赖后本体）。
+ * resolveSource(name) 返回契约包源目录（需含 src/ 子目录）；解析不到的 `#kaiwu/...`（如前端资产）不视为契约依赖，
+ * 交由生成期的 imports 覆盖检查兜底。`shared` 这类无 manifest 的基础契约同样按源码引用自动纳入闭包。
+ */
+export function collectContractClosure(
+  initialNames: readonly string[],
+  resolveSource: (name: string) => string | undefined,
+): string[] {
+  const ordered: string[] = [];
+  const visited = new Set<string>();
+  const visit = (name: string): void => {
+    if (visited.has(name)) return;
+    visited.add(name);
+    const sourceDir = resolveSource(name);
+    if (sourceDir) {
+      const srcDir = path.join(sourceDir, 'src');
+      if (fs.existsSync(srcDir) && fs.statSync(srcDir).isDirectory()) {
+        for (const file of walkFiles(srcDir)) {
+          if (!file.endsWith('.ts')) continue;
+          const code = fs.readFileSync(path.join(srcDir, file), 'utf8');
+          for (const specifier of listKaiwuSpecifiers(code)) {
+            const depName = specifier.slice('#kaiwu/'.length).split('/')[0] as string;
+            if (depName === name || visited.has(depName)) continue;
+            const depSource = resolveSource(depName);
+            if (depSource && fs.existsSync(path.join(depSource, 'src'))) visit(depName);
+          }
+        }
+      }
+    }
+    ordered.push(name);
+  };
+  for (const name of initialNames) visit(name);
+  return ordered;
 }
 
 /** 校验落盘与锁文件一致：缺件、摘要不符、夹带多余文件都会说出来。 */

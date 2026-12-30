@@ -16,8 +16,6 @@
     "contracts:check": "node platform/tools/generate-contract-types.ts --check",
     "tokens:build": "node platform/tools/build-shell-tokens.ts",
     "tokens:check": "node platform/tools/build-shell-tokens.ts --check",
-    "evidence": "node platform/frontend/evidence/run.ts",
-    "evidence:app": "node platform/app/evidence.ts",
     "release:manifest": "node platform/tools/release-manifest.ts --write",
     "release:check": "node platform/tools/release-manifest.ts --check",
     "release:bump": "node platform/tools/release.ts",
@@ -40,10 +38,22 @@
     "vue": "3.5.48"
   },
   "imports": {
+    "#kaiwu/build-support": "./templates/shared/scripts/build-support.ts",
     "#kaiwu/button": "./platform/frontend/components/button/index.ts",
+    "#kaiwu/capability-contract": "./platform/public/contracts/capability-contract/src/index.ts",
     "#kaiwu/dialog": "./platform/frontend/components/dialog/index.ts",
+    "#kaiwu/document-envelope": "./platform/app/document-envelope.ts",
+    "#kaiwu/execution-evidence/*": "./platform/public/contracts/execution-evidence/src/*.ts",
+    "#kaiwu/host-capability/*": "./platform/public/contracts/host-capability/src/*.ts",
     "#kaiwu/page-definition": "./platform/app/page-definition.ts",
+    "#kaiwu/product-document": "./platform/app/product-document.ts",
     "#kaiwu/product-host": "./platform/app/product-host.ts",
+    "#kaiwu/project-model/*": "./platform/public/contracts/project-model/src/*.ts",
+    "#kaiwu/renderers": "./platform/app/renderers/index.ts",
+    "#kaiwu/shared/*": "./platform/public/contracts/shared/src/*.ts",
+    "#kaiwu/storage-port": "./platform/public/contracts/storage-port/src/index.ts",
+    "#kaiwu/storage-port/*": "./platform/public/contracts/storage-port/src/*.ts",
+    "#kaiwu/view-bindings": "./platform/frontend/bindings/view-bindings/index.ts",
     "#kaiwu/view-runtime": "./platform/frontend/runtime/view-runtime/index.ts"
   }
 }

@@ -4,6 +4,7 @@
  */
 import { Checkbox } from '../component.ts';
 import type { CheckboxProps } from '../component.ts';
+import { toReact, type ReactApi } from '#kaiwu/view-bindings';
 
 export interface ReactCheckboxApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
@@ -12,74 +13,20 @@ export interface ReactCheckboxApi {
 
 export type ReactCheckboxProps = CheckboxProps & { children?: unknown };
 
-const REACT_ATTR: Readonly<Record<string, string>> = {
-  class: 'className',
-  for: 'htmlFor',
-  tabindex: 'tabIndex',
-  readonly: 'readOnly',
-};
-
-const REACT_EVENT: Readonly<Record<string, string>> = {
-  click: 'onClick', dblclick: 'onDoubleClick', keydown: 'onKeyDown', keyup: 'onKeyUp', keypress: 'onKeyPress',
-  input: 'onInput', change: 'onChange', focus: 'onFocus', blur: 'onBlur', submit: 'onSubmit', scroll: 'onScroll',
-  pointerdown: 'onPointerDown', pointerup: 'onPointerUp', pointerover: 'onPointerOver', pointerout: 'onPointerOut',
-  mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter', mouseleave: 'onMouseLeave',
-  contextmenu: 'onContextMenu',
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isReactElement(value: unknown): boolean {
-  return isRecord(value) && typeof value['$$typeof'] === 'symbol';
-}
-
-function reactEventName(domProp: string): string {
-  const dom = domProp.slice(2).toLowerCase();
-  return REACT_EVENT[dom] ?? ('on' + domProp.charAt(2).toUpperCase() + domProp.slice(3));
-}
-
-function isEventProp(key: string): boolean {
-  return key.length > 2 && key.startsWith('on') && key.charCodeAt(2) >= 65 && key.charCodeAt(2) <= 90;
-}
-
 function translateNode(
-  React: ReactCheckboxApi,
+  React: Parameters<typeof toReactCheckboxNode>[0],
   node: unknown,
   key: string | number | undefined,
-  inputMerge?: (props: Record<string, unknown>) => Record<string, unknown>,
+  merge?: (props: Record<string, unknown>) => Record<string, unknown>,
 ): unknown {
-  if (node === null || node === undefined || node === false || node === true) return null;
-  if (typeof node === 'string' || typeof node === 'number') return node;
-  if (isReactElement(node)) return node;
-  if (Array.isArray(node)) {
-    return node.map((child, index) => translateNode(React, child, index, inputMerge)).filter((child) => child !== null);
-  }
-  if (!isRecord(node) || typeof node['tag'] !== 'string') return null;
-  const props = isRecord(node['props']) ? node['props'] : {};
-  const children = Array.isArray(node['children']) ? node['children'] : [];
-  const translatedProps: Record<string, unknown> = {};
-  for (const [rawKey, value] of Object.entries(props)) {
-    if (value === undefined) continue;
-    const mapped = REACT_ATTR[rawKey];
-    if (mapped) { translatedProps[mapped] = value; continue; }
-    if (isEventProp(rawKey) && typeof value === 'function') {
-      translatedProps[reactEventName(rawKey)] = value;
-      continue;
-    }
-    translatedProps[rawKey] = value;
-  }
-  if (key !== undefined) translatedProps['key'] = key;
-  const finalProps = node['tag'] === 'input' && inputMerge ? inputMerge(translatedProps) : translatedProps;
-  const translatedChildren = children
-    .map((child, index) => translateNode(React, child, index, inputMerge))
-    .filter((child) => child !== null);
-  return React.createElement(node['tag'], finalProps, ...translatedChildren);
+  return toReact(React as ReactApi, node, {
+    ...(key === undefined ? {} : { key }),
+    ...(merge ? { controlMerge: merge } : {}),
+  });
 }
 
 export function toReactCheckboxNode(React: ReactCheckboxApi, node: unknown, key?: string | number): unknown {
-  return translateNode(React, node, key);
+  return toReact(React as ReactApi, node, key === undefined ? {} : { key });
 }
 
 interface CheckboxDomEvent {

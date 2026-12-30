@@ -1,7 +1,5 @@
 # input
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/input`
-
 ## 职责
 
 Input 标准声明式输入能力：受控/非受控值、必填与格式校验、Enter/blur 提交、hint/error/aria-describedby 无障碍语义。
@@ -13,10 +11,8 @@ Input 标准声明式输入能力：受控/非受控值、必填与格式校验�
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖、零平台引用）。
 
 - `Input(props, content?): VNode`（`multiline: true` 输出多行文本域 `textarea`，共用标签 / 提示 / 校验 / 必填 / 禁用与只读语义）
-- `renderToHtml(node, options): string`
 - `createInputBehavior(props, options): Behavior（可选轻量适配器）`
 - `createReactInputBinding(ReactApi)` / `toReactInputNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
-- `h / cls / fragment / text / escapeHtml / assertProps`
 
 ## 退出方式
 

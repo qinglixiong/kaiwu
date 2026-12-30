@@ -8,7 +8,7 @@
 npm install                    # 安装锁定的开发工具链依赖
 npm run check                  # 手动诊断：密钥不入库 + 类型检查（两项，秒级）
 npm run test:scope   # 诊断：按改动影响面选测（只跑依赖闭包含本次改动的用例）
-npm run check:docs             # 手动诊断：文档入口与相对链接
+npm run check:docs             # 手动诊断：文档入口、链接、内联路径与 ADR 索引
 npm run contracts:check        # 手动诊断：契约类型与生成物一致
 node platform/tools/check-projects.ts  # 手动诊断：独立项目检查
 ```
@@ -41,7 +41,7 @@ node platform/tools/check-projects.ts  # 手动诊断：独立项目检查
 
 ## 六、提交什么最有价值
 
-1. 面向真实产品的平台能力资产（`platform/frontend`、`platform/backend`、`platform/public`，准入见 `platform/governance/standards/准入定义.json`）；
+1. 面向真实产品的平台能力资产（`platform/frontend`、`platform/backend`、`platform/public`，准入见 `platform/tools/check-capabilities.ts` 与各能力包 `.capability.json`）；
 2. 门禁规则（能抓住一类真实事故的，比十条风格建议有用）；
 3. 模板、工作区工具、契约校验与真实独立产品验证；
 4. 文档纠错与治理路径清理（唯一事实源、去除陈旧指针）。

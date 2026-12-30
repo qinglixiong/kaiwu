@@ -16,16 +16,12 @@ export interface InputProps {
 }
 export interface InputBehaviorState { value: string; touched: boolean; error: string | null; focused: boolean; }
 export declare function Input(props?: InputProps, content?: string | number): VNode;
-export declare function renderToHtml(node: VNode | string, options?: { eventHandlers?: 'error' | 'omit'; allowRawText?: boolean }): string;
 export declare function createInputBehavior(props?: InputProps, options?: { validate?: (value: string) => string | null }): {
   getState(): InputBehaviorState;
   setProps(patch: InputProps): InputBehaviorState;
   toProps(): InputProps;
   dispatch(event: { type: string; value?: unknown; key?: string; source?: string }): boolean;
 };
-export declare const h: (tag: string, props?: Record<string, unknown>, children?: unknown) => VNode;
-export declare const escapeHtml: (value: unknown) => string;
-export declare const SERIALIZE_PROTOCOL: '01-html-serialize-v1';
 
 export interface ReactInputApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;

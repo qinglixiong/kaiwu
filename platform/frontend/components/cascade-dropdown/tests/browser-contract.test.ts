@@ -5,12 +5,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { decideTriggerHover, decidePointerLeave, decideTriggerClick, decideDismiss } from '../../../primitives/trigger-contract/index.ts';
+import { ASSET_ROUTES } from '../../../../app/assets.ts';
 
 const PLATFORM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const RENDER = fs.readFileSync(path.join(PLATFORM, 'app/render.ts'), 'utf8');
 // 资产总览宿主接线已并入页面视图与客户端预览组件，不再有页面作用域脚本。
-const OVERVIEW = fs.readFileSync(path.join(PLATFORM, 'app/showcase/overview.ts'), 'utf8');
-const PREVIEWS = fs.readFileSync(path.join(PLATFORM, 'app/client/previews.ts'), 'utf8');
+const OVERVIEW = fs.readFileSync(path.join(PLATFORM, 'app/showcase/react/overview.ts'), 'utf8');
+const PREVIEWS = fs.readFileSync(path.join(PLATFORM, 'app/clients/react/previews.ts'), 'utf8');
 const LOOK = fs.readFileSync(path.join(PLATFORM, 'frontend/components/cascade-dropdown/appearance/look.css'), 'utf8');
 
 test('宿主：级联选择只改 URL，舞台定位上下文与样式栈消费不变', () => {
@@ -26,7 +27,7 @@ test('宿主：级联选择只改 URL，舞台定位上下文与样式栈消费�
 test('皮肤：画布遮罩与 [hidden] 优先级归属资产包，宿主只消费样式栈', () => {
   assert.match(LOOK, /\.kw-cdrop__shield\{position:absolute;inset:0;z-index:19/);
   assert.match(LOOK, /\.kw-cdrop__bar\[hidden\],\.kw-cdrop__back\[hidden\]\{display:none\}/);
-  assert.match(fs.readFileSync(path.join(PLATFORM, 'app/assets.ts'), 'utf8'), /'\/assets\/cascade-dropdown\.css': 'components\/cascade-dropdown\/appearance\/look\.css'/);
+  assert.equal(ASSET_ROUTES['/assets/cascade-dropdown.css'], 'components/cascade-dropdown/appearance/look.css');
 });
 
 test('绑定：三态迁移、焦点接管与钉住意图由 React 绑定消费平台触发契约', () => {

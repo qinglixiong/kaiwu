@@ -1,9 +1,10 @@
 import authorizationRecordSchemaJson from '../schemas/authorization-record.schema.json' with { type: 'json' };
 import executionEvidenceSchemaJson from '../schemas/execution-evidence.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import { createContractAjv } from '../../shared/src/ajv.ts';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
+import { createContractAjv } from '#kaiwu/shared/ajv';
 import type { AuthorizationRecord, ExecutionEvidenceRecord } from '../types/index.js';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 
 const ajv = createContractAjv();
 ajv.addSchema(executionEvidenceSchemaJson as AnySchema);
@@ -21,28 +22,6 @@ const validateAuthorizationSchema = requireValidator('urn:kaiwu:schema:authoriza
 export interface ValidationOptions {
   /** Reference clock for authorization windows; defaults to the current time. */
   readonly now?: Date | string;
-}
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
-  return compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message);
-}
-
-function pointerOf(error: ErrorObject): string | undefined {
-  let pointer = error.instancePath;
-  const params = error.params as Record<string, unknown>;
-  const property = error.keyword === 'required'
-    ? params.missingProperty
-    : error.keyword === 'additionalProperties'
-      ? params.additionalProperty
-      : undefined;
-  if (typeof property === 'string') pointer += '/' + property.replace(/~/g, '~0').replace(/\//g, '~1');
-  return pointer || undefined;
 }
 
 function messageOf(error: ErrorObject): string {
@@ -63,7 +42,7 @@ function messageOf(error: ErrorObject): string {
 
 function schemaFailure<T>(validate: ValidateFunction, value: unknown, schemaName: string): Result<T> {
   const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject): Diagnostic => {
-    const pointer = pointerOf(error);
+    const pointer = diagnosticPointer(error);
     return {
       code: 'INVALID_SCHEMA',
       severity: 'error',

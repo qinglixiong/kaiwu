@@ -1,25 +1,21 @@
 /**
- * 产品应用宿主：把「用框架渲染出来的页面」拼成完整文档，并处理静态资源与业务接口。
+ * 产品应用宿主：把静态资源与业务接口挂到一个 `node:http` 处理器上。
+ *
+ * 文档骨架不在这里，在 `product-document.ts`（纯函数、零运行时依赖）：构建期静态导出与运行期宿主
+ * 共用同一份骨架，模板不再保存静态 html 副本。本文件只负责「请求进来怎么分发」——接口、页面、静态资源。
  *
  * 与 `host.ts` 的区别：那个是平台控制台自己的宿主，带布局解析与控制台外壳；这里是产品项目复用的
- * 通用骨架——文档由平台生成（不再是模板里手写 `<!--ssr-outlet-->` 占位再字符串替换），
- * 页面内容由产品用自己选定的框架渲染，数据以同一份 JSON 下发供客户端 hydration。
+ * 通用宿主，页面内容由产品用自己选定的框架渲染，数据以同一份 JSON 下发供客户端 hydration。
  *
- * 运行时无关：本文件只用 `node:http` 之外的标准数据（字符串、URL），静态文件读取由调用方注入的目录决定；
- * 要在 Workers 等环境运行时，替换本文件底部的 `serveStatic` 实现即可（ADR-0079）。
+ * 运行时无关：静态文件读取由调用方注入的目录决定；要在 Workers 等环境运行时，替换本文件底部的
+ * `serveStatic` 实现即可（ADR-0079）。
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { renderProductDocument, type ProductDocument } from './product-document.ts';
 
-export interface ProductDocument {
-  readonly title: string;
-  /** 首屏标记：由产品用自己的框架渲染，平台不关心它是 React、Vue 还是别的。 */
-  readonly markup: string;
-  /** 与首屏标记同源的数据，序列化后在同一份文档里下发。 */
-  readonly data: unknown;
-  /** 额外样式表（相对站点根），按顺序注入。 */
-  readonly stylesheets?: readonly string[];
-}
+export { renderProductDocument };
+export type { ProductDocument, RenderProductOptions } from './product-document.ts';
 
 export interface ProductAppHostOptions {
   /** 构建产物目录，静态资源只从这里读。 */
@@ -44,51 +40,6 @@ const MIME: Readonly<Record<string, string>> = {
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
 };
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
-}
-
-/** 序列化进内联脚本：`<` 转义，避免数据里出现 `</script>` 提前闭合。 */
-function inlineJson(value: unknown): string {
-  return JSON.stringify(value ?? null).replace(/</g, '\\u003c');
-}
-
-/** 文档渲染选项：客户端入口地址、资源前缀、或直接内联客户端脚本（静态导出用）。 */
-export interface RenderProductOptions {
-  /** 客户端入口脚本（站点根相对），缺省 `app.js`。 */
-  readonly clientEntry?: string;
-  /** 资源地址前缀：服务端 `/`，静态导出 `./`。 */
-  readonly base?: string;
-  /** 内联客户端脚本源码：给了就内联，不再外链（`file://` 打开也能跑）。 */
-  readonly inlineClient?: string;
-}
-
-export function renderProductDocument(document: ProductDocument, options: RenderProductOptions = {}): string {
-  const base = options.base ?? '/';
-  const assetUrl = (href: string): string => base + href.replace(/^\//, '');
-  const sheets = (document.stylesheets ?? []).map((href) => `<link rel="stylesheet" href="${escapeHtml(assetUrl(href))}" />`).join('');
-  const client = options.inlineClient === undefined
-    ? `<script type="module" src="${escapeHtml(assetUrl(options.clientEntry ?? 'app.js'))}"></script>`
-    : `<script type="module">${options.inlineClient.replace(/<\/script/gi, '<\\/script')}</script>`;
-  return [
-    '<!doctype html>',
-    '<html lang="zh-CN">',
-    '<head>',
-    '<meta charset="utf-8" />',
-    '<meta name="viewport" content="width=device-width, initial-scale=1" />',
-    `<title>${escapeHtml(document.title)}</title>`,
-    sheets,
-    '</head>',
-    '<body>',
-    `<div id="app">${document.markup}</div>`,
-    `<script>window.__KAIWU_PRODUCT__=${inlineJson(document.data)};</script>`,
-    client,
-    '</body>',
-    '</html>',
-    '',
-  ].join('\n');
-}
 
 export function createProductAppHost(options: ProductAppHostOptions): (request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse) => void {
   const distDir = path.resolve(options.distDir);

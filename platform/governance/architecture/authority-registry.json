@@ -2,7 +2,7 @@
   "schema": "kaiwu.authority-registry/1",
   "updatedAt": "2026-12-28",
   "baseline": "4e3d63253249afa695f1e64cfbe9815811c33b6f",
-  "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；node kaiwu.ts control-plane 校验架构目录顶层文档全部登记、状态一致与唯一 owner，冲突时拦截；npm run check:docs 只检查入口文档与相对链接，不校验本表。",
+  "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；node kaiwu.ts control-plane 校验架构目录顶层文档全部登记、状态一致与唯一 owner，冲突时拦截；npm run check:docs 只检查入口文档、相对链接、现行文档内联仓库路径与 ADR 索引覆盖，不校验本表。",
   "statusMeaning": {
     "accepted": "现行权威：可作为当前约束、设计与验收依据。",
     "proposed": "候选设计：尚未批准，不得当作现行约束或完成证明。",

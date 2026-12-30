@@ -2,6 +2,7 @@ import {
   ACCEPTS_ARTIFACT_KINDS,
   ADAPTER_ID,
   ADAPTER_VERSION,
+  DESTRUCTIVE_PERMISSIONS,
   HOST_KIND,
   PERMISSION_CATALOG,
   getAdapterRef,
@@ -9,6 +10,14 @@ import {
   getPermissionDefinition,
   isArtifactKind,
 } from './catalog.ts';
+import {
+  isRecord,
+  isResourceKind,
+  isResourceName,
+  isSafeRoutePattern,
+  nonEmptyString,
+  parseResourceId,
+} from './guards.ts';
 import type {
   AdapterDiagnostic,
   AdapterEnvConfig,
@@ -26,19 +35,8 @@ import type {
   ResourceKind,
 } from './types.ts';
 
-const RESOURCE_NAME_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const SHA256_DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
-const RESOURCE_ID_RE = /^(pages|worker|route):(.+)$/;
-const RESOURCE_KINDS: readonly ResourceKind[] = ['pages', 'worker', 'route'];
 const CLEANUP_ORDER: Readonly<Record<ResourceKind, number>> = { route: 0, worker: 1, pages: 2 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function nonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
 
 function diagnostic(code: string, message: string, pointer?: string): AdapterDiagnostic {
   return pointer === undefined ? { code, message } : { code, message, pointer };
@@ -52,28 +50,6 @@ function fail<T>(diagnostics: AdapterDiagnostic[]): AdapterResult<T> {
   return { ok: false, diagnostics };
 }
 
-function isResourceKind(value: unknown): value is ResourceKind {
-  return typeof value === 'string' && (RESOURCE_KINDS as readonly string[]).includes(value);
-}
-
-function isSafeRoutePattern(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && /^\S+$/.test(value);
-}
-
-function parseResourceId(resourceId: string): { kind: ResourceKind; name: string } | undefined {
-  const match = RESOURCE_ID_RE.exec(resourceId);
-  if (match === null) return undefined;
-  const rawKind = match[1];
-  const name = match[2];
-  if (!isResourceKind(rawKind) || name === undefined || name.length === 0) return undefined;
-  if (rawKind === 'route') {
-    if (!isSafeRoutePattern(name)) return undefined;
-  } else if (!RESOURCE_NAME_RE.test(name)) {
-    return undefined;
-  }
-  return { kind: rawKind, name };
-}
-
 function credentialNamesForOps(ops: readonly PermissionId[]): string[] {
   const names: string[] = [];
   for (const op of ops) {
@@ -85,12 +61,8 @@ function credentialNamesForOps(ops: readonly PermissionId[]): string[] {
 }
 
 function destructiveOpsForOps(ops: readonly PermissionId[]): PermissionId[] {
-  return ops.filter((op) => DESTRUCTIVE_OPERATION_IDS.includes(op));
+  return ops.filter((op) => DESTRUCTIVE_PERMISSIONS.includes(op));
 }
-
-const DESTRUCTIVE_OPERATION_IDS: readonly PermissionId[] = PERMISSION_CATALOG
-  .filter((permission) => permission.destructive)
-  .map((permission) => permission.id as PermissionId);
 
 function validateManifestAndProfile(
   manifest: DeploymentManifestView,
@@ -211,7 +183,7 @@ function validateEnvConfig(envConfig: AdapterEnvConfig): AdapterResult<Validated
   if (artifactKinds.includes('static-bundle')) {
     if (nonEmptyString(paths.staticBundle)) staticBundle = paths.staticBundle;
     else diagnostics.push(diagnostic('INVALID_ENV_CONFIG', 'static-bundle 需要 envConfig.paths.staticBundle。', '/envConfig/paths/staticBundle'));
-    if (typeof projects.pagesProject === 'string' && RESOURCE_NAME_RE.test(projects.pagesProject)) {
+    if (typeof projects.pagesProject === 'string' && isResourceName(projects.pagesProject)) {
       pagesProject = projects.pagesProject;
     } else {
       diagnostics.push(diagnostic('INVALID_ENV_CONFIG', 'static-bundle 需要合法的 envConfig.projects.pagesProject（小写字母/数字/连字符）。', '/envConfig/projects/pagesProject'));
@@ -220,7 +192,7 @@ function validateEnvConfig(envConfig: AdapterEnvConfig): AdapterResult<Validated
   if (artifactKinds.includes('worker-bundle')) {
     if (nonEmptyString(paths.workerBundle)) workerBundle = paths.workerBundle;
     else diagnostics.push(diagnostic('INVALID_ENV_CONFIG', 'worker-bundle 需要 envConfig.paths.workerBundle。', '/envConfig/paths/workerBundle'));
-    if (typeof projects.workerName === 'string' && RESOURCE_NAME_RE.test(projects.workerName)) {
+    if (typeof projects.workerName === 'string' && isResourceName(projects.workerName)) {
       workerName = projects.workerName;
     } else {
       diagnostics.push(diagnostic('INVALID_ENV_CONFIG', 'worker-bundle 需要合法的 envConfig.projects.workerName（小写字母/数字/连字符）。', '/envConfig/projects/workerName'));

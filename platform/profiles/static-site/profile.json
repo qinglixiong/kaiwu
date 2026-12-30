@@ -1,14 +1,19 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "static-site",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "templateId": "static-site",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.6.0",
   "templateRoot": "templates/profiles/static-site",
   "kinds": [
     "static-site"
   ],
   "includeGate": true,
   "projectKind": "application",
-  "renderMode": "static"
+  "renderMode": "static",
+  "sharedFiles": [
+    "check.ts",
+    "serve.ts",
+    "scripts/build-support.ts"
+  ]
 }

@@ -2,36 +2,36 @@
   "schema": "kaiwu.profile-lock/1",
   "profiles": {
     "browser-web-app": {
-      "version": "2.0.0",
-      "semanticDigest": "bdd8c7316645b2aea780f286a4fe27b539c91621d64bcc38bad4a7a55894c13e"
+      "version": "2.3.0",
+      "semanticDigest": "1d368bdfeacbfe9dbe184b7cb78e07e45c9cc567a1aa4d4b34f09e147a0f4ff8"
     },
     "cli": {
-      "version": "2.0.0",
-      "semanticDigest": "0ff40adc1fcb3b084d41b6e2d1b4fa5571577bb70049197897892b7ac9303e68"
+      "version": "2.3.0",
+      "semanticDigest": "dc627b84e67c22801657a9f854e147e878e98ed1221a89c1da44b73042cc266f"
     },
     "cloudflare-worker": {
-      "version": "2.0.0",
-      "semanticDigest": "f9cb6682babbbe54b9cb369f722c4e068ebdf1a2dd57d3c6f065d542bcfe976e"
+      "version": "2.3.0",
+      "semanticDigest": "55a15e73486ce9ce02ee343ea9197864492e9abf0ffa1e7867d5c954939993d7"
     },
     "custom": {
-      "version": "2.0.0",
-      "semanticDigest": "96dc5ec32670f460c39c365d02c044b1be0fa624b9f2deeaa3e64d6b0e88bb4d"
+      "version": "2.3.0",
+      "semanticDigest": "3064263b7d6032c537568dc537db234bf7ef026c9020cbf2be6023c82935689c"
     },
     "full-stack-web-app": {
-      "version": "2.0.0",
-      "semanticDigest": "b8bb2566c1a50a77d49c96858cc76af91d8d950d1981d26eba48168efe740be0"
+      "version": "2.3.0",
+      "semanticDigest": "96765df394b2e8311040824b0f1da4b474afa8db0119350b1fd1bca102ad9cf8"
     },
     "library": {
-      "version": "2.0.0",
-      "semanticDigest": "e15fc29801f9fbec259d3af22cabb17bab278921f9614570529b355b6e650de5"
+      "version": "2.3.0",
+      "semanticDigest": "cda406f0282add7fed8d527efbc5f31bdbbc9e0c61dc814016c9f50e5f407d93"
     },
     "node-service": {
-      "version": "2.0.0",
-      "semanticDigest": "285f807a5b098fb94da3a739d7e16c1064cb6ba4494a84253dd3880548da8493"
+      "version": "2.1.0",
+      "semanticDigest": "8825ff805723d337106687209e4fce7e692413e7b1874159bea43b76fa4e1853"
     },
     "static-site": {
-      "version": "2.0.0",
-      "semanticDigest": "07cb2244a3d5d69e052147d85730a6080d1319cc1100e6b41b71500495c7a733"
+      "version": "2.3.0",
+      "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   }
 }

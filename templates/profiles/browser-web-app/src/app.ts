@@ -5,6 +5,7 @@
 import * as React from 'react';
 import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';
 import { createReactDialogBinding, type ReactDialogProps } from '#kaiwu/dialog';
+import { TITLE } from './meta.ts';
 import { addItem, createInitialState } from './model.ts';
 import type { AppState } from './model.ts';
 
@@ -16,8 +17,6 @@ const h = React.createElement as unknown as (
 ) => React.ReactElement;
 const Button = createReactButtonBinding(React) as unknown as (props?: ReactButtonProps, label?: string | number) => React.ReactElement;
 const Dialog = createReactDialogBinding(React) as unknown as (props?: ReactDialogProps) => React.ReactElement;
-
-const TITLE = '{{title}}';
 
 export function App(): React.ReactElement {
   const [state, setState] = React.useState<AppState>(createInitialState());

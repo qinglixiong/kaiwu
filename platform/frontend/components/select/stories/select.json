@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "select",
-  "version": "0.6.0",
   "kind": "component",
   "category": "component",
   "title": "选择器",

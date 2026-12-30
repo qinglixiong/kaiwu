@@ -66,20 +66,7 @@ export interface TableProps extends TableState {
   id?: string;
   className?: string;
 }
-export interface SerializeOptions {
-  eventHandlers?: 'error' | 'omit';
-  allowRawText?: boolean;
-}
 export declare function Table(props?: TableProps): VNode;
-export declare function renderToHtml(node: VNode | string, options?: SerializeOptions): string;
-export declare function assertSafeUrl(attr: string, value: unknown): unknown;
-export declare const SERIALIZE_PROTOCOL: '01-html-serialize-v1';
-export declare const h: (tag: string, props?: Record<string, unknown>, children?: unknown) => VNode;
-export declare const cls: (...xs: Array<string | false | null | undefined>) => string;
-export declare const fragment: (children: unknown) => VNode;
-export declare const text: (value: unknown) => string;
-export declare const iconVNode: (name: string, size?: string, tone?: string, extra?: Record<string, unknown>) => VNode;
-export declare const escapeHtml: (value: unknown) => string;
 export declare function normalizeColumns(columns: TableColumn[]): TableColumn[];
 export declare function applyTableQuery(input?: Record<string, unknown> & { rows?: Array<Record<string, unknown>>; columns?: TableColumn[] }): Record<string, unknown>;
 export declare function formatCellValue(row: Record<string, unknown>, column: TableColumn): string;

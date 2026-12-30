@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "esbuild",
+  "bucket": "public",
+  "kind": "build-presets",
+  "side": "public",
+  "version": "0.2.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "bundleEntry(input, options): Promise<BundleResult>（esbuild 打包：入口 + 产物路径 + format/platform/define/minify，产物体积回传）"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [
+    "esbuild"
+  ]
+}

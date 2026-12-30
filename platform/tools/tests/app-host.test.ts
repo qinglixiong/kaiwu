@@ -28,18 +28,18 @@ test('宿主入口：命中出文档、缺尾斜杠 301、未命中 404、布局
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-workspace'), cwd: dir });
     const host = createAppDocumentHost(ctx, { layouts: LAYOUT_STYLESHEETS });
 
-    const home = host.resolve(new URL('http://localhost/'));
+    const home = await host.resolve(new URL('http://localhost/'));
     assert.equal(home.kind, 'document');
     assert.equal(home.kind === 'document' && home.status, 200);
     assert.ok(home.kind === 'document' && home.html.startsWith('<!doctype html'), '命中路由必须出完整文档');
 
-    const noSlash = host.resolve(new URL('http://localhost/assets/catalog?asset=console'));
+    const noSlash = await host.resolve(new URL('http://localhost/assets/catalog?asset=console'));
     assert.deepEqual(noSlash, { kind: 'redirect', status: 301, location: '/assets/catalog/?asset=console' });
 
-    const missing = host.resolve(new URL('http://localhost/no-such-route/'));
+    const missing = await host.resolve(new URL('http://localhost/no-such-route/'));
     assert.equal(missing.kind === 'document' && missing.status, 404, '未命中路由必须是 404，不能静默给 200 文档');
 
-    const badLayout = host.resolve(new URL('http://localhost/?layout=nope'));
+    const badLayout = await host.resolve(new URL('http://localhost/?layout=nope'));
     assert.equal(badLayout.kind === 'document' && badLayout.status, 400);
   });
 });

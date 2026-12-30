@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.0",
+  "version": "0.5.5",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
@@ -12,16 +12,15 @@
     "Button(props, label): VNode",
     "createButtonController(props): Controller<ButtonState>",
     "buttonReducer / buttonActions / selectButtonBusy",
-    "h / cls / portal / fragment / text / iconVNode",
     "appearance/look.css + appearance/appearance.json"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "view-bindings",
+    "view-runtime"
+  ],
   "thirdPartyDependencies": [],
   "maturity": {
-    "level": "evidence-backed",
-    "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-27",
-    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+    "level": "evidence-backed"
   },
   "preview": {
     "stories": "stories/button.json"

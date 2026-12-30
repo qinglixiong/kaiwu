@@ -1,7 +1,5 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.10.0` · 来源 `platform/frontend/layouts/console`
-
 ## 职责
 
 Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`tabstrip`/`content`/`bottom`），`right-overlay` 是可选覆盖槽位而非第六区。
@@ -32,7 +30,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 1. **加载顺序**：`cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `cockpit-theme/theme.css` → `base-primitives/{surface,button,row}.css` → `svg-icons/icon.css`（图标唯一规格层）→ 本包 `shell.css`。少任何一层都会缺变量。
 2. **行容器**：所有横排都挂 `.kw-row`（行高 / 内边距 / 间距的唯一来源），语义类 `.kw-topbar` / `.kw-tabbar` / `.kw-rail-head` / `.kw-account-bar` 只覆盖差异。**不写 height/padding/gap**。
 3. **面板**：`.kw-panel` = 面板底 + 发丝边 + 12 圆角 + 阴影一档；`.kw-card` = 抬升档。不要再写 box-shadow 或 border。
-4. **按钮（壳私有）**：`.kw-btn` + 变体 `is-primary` / `is-secondary` / `is-ghost` / `is-danger` / `is-link` + 档位 `is-sm` / `is-md` / `is-lg` + `is-icon-only`。按钮内图标尺寸由 `.kw-btn svg` 统一收口，禁止给 svg 单独写宽高。`.kw-btn` 只服务外壳布局的结构件（导航行、关闭键、折叠键、账号/项目触发器、标签关闭键），由本包装配器产出；页面与内容区的动作按钮一律走组件 `button` 的公开入口 `Button()`（`platform/app/ui.ts` 的 `buttonHtml`），不照抄 `.kw-btn`。
+4. **按钮（壳私有）**：`.kw-btn` + 变体 `is-primary` / `is-secondary` / `is-ghost` / `is-danger` / `is-link` + 档位 `is-sm` / `is-md` / `is-lg` + `is-icon-only`。按钮内图标尺寸由 `.kw-btn svg` 统一收口，禁止给 svg 单独写宽高。`.kw-btn` 只服务外壳布局的结构件（导航行、关闭键、折叠键、账号/项目触发器、标签关闭键），由本包装配器产出；页面与内容区的动作按钮一律走组件 `button` 的公开入口 `Button()`，不照抄 `.kw-btn`。
 5. **结构骨架**：`.kw-shell > .kw-body > (.kw-rail-space + aside#rail) + .kw-main-col > (.kw-topbar-band(.kw-panel) + .kw-tabs + .kw-center + .kw-bottom-wrap)`，末尾 `.kw-drawer` 与 `#overlay.kw-right`。
    - 左栏通高在最左；顶栏/标签/内容/底栏同属右内容列，不再有通栏顶栏。
    - `.kw-rail-space` 宽度取 `--kw-c-shell-frame-rail-width`；桌面展开必须 `data-collapsed="false"`，移动端 `#rail` 由运行时迁入 `#nav-drawer-panel` 并加 `is-drawer`。
@@ -57,7 +55,6 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 - 本包是 Shell 的**契约、状态内核、标准 HTML 装配器与壳交互运行时**；可交互预览统一走统一应用资产体验中心（读取 `stories/`），本包不维护静态预览页。
 - Rail 收起宽当前为 0（整栏隐藏）；是否改为 64–72px 图标条属破坏性契约变更，待 ADR 裁决（见 SHELL-00 台账 G-06）。
 - 控件档位已统一为 24/24/28/32（xs/sm/md/lg），导航与账号栏使用 `is-md`（28px）；`notifications` 能力仍为 `unsupported`（G-08）。
-- 视觉与交互对照以真实浏览器计算样式与截图核对（`npm run evidence:app`）；不设图像 diff 门禁。
 - 顶栏/工具栏/视图切换等槽位由 `ConsoleShellModel` 提供，未传时对应槽位为空；应用项目切换菜单当前由 `railSwitcher` 渲染，真正的跨项目切换数据由宿主传入。
 
 ## 退出方式

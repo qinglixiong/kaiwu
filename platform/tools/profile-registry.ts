@@ -38,10 +38,11 @@ const PROFILE_FIELDS: readonly string[] = [
   'includeGate',
   'projectKind',
   'renderMode',
+  'sharedFiles',
 ];
 
 /** 可选字段：出现则校验取值，不出现按 id 缺省补齐。 */
-const PROFILE_OPTIONAL_FIELDS: readonly string[] = ['renderMode'];
+const PROFILE_OPTIONAL_FIELDS: readonly string[] = ['renderMode', 'sharedFiles'];
 
 const PROFILE_FILE = 'profile.json';
 const PROFILE_README = 'README.md';
@@ -71,6 +72,8 @@ export interface ProfileDefinition {
   readonly projectKind: ProjectKind;
   /** 生成物的渲染时机；未声明时按 Profile id 缺省补齐（见 RENDER_MODE_DEFAULTS）。 */
   readonly renderMode: ProfileRenderMode;
+  /** 从 `templates/shared/<文件名>` 并入本 Profile 产物的共享入口（如 check.ts、serve.ts），单一来源。 */
+  readonly sharedFiles: readonly string[];
 }
 
 /** 校验失败：message 已包含可定位的文件与原因。 */
@@ -166,6 +169,25 @@ export function parseProfileDocument(text: string, file: string, dirName: string
   }
   const renderMode: ProfileRenderMode = (declaredMode as ProfileRenderMode | undefined) ?? RENDER_MODE_DEFAULTS[id] ?? 'ssr';
 
+  const rawShared = doc['sharedFiles'];
+  if (rawShared !== undefined && !Array.isArray(rawShared)) fail(file, 'sharedFiles 必须是字符串数组');
+  // 共享入口是 `templates/shared` 下的相对路径：根目录脚本写 `check.ts`，
+  // 构建支撑这类非产品入口放子目录写 `scripts/build-support.ts`，落位即产品内相对路径。
+  const sharedFiles = (Array.isArray(rawShared) ? rawShared : []).map((name) => {
+    const normalized = typeof name === 'string' ? name.split('\\').join('/') : '';
+    const segments = normalized.split('/');
+    if (
+      normalized === ''
+      || path.posix.isAbsolute(normalized)
+      || segments.some((segment) => segment === '' || segment === '.' || segment === '..')
+      || !/\.[cm]?[jt]s$/.test(normalized)
+    ) {
+      fail(file, `sharedFiles 元素必须是 templates/shared 下的相对 .ts 路径，实际 ${String(name)}`);
+    }
+    return normalized;
+  });
+  if (new Set(sharedFiles).size !== sharedFiles.length) fail(file, 'sharedFiles 不可重复');
+
   return Object.freeze({
     id,
     version,
@@ -176,6 +198,7 @@ export function parseProfileDocument(text: string, file: string, dirName: string
     includeGate,
     projectKind: projectKind as ProjectKind,
     renderMode,
+    sharedFiles: Object.freeze(sharedFiles) as readonly string[],
   });
 }
 
@@ -229,6 +252,8 @@ export interface TemplateProfile {
   readonly kinds: readonly string[];
   readonly includeGate: boolean;
   readonly projectKind: ProjectKind;
+  /** 从 `templates/shared/` 并入本 Profile 产物的共享入口文件名。 */
+  readonly sharedFiles: readonly string[];
 }
 
 export interface ProfileRegistry {
@@ -249,6 +274,7 @@ function buildRegistry(definitions: readonly ProfileDefinition[], repoRoot: stri
       includeGate: definition.includeGate,
       projectKind: definition.projectKind,
       renderMode: definition.renderMode,
+      sharedFiles: definition.sharedFiles,
     });
     for (const kind of definition.kinds) kindToProfile[kind] = definition.id;
   }

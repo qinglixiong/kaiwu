@@ -1,13 +1,17 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "cloudflare-worker",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "templateId": "cloudflare-worker",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.6.0",
   "templateRoot": "templates/profiles/cloudflare-worker",
   "kinds": [
     "cloudflare-worker"
   ],
   "includeGate": true,
-  "projectKind": "service"
+  "projectKind": "service",
+  "sharedFiles": [
+    "check.ts",
+    "scripts/build-support.ts"
+  ]
 }

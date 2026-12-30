@@ -19,14 +19,14 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { computeDigest } from './copy-asset.ts';
+import { computeDigest } from './copy-asset/core.ts';
 import { PROFILE_LOCK_FILE, SEMVER_PATTERN, loadProfileDefinitions, type ProfileDefinition } from './profile-registry.ts';
 
 export const PROFILE_LOCK_SCHEMA = 'kaiwu.profile-lock/1';
 export { PROFILE_LOCK_FILE };
 
 /** 参与语义摘要的字段；顺序即摘要中的行顺序（computeDigest 还会按字段名排序）。 */
-const SEMANTIC_FIELDS = ['id', 'templateId', 'templateRoot', 'kinds', 'includeGate', 'projectKind', 'renderMode'] as const;
+const SEMANTIC_FIELDS = ['id', 'templateId', 'templateRoot', 'kinds', 'includeGate', 'projectKind', 'renderMode', 'sharedFiles'] as const;
 
 const LOCK_FIELDS: readonly string[] = ['schema', 'profiles'];
 const ENTRY_FIELDS: readonly string[] = ['version', 'semanticDigest'];
@@ -68,6 +68,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /** Profile 的语义字段规范化文本：kinds 视为集合（排序后比较），布尔与字符串按 JSON 字面量。 */
 function canonicalValue(field: (typeof SEMANTIC_FIELDS)[number], definition: ProfileDefinition): string {
   if (field === 'kinds') return JSON.stringify([...definition.kinds].sort());
+  if (field === 'sharedFiles') return JSON.stringify([...definition.sharedFiles].sort());
   return JSON.stringify(definition[field]);
 }
 

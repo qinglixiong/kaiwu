@@ -72,8 +72,14 @@ describe('React 宿主交互：非受控切换、状态文案、事件信息与 
     try {
       const assetDir = path.join(temp, 'assets', 'switch');
       copyAsset(assetDir);
+      fs.cpSync(path.join(ROOT, 'platform/frontend/runtime/view-runtime'), path.join(temp, 'assets', 'view-runtime'), { recursive: true });
+      fs.cpSync(path.join(ROOT, 'platform/frontend/bindings/view-bindings'), path.join(temp, 'assets', 'view-bindings'), { recursive: true });
       fs.writeFileSync(path.join(temp, 'package.json'), JSON.stringify({
         name: 'switch-react-consumer', private: true, type: 'module',
+        imports: {
+          '#kaiwu/view-bindings': './assets/view-bindings/index.ts',
+          '#kaiwu/view-runtime': './assets/view-runtime/index.ts',
+        },
         peerDependencies: { react: '>=19', 'react-dom': '>=19' },
       }, null, 2) + '\n');
       fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(temp, 'node_modules'), 'dir');

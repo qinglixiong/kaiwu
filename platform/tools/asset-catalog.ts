@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadAssetManifest } from './copy-asset.ts';
+import { loadAssetManifest } from './copy-asset/core.ts';
 interface ManifestEntry {
   asset: string; version?: string; semver?: string; source: string; side?: string;
   contractSurface?: boolean; removable?: boolean; legacySource?: boolean;
@@ -16,6 +16,7 @@ interface CapabilityDescriptor {
   version?: string; source?: string; bucket?: string; kind?: string; side?: string;
   contractSurface?: string; removable?: boolean; dependencies?: unknown[];
   publicSurface?: unknown[];
+  distribution?: string;
 }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -101,6 +102,7 @@ export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string 
       const sourceExists = fs.existsSync(sourceAbs);
       const desc = readIfExists<CapabilityDescriptor>(path.join(sourceAbs, '.capability.json')) ?? {};
       const pkgManifest = readIfExists<CapabilityDescriptor>(path.join(sourceAbs, 'manifest.json')) ?? {};
+      const dependencyDelivery = pkgManifest.distribution === 'dependency';
       const version = readIfExists<{ version?: string }>(path.join(sourceAbs, 'version.json')) ?? {};
       const readmePath = path.join(sourceAbs, 'README.md');
       const readme = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : '';
@@ -121,11 +123,21 @@ export function buildAssetCatalog({ repoRoot = REPO_ROOT }: { repoRoot?: string 
         summary: summarize(pkgManifest, readme),
         dependencies: pkgManifest.dependencies ?? [],
         publicSurface: pkgManifest.publicSurface ?? [],
-        install: `node platform/tools/copy-asset.ts ${entry.source} --project <项目目录>`,
-        diff: `node platform/tools/copy-asset.ts --diff <项目目录> ${entry.asset}`,
-        upgrade: `node platform/tools/copy-asset.ts --upgrade <项目目录> ${entry.asset}`,
-        uninstall: `删除 <项目目录>/assets/${entry.asset}/ 并重跑项目 check.ts`,
-        dataOwnership: '安装后归项目所有；平台只保留来源、版本与 sha256 凭证',
+        install: dependencyDelivery
+          ? 'node kaiwu.ts deps install <项目目录>（按 kaiwu.deps.lock.json 重装）'
+          : `node platform/tools/copy-asset.ts ${entry.source} --project <项目目录>`,
+        diff: dependencyDelivery
+          ? '依赖投放：版本由 kaiwu.deps.lock.json 与平台版本清单比对'
+          : `node platform/tools/copy-asset.ts --diff <项目目录> ${entry.asset}`,
+        upgrade: dependencyDelivery
+          ? '升平台工具版本后 node kaiwu.ts deps install <项目目录> 重装'
+          : `node platform/tools/copy-asset.ts --upgrade <项目目录> ${entry.asset}`,
+        uninstall: dependencyDelivery
+          ? `删除 <项目目录>/deps/tooling/${entry.asset}/ 并重跑项目 check.ts`
+          : `删除 <项目目录>/assets/${entry.asset}/ 并重跑项目 check.ts`,
+        dataOwnership: dependencyDelivery
+          ? '依赖投放：产品不持有副本，数据仍归项目；版本与 sha256 由锁文件记录'
+          : '安装后归项目所有；平台只保留来源、版本与 sha256 凭证',
         installedIn: null,
         sourceConsistent: Boolean(sourceExists && version &&
           (version.version === entry.semver || version.version === entry.version) &&

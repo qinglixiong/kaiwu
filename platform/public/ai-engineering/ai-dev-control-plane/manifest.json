@@ -4,13 +4,14 @@
   "bucket": "public",
   "kind": "ai-engineering",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.1.2",
+  "distribution": "dependency",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "主题权威登记表契约 kaiwu.ai-control-plane.registry/1（registry.template.json 模板）",
     "checkRegistry(root, registryFile?): string[] / loadRegistry(root, registryFile?): { registry, errors }",
     "buildView(root, task?, registryFile?): { view, errors } / renderText(view): string",
-    "CLI：node assets/ai-dev-control-plane/tools/control-plane.ts --task \"...\" [--check] [--root <dir>] [--registry <path>] [--json]",
+    "CLI：node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --task \"...\" [--check] [--root <dir>] [--registry <path>] [--json]",
     "AGENTS 入口段（AGENTS.snippet.md）"
   ],
   "dependencies": [],

@@ -4,12 +4,10 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.4.0",
+  "version": "0.4.4",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "index.ts 公开入口（跨包只从这里 import renderTabs 与类型，不 import 内部 src/）",
     "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
-    "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签，disablePicker 可关闭网格快选浮层）",
     "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
     "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）",
     "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）"
@@ -21,9 +19,6 @@
   "interactionModel": "WAI-ARIA Tabs：tablist/tab/tabpanel、roving tabindex、自动激活方向键、Escape 关闭网格选择；disablePicker 时点已选页签派发 kw:tabs-reselect 交给宿主的行末下拉",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "本地按需 npm run evidence（真实浏览器 + 双视口 + 截图）",
-    "verifiedAt": "2026-12-29",
-    "coveredBy": "platform/frontend/components/tabs/tests/tabs.test.ts + 资产中心真实页面 Playwright 验收",
     "knownGaps": []
   },
   "preview": {

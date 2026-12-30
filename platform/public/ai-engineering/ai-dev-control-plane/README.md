@@ -17,18 +17,18 @@
 
 ## 用法
 
-产品根目录执行（资产安装位置 `assets/ai-dev-control-plane/`）：
+产品根目录执行（工具按依赖投放在 `deps/tooling/ai-dev-control-plane/<版本>/`）：
 
 ```bash
 # 需要定位架构 owner 时：按任务命中唯一权威文档（只读、按需）
-node assets/ai-dev-control-plane/tools/control-plane.ts --task "实现用户登录"
+node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --task "实现用户登录"
 
 # 校验登记表与 owner 文件（产品 npm run check 也会执行）
-node assets/ai-dev-control-plane/tools/control-plane.ts --check
+node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --check
 
 # 机器可读输出 / 指定项目根
-node assets/ai-dev-control-plane/tools/control-plane.ts --task "..." --json
-node assets/ai-dev-control-plane/tools/control-plane.ts --root <项目目录>
+node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --task "..." --json
+node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --root <项目目录>
 ```
 
 ## 登记表规则
@@ -50,4 +50,4 @@ node assets/ai-dev-control-plane/tools/control-plane.ts --root <项目目录>
 
 ## 退出方式
 
-删除 `assets/ai-dev-control-plane/`，并移除 `AGENTS.md` 的权威入口段落与 `kaiwu.project.json` 中对应 `assetRefs`/`capabilityRefs` 即可退出；不注册、不上报、不依赖其他能力包。`tests/` 覆盖拷贝-删除后零残留。
+删除 `deps/tooling/ai-dev-control-plane/`，并移除 `AGENTS.md` 的权威入口段落与 `kaiwu.project.json` 中对应 `assetRefs`/`capabilityRefs` 即可退出；不注册、不上报、不依赖其他能力包。`tests/` 覆盖拷贝-删除后零残留。

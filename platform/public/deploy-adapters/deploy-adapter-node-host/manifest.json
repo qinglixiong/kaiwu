@@ -1,0 +1,46 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "deploy-adapter-node-host",
+  "bucket": "public",
+  "kind": "deploy-adapters",
+  "side": "public",
+  "version": "0.1.1",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "getAdapterDescriptor(): AdapterDescriptor（保留位可用：只读声明）",
+    "plan(manifest, profile, envConfig): AdapterResult<AdapterPlan>（保留位：抛 RESERVED_REASON）",
+    "planCleanup(resources): AdapterResult<CleanupPlanDraft>（保留位：抛 RESERVED_REASON）",
+    "executeStep(step, ctx): Promise<StepExecutionResult>（保留位：抛 RESERVED_REASON）",
+    "cliMain(argv, io?): number（保留位：抛 RESERVED_REASON）",
+    "adapter.json / host-capability.json"
+  ],
+  "dependencies": [
+    "deployment",
+    "host-capability"
+  ],
+  "dependencyClosure": {
+    "policy": "self-contained-source-copy",
+    "runtime": "zero-platform-runtime",
+    "files": [
+      "adapter.json",
+      "host-capability.json",
+      "src/catalog.ts",
+      "src/cli.ts",
+      "src/execute.ts",
+      "src/index.ts",
+      "src/plan.ts",
+      "src/reserved.ts"
+    ]
+  },
+  "thirdPartyDependencies": [],
+  "maturity": {
+    "level": "reserved",
+    "evidence": "descriptor 与 host-capability 画像按 kaiwu.deploy-adapter/1、kaiwu.host-capability/1 校验通过，画像摘要与自身重算一致；plan/planCleanup/executeStep/cliMain 被调用即抛 RESERVED_REASON，不静默返回失败",
+    "verifiedAt": "2026-12-30",
+    "coveredBy": "platform/public/deploy-adapters/deploy-adapter-node-host/tests/descriptor.test.ts",
+    "knownGaps": [
+      "未实现 plan / planCleanup / executeStep / cliMain：位置与签名已定，落地等真实自托管消费方",
+      "未达 fake-host-verified 准入：没有任何 plan/execute 行为测试，也没有本机进程宿主端口实现"
+    ]
+  }
+}

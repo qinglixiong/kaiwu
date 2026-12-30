@@ -1,7 +1,5 @@
 # checkbox
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.2.0` · 来源 `platform/frontend/components/checkbox`
-
 ## 职责
 
 勾选框：用原生 `input[type=checkbox]` 承担勾选状态、Space 切换与表单提交，可见勾选框与标签由组件结构与皮肤绘制；零运行时。
@@ -14,8 +12,6 @@
 
 - `Checkbox(props, content?): VNode`（`content` 支持徽标等富文本标签）
 - `createReactCheckboxBinding(ReactApi)` / `toReactCheckboxNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
-- `renderToHtml(node, options): string`
-- `h / cls / fragment / text / escapeHtml / assertProps`
 
 ## 退出方式
 

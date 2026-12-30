@@ -2,7 +2,7 @@
  * 工作空间页面（route module）：`load` 只摘真实工作区事实，`view` 只吃数据。
  */
 import * as React from 'react';
-import { RBadge, REmptyState, RPageHead, ReactTable } from '../../app/react-ui.ts';
+import { RBadge, REmptyState, RPageHead, ReactTable } from '../../app/renderers/react/ui.ts';
 import { staticColumn } from '../../app/ui.ts';
 import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
 

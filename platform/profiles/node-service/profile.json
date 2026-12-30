@@ -9,5 +9,8 @@
     "node-service"
   ],
   "includeGate": true,
-  "projectKind": "service"
+  "projectKind": "service",
+  "sharedFiles": [
+    "check.ts"
+  ]
 }

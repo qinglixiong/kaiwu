@@ -1,14 +1,18 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "full-stack-web-app",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "templateId": "full-stack-web-app",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.6.0",
   "templateRoot": "templates/profiles/full-stack-web-app",
   "kinds": [
     "full-stack-web-app"
   ],
   "includeGate": true,
   "projectKind": "application",
-  "renderMode": "ssr"
+  "renderMode": "ssr",
+  "sharedFiles": [
+    "check.ts",
+    "scripts/build-support.ts"
+  ]
 }

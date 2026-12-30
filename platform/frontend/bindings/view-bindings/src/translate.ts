@@ -26,7 +26,7 @@ const REACT_EVENT: Readonly<Record<string, string>> = {
   click: 'onClick', dblclick: 'onDoubleClick', keydown: 'onKeyDown', keyup: 'onKeyUp', keypress: 'onKeyPress',
   input: 'onInput', change: 'onChange', focus: 'onFocus', blur: 'onBlur', submit: 'onSubmit', scroll: 'onScroll',
   pointerdown: 'onPointerDown', pointerup: 'onPointerUp', pointermove: 'onPointerMove', pointerenter: 'onPointerEnter',
-  pointerleave: 'onPointerLeave', mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter',
+  pointerleave: 'onPointerLeave', pointerover: 'onPointerOver', pointerout: 'onPointerOut', mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter',
   mouseleave: 'onMouseLeave', contextmenu: 'onContextMenu',
 };
 const ATTR_ALIAS: Readonly<Record<string, string>> = {
@@ -64,17 +64,25 @@ function wrapKey(React: ReactApi, node: unknown, key: number): unknown {
 }
 
 export function toReact(React: ReactApi, vnode: unknown, opts: Record<string, unknown> = {}): unknown {
+  const rootMerge = typeof opts['rootMerge'] === 'function'
+    ? (opts['rootMerge'] as (props: Record<string, unknown>) => Record<string, unknown>)
+    : null;
+  const controlMerge = typeof opts['controlMerge'] === 'function'
+    ? (opts['controlMerge'] as (props: Record<string, unknown>) => Record<string, unknown>)
+    : null;
+  const childOpts = rootMerge ? { ...opts, rootMerge: undefined } : opts;
   if (vnode === null || vnode === undefined || vnode === false || vnode === true) return null;
   if (typeof vnode === 'string' || typeof vnode === 'number') return vnode;
+  if (isRecord(vnode) && typeof vnode['$$typeof'] === 'symbol') return vnode;
   if (Array.isArray(vnode)) {
     const list: unknown[] = vnode;
-    return list.map((c, i) => wrapKey(React, toReact(React, c, opts), i));
+    return list.map((c, i) => wrapKey(React, toReact(React, c, childOpts), i));
   }
   const record = vnode as Record<string, unknown>;
   const tag = record['tag'];
   const props = isRecord(record['props']) ? record['props'] : {};
   const children: unknown[] = Array.isArray(record['children']) ? record['children'] : [];
-  const kids = children.map((c, i) => wrapKey(React, toReact(React, c, opts), i));
+  const kids = children.map((c, i) => wrapKey(React, toReact(React, c, childOpts), i));
   if (tag === '#fragment') return React.createElement(React.Fragment, null, ...kids);
   if (tag === '#portal') {
     const el = React.createElement(React.Fragment, null, ...kids);
@@ -97,7 +105,12 @@ export function toReact(React: ReactApi, vnode: unknown, opts: Record<string, un
   if ((tag === 'input' || tag === 'textarea') && 'value' in rp && typeof rp['onChange'] !== 'function') {
     rp['onChange'] = typeof rp['onInput'] === 'function' ? rp['onInput'] : () => {};
   }
-  return React.createElement(tag, rp, ...kids);
+  const rootKey = opts['key'];
+  if (rootKey !== undefined && rootKey !== null) rp['key'] = rootKey;
+  const merged = tag === 'input' || tag === 'textarea' || tag === 'select'
+    ? (controlMerge ? controlMerge(rp) : rp)
+    : (rootMerge ? rootMerge(rp) : rp);
+  return React.createElement(tag, merged, ...kids);
 }
 
 const VUE_ATTR_ALIAS: Readonly<Record<string, string>> = { class: 'class', for: 'for', tabindex: 'tabindex' };
@@ -131,4 +144,13 @@ export function toVue(VueApi: VueApi, vnode: unknown, opts: Record<string, unkno
     vp[k] = v;
   }
   return h(tag, vp, kids);
+}
+
+/** 纯函数：在 VNode 树（或根节点）上映射 props，供 toVue 之前改写事件载荷/合并根属性，不修改原节点。 */
+export function mapVNode(node: unknown, mapProps: (tag: string, props: Record<string, unknown>) => Record<string, unknown>, rootOnly = false): unknown {
+  if (!isRecord(node) || typeof node['tag'] !== 'string') return node;
+  const children = Array.isArray(node['children']) ? node['children'] : [];
+  const nextChildren = rootOnly ? children : children.map((c) => mapVNode(c, mapProps, false));
+  const props = isRecord(node['props']) ? node['props'] : {};
+  return { ...node, props: mapProps(node['tag'], props), children: nextChildren };
 }

@@ -1,7 +1,5 @@
 # tabs
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.4.0` · 来源 `platform/frontend/components/tabs`
-
 ## 职责
 
 页内页签（Tabs）标准组件：在同一内容区里切换互斥的分类/视图。根节点使用平台标准行容器 `.kw-row`，单行不换行；窄屏横向滚动并在溢出时显示左右箭头；点击已选页签或行首网格按钮弹出网格快选面板。
@@ -12,8 +10,6 @@
 
 对外只通过 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 暴露：
 
-- `createReactTabsBinding(ReactApi)`：React 19 官方薄绑定（直接渲染 React 元素，复用纯状态机）
-- `renderTabs(props): string`：服务端/静态渲染（WAI-ARIA `tablist` / `tab` / `tabpanel`，roving tabindex）
 - `initialState / selectTab / togglePicker / moveFocus`：零 DOM 纯状态机（键盘自动激活、禁用项跳过）
 - `createReactTabsBinding(React)`：唯一结构产出与唯一行为归属（溢出同步、网格快选、键盘与 roving tabindex，选择经 `onChange` 交给宿主）
 - `appearance/look.css` + `appearance/appearance.json`：标准皮肤，只消费驾驶舱令牌

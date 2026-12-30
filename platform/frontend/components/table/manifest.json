@@ -4,40 +4,39 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.0",
+  "version": "0.5.5",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
+    "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
     "createReactTableBinding(ReactApi) / toReactTableNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "Table(props): VNode",
-    "renderToHtml(node, options): string (01-html-serialize-v1)",
-    "h / cls / fragment / text / iconVNode / escapeHtml",
     "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
     "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
     "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
     "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "view-bindings",
+    "view-runtime"
+  ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
-    "runtime": "zero-platform-runtime",
+    "runtime": "host-provided",
     "files": [
-      "src/table.ts",
-      "src/runtime.ts",
-      "src/serialize.ts",
+      "src/bindings/react.ts",
+      "src/bindings/vue.ts",
       "src/compute-core.ts",
       "src/compute-query.ts",
-      "src/bindings/react.ts"
+      "src/table.ts",
+      "src/types.d.ts",
+      "../../bindings/view-bindings/index.ts",
+      "../../bindings/view-bindings/src/translate.ts"
     ]
   },
   "thirdPartyDependencies": [],
-  "serializationProtocol": "01-html-serialize-v1",
   "interactionModel": "data-* 事件委托钩子（data-sort-field / data-page-action / data-row-select / data-select-all）",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-29",
-    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
     "knownGaps": []
   },
   "preview": {

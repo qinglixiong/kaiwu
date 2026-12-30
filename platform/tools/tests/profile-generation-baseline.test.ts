@@ -57,11 +57,24 @@ async function listFiles(directory: string, prefix = ''): Promise<string[]> {
   return files.sort();
 }
 
+/**
+ * `package.json` 的 `imports` 是平台派生值：入口镜像由运行时包自身 exports 现场生成
+ * （`platform/tools/platform-deps.ts`），平台每加一个导出就会改写所有产品的 imports。
+ * 那是平台演进，不是模板改动，正确性由 `platform-deps.test.ts` / `runtime-bundle.test.ts` 守；
+ * 本基线只守模板自己写的字节，因此比较前把 `imports` 去掉。
+ */
+function normalizePackageJson(text: string): string {
+  const pkg = JSON.parse(text) as Record<string, unknown>;
+  delete pkg.imports;
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
 function normalize(raw: Buffer, relative: string, projectId: string): Buffer {
   if (!TEXT_EXTENSIONS.has(path.extname(relative))) return raw;
   let text = raw.toString('utf8').split(projectId).join('<projectId>');
   if (relative === MANIFEST) text = text.replace(GENERATED_AT, '$1<generatedAt>$2');
   if (relative === CONTEXT) text = text.replace(UPDATED_AT, '$1<updatedAt>$2');
+  if (relative === 'package.json') text = normalizePackageJson(text);
   return Buffer.from(text, 'utf8');
 }
 

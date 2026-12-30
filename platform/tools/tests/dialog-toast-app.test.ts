@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
-import { createAppServer } from '../../app/server.ts';
+import { createAppServer } from '../../app/hosts/node-http/server.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { renderShellDocument } from '../../app/render.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactButton, ReactDialog, ReactToast } from '../../app/react-ui.ts';
+import { ReactButton, ReactDialog, ReactToast } from '../../app/renderers/react/ui.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -72,16 +72,16 @@ test('统一应用：外壳提供轻提示区域，Studio 创建项目走 Dialog
   await withTemp(async (dir) => {
     const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Dialog Toast WS', cwd: dir });
     const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
-    const shell = renderShellDocument(ctx, { routeId: 'studio.start' });
+    const shell = await renderShellDocument(ctx, { routeId: 'studio.start' });
     assert.ok(shell.includes('.kw-toast-region'), '外壳应声明轻提示区域样式');
     // 轻提示、表单提交与确认由客户端组件持有，不再有页面作用域脚本。
-    const host = fs.readFileSync(path.join(REPO_ROOT, 'platform/app/client/page-host.ts'), 'utf8');
+    const host = fs.readFileSync(path.join(REPO_ROOT, 'platform/app/clients/react/page-host.ts'), 'utf8');
     for (const marker of ['kw-toast', 'data-kw-post', 'data-kw-confirm', 'kw:dialog-open', 'data-kw-dialog-confirm']) {
       assert.ok(host.includes(marker), '页面宿主组件缺少轻提示/确认接线：' + marker);
     }
     const dialogBinding = fs.readFileSync(path.join(REPO_ROOT, 'platform/frontend/components/dialog/src/bindings/react.ts'), 'utf8');
     assert.ok(dialogBinding.includes('kw:dialog-open') && dialogBinding.includes('kw:dialog-close'), '确认对话框应由组件事件驱动显隐');
-    assert.equal(fs.existsSync(path.join(REPO_ROOT, 'platform/app/client/page-scope.ts')), false, '页面作用域控制器应已并入组件并被删除');
+    assert.equal(fs.existsSync(path.join(REPO_ROOT, 'platform/app/clients/react/page-scope.ts')), false, '页面作用域控制器应已并入组件并被删除');
 
     const handle = createAppServer({ workspace: workspace.rootPath, port: 0 });
     await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));

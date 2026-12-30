@@ -1,7 +1,5 @@
 # toast
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/toast`
-
 ## 职责
 
 轻提示组件：声明式结构 VNode（WAI-ARIA status/alert）+ 无头开启/关闭控制器 + 状态模型 + 外观样式。
@@ -17,7 +15,6 @@
 - `createToastController(props): Controller<ToastState>`
 - `createReactToastBinding(ReactApi)` / `toReactToastNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
 - `toastReducer / toastActions / createAutoDismiss / createToastManager`（自动消失与多实例可选适配器，计时器可注入）
-- `assertProps / pickEnum / pickBool / pickFn`
 - `appearance/look.css + appearance/appearance.json`
 
 ## 退出方式

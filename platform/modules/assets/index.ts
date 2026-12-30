@@ -2,9 +2,9 @@
  *
  * 页面本体在 `page.ts`（route module）；本文件只负责注册与导航子树，导航直接投影现行声明。
  */
-import { phrase } from '../../app/showcase/glossary.ts';
+import { phrase } from '../../app/showcase/model/glossary.ts';
 import type { ShowcaseCatalogView } from '../../app/showcase/index.ts';
-import { categoryCatalogPath, loadCategoryCatalog } from '../../app/showcase/category.ts';
+import { categoryCatalogPath, loadCategoryCatalog } from '../../app/showcase/model/category.ts';
 import type { NavigationNodeDef, NavigationSectionDef } from '../../public/contracts/navigation/src/index.ts';
 import type { AppContext, KaiwuModule } from '../../app/types.ts';
 import { assetsCatalog } from './page.ts';
@@ -142,6 +142,22 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
           iconId: 'layout-grid',
           order: 10,
           target: { routeId: 'assets.catalog', params: { view: 'overview' } },
+        },
+        {
+          id: 'assets.journey',
+          kind: 'page',
+          labelKey: '开发主线（六步）',
+          iconId: 'compass',
+          order: 15,
+          target: { routeId: 'assets.catalog', params: { view: 'journey' } },
+        },
+        {
+          id: 'assets.models',
+          kind: 'page',
+          labelKey: '平台活模型（规范与实现）',
+          iconId: 'layers',
+          order: 16,
+          target: { routeId: 'assets.catalog', params: { view: 'models' } },
         },
         ...categories,
       ],

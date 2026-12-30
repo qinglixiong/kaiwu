@@ -2,11 +2,11 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 36,
+    "total": 38,
     "bySide": {
       "frontend": 21,
       "backend": 3,
-      "public": 12
+      "public": 14
     },
     "byKind": {
       "adapters": 3,
@@ -20,9 +20,9 @@
       "themes": 1,
       "tokens": 1,
       "ai-engineering": 1,
-      "build-presets": 1,
+      "build-presets": 2,
       "contracts": 7,
-      "deploy-adapters": 1,
+      "deploy-adapters": 2,
       "test-suites": 2
     },
     "installedCopies": null,
@@ -43,7 +43,9 @@
       "removable": true,
       "contract": "platform/backend/adapters/file-store/contract.d.ts",
       "summary": "createJsonFileStore(options): RecordStore",
-      "dependencies": [],
+      "dependencies": [
+        "storage-port"
+      ],
       "publicSurface": [
         "createJsonFileStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
@@ -70,7 +72,9 @@
       "removable": true,
       "contract": "platform/backend/adapters/sqlite-store/contract.d.ts",
       "summary": "createSqliteFileStore(options): RecordStore",
-      "dependencies": [],
+      "dependencies": [
+        "storage-port"
+      ],
       "publicSurface": [
         "createSqliteFileStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions)"
@@ -97,7 +101,9 @@
       "removable": true,
       "contract": "platform/backend/adapters/web-store/contract.d.ts",
       "summary": "createWebStorageStore(options): RecordStore",
-      "dependencies": [],
+      "dependencies": [
+        "storage-port"
+      ],
       "publicSurface": [
         "createWebStorageStore(options): RecordStore",
         "contract.d.ts (RecordStore / StoredRow / StoreOptions / WebStorageLike)"
@@ -113,7 +119,7 @@
     },
     {
       "asset": "view-bindings",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "platform/frontend/bindings/view-bindings",
       "sourceExists": true,
       "legacySource": false,
@@ -124,7 +130,9 @@
       "removable": true,
       "contract": "platform/frontend/bindings/view-bindings/contract.d.ts",
       "summary": "toReact(React, vnode, opts) / toVue(VueApi, vnode, opts) / reactEventName",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "toReact(React, vnode, opts) / toVue(VueApi, vnode, opts) / reactEventName",
         "createReactBindings / createVueBindings / defineStandardElement",
@@ -141,7 +149,7 @@
     },
     {
       "asset": "button",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -152,14 +160,16 @@
       "removable": true,
       "contract": "platform/frontend/components/button/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
-      "dependencies": [],
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
         "createReactButtonBinding(ReactApi) / toReactButtonNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Button(props, label): VNode",
         "createButtonController(props): Controller<ButtonState>",
         "buttonReducer / buttonActions / selectButtonBusy",
-        "h / cls / portal / fragment / text / iconVNode",
         "appearance/look.css + appearance/appearance.json"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/button --project <项目目录>",
@@ -173,7 +183,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.0",
+      "version": "0.3.5",
       "source": "platform/frontend/components/cascade-dropdown",
       "sourceExists": true,
       "legacySource": false,
@@ -183,17 +193,14 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/components/cascade-dropdown/contract.d.ts",
-      "summary": "index.ts 公开入口（跨包只从这里 import renderCascadeDropdown / renderCascadeDropdownTrigger 与类型，不 import 内部 src/）",
+      "summary": "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
       "dependencies": [
         "cascade-nav",
         "tabs",
         "trigger-contract"
       ],
       "publicSurface": [
-        "index.ts 公开入口（跨包只从这里 import renderCascadeDropdown / renderCascadeDropdownTrigger 与类型，不 import 内部 src/）",
         "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
-        "renderCascadeDropdownTrigger(props)：挂在每个横向标准行容器行末的触发按钮，几何对齐标准行高",
-        "renderCascadeDropdown(data)：隐藏的触发式浮层宿主与声明数据，按需从触发级展开竖列，列宽列高固定、列内滚动、逐级向右展开",
         "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
         "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
         "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
@@ -209,7 +216,7 @@
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.0",
+      "version": "0.3.4",
       "source": "platform/frontend/components/cascade-nav",
       "sourceExists": true,
       "legacySource": false,
@@ -240,7 +247,7 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.0",
+      "version": "0.2.5",
       "source": "platform/frontend/components/checkbox",
       "sourceExists": true,
       "legacySource": false,
@@ -251,13 +258,14 @@
       "removable": true,
       "contract": "platform/frontend/components/checkbox/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
         "createReactCheckboxBinding(ReactApi) / toReactCheckboxNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Checkbox(props, content?): VNode（原生 input[type=checkbox] 承担状态、Space 与表单提交；content 支持徽标等富文本标签）",
-        "renderToHtml(node, options): string",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/checkbox.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -272,7 +280,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -283,14 +291,15 @@
       "removable": true,
       "contract": "platform/frontend/components/dialog/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Dialog、React 绑定与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Dialog、React 绑定与类型，不 import 内部 src/）",
         "createReactDialogBinding(ReactApi) / toReactDialogNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Dialog(props, content?): VNode",
-        "renderToHtml(node, options): string",
         "createDialogBehavior(props, options): Behavior（可选轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/dialog.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -305,7 +314,7 @@
     },
     {
       "asset": "input",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -316,14 +325,15 @@
       "removable": true,
       "contract": "platform/frontend/components/input/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
         "createReactInputBinding(ReactApi) / toReactInputNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Input(props, content?): VNode（multiline=true 输出多行文本域 textarea，共用标签/提示/校验语义）",
-        "renderToHtml(node, options): string",
         "createInputBehavior(props, options): Behavior（可选轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -338,7 +348,7 @@
     },
     {
       "asset": "select",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "source": "platform/frontend/components/select",
       "sourceExists": true,
       "legacySource": false,
@@ -350,19 +360,19 @@
       "contract": "platform/frontend/components/select/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
       "dependencies": [
-        "trigger-contract"
+        "trigger-contract",
+        "view-bindings",
+        "view-runtime"
       ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
-        "Select(props, content?): VNode（兼容入口）",
-        "renderToHtml(node, options): string",
+        "Select(props, content?): 声明式核心入口（仅供官方绑定内部翻译，不再作为公开消费形态）",
         "renderSelectView(model, state, dispatch, options): VNode（S07 声明式视图）",
         "createSelectModel / initialSelectState / transition(state, model, action)（S05 纯状态机）",
         "createSelectController(host?)（S06 宿主无关控制器）",
         "createReactSelectBinding(ReactApi) / createVueSelectBinding(VueApi)（S06 注入式宿主绑定）",
         "SELECT_VECTORS / SELECT_HOST_SCENARIOS / runSelectCoreConformance（共享 conformance）",
         "createSelectBehavior(props): Behavior（兼容轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "开合与显式关闭（点击触发、Esc、确认候选项）消费平台统一触发契约 trigger-contract 的 closed / pinned 两态与关闭白名单",
         "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）"
@@ -378,7 +388,7 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.0",
+      "version": "0.2.5",
       "source": "platform/frontend/components/switch",
       "sourceExists": true,
       "legacySource": false,
@@ -389,13 +399,14 @@
       "removable": true,
       "contract": "platform/frontend/components/switch/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
         "createReactSwitchBinding(ReactApi) / toReactSwitchNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Switch(props, content?): VNode（原生 input[type=checkbox][role=switch] 承担状态、Space 与表单提交；checkedLabel/uncheckedLabel 提供状态文案）",
-        "renderToHtml(node, options): string",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/switch.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -410,7 +421,7 @@
     },
     {
       "asset": "table",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,
@@ -420,14 +431,15 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/components/table/contract.d.ts",
-      "summary": "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "summary": "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
-        "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
+        "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
         "createReactTableBinding(ReactApi) / toReactTableNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Table(props): VNode",
-        "renderToHtml(node, options): string (01-html-serialize-v1)",
-        "h / cls / fragment / text / iconVNode / escapeHtml",
         "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
         "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
@@ -444,7 +456,7 @@
     },
     {
       "asset": "tabs",
-      "version": "0.4.0",
+      "version": "0.4.4",
       "source": "platform/frontend/components/tabs",
       "sourceExists": true,
       "legacySource": false,
@@ -454,14 +466,12 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/components/tabs/contract.d.ts",
-      "summary": "index.ts 公开入口（跨包只从这里 import renderTabs 与类型，不 import 内部 src/）",
+      "summary": "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
       "dependencies": [
         "trigger-contract"
       ],
       "publicSurface": [
-        "index.ts 公开入口（跨包只从这里 import renderTabs 与类型，不 import 内部 src/）",
         "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
-        "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签，disablePicker 可关闭网格快选浮层）",
         "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
         "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）"
@@ -477,7 +487,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
@@ -488,7 +498,10 @@
       "removable": true,
       "contract": "platform/frontend/components/toast/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-bindings",
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
         "createReactToastBinding(ReactApi) / toReactToastNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
@@ -510,7 +523,7 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "source": "platform/frontend/icons/svg-icons",
       "sourceExists": true,
       "legacySource": false,
@@ -539,7 +552,7 @@
     },
     {
       "asset": "console",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -551,7 +564,8 @@
       "contract": "platform/frontend/layouts/console/contract.d.ts",
       "summary": "createShellState(options): ShellState",
       "dependencies": [
-        "cockpit-tokens"
+        "cockpit-tokens",
+        "shell-slots"
       ],
       "publicSurface": [
         "createShellState(options): ShellState",
@@ -580,7 +594,7 @@
     },
     {
       "asset": "topnav",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "platform/frontend/layouts/topnav",
       "sourceExists": true,
       "legacySource": false,
@@ -592,7 +606,8 @@
       "contract": "platform/frontend/layouts/topnav/contract.d.ts",
       "summary": "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
       "dependencies": [
-        "cockpit-tokens"
+        "cockpit-tokens",
+        "shell-slots"
       ],
       "publicSurface": [
         "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
@@ -614,7 +629,7 @@
     },
     {
       "asset": "base-primitives",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "source": "platform/frontend/primitives/base-primitives",
       "sourceExists": true,
       "legacySource": false,
@@ -641,7 +656,7 @@
     },
     {
       "asset": "trigger-contract",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/primitives/trigger-contract",
       "sourceExists": true,
       "legacySource": false,
@@ -670,7 +685,7 @@
     },
     {
       "asset": "view-runtime",
-      "version": "0.1.0",
+      "version": "0.2.1",
       "source": "platform/frontend/runtime/view-runtime",
       "sourceExists": true,
       "legacySource": false,
@@ -678,11 +693,14 @@
       "kind": "runtime",
       "side": "frontend",
       "contractSurface": true,
-      "removable": false,
+      "removable": true,
       "contract": "platform/frontend/runtime/view-runtime/contract.d.ts",
-      "summary": "",
+      "summary": "VNode 协议（01-vnode-v1）与 h / fragment / portal / text / iconVNode / cls",
       "dependencies": [],
-      "publicSurface": [],
+      "publicSurface": [
+        "VNode 协议（01-vnode-v1）与 h / fragment / portal / text / iconVNode / cls",
+        "声明式属性校验 assertProps / pickEnum / pickBool / pickFn / pickDataAriaProps"
+      ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/runtime/view-runtime --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> view-runtime",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> view-runtime",
@@ -694,7 +712,7 @@
     },
     {
       "asset": "template-list",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/templates/list",
       "sourceExists": true,
       "legacySource": false,
@@ -705,13 +723,13 @@
       "removable": true,
       "contract": "platform/frontend/templates/list/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
-      "dependencies": [],
+      "dependencies": [
+        "view-runtime"
+      ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
         "createReactListTemplateBinding(ReactApi) / toReactListNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "ListTemplate(props): VNode（列表页骨架；header / toolbar / collection / footer 由宿主以 VNode 注入，state 驱动必备状态）",
-        "renderToHtml(node, options): string",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（骨架布局与多端折叠规则，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/template-list.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -726,7 +744,7 @@
     },
     {
       "asset": "cockpit-theme",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/themes/cockpit-theme",
       "sourceExists": true,
       "legacySource": false,
@@ -754,7 +772,7 @@
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,
@@ -787,7 +805,7 @@
     },
     {
       "asset": "ai-dev-control-plane",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "source": "platform/public/ai-engineering/ai-dev-control-plane",
       "sourceExists": true,
       "legacySource": false,
@@ -803,13 +821,39 @@
         "主题权威登记表契约 kaiwu.ai-control-plane.registry/1（registry.template.json 模板）",
         "checkRegistry(root, registryFile?): string[] / loadRegistry(root, registryFile?): { registry, errors }",
         "buildView(root, task?, registryFile?): { view, errors } / renderText(view): string",
-        "CLI：node assets/ai-dev-control-plane/tools/control-plane.ts --task \"...\" [--check] [--root <dir>] [--registry <path>] [--json]",
+        "CLI：node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --task \"...\" [--check] [--root <dir>] [--registry <path>] [--json]",
         "AGENTS 入口段（AGENTS.snippet.md）"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/public/ai-engineering/ai-dev-control-plane --project <项目目录>",
-      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> ai-dev-control-plane",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> ai-dev-control-plane",
-      "uninstall": "删除 <项目目录>/assets/ai-dev-control-plane/ 并重跑项目 check.ts",
+      "install": "node kaiwu.ts deps install <项目目录>（按 kaiwu.deps.lock.json 重装）",
+      "diff": "依赖投放：版本由 kaiwu.deps.lock.json 与平台版本清单比对",
+      "upgrade": "升平台工具版本后 node kaiwu.ts deps install <项目目录> 重装",
+      "uninstall": "删除 <项目目录>/deps/tooling/ai-dev-control-plane/ 并重跑项目 check.ts",
+      "dataOwnership": "依赖投放：产品不持有副本，数据仍归项目；版本与 sha256 由锁文件记录",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "esbuild",
+      "version": "0.2.0",
+      "source": "platform/public/build-presets/esbuild",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "build-presets",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/build-presets/esbuild/contract.d.ts",
+      "summary": "bundleEntry(input, options): Promise<BundleResult>（esbuild 打包：入口 + 产物路径 + format/platform/define/minify，产物体积回传）",
+      "dependencies": [],
+      "publicSurface": [
+        "bundleEntry(input, options): Promise<BundleResult>（esbuild 打包：入口 + 产物路径 + format/platform/define/minify，产物体积回传）"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/build-presets/esbuild --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> esbuild",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> esbuild",
+      "uninstall": "删除 <项目目录>/assets/esbuild/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
@@ -884,7 +928,9 @@
       "removable": true,
       "contract": "platform/public/contracts/deployment/contract.d.ts",
       "summary": "kaiwu.release-manifest/1",
-      "dependencies": [],
+      "dependencies": [
+        "host-capability"
+      ],
       "publicSurface": [
         "kaiwu.release-manifest/1",
         "kaiwu.deployment-manifest/1",
@@ -1079,7 +1125,10 @@
       "removable": true,
       "contract": "platform/public/deploy-adapters/deploy-adapter-cloudflare/contract.d.ts",
       "summary": "getAdapterDescriptor(): AdapterDescriptor",
-      "dependencies": [],
+      "dependencies": [
+        "deployment",
+        "host-capability"
+      ],
       "publicSurface": [
         "getAdapterDescriptor(): AdapterDescriptor",
         "plan(manifest, profile, envConfig): AdapterResult<AdapterPlan>",
@@ -1092,6 +1141,40 @@
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> deploy-adapter-cloudflare",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> deploy-adapter-cloudflare",
       "uninstall": "删除 <项目目录>/assets/deploy-adapter-cloudflare/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "deploy-adapter-node-host",
+      "version": "0.1.1",
+      "source": "platform/public/deploy-adapters/deploy-adapter-node-host",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "deploy-adapters",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/deploy-adapters/deploy-adapter-node-host/contract.d.ts",
+      "summary": "getAdapterDescriptor(): AdapterDescriptor（保留位可用：只读声明）",
+      "dependencies": [
+        "deployment",
+        "host-capability"
+      ],
+      "publicSurface": [
+        "getAdapterDescriptor(): AdapterDescriptor（保留位可用：只读声明）",
+        "plan(manifest, profile, envConfig): AdapterResult<AdapterPlan>（保留位：抛 RESERVED_REASON）",
+        "planCleanup(resources): AdapterResult<CleanupPlanDraft>（保留位：抛 RESERVED_REASON）",
+        "executeStep(step, ctx): Promise<StepExecutionResult>（保留位：抛 RESERVED_REASON）",
+        "cliMain(argv, io?): number（保留位：抛 RESERVED_REASON）",
+        "adapter.json / host-capability.json"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/deploy-adapters/deploy-adapter-node-host --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> deploy-adapter-node-host",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> deploy-adapter-node-host",
+      "uninstall": "删除 <项目目录>/assets/deploy-adapter-node-host/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
@@ -1128,7 +1211,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.2",
+      "version": "0.5.4",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,
@@ -1150,11 +1233,11 @@
         "主声明 kaiwu.project.json（S03 kaiwu.project/1）+ metadata[\"kaiwu.product\"] 产品化事实；旧 project.config.json 只读兼容",
         "kaiwu.project-context/1 项目上下文 Schema"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/public/test-suites/project-gate --project <项目目录>",
-      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> project-gate",
-      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> project-gate",
-      "uninstall": "删除 <项目目录>/assets/project-gate/ 并重跑项目 check.ts",
-      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "install": "node kaiwu.ts deps install <项目目录>（按 kaiwu.deps.lock.json 重装）",
+      "diff": "依赖投放：版本由 kaiwu.deps.lock.json 与平台版本清单比对",
+      "upgrade": "升平台工具版本后 node kaiwu.ts deps install <项目目录> 重装",
+      "uninstall": "删除 <项目目录>/deps/tooling/project-gate/ 并重跑项目 check.ts",
+      "dataOwnership": "依赖投放：产品不持有副本，数据仍归项目；版本与 sha256 由锁文件记录",
       "installedIn": null,
       "sourceConsistent": true,
       "legacyAnchor": false

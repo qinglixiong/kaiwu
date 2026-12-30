@@ -5,6 +5,7 @@
 import { Toast } from '../toast.ts';
 import { createToastController } from '../controller.ts';
 import type { ToastState } from '../state.ts';
+import { toReact, type ReactApi } from '#kaiwu/view-bindings';
 
 export interface ReactToastApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
@@ -30,62 +31,8 @@ export interface ReactToastProps {
   children?: string;
 }
 
-const REACT_ATTR: Readonly<Record<string, string>> = {
-  class: 'className', for: 'htmlFor', tabindex: 'tabIndex', readonly: 'readOnly',
-};
-
-const REACT_EVENT: Readonly<Record<string, string>> = {
-  click: 'onClick', dblclick: 'onDoubleClick', keydown: 'onKeyDown', keyup: 'onKeyUp', keypress: 'onKeyPress',
-  input: 'onInput', change: 'onChange', focus: 'onFocus', blur: 'onBlur', submit: 'onSubmit', scroll: 'onScroll',
-  pointerdown: 'onPointerDown', pointerup: 'onPointerUp', pointerover: 'onPointerOver', pointerout: 'onPointerOut',
-  mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter', mouseleave: 'onMouseLeave',
-  contextmenu: 'onContextMenu',
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isReactElement(value: unknown): boolean {
-  return isRecord(value) && typeof value['$$typeof'] === 'symbol';
-}
-
-function reactEventName(domProp: string): string {
-  const dom = domProp.slice(2).toLowerCase();
-  return REACT_EVENT[dom] ?? ('on' + domProp.charAt(2).toUpperCase() + domProp.slice(3));
-}
-
-function isEventProp(key: string): boolean {
-  return key.length > 2 && key.startsWith('on') && key.charCodeAt(2) >= 65 && key.charCodeAt(2) <= 90;
-}
-
-/** 把 toast 的内部结构节点翻译为 React 元素。 */
 export function toReactToastNode(React: ReactToastApi, node: unknown, key?: string | number): unknown {
-  if (node === null || node === undefined || node === false || node === true) return null;
-  if (typeof node === 'string' || typeof node === 'number') return node;
-  if (isReactElement(node)) return node;
-  if (Array.isArray(node)) {
-    return node.map((child, index) => toReactToastNode(React, child, index)).filter((child) => child !== null);
-  }
-  if (!isRecord(node) || typeof node['tag'] !== 'string') return null;
-  const props = isRecord(node['props']) ? node['props'] : {};
-  const children = Array.isArray(node['children']) ? node['children'] : [];
-  const translatedProps: Record<string, unknown> = {};
-  for (const [rawKey, value] of Object.entries(props)) {
-    if (value === undefined) continue;
-    const mapped = REACT_ATTR[rawKey];
-    if (mapped) { translatedProps[mapped] = value; continue; }
-    if (isEventProp(rawKey) && typeof value === 'function') {
-      translatedProps[reactEventName(rawKey)] = value;
-      continue;
-    }
-    translatedProps[rawKey] = value;
-  }
-  if (key !== undefined) translatedProps['key'] = key;
-  const translatedChildren = children
-    .map((child, index) => toReactToastNode(React, child, index))
-    .filter((child) => child !== null);
-  return React.createElement(node['tag'], translatedProps, ...translatedChildren);
+  return toReact(React as ReactApi, node, key === undefined ? {} : { key });
 }
 
 /** 创建注入 React 运行时的 Toast 组件；点击关闭按钮走控制器 dispatch('toast.close')。 */

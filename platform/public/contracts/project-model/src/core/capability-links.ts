@@ -1,7 +1,9 @@
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
-import type { CapabilityContract } from '../../../capability-contract/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
+import type { CapabilityContract } from '#kaiwu/capability-contract';
 import type { ProjectManifest } from '../../types/index.js';
 import { analyzeProjectManifest } from './analyze.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
+import { compareText, sortDiagnostics } from '#kaiwu/shared/diagnostics';
 
 /** Caller-supplied Capability Contract set; this module never searches the filesystem or the network. */
 export interface ProjectCapabilityLinkOptions {
@@ -29,25 +31,6 @@ export interface ProjectCapabilityLinkReport {
   readonly references: readonly ProjectCapabilityLinkReference[];
   readonly provides: readonly string[];
   readonly consumes: readonly string[];
-}
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
-  return diagnostics.sort((a, b) =>
-    compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message));
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
-  }
-  return value;
 }
 
 function contractKey(capabilityId: string, contractVersion: string): string {

@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveIconName, type IconCatalog } from '../frontend/icons/svg-icons/src/icons.ts';
-import { loadSprite } from '../frontend/icons/svg-icons/src/sprite-node.ts';
+import type { IconCatalog } from '../frontend/icons/svg-icons/src/icons.ts';
+import { spriteMarkup, svgToSymbol } from '../frontend/icons/svg-icons/src/sprite.ts';
+import { memoized, trackReadText } from './fs-track.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../frontend');
@@ -31,25 +32,51 @@ const SEMANTIC_ICON_NAMES: Readonly<Record<string, string>> = Object.freeze({
   'security-alert': 'shield-alert',
 });
 
-const catalogCache = new Map<string, IconCatalog>();
-
 function catalogPath(frontendDir: string): string {
   return path.join(frontendDir, 'icons/svg-icons/data/index.json');
 }
 
 function appIconCatalog(frontendDir: string): IconCatalog {
-  let catalog = catalogCache.get(frontendDir);
-  if (!catalog) {
-    catalog = JSON.parse(fs.readFileSync(catalogPath(frontendDir), 'utf8')) as IconCatalog;
-    catalogCache.set(frontendDir, catalog);
+  // 走 fs-track 统一缓存与失效：目录文件改动即重读，内层命中时把目录依赖上抛给外层派生。
+  return memoized(`icon-catalog:${catalogPath(frontendDir)}`, () =>
+    JSON.parse(trackReadText(catalogPath(frontendDir))) as IconCatalog,
+  );
+}
+
+interface IconIndex {
+  /** 正式名与别名 → 正式名（与 findIcon 的「精确名优先、其次别名」完全同序）。 */
+  readonly byInput: ReadonlyMap<string, string>;
+  /** 按原始 iconId 缓存解析结果；键为已不可变的 catalog 实例，目录换实例即自然重算。 */
+  readonly resolvedByIconId: Map<string, string>;
+}
+
+const indexByCatalog = new WeakMap<IconCatalog, IconIndex>();
+
+function iconIndex(catalog: IconCatalog): IconIndex {
+  const hit = indexByCatalog.get(catalog);
+  if (hit !== undefined) return hit;
+  const exact = new Map<string, string>();
+  for (const entry of catalog.icons) if (!exact.has(entry.name)) exact.set(entry.name, entry.name);
+  for (const [alias, target] of Object.entries(catalog.aliases ?? {})) {
+    const resolved = exact.get(target);
+    if (resolved !== undefined && !exact.has(alias)) exact.set(alias, resolved);
   }
-  return catalog;
+  const index: IconIndex = { byInput: exact, resolvedByIconId: new Map() };
+  indexByCatalog.set(catalog, index);
+  return index;
 }
 
 /** 把模块/状态契约里的 iconId 解析为 svg-icons 中真实存在的正式名；未知名称直接报错，不静默产出空图标。 */
 export function resolveAppIconName(iconId: string, frontendDir: string = DEFAULT_FRONTEND_DIR): string {
+  const index = iconIndex(appIconCatalog(frontendDir));
+  const cached = index.resolvedByIconId.get(iconId);
+  if (cached !== undefined) return cached;
   const mapped = SEMANTIC_ICON_NAMES[iconId] ?? iconId;
-  return resolveIconName(appIconCatalog(frontendDir), mapped);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(mapped)) throw new TypeError('非法图标名：' + mapped);
+  const found = index.byInput.get(mapped);
+  if (found === undefined) throw new RangeError('未收录的图标名：' + mapped);
+  index.resolvedByIconId.set(iconId, found);
+  return found;
 }
 
 export type AppIconSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -77,5 +104,13 @@ export function renderIcon(iconId: string, options: AppIconOptions = {}): string
 export function renderIconSprite(iconIds: readonly string[], frontendDir: string = DEFAULT_FRONTEND_DIR): string {
   const names = [...new Set(iconIds.map((iconId) => resolveAppIconName(iconId, frontendDir)))].sort();
   const svgDir = path.join(frontendDir, 'icons/svg-icons/appearance/svg');
-  return loadSprite(svgDir, names);
+  // 雪碧图按「排序后的正式名集合」复用；逐个 trackReadText 登记 SVG 源文件依赖，命中时上抛给外层文档派生。
+  return memoized(`icon-sprite:${svgDir}:${names.join(',')}`, () => {
+    const symbols = names.map((name) => {
+      const file = path.join(svgDir, name + '.svg');
+      if (!fs.existsSync(file)) throw new RangeError('图标文件缺失：' + name);
+      return svgToSymbol(name, trackReadText(file));
+    });
+    return spriteMarkup(symbols);
+  });
 }

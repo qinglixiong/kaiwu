@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { loadAppContext } from '../../app/context.ts';
 import { renderShowcasePreview, showcaseCatalogViews } from '../../app/showcase/index.ts';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { renderOverview } from '../../app/showcase/overview.ts';
-import { createAppServer } from '../../app/server.ts';
+import { renderOverview } from '../../app/showcase/react/overview.ts';
+import { createAppServer } from '../../app/hosts/node-http/server.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.join(HERE, '../../frontend');

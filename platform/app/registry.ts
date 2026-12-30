@@ -11,9 +11,8 @@ import {
   type NavigationResolution,
 } from '../public/contracts/navigation/src/index.ts';
 import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layouts/console/src/status.ts';
-import * as React from 'react';
-import { RButton } from './react-ui.ts';
-import { reactPage } from './react-page.ts';
+import { pageResult } from './page-result.ts';
+import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
@@ -36,6 +35,9 @@ export function configureAppModules(modules: readonly KaiwuModule[]): void {
   if (modules.length === 0) throw new Error('应用清单不能为空：至少声明一个模块');
   activeModules = Object.freeze([...modules]);
   cachedRegistry = undefined;
+  dynamicRegistries = new WeakMap();
+  navigationResolutions = new WeakMap();
+  shellProfiles = new Map();
 }
 
 function registrationFor(mod: KaiwuModule, ctx?: AppContext): ModuleRegistration {
@@ -44,6 +46,10 @@ function registrationFor(mod: KaiwuModule, ctx?: AppContext): ModuleRegistration
 }
 
 let cachedRegistry: NavigationRegistry | undefined;
+/** 纯派生的实例缓存：键是不可变输入实例，模块清单重配时直接换表，旧实例随 GC 回收。 */
+let dynamicRegistries = new WeakMap<AppContext, NavigationRegistry>();
+let navigationResolutions = new WeakMap<AppContext, Map<string, NavigationResolution>>();
+let shellProfiles = new Map<string, ShellProjectProfile>();
 
 /** 静态注册表：用于健康检查、路由归属与默认路由；不依赖运行上下文。 */
 export function appRegistry(): NavigationRegistry {
@@ -54,11 +60,19 @@ export function appRegistry(): NavigationRegistry {
 
 /** 动态导航注册表：合并模块按当前上下文生成的导航树（如资产中心局部导航）。 */
 export function navigationRegistry(ctx: AppContext): NavigationRegistry {
-  return createNavigationRegistry(activeModules.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
+  const hit = dynamicRegistries.get(ctx);
+  if (hit !== undefined) return hit;
+  const registry = createNavigationRegistry(activeModules.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
+  dynamicRegistries.set(ctx, registry);
+  return registry;
 }
 
 export function appShellProfile(layoutId = 'console'): ShellProjectProfile {
-  return buildShellProfile(activeModules, layoutId);
+  const hit = shellProfiles.get(layoutId);
+  if (hit !== undefined) return hit;
+  const profile = buildShellProfile(activeModules, layoutId);
+  shellProfiles.set(layoutId, profile);
+  return profile;
 }
 
 export function appFilterContext(ctx: AppContext): NavigationFilterContext {
@@ -68,7 +82,15 @@ export function appFilterContext(ctx: AppContext): NavigationFilterContext {
 
 /** 统一导航解析：业务只声明一棵树，导航根、局部导航、激活路径与面包屑由平台在此解析。 */
 export function appNavigation(ctx: AppContext, location: NavigationLocation): NavigationResolution {
-  return resolveNavigation(navigationRegistry(ctx), location, appFilterContext(ctx));
+  // 解析是纯函数（registry, location, filter）：ctx 由 fs-track 派生，底层文件一改 ctx 实例即换，按实例复用不会吃到旧值。
+  const key = `${ctx.mode}\u0000${location.routeId}\u0000${location.params === undefined ? '' : JSON.stringify(Object.entries(location.params).sort())}`;
+  let byLocation = navigationResolutions.get(ctx);
+  const hit = byLocation?.get(key);
+  if (hit !== undefined) return hit;
+  const resolution = resolveNavigation(navigationRegistry(ctx), location, appFilterContext(ctx));
+  if (byLocation === undefined) { byLocation = new Map(); navigationResolutions.set(ctx, byLocation); }
+  byLocation.set(key, resolution);
+  return resolution;
 }
 
 export function moduleForRoute(routeId: string): KaiwuModule | undefined {
@@ -81,40 +103,62 @@ export function defaultRouteId(): string {
   return resolveDefaultRouteId(appRegistry(), { permissions: [], capabilities: [], mode: 'local' }) ?? 'workbench.home';
 }
 
-export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): ModulePageResult {
+export async function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): Promise<ModulePageResult> {
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
-    return reactPage('页面不可用', React.createElement('div', { className: 'kw-empty' },
-      React.createElement('p', null, '当前上下文无法访问该页面，或页面不存在。'),
-      React.createElement(RButton, { href: appHref(ctx, 'workbench.home'), variant: 'plain' }, '返回工作台')));
+    return pageResult('页面不可用', renderer.notice({
+      text: '当前上下文无法访问该页面，或页面不存在。',
+      action: { href: appHref(ctx, 'workbench.home'), label: '返回工作台' },
+    }));
   }
   const mod = moduleForRoute(routeId);
   const Page = mod?.pages[routeId];
   if (!mod || !Page) {
-    return reactPage('页面不存在', React.createElement('div', { className: 'kw-empty' },
-      React.createElement('p', null, '没有找到这个页面。'),
-      React.createElement(RButton, { href: appHref(ctx, 'workbench.home'), variant: 'plain' }, '返回工作台')));
+    return pageResult('页面不存在', renderer.notice({
+      text: '没有找到这个页面。',
+      action: { href: appHref(ctx, 'workbench.home'), label: '返回工作台' },
+    }));
   }
   return renderModulePage(Page, ctx, params);
 }
 
 /** 页面登记归一：服务端装载数据后渲染视图，输出标题 + 框架节点。 */
-export function renderModulePage(
+export async function renderModulePage(
   Page: ModulePageEntry,
   ctx: AppContext,
   params?: Readonly<Record<string, string>>,
-): ModulePageResult {
-  const data = Page.load(ctx, params);
-  const node = React.createElement(React.Fragment, null, Page.view(data as never));
-  return reactPage(pageTitle(Page, data), node);
+): Promise<ModulePageResult> {
+  const data = await Page.load(ctx, params);
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
+  return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)));
+}
+
+/** SSR 文档内部一次装载同时产出服务端视图与客户端载荷，避免同一请求把 Page.load 跑两遍。 */
+export async function renderRouteWithData(
+  ctx: AppContext,
+  routeId: string,
+  params?: Readonly<Record<string, string>>,
+): Promise<{ page: ModulePageResult; loaded: { title: string; data: unknown } | null }> {
+  const Page = moduleForRoute(routeId)?.pages[routeId];
+  if (Page === undefined || !canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
+    return { page: await renderRoute(ctx, routeId, params), loaded: null };
+  }
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
+  const data = await Page.load(ctx, params);
+  const title = pageTitle(Page, data);
+  return {
+    page: pageResult(title, renderer.group(Page.view(data as never))),
+    loaded: { title, data },
+  };
 }
 
 /** 页面数据（客户端导航用）：返回可序列化的页面数据，视图由客户端用同一份组件渲染。 */
-export function renderModulePageData(
+export async function renderModulePageData(
   Page: ModulePageEntry,
   ctx: AppContext,
   params?: Readonly<Record<string, string>>,
-): { title: string; data: unknown } | null {
-  const data = Page.load(ctx, params);
+): Promise<{ title: string; data: unknown } | null> {
+  const data = await Page.load(ctx, params);
   return { title: pageTitle(Page, data), data };
 }
 
@@ -151,10 +195,10 @@ export function resolveRouteRequest(
 }
 
 /** 路由标题：csr 首屏不出页面内容时用它渲染文档标题与页签，与 ssr 同源。 */
-export function renderRouteTitle(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): string {
+export async function renderRouteTitle(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): Promise<string> {
   const Page = moduleForRoute(routeId)?.pages[routeId];
   if (Page === undefined) return routeId;
-  return pageTitle(Page, Page.load(ctx, params));
+  return pageTitle(Page, await Page.load(ctx, params));
 }
 
 /** 页面标题的唯一来源：静态 `title` 或由数据推导的 `titleOf`。 */
@@ -187,9 +231,10 @@ export function renderOverlay(ctx: AppContext, kind: string, resourceId: string)
     const data = overlay.load(ctx, kind, resourceId);
     if (data === null) continue;
     const title = overlay.titleOf === undefined ? overlay.title : overlay.titleOf(data);
-    return reactPage(title, overlay.view(data as never));
+    return pageResult(title, overlay.view(data as never));
   }
-  return reactPage('详情', React.createElement('p', { className: 'kw-muted' }, '没有找到资源 ', React.createElement('code', null, resourceId), ` 的 ${kind} 内容。`));
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
+  return pageResult('详情', renderer.notice({ text: `没有找到资源 ${resourceId} 的 ${kind} 内容。` }));
 }
 
 export function bottomStatus(ctx: AppContext): BottomStatusSummary {

@@ -65,13 +65,13 @@
 
 ### 文档与治理
 - 目录级规则改为「目录位置即触发」：6 份 area 规则正文迁到 `platform/frontend`、`platform/backend`、`platform/public/contracts`、`platform/app`、`platform/tools`、`templates` 的 `AGENTS.md`（`platform/modules`、`tooling` 各留一行指针指向对应正文），`.claude/rules/*.md` 收缩为转发指针、不再复制正文；根 `AGENTS.md`、`CLAUDE.md` 与架构索引同步。原因：`paths` frontmatter 只在 Claude 生效，其他网关读不到 `.claude/rules`，目录规则实际不会自动加载。
-- 引入 Kaiwu Adaptive Engineering System（KAES）：[KAES 方法手册](platform/governance/workflows/AI研发流程.md) 统一任务分级 T0–T4、角色调用矩阵、Understand→Design→Build→Verify→Knowledge Decision 工作循环与并行工程；[知识生命周期与文档规范](platform/governance/standards/文档规范.md) 定义 Conversation/Proposal/Accepted/Superseded/Retired 五状态；新增 [ADR-20261228-任务分级与授权边界](platform/governance/decisions/adr/ADR-20261228-任务分级与授权边界.md)（T4=系统工程，不可逆/生产操作走独立授权门）；新增产品与体验角色 Skill。根 `AGENTS.md` 改为 KAES 唯一入口。
+- 引入 Kaiwu Adaptive Engineering System（KAES）：KAES 方法手册（已退役） 统一任务分级 T0–T4、角色调用矩阵、Understand→Design→Build→Verify→Knowledge Decision 工作循环与并行工程；[知识生命周期与文档规范](platform/governance/standards/文档规范.md) 定义 Conversation/Proposal/Accepted/Superseded/Retired 五状态；新增 [ADR-20261228-任务分级与授权边界](platform/governance/decisions/adr/ADR-20261228-任务分级与授权边界.md)（T4=系统工程，不可逆/生产操作走独立授权门）；新增产品与体验角色 Skill。根 `AGENTS.md` 改为 KAES 唯一入口。
 - 现行架构权威收敛为 5 份入口（目标架构、目录与模块职责、产品一页纸、需求规格、架构与治理索引）。
 - 删除 13 份重叠的"总体架构 / 总蓝图 / 总规划 / 专项设计 / 阶段验收 / 任务卡"，历史由 Git 承接；这些内容不再作为现行规则被 AI 加载。
 - 应用交付（Release / Deployment Manifest / Deployment Record / 授权）的现行约束明确由 `deployment` 契约包 README 与 [ADR-0078](platform/governance/decisions/adr/ADR-0078-应用交付模型与部署记录可信性边界.md) 承接。
 - 新增 [实现规则](platform/governance/standards/implementation-rules.md)（20 条编号规则）、[发布与版本策略](platform/governance/standards/发布与版本策略.md)、根 `CHANGELOG.md`、`CLAUDE.md` 与 `.claude/rules/` 六份路径规则。
 - 新增 ADR-20261228 两项：[文档权威收敛与上限](platform/governance/decisions/adr/ADR-20261228-文档权威收敛与上限.md)、[ADR 编号规则变更](platform/governance/decisions/adr/ADR-20261228-ADR编号规则变更.md)。
-- 删除过程材料与历史副本：`platform/governance/evidence/`、`decisions/adr/archive/`、`workflows/模板/`、`workflows/全局建设任务DAG.md`、`ai/` 三份协议；流程统一为 [AI研发流程](platform/governance/workflows/AI研发流程.md)，保留 T0–T4、多代理并行、单写者与单 PR 直达 main，删除会话身份（trailer / 分支名）与全局任务统筹台账；新增 [ADR-20261228 文档生命周期收敛与过程材料退出](platform/governance/decisions/adr/ADR-20261228-文档生命周期收敛与过程材料退出.md)。
+- 删除过程材料与历史副本：`platform/governance/evidence/`、`decisions/adr/archive/`、`workflows/模板/`、`workflows/全局建设任务DAG.md`、`ai/` 三份协议；流程统一为 AI研发流程（已退役），保留 T0–T4、多代理并行、单写者与单 PR 直达 main，删除会话身份（trailer / 分支名）与全局任务统筹台账；新增 [ADR-20261228 文档生命周期收敛与过程材料退出](platform/governance/decisions/adr/ADR-20261228-文档生命周期收敛与过程材料退出.md)。
 - 根 `AGENTS.md` 为唯一权威入口，`CLAUDE.md` 只做 `@AGENTS.md` 转发；`node kaiwu.ts control-plane --task` 改为按需只读检索，不再是每个任务的前置步骤。
 - `check-docs` 只检查入口文档存在与 Markdown 相对链接，取消文档白名单、ADR 编号与主题权威登记表门禁；新增文档不经白名单审批。
 - 清空两个归档目录的文档：`platform/governance/archive/`（196 份 / 18 272 行）与 `archive/` 下的 175 份旧文档（6 371 行）直接从工作区移除，历史由 Git 承接；`archive/` 只保留被 `provenance` 引用的旧平台源码与一份 `README.md`，由 `check-docs` 强制（新增 `.md` 即失败）。

@@ -3,13 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
-import { memoizedAsync, trackPath } from './fs-track.ts';
+import { memoized, memoizedAsync, trackPath, trackReadDir, trackReadText } from './fs-track.ts';
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
-import { loadAssetProjection } from './showcase/projection.ts';
-import { categoryCatalogPath, loadCategoryCatalog } from './showcase/category.ts';
+import { loadAssetProjection } from './showcase/model/projection.ts';
+import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
+import { buildPlatformModelGraph } from '../model/graph.ts';
+import { projectLearningJourney } from '../model/learning-journey.ts';
+import { projectLiveModelOverview } from '../model/live-model-overview.ts';
+import { evaluateConformance } from '../model/engine/conformance.ts';
+import { solveComposition } from '../model/engine/solve.ts';
+import type { AppIntent } from '../model/composition/types.ts';
+import { resolveAppShape } from './app-shapes/index.ts';
+import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
   AppCatalogEntry,
   AppContext,
@@ -23,6 +31,29 @@ import type {
 } from './types.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '../..');
+
+/** 活模型页演示用的三组典型业务意图（只描述用户能回答的业务问题，选型结果由 solveComposition 真实推导）。 */
+const LIVE_MODEL_INTENT_PRESETS: ReadonlyArray<{ presetId: string; question: string; businessProfile: string; intent: AppIntent }> = [
+  {
+    presetId: 'preset-public-static-site',
+    question: '我想做一个给所有人看的品牌官网，要能被搜索引擎搜到，不需要用户登录存数据',
+    businessProfile: '纯静态网站 · 公开访问 · 需要 SEO · 单人维护',
+    intent: { intentId: 'preset-public-static-site', deliveryForm: 'static-web', usageScope: 'public-service', concurrentWriters: 'single', seoRequired: true, offlineNeed: 'none', publicAccess: true, hostingPreference: 'agnostic' },
+  },
+  {
+    presetId: 'preset-team-internal-saas',
+    question: '我要给团队做一个多人一起用的业务后台，需要存数据、放云上，只给内部团队用',
+    businessProfile: '全栈应用 · 多人协作 · 需要后端存储 · 内部使用',
+    intent: { intentId: 'preset-team-internal-saas', deliveryForm: 'fullstack-web', usageScope: 'team-internal', concurrentWriters: 'multiple', seoRequired: false, offlineNeed: 'none', publicAccess: false, hostingPreference: 'cloud-provider' },
+  },
+  {
+    presetId: 'preset-public-saas-auth-risk',
+    question: '我要做一个开放在公网上、让用户注册登录并保存各自数据的在线服务',
+    businessProfile: '全栈应用 · 公网开放访问 · 多人写入 · 需要鉴权保护',
+    intent: { intentId: 'preset-public-saas-auth-risk', deliveryForm: 'fullstack-web', usageScope: 'public-service', concurrentWriters: 'multiple', seoRequired: false, offlineNeed: 'none', publicAccess: true, hostingPreference: 'cloud-provider' },
+  },
+];
 const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
 const FRONTEND_DIR = path.resolve(HERE, '../frontend');
 
@@ -58,9 +89,15 @@ export function resolveAppWorkspace(explicit: string | undefined, cwd: string = 
   return isWorkspaceRoot(path.resolve(cwd, '../Kaiwu'));
 }
 
+/** 资产目录是六十多 KB 的清单，解析一次就够：登记文件签名，目录文件改动即重读。 */
 function readCatalog(resourcesRoot?: string): AppCatalogEntry[] {
+  const file = catalogFile(resourcesRoot);
+  return memoized(`app-catalog:${file}`, () => readCatalogFile(file));
+}
+
+function readCatalogFile(file: string): AppCatalogEntry[] {
   try {
-    const raw = JSON.parse(fs.readFileSync(catalogFile(resourcesRoot), 'utf8')) as { entries?: Array<Record<string, unknown>> };
+    const raw = JSON.parse(trackReadText(file)) as { entries?: Array<Record<string, unknown>> };
     if (!Array.isArray(raw.entries)) return [];
     return raw.entries.map((entry) => ({
       asset: String(entry.asset ?? ''),
@@ -77,13 +114,23 @@ function readCatalog(resourcesRoot?: string): AppCatalogEntry[] {
 }
 
 function readProfiles(resourcesRoot?: string): AppProfile[] {
-  return listProductProfiles(sourceOf(resourcesRoot)).map((profile) => ({
-    kind: profile.kind,
-    templateId: profile.templateId,
-    templateVersion: profile.templateVersion,
-    projectKind: profile.projectKind,
-    renderMode: profile.renderMode,
-  }));
+  const profilesRoot = resourcesRoot === undefined ? path.resolve(HERE, '../profiles') : path.join(resourcesRoot, 'platform', 'profiles');
+  // listProductProfiles 内部用普通 fs 读盘且默认路径有进程级缓存；这里显式登记目录与每个 profile.json 签名，
+  // 使 profiles 数组引用稳定（下游摘要 WeakMap 可命中）且文件改动经 fs-track 立即使上层上下文失效。
+  return memoized(`app-profiles:${profilesRoot}`, () => {
+    let entries: fs.Dirent[] = [];
+    try { entries = trackReadDir(profilesRoot); } catch { trackPath(profilesRoot); }
+    for (const entry of entries) {
+      if (entry.isDirectory()) trackPath(path.join(profilesRoot, entry.name, 'profile.json'));
+    }
+    return listProductProfiles(sourceOf(resourcesRoot)).map((profile) => ({
+      kind: profile.kind,
+      templateId: profile.templateId,
+      templateVersion: profile.templateVersion,
+      projectKind: profile.projectKind,
+      renderMode: profile.renderMode,
+    }));
+  });
 }
 
 function mtime(file: string): string | undefined {
@@ -211,6 +258,8 @@ export interface LoadAppContextOptions {
   workspace?: string;
   /** 应用形态声明的渲染时机；缺省 ssr。 */
   renderMode?: RenderMode;
+  /** 框架绑定：react（默认）或 vue；在 app-shapes 里与 renderMode 组成完整形态组合。 */
+  framework?: string;
   cwd?: string;
   now?: string;
   /** 可选资源根（发布包内的 resources/）；缺省按仓库开发态定位模板、Profile 与资产目录。 */
@@ -219,13 +268,24 @@ export interface LoadAppContextOptions {
 
 /** 装配一次页面/接口请求所需的全部真实上下文；无工作区时仍返回可渲染的空上下文。 */
 export async function loadAppContext(options: LoadAppContextOptions = {}): Promise<AppContext> {
+  // 形态与宿主、客户端与渲染框架的组合在这里一次校验，不成立即抛错，不带着错配装配页面。
+  const framework = options.framework ?? 'react';
+  const appShape = resolveAppShape(options.renderMode ?? DEFAULT_RENDER_MODE, framework);
   const root = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
+  const renderMode = appShape.renderMode;
+  // 整体作为一个 fs-track 派生：内层各子派生命中时把依赖上抛，这里一次 fresh 核对去重后的全部依赖并复用同一个 ctx 实例；
+  // 任一底层文件签名变化即产生新 ctx，下游按实例复用的派生（导航、页面、文档、JSON）随之自动全部换新，无需第二套失效机制。
+  return memoizedAsync(`app-context:${root ?? ''}:${renderMode}:${framework}:${options.resourcesRoot ?? ''}:${options.now ?? ''}`, () =>
+    assembleAppContext(root, renderMode, options.resourcesRoot, options.now, framework, appShape.renderer.appRenderer));
+}
+
+async function assembleAppContext(root: string | undefined, renderMode: RenderMode, resourcesRoot: string | undefined, now: string | undefined, framework: string, appRenderer: AppContext['renderer']): Promise<AppContext> {
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
   let pendingStudioDrafts: AppPendingStudioDraft[] = [];
   if (root) {
     try {
-      const view = await loadWorkspaceView(root, options.resourcesRoot);
+      const view = await loadWorkspaceView(root, resourcesRoot);
       workspace = view.workspace;
       studioDrafts = view.studioDrafts;
       pendingStudioDrafts = view.pendingStudioDrafts;
@@ -233,17 +293,30 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
       workspace = null;
     }
   }
+  const modelGraph = buildPlatformModelGraph(resourcesRoot ?? REPO_ROOT);
+  const modelConformance = evaluateConformance(modelGraph);
   return {
-    generatedAt: options.now ?? new Date().toISOString(),
+    generatedAt: now ?? new Date().toISOString(),
     mode: 'local',
-    renderMode: options.renderMode ?? 'ssr',
+    renderMode,
+    ...(framework === 'react' || appRenderer === undefined ? {} : { renderer: appRenderer }),
     workspace,
-    ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
-    profiles: readProfiles(options.resourcesRoot),
-    catalog: readCatalog(options.resourcesRoot),
-    showcase: showcaseCatalogViews(frontendDirOf(options.resourcesRoot)),
-    projection: loadAssetProjection(frontendDirOf(options.resourcesRoot), options.resourcesRoot, currentPageRequirements()),
-    categoryCatalog: loadCategoryCatalog(categoryCatalogPath(options.resourcesRoot)),
+    ...(resourcesRoot === undefined ? {} : { resourcesRoot }),
+    profiles: readProfiles(resourcesRoot),
+    catalog: readCatalog(resourcesRoot),
+    showcase: showcaseCatalogViews(frontendDirOf(resourcesRoot)),
+    projection: loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements()),
+    // 模型图读盘只在装配处发生一次：客户端可达的页面模块据此保持零 node 依赖。
+    learningJourney: projectLearningJourney(modelGraph),
+    liveModelOverview: projectLiveModelOverview({
+      graph: modelGraph,
+      conformance: modelConformance,
+      presets: LIVE_MODEL_INTENT_PRESETS.map((p) => ({
+        presetId: p.presetId, question: p.question, businessProfile: p.businessProfile,
+        solution: solveComposition(p.intent, modelGraph),
+      })),
+    }),
+    categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

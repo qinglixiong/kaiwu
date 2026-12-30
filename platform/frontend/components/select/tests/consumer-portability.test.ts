@@ -35,9 +35,9 @@ function copyAsset(target: string): void {
   }
   // 依赖闭包带入的跨包公开面文件（平台统一触发契约），按原相对结构拷入副本；拷源码走时一并带走即可运行。
   const manifest = JSON.parse(fs.readFileSync(path.join(PKG, 'manifest.json'), 'utf8')) as {
-    dependencyClosure?: { includes?: string[] };
+    dependencyClosure?: { files?: string[] };
   };
-  for (const rel of manifest.dependencyClosure?.includes ?? []) {
+  for (const rel of manifest.dependencyClosure?.files ?? []) {
     const abs = path.resolve(PKG, rel);
     const dest = path.join(target, path.relative(PKG, abs));
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -61,7 +61,7 @@ async function launchBrowser(): Promise<import('playwright').Browser | null> {
   return null;
 }
 
-describe('S05/S06 clean consumer：仅复制 select 资产即可在 React/Vue 宿主独立构建与运行', () => {
+describe('clean consumer：只复制 select 资产 + 宿主提供已声明的平台运行时，即可在 React/Vue 宿主构建', () => {
   it('资产副本不含平台路径引用；peerDependencies 声明 React/Vue；脱离平台源码构建通过', async () => {
     const esbuild = await import('esbuild').catch(() => null);
     assert.ok(esbuild, '测试需要 esbuild 开发依赖');
@@ -72,9 +72,11 @@ describe('S05/S06 clean consumer：仅复制 select 资产即可在 React/Vue �
       assert.equal(fs.existsSync(path.join(assetDir, 'node_modules')), false, '资产副本不得打包框架依赖');
       const copiedSources = listFiles(assetDir).filter((file) => /\.(ts|d\.ts)$/.test(file));
       const copiedManifest = JSON.parse(fs.readFileSync(path.join(assetDir, 'manifest.json'), 'utf8')) as {
-        dependencyClosure?: { includes?: string[] };
+        dependencies?: string[];
+        dependencyClosure?: { files?: string[] };
       };
-      for (const rel of copiedManifest.dependencyClosure?.includes ?? []) {
+      const declared = new Set(copiedManifest.dependencies ?? []);
+      for (const rel of copiedManifest.dependencyClosure?.files ?? []) {
         const abs = path.resolve(assetDir, rel);
         assert.equal(fs.existsSync(abs), true, `依赖闭包文件必须随副本带入：${rel}`);
         copiedSources.push(abs);
@@ -84,7 +86,14 @@ describe('S05/S06 clean consumer：仅复制 select 资产即可在 React/Vue �
         assert.equal(text.includes('platform/'), false, `${path.relative(temp, file)} 不得引用平台仓库路径`);
         for (const match of text.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
           const spec = match[1] ?? '';
-          assert.ok(spec.startsWith('.'), `${path.relative(temp, file)} 只能使用相对导入（发现 ${spec}）`);
+          // 相对导入是本包内文件；`#kaiwu/<capability>` 是平台子路径导入，只有在该资产 manifest 里
+          // 登记过依赖时才允许——宿主负责提供这个平台入口（dependencyClosure.runtime = host-provided）。
+          if (spec.startsWith('.')) continue;
+          const capability = spec.startsWith('#kaiwu/') ? spec.slice('#kaiwu/'.length).split('/')[0] : undefined;
+          assert.ok(
+            capability !== undefined && declared.has(capability),
+            `${path.relative(temp, file)} 出现未登记的外部导入（发现 ${spec}）`,
+          );
         }
       }
       const consumerPkg = {
@@ -125,6 +134,12 @@ describe('S05/S06 clean consumer：仅复制 select 资产即可在 React/Vue �
         write: false,
         metafile: true,
         define: { 'process.env.NODE_ENV': '"production"' },
+        // 宿主侧职责：把资产声明的平台依赖解析到平台公开入口。这里显式给出 view-runtime 的入口，
+        // 证明副本在没有平台 package.json imports 的环境里，按依赖声明的口径也能构建。
+        alias: {
+          '#kaiwu/view-bindings': path.join(ROOT, 'platform/frontend/bindings/view-bindings/index.ts'),
+          '#kaiwu/view-runtime': path.join(ROOT, 'platform/frontend/runtime/view-runtime/index.ts'),
+        },
         logLevel: 'silent',
       });
       assert.equal(result.outputFiles.length, 2, '应分别构建 React 与 Vue 两个宿主 bundle');

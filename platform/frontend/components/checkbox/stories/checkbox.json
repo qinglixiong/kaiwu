@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "checkbox",
-  "version": "0.1.0",
   "kind": "component",
   "category": "component",
   "title": "勾选框",

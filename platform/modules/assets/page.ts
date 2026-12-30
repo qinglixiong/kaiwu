@@ -1,19 +1,23 @@
 /**
  * 资产中心页面（route module）：`load` 选资产并算好标题，`view` 只按数据装配。
  *
- * 展示层只做两件事：选资产（这里）→ 由区块装配出来（showcase/blocks.ts）。
+ * 展示层只做两件事：选资产（这里）→ 由区块装配出来（showcase/react/blocks.ts）。
  * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；页面不按资产手写结构。
  */
 import * as React from 'react';
-import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/react-ui.ts';
+import type { LearningJourney } from '../../model/learning-journey.ts';
+import type { LiveModelOverview } from '../../model/live-model-overview.ts';
+import { renderLiveModelOverview } from './models-view.ts';
+import { renderLearningJourney } from './journey-view.ts';
+import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
-import type { AssetProjection } from '../../app/showcase/projection.ts';
-import { findCategory, type CategoryDef } from '../../app/showcase/category-model.ts';
-import { renderAssetView } from '../../app/showcase/blocks.ts';
-import { renderCategoryPage } from '../../app/showcase/category-view.ts';
-import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/facts.ts';
-import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/overview.ts';
-import { phrase } from '../../app/showcase/glossary.ts';
+import type { AssetProjection } from '../../app/showcase/model/projection.ts';
+import { findCategory, type CategoryDef } from '../../app/showcase/model/category-model.ts';
+import { renderAssetView } from '../../app/showcase/react/blocks.ts';
+import { renderCategoryPage } from '../../app/showcase/react/category-view.ts';
+import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/model/facts.ts';
+import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/react/overview.ts';
+import { phrase } from '../../app/showcase/model/glossary.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
 import { linksHref, previewHref, routeLinks, type RouteLinks } from '../../app/links.ts';
 import type { AppContext, ModuleRoutePage, RouteViewState } from '../../app/types.ts';
@@ -33,6 +37,8 @@ export type AssetPageKind =
   | 'category'
   | 'slot-catalog'
   | 'overview'
+  | 'journey'
+  | 'models'
   | 'not-found';
 
 export interface AssetsData {
@@ -47,6 +53,8 @@ export interface AssetsData {
   category: CategoryDef | null;
   /** 页面内链接出口（可序列化）：链接拼法只在 `links.ts` 一处，视图不拼 URL。 */
   links: RouteLinks;
+  journey: LearningJourney;
+  liveModelOverview: LiveModelOverview;
 }
 
 interface Selection {
@@ -245,6 +253,8 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
       ? { kind: 'category', title: `资产中心 · 品类 · ${category.title}`, hint: '', category }
       : { kind: 'not-found', title: '品类不存在', hint: `没有找到品类：${params['category'] ?? ''}`, category: null };
   }
+  if (params['view'] === 'journey') return { kind: 'journey', title: '资产中心 · 开发主线', hint: '', category: null };
+  if (params['view'] === 'models') return { kind: 'models', title: '资产中心 · 平台活模型', hint: '', category: null };
   if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
 }
@@ -315,6 +325,8 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       showcase: withPreviewLinks(ctx, ctx.showcase),
       category: page.category,
       links: routeLinks(ctx, 'assets.catalog'),
+      journey: ctx.learningJourney,
+      liveModelOverview: ctx.liveModelOverview,
     };
   },
   view(data: AssetsData): React.ReactNode {
@@ -344,6 +356,8 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
         ? renderNotFound('品类不存在', `没有找到品类：${params['category'] ?? ''}`)
         : renderCategoryPage(data.category, data.showcase, catalogHref);
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
+      case 'journey': return renderLearningJourney(data.journey, catalogHref);
+      case 'models': return renderLiveModelOverview(data.liveModelOverview, catalogHref);
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
       default: return renderOverview(projection, data.showcase, params, catalogHref);

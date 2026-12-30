@@ -10,7 +10,7 @@ import type { KaiwuModule } from '../../app/types.ts';
 
 installConsoleModules();
 
-test('运行时上下文 + 自有清单：不经控制台数据源也能渲染外壳与页面', () => {
+test('运行时上下文 + 自有清单：不经控制台数据源也能渲染外壳与页面', async () => {
   const productModule: KaiwuModule = {
     registration: {
       id: 'product',
@@ -39,7 +39,7 @@ test('运行时上下文 + 自有清单：不经控制台数据源也能渲染�
     configureAppModules([productModule]);
     const ctx = createAppContext({ renderMode: 'ssr', brand: { name: '示例产品' } });
     const host = createAppDocumentHost(ctx, { layouts: LAYOUT_STYLESHEETS });
-    const outcome = host.resolve(new URL('http://localhost/'));
+    const outcome = await host.resolve(new URL('http://localhost/'));
     assert.equal(outcome.kind, 'document');
     const html = outcome.kind === 'document' ? outcome.html : '';
     assert.equal(outcome.kind === 'document' && outcome.status, 200);

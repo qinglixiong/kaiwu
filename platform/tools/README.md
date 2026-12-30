@@ -21,14 +21,13 @@
 | 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
 | 组合诊断（手动） | `check-all.ts` | 手动诊断工具，不是门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |
-| 文档检查 | `check-docs.ts` | 只查入口文档存在与 Markdown 相对链接；不限制新增文档、不做文件白名单、ADR 编号或权威登记表校验 |
+| 文档检查 | `check-docs.ts` | 检查入口文档存在、Markdown 相对链接、现行文档内联仓库路径与 ADR 索引覆盖；只扫描 Git 跟踪或未忽略的 Markdown（忽略的生成物不参与）；不限制新增文档、不做文件白名单、ADR 编号或权威登记表校验 |
 | 会话状态体检（只读） | `status.ts` | 一次输出分支与主线关系、脏工作区、未合并分支、登记表基线与处置提示；不联网、不改文件 |
 | 施工档提示（只读） | `diff-risk.ts` | 按改动面给出 T0–T3 建议档位与依据，供执行者对照，防止自评低估；是提示不是判定，不阻断、不进检查；T4 需人工判断 |
 | 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；不再作为文档强制校验的依赖 |
 | 项目检查 | `check-projects.ts` | 对指定或全体已登记独立项目执行项目级检查 |
 | 资产一致性 | `check-gate.ts`、`check-capabilities.ts` | 检查资产目录、登记、来源、版本、契约面与可退出性 |
 | 类型检查 | `typecheck.ts` | 对第一方 TypeScript 源码执行显式静态类型检查 |
-| 源码库存 | `audit-source-inventory.ts` | 只读统计源码和迁移库存 |
 | 项目巡检（只读） | `project-inspect.ts` | 读取 `kaiwu.project.json`、分析 Manifest 并解析 Location；不执行声明命令、不写文件 |
 | 状态快照 | `ops-snapshot.ts` | 本地数据目录快照、校验恢复与回滚点；不替代实时 Git 与 PR 状态 |
 | 执行证据校验 | `evidence-check.ts` | 只读校验 `kaiwu.execution-evidence/1` 与 `kaiwu.authorization-record/1` 记录 |

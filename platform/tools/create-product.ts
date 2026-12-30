@@ -6,14 +6,13 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
-import type { Dirent } from 'node:fs';
+import { existsSync, type Dirent } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
-import { DEPENDENCY_ROOT, LOCK_FILE, installDependency, type DependencyKind } from './platform-deps.ts';
+import { DEPENDENCY_ROOT, LOCK_FILE, collectContractClosure, dependencyPath, installDependency, listDependencies, listKaiwuSpecifiers, specifierCoveredByImports, type DependencyKind } from './platform-deps.ts';
 import { buildRuntimeBundle, repoVersion } from './runtime-bundle.ts';
-import { computeDigest, type Provenance } from './copy-asset.ts';
 import os from 'node:os';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,14 +26,18 @@ interface PlatformDependencyDeclaration {
 }
 /**
  * 把已安装依赖的稳定入口写成产品 `package.json` 的 imports：
- * app-runtime 按 `deps/app-runtime/entry/<name>.ts` 镜像，资产按 `deps/assets/<name>/index.ts`。
- * 入口跟着依赖走，模板不用维护映射表。
+ * app-runtime 按 `deps/app-runtime/entry/<name>.ts` 镜像，资产按 `deps/assets/<name>/index.ts`，
+ * 契约按 `deps/contracts/<name>/` 子路径镜像。入口跟着依赖走，模板不用维护映射表。
  */
-async function writeDependencyImports(output: string, declaration: PlatformDependencyDeclaration): Promise<void> {
+async function writeDependencyImports(
+  output: string,
+  declaration: PlatformDependencyDeclaration | undefined,
+  sharedFiles: readonly string[],
+): Promise<void> {
   const pkgFile = path.join(output, 'package.json');
   const pkg = JSON.parse(await readFile(pkgFile, 'utf8')) as { imports?: Record<string, string> };
   const imports: Record<string, string> = { ...(pkg.imports ?? {}) };
-  for (const dependency of declaration.dependencies) {
+  for (const dependency of declaration?.dependencies ?? []) {
     if (dependency.kind === 'app-runtime') {
       const mirror = path.join(output, DEPENDENCY_ROOT, 'app-runtime', 'entry');
       for (const file of await readdir(mirror)) {
@@ -45,7 +48,27 @@ async function writeDependencyImports(output: string, declaration: PlatformDepen
     }
     if (dependency.kind === 'assets') {
       imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/assets/${dependency.name}/index.ts`;
+      continue;
     }
+  }
+  // 契约按锁文件里实际已装的全部契约（含传递闭包自动装入的）生成稳定锚点映射。
+  for (const dependency of listDependencies(output)) {
+    if (dependency.kind !== 'contracts') continue;
+    const contractRoot = path.join(output, DEPENDENCY_ROOT, 'contracts', dependency.name);
+    const entries = await readdir(contractRoot).catch(() => [] as string[]);
+    if (entries.includes('index.ts')) {
+      imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/index.ts`;
+    }
+    if (entries.some((name) => name.endsWith('.ts'))) {
+      imports[`#kaiwu/${dependency.name}/*`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/*.ts`;
+    }
+  }
+  // 共享入口（`sharedFiles` 合并到产品根的文件）同样以平台子路径导入消费，
+  // 模板源码与生成产物用同一个说明符，构建脚本不必按环境改 import。
+  for (const name of sharedFiles) {
+    if (!name.endsWith('.ts')) continue;
+    const stem = name.split('/').pop()!.replace(/\.ts$/, '');
+    imports[`#kaiwu/${stem}`] = `./${name}`;
   }
   pkg.imports = Object.fromEntries(Object.entries(imports).sort(([a], [b]) => a.localeCompare(b)));
   await writeFile(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
@@ -53,12 +76,11 @@ async function writeDependencyImports(output: string, declaration: PlatformDepen
 }
 
 /**
- * 资产之间也有平台入口引用（例如组件用 `#kaiwu/view-runtime` 的 VNode 协议）。
- * 生成时扫一遍已装资产源码，发现 imports 没覆盖就直接失败，免得断在构建期：
- * 缺哪个就在模板 `kaiwu.platform-deps.json` 里补同名资产声明。
+ * 已装资产、适配器与契约里也会引用平台入口（例如组件用 `#kaiwu/view-runtime`、适配器用 `#kaiwu/storage-port/collection`）。
+ * 生成时扫一遍已装依赖源码，发现 imports 没覆盖（精确键或通配键命中）就直接失败，免得断在构建期：
+ * 缺哪个就在模板 `kaiwu.platform-deps.json` 里补对应依赖声明。
  */
 async function assertAssetImportsCovered(output: string, imports: Record<string, string>): Promise<void> {
-  const assetsRoot = path.join(output, DEPENDENCY_ROOT, 'assets');
   const missing = new Map<string, string>();
   const walk = async (dir: string): Promise<void> => {
     let entries: Dirent[];
@@ -68,16 +90,52 @@ async function assertAssetImportsCovered(output: string, imports: Record<string,
       if (entry.isDirectory()) { await walk(full); continue; }
       if (!entry.name.endsWith('.ts')) continue;
       const source = await readFile(full, 'utf8');
-      for (const match of source.matchAll(/from\s+'(#kaiwu\/[a-z0-9-]+)'/g)) {
-        const specifier = match[1] as string;
-        if (!(specifier in imports)) missing.set(specifier, path.relative(output, full));
+      for (const specifier of listKaiwuSpecifiers(source)) {
+        if (!specifierCoveredByImports(specifier, imports)) missing.set(specifier, path.relative(output, full));
       }
     }
   };
-  await walk(assetsRoot);
+  for (const kind of ['assets', 'adapters', 'contracts']) {
+    await walk(path.join(output, DEPENDENCY_ROOT, kind));
+  }
   if (missing.size > 0) {
     const detail = [...missing.entries()].map(([specifier, file]) => `${specifier}（${file}）`).join('、');
-    throw new Error(`资产引用了未声明的平台入口：${detail}；在模板 kaiwu.platform-deps.json 里补对应资产声明`);
+    throw new Error(`平台依赖引用了未声明的平台入口：${detail}；在模板 kaiwu.platform-deps.json 里补对应依赖声明`);
+  }
+}
+
+/**
+ * 把已装契约（含传递闭包契约）manifest 声明的 thirdPartyDependencies（如 "ajv@8.17.1"）合并进产品 package.json 的 dependencies。
+ * 模板或产品已显式声明的同名依赖（含 devDependencies）保持原值，不覆盖产品自己的选择。
+ */
+async function writeContractThirdPartyDeps(output: string): Promise<void> {
+  const pkgFile = path.join(output, 'package.json');
+  const pkg = JSON.parse(await readFile(pkgFile, 'utf8')) as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const dependencies = { ...(pkg.dependencies ?? {}) };
+  let changed = false;
+  for (const dependency of listDependencies(output)) {
+    if (dependency.kind !== 'contracts') continue;
+    const manifestFile = path.join(output, dependency.path, 'manifest.json');
+    if (!existsSync(manifestFile)) continue;
+    const manifest = JSON.parse(await readFile(manifestFile, 'utf8')) as { thirdPartyDependencies?: unknown };
+    if (!Array.isArray(manifest.thirdPartyDependencies)) continue;
+    for (const item of manifest.thirdPartyDependencies) {
+      if (typeof item !== 'string') continue;
+      const at = item.lastIndexOf('@');
+      const name = at > 0 ? item.slice(0, at) : item;
+      const range = at > 0 ? item.slice(at + 1) : '';
+      if (!name || !range) continue;
+      if (name in dependencies || name in (pkg.devDependencies ?? {})) continue;
+      dependencies[name] = range;
+      changed = true;
+    }
+  }
+  if (changed) {
+    pkg.dependencies = Object.fromEntries(Object.entries(dependencies).sort(([a], [b]) => a.localeCompare(b)));
+    await writeFile(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
   }
 }
 
@@ -289,6 +347,20 @@ interface TemplateFile {
   content?: Buffer;
 }
 
+/**
+ * 共享入口层：与 Profile 无关的产物文件（项目门禁入口、静态托管）只保留 `templates/shared/` 一份，
+ * 由 Profile 的 `sharedFiles` 声明并入。Profile 目录里重复定义同名文件属于结构错误，直接拒绝。
+ */
+function mergeSharedFiles(templateFiles: readonly TemplateFile[], shared: readonly { name: string; absolute: string }[]): TemplateFile[] {
+  const byRelative = new Map(templateFiles.map((file) => [file.relative, file]));
+  for (const file of shared) {
+    if (!existsSync(file.absolute)) throw new Error(`Profile 声明的共享入口不存在：${file.absolute}`);
+    if (byRelative.has(file.name)) throw new Error(`共享入口不得在 Profile 模板内重复定义：${file.name}（唯一来源为 ${SHARED_TEMPLATE_ROOT}/）`);
+    byRelative.set(file.name, { absolute: file.absolute, relative: file.name });
+  }
+  return [...byRelative.values()].sort((a, b) => (a.relative < b.relative ? -1 : a.relative > b.relative ? 1 : 0));
+}
+
 async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFile[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const files: TemplateFile[] = [];
@@ -305,68 +377,6 @@ async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFil
   return files;
 }
 
-interface RegistryEntry {
-  asset: string;
-  version: string;
-  date: string;
-  source: string;
-  side: string;
-  contractSurface: boolean;
-  removable: boolean;
-  versioned?: boolean;
-}
-
-/** 资产版本清单是随包资产的唯一登记处：版本、发布日、来源与准入条件都从这里来。 */
-async function readAssetRegistry(root: string): Promise<RegistryEntry[]> {
-  const file = path.join(root, 'platform', 'governance', 'standards', '资产版本清单.json');
-  return (JSON.parse(await readFile(file, 'utf8')) as { entries: RegistryEntry[] }).entries;
-}
-
-/**
- * 合成随包能力资产的出处凭证：版本、来源、发布日与准入条件取自资产版本清单，
- * 摘要在生成期按平台源现算。仓库里不再保存第二份凭证，源一改凭证自动跟着变。
- */
-async function buildProvenance(
-  root: string,
-  assetDir: string,
-  sourceFiles: readonly TemplateFile[],
-  registry: readonly RegistryEntry[],
-  productRelative: string,
-): Promise<TemplateFile> {
-  const asset = path.basename(assetDir);
-  const source = path.relative(root, assetDir).split(path.sep).join('/');
-  const entry = registry.find((item) => item.asset === asset && item.source === source);
-  if (!entry) throw new Error(`资产版本清单未登记随包能力资产：${asset}`);
-  const entries = [];
-  for (const file of sourceFiles) {
-    const relPath = file.relative.split(path.sep).join('/').split('/').slice(2).join('/');
-    if (relPath === '.provenance.json') continue;
-    entries.push({ relPath, content: file.content ?? await readFile(file.absolute as string) });
-  }
-  const digest = computeDigest(entries);
-  const testsDirectory = path.join(assetDir, 'tests');
-  const contractTests = (await readdir(testsDirectory, { withFileTypes: true }))
-    .filter((item) => item.isFile() && item.name.endsWith('.test.ts'))
-    .map((item) => `tests/${item.name}`)
-    .sort();
-  const provenance: Provenance = {
-    provenanceFormat: 'kaiwu-copy-asset/1',
-    asset,
-    version: entry.version,
-    date: entry.date,
-    source: entry.source,
-    sha256: digest.sha256,
-    side: entry.side,
-    bucket: entry.side,
-    kind: entry.source.split('/')[2] ?? '',
-    files: digest.files,
-    contractTests,
-    admission: { versioned: entry.versioned ?? true, contractSurface: entry.contractSurface, removable: entry.removable },
-    upgrade: 'explicit-sync',
-  };
-  return { relative: path.join(productRelative, '.provenance.json'), content: Buffer.from(`${JSON.stringify(provenance, null, 2)}\n`) };
-}
-
 function outputRelativePath(relative: string): string {
   return relative.endsWith('.tpl') ? relative.slice(0, -'.tpl'.length) : relative;
 }
@@ -374,6 +384,7 @@ function outputRelativePath(relative: string): string {
 const UUID_V7_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROJECT_MANIFEST_FILE = 'kaiwu.project.json';
 const PROJECT_MANIFEST_TEMPLATE = 'kaiwu.project.json.tpl';
+const SHARED_TEMPLATE_ROOT = 'templates/shared';
 
 function resolveProjectId(requested: string | undefined): string {
   if (requested === undefined) return generateUuidV7();
@@ -451,20 +462,20 @@ export async function createProduct(input: CreateProductInput, source?: Template
   } catch (error) {
     if (!hasErrorCode(error, 'ENOENT')) throw error;
   }
-  const templateFiles = (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE);
-  const gateFiles = profile.includeGate ? await walkTemplate(roots.gateAssetsRoot, path.join('assets', 'project-gate')) : [];
-  // includeGate=false 的 profile（node-service）模板根本身就包含 assets/ 副本，不重复注入。
-  const controlPlaneFiles = profile.includeGate ? await walkTemplate(roots.controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
-  // 随包能力资产带出处凭证：凭证与平台源逐字节对得上才允许生成，改平台资产忘了重算凭证会当场失败。
-  const assetRegistry = await readAssetRegistry(roots.repoRoot);
-  const provenanceFiles = profile.includeGate
+  const templateFiles = mergeSharedFiles(
+    (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE),
+    profile.sharedFiles.map((name) => ({ name, absolute: path.join(roots.repoRoot, SHARED_TEMPLATE_ROOT, name) })),
+  );
+  // 门禁与控制面按 `deps/tooling/<name>/<version>` 投放（与运行时、资产同一个依赖根），产品里不留平台副本。
+  const toolingDeps = profile.includeGate
     ? [
-      await buildProvenance(roots.repoRoot, roots.gateAssetsRoot, gateFiles, assetRegistry, path.join('assets', 'project-gate')),
-      await buildProvenance(roots.repoRoot, roots.controlPlaneAssetsRoot, controlPlaneFiles, assetRegistry, path.join('assets', CONTROL_PLANE_ASSET)),
+      { name: 'project-gate', sourceDir: roots.gateAssetsRoot, version: gateVersion },
+      { name: CONTROL_PLANE_ASSET, sourceDir: roots.controlPlaneAssetsRoot, version: controlPlaneVersion },
     ]
     : [];
+  // 随包能力资产带出处凭证：凭证与平台源逐字节对得上才允许生成，改平台资产忘了重算凭证会当场失败。
   // 模板声明文件是模板元数据，不进产物：产品侧要什么由锁文件表达。
-  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles, ...provenanceFiles]
+  const sourceFiles = [...templateFiles]
     .filter((file) => file.relative !== PLATFORM_DEPS_TEMPLATE);
   // 模板自己声明要哪些平台依赖；装到 `deps/` 固定位置并写锁文件（ADR-20261230 D6）。
   const platformDeps = await readPlatformDepsDeclaration(profile.root);
@@ -472,7 +483,8 @@ export async function createProduct(input: CreateProductInput, source?: Template
     ...sourceFiles.map((file) => outputRelativePath(file.relative)),
     PROJECT_MANIFEST_FILE,
     CONTROL_PLANE_REGISTRY_FILE,
-    ...(platformDeps ? [LOCK_FILE, 'deps/'] : []),
+    ...(platformDeps || toolingDeps.length > 0 ? [LOCK_FILE, 'deps/'] : []),
+    ...toolingDeps.map((tooling) => `${dependencyPath('tooling', tooling.name, tooling.version)}/`),
   ];
   const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);
   if (options.dryRun) {
@@ -529,16 +541,34 @@ export async function createProduct(input: CreateProductInput, source?: Template
       const staging = path.join(os.tmpdir(), `kw-runtime-${process.pid}-${Date.now()}`);
       try {
         buildRuntimeBundle({ out: staging, repoRoot: roots.repoRoot });
+        // 契约按源码中的 #kaiwu/<name> 引用自动装入传递闭包（先依赖后本体），模板只需声明直接使用的契约。
+        const explicitContracts = new Map(
+          platformDeps.dependencies.filter((d) => d.kind === 'contracts').map((d) => [d.name, path.join(roots.repoRoot, d.source ?? '')]),
+        );
+        const defaultContractsRoot = path.join(roots.repoRoot, 'platform', 'public', 'contracts');
+        const contractSource = (name: string): string | undefined => {
+          const hit = explicitContracts.get(name) ?? path.join(defaultContractsRoot, name);
+          return existsSync(path.join(hit, 'src')) ? hit : undefined;
+        };
+        for (const name of collectContractClosure([...explicitContracts.keys()], contractSource)) {
+          installDependency({ projectDir: output, name, kind: 'contracts', version, sourceDir: contractSource(name)! });
+        }
         for (const dependency of platformDeps.dependencies) {
-          // 运行时来自本次打包产物；资产与契约按声明里的仓库路径取源，不混用同一个目录。
+          if (dependency.kind === 'contracts') continue;
+          // 运行时来自本次打包产物；资产按声明里的仓库路径取源，不混用同一个目录。
           const sourceDir = dependency.kind === 'app-runtime' ? staging : path.join(roots.repoRoot, dependency.source ?? '');
           installDependency({ projectDir: output, name: dependency.name, kind: dependency.kind, version, sourceDir });
         }
       } finally {
         await rm(staging, { recursive: true, force: true });
       }
-      // 包内入口由依赖决定：模板只声明依赖，不手写映射，新增平台入口不会漏改模板。
-      await writeDependencyImports(output, platformDeps);
+    }
+    // 包内入口由依赖与共享入口决定：模板只声明依赖，不手写映射，新增平台入口不会漏改模板。
+    await writeDependencyImports(output, platformDeps, profile.sharedFiles);
+    await writeContractThirdPartyDeps(output);
+    // 工具依赖与运行时、资产同一个 `deps/` 根：位置、版本与逐文件摘要都落在锁文件里。
+    for (const tooling of toolingDeps) {
+      installDependency({ projectDir: output, name: tooling.name, kind: 'tooling', version: tooling.version, sourceDir: tooling.sourceDir });
     }
     if (options.gitInit) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });

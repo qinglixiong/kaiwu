@@ -11,35 +11,38 @@
   "entries": [
     {
       "asset": "button",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/button",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.5.5"
     },
     {
       "asset": "table",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/table",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.5.5"
     },
     {
       "asset": "input",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/input",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.5.5"
     },
     {
       "asset": "select",
-      "version": "0.6.0",
-      "semver": "0.6.0",
+      "version": "0.6.1",
+      "semver": "0.6.1",
       "date": "2026-12-30",
       "source": "platform/frontend/components/select",
       "side": "frontend",
@@ -48,45 +51,49 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/dialog",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.5.5"
     },
     {
       "asset": "tabs",
-      "version": "0.4.0",
+      "version": "0.4.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/tabs",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.4.4"
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.0",
+      "version": "0.3.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/cascade-nav",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.3.4"
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.0",
+      "version": "0.3.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/cascade-dropdown",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.3.5"
     },
     {
       "asset": "trigger-contract",
-      "version": "0.2.0",
-      "semver": "0.2.0",
-      "date": "2026-12-29",
+      "version": "0.2.1",
+      "semver": "0.2.1",
+      "date": "2026-12-30",
       "source": "platform/frontend/primitives/trigger-contract",
       "side": "frontend",
       "contractSurface": true,
@@ -94,45 +101,49 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.0",
+      "version": "0.5.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/toast",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.5.5"
     },
     {
       "asset": "checkbox",
-      "version": "0.2.0",
+      "version": "0.2.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/checkbox",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.2.5"
     },
     {
       "asset": "switch",
-      "version": "0.2.0",
+      "version": "0.2.5",
       "date": "2026-12-30",
       "source": "platform/frontend/components/switch",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.2.5"
     },
     {
       "asset": "base-primitives",
-      "version": "0.1.2",
-      "semver": "0.1.2",
+      "version": "0.1.3",
+      "semver": "0.1.3",
       "source": "platform/frontend/primitives/base-primitives",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "date": "2026-12-30"
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.3.1",
-      "semver": "0.3.1",
-      "date": "2026-12-29",
+      "version": "0.3.2",
+      "semver": "0.3.2",
+      "date": "2026-12-30",
       "source": "platform/frontend/tokens/cockpit-tokens",
       "side": "frontend",
       "contractSurface": true,
@@ -140,9 +151,9 @@
     },
     {
       "asset": "cockpit-theme",
-      "version": "0.2.0",
-      "semver": "0.2.0",
-      "date": "2026-12-29",
+      "version": "0.2.1",
+      "semver": "0.2.1",
+      "date": "2026-12-30",
       "source": "platform/frontend/themes/cockpit-theme",
       "side": "frontend",
       "contractSurface": true,
@@ -150,8 +161,8 @@
     },
     {
       "asset": "console",
-      "version": "0.10.0",
-      "semver": "0.10.0",
+      "version": "0.10.1",
+      "semver": "0.10.1",
       "date": "2026-12-30",
       "source": "platform/frontend/layouts/console",
       "side": "frontend",
@@ -160,8 +171,8 @@
     },
     {
       "asset": "topnav",
-      "version": "0.3.0",
-      "semver": "0.3.0",
+      "version": "0.3.1",
+      "semver": "0.3.1",
       "date": "2026-12-30",
       "source": "platform/frontend/layouts/topnav",
       "side": "frontend",
@@ -170,9 +181,9 @@
     },
     {
       "asset": "view-bindings",
-      "version": "0.1.1",
-      "semver": "0.1.1",
-      "date": "2026-12-27",
+      "version": "0.1.2",
+      "semver": "0.1.2",
+      "date": "2026-12-30",
       "source": "platform/frontend/bindings/view-bindings",
       "side": "frontend",
       "contractSurface": true,
@@ -180,9 +191,9 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.3.1",
-      "semver": "0.3.1",
-      "date": "2026-12-29",
+      "version": "0.3.2",
+      "semver": "0.3.2",
+      "date": "2026-12-30",
       "source": "platform/frontend/icons/svg-icons",
       "side": "frontend",
       "contractSurface": true,
@@ -190,8 +201,8 @@
     },
     {
       "asset": "template-list",
-      "version": "0.2.0",
-      "semver": "0.2.0",
+      "version": "0.2.1",
+      "semver": "0.2.1",
       "date": "2026-12-30",
       "source": "platform/frontend/templates/list",
       "side": "frontend",
@@ -240,8 +251,8 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.2",
-      "semver": "0.5.2",
+      "version": "0.5.4",
+      "semver": "0.5.4",
       "date": "2026-12-30",
       "source": "platform/public/test-suites/project-gate",
       "side": "public",
@@ -250,9 +261,9 @@
     },
     {
       "asset": "ai-dev-control-plane",
-      "version": "0.1.0",
-      "semver": "0.1.0",
-      "date": "2026-12-27",
+      "version": "0.1.2",
+      "semver": "0.1.2",
+      "date": "2026-12-30",
       "source": "platform/public/ai-engineering/ai-dev-control-plane",
       "side": "public",
       "contractSurface": true,
@@ -350,12 +361,32 @@
     },
     {
       "asset": "view-runtime",
-      "version": "0.1.0",
+      "version": "0.2.1",
       "date": "2026-12-30",
       "source": "platform/frontend/runtime/view-runtime",
       "side": "frontend",
       "contractSurface": true,
-      "removable": false
+      "removable": true
+    },
+    {
+      "asset": "esbuild",
+      "version": "0.2.0",
+      "date": "2026-12-30",
+      "source": "platform/public/build-presets/esbuild",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "semver": "0.2.0"
+    },
+    {
+      "asset": "deploy-adapter-node-host",
+      "version": "0.1.1",
+      "semver": "0.1.1",
+      "date": "2026-12-30",
+      "source": "platform/public/deploy-adapters/deploy-adapter-node-host",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
     }
   ]
 }

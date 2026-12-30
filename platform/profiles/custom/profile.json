@@ -1,13 +1,17 @@
 {
   "schema": "kaiwu.profile/2",
   "id": "custom",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "templateId": "custom",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.6.0",
   "templateRoot": "templates/profiles/custom",
   "kinds": [
     "custom"
   ],
   "includeGate": true,
-  "projectKind": "application"
+  "projectKind": "application",
+  "sharedFiles": [
+    "check.ts",
+    "scripts/build-support.ts"
+  ]
 }

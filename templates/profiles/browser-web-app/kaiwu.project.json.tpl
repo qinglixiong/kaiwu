@@ -8,13 +8,22 @@
   "packages": [],
   "locations": [
     {
+      "locationId": "loc-scripts-1",
+      "kind": "source",
+      "path": "scripts",
+      "required": true,
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": []
+    },
+    {
       "locationId": "loc-source-1",
       "kind": "source",
       "path": "src",
       "required": true,
       "include": [
         "**/*.ts",
-        "**/*.html",
         "**/*.css"
       ],
       "exclude": []
@@ -57,7 +66,8 @@
         "language": "TypeScript",
         "moduleSystem": "ESM",
         "locationIds": [
-          "loc-source-1"
+          "loc-source-1",
+          "loc-scripts-1"
         ],
         "extensions": [
           ".ts",
@@ -107,13 +117,13 @@
     {
       "assetId": "project-gate",
       "assetVersion": "{{projectGateVersion}}",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-project-gate"
     },
     {
       "assetId": "ai-dev-control-plane",
       "assetVersion": "{{aiDevControlPlaneVersion}}",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-ai-dev-control-plane"
     },
     {

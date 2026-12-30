@@ -23,6 +23,15 @@ import { validateProjectDeclaration as validateProjectDeclarationView } from './
 /** 平台依赖目录：产品在这里按包依赖方式消费运行时与资产。 */
 const DEPENDENCY_ROOT = 'deps';
 
+/** 工具类依赖按 `<id>/<version>` 落盘，版本目录存在即视为已安装。 */
+function existsDirAnyVersion(dir: string): boolean {
+  try {
+    return fs.readdirSync(dir).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export type {
   AssetManifest, AssetManifestEntry, Capability, CheckProjectDirOptions, GateAssetResult, GateProfile, GateProjectResult, ModuleDecl, Policy,
 } from './model.ts';
@@ -84,7 +93,7 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
     }
     const compatObj = parsed.value;
     schema = typeof compatObj.schema === 'string' ? compatObj.schema : null;
-    notes.push(`兼容声明：未检测到 ${policy.projectDeclarationFile}，按 ${policy.projectManifestFile} 只读兼容；请按 S03 迁移（见 MIGRATION.md）`);
+    notes.push(`兼容声明：未检测到 ${policy.projectDeclarationFile}，按 ${policy.projectManifestFile} 只读兼容；请按 S03 迁移（草稿生成：node platform/tools/migrate-product-config.ts <项目目录>）`);
     if (schema === policy.productManifestSchema) {
       const compatView = validateV2(root, compatObj, policy, productSchema, options.productSchema, errors, notes);
       view = compatView;
@@ -142,9 +151,12 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
         errors.push(`声明的 vendored-copy 能力不存在：assets/${capId}`);
       }
       if (cap?.deliveryMode === 'dependency') {
+        // 资产类走 deps/assets/<id>/entry.json（带版本入口）；工具类（门禁、控制面）走 deps/tooling/<id>/<version>。
+        const assetEntry = path.join(root, DEPENDENCY_ROOT, 'assets', capId, 'entry.json');
+        const toolingDir = path.join(root, DEPENDENCY_ROOT, 'tooling', capId);
         if (existsDir(path.join(assetsRoot, capId))) errors.push(`dependency 能力不应存在 assets/${capId} 副本，应只走 deps/`);
-        else if (!existsFile(path.join(root, DEPENDENCY_ROOT, 'assets', capId, 'entry.json'))) {
-          errors.push(`dependency 能力缺少依赖入口：deps/assets/${capId}/entry.json`);
+        else if (!existsFile(assetEntry) && !existsDirAnyVersion(toolingDir)) {
+          errors.push(`dependency 能力缺少依赖入口：deps/assets/${capId}/entry.json 或 deps/tooling/${capId}/<version>`);
         }
       }
       if (cap?.deliveryMode === 'remote-adapter' && existsDir(path.join(assetsRoot, capId))) {

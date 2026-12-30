@@ -6,7 +6,7 @@
  */
 import * as React from 'react';
 import { appHref } from '../../app/links.ts';
-import { RBadge, RButton, REmptyState, RPageHead } from '../../app/react-ui.ts';
+import { RBadge, RButton, REmptyState, RPageHead } from '../../app/renderers/react/ui.ts';
 import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
 
 const h = React.createElement;

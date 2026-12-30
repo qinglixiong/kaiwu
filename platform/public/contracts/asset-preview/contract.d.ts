@@ -37,7 +37,8 @@ export interface AssetPreviewStory {
 export interface AssetPreviewCatalog {
   schema: 'kaiwu.asset-preview/1';
   asset: string;
-  version: string;
+  /** 资产版本；省略时宿主取资产 manifest 的 version，同一版本号不必写两遍。 */
+  version?: string;
   kind: AssetPreviewKind;
   /** 资产在工作台六层分类里的归属；省略时由统一应用按 kind 退化归类。 */
   category?: AssetPreviewCategory;

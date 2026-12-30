@@ -32,9 +32,9 @@ import {
   resolveSourcePath,
   resolveVersionFromManifest,
   toSourceRelative,
-  runSelfTest,
   upgradeAsset,
-} from '../copy-asset.ts';
+} from '../copy-asset/core.ts';
+import { runSelfTest } from '../copy-asset/cli.ts';
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../copy-asset.ts');
 const runCli = (...args: string[]) => {

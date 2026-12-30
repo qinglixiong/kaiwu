@@ -4,8 +4,8 @@
 
 ## 产品权威入口（按需使用）
 
-- 主题权威登记表：`authority-registry.json`（唯一机读源）；同一主题只有一份现行 accepted 文档，规则见 `assets/ai-dev-control-plane/README.md`。
-- 需要定位架构 owner 时运行（只读）：`node assets/ai-dev-control-plane/tools/control-plane.ts --task "<任务描述>"`；校验登记表：`node assets/ai-dev-control-plane/tools/control-plane.ts --check`。
+- 主题权威登记表：`authority-registry.json`（唯一机读源）；同一主题只有一份现行 accepted 文档，规则见 `deps/tooling/ai-dev-control-plane/{{aiDevControlPlaneVersion}}/README.md`。
+- 需要定位架构 owner 时运行（只读）：`node deps/tooling/ai-dev-control-plane/{{aiDevControlPlaneVersion}}/tools/control-plane.ts --task "<任务描述>"`；校验登记表：`node deps/tooling/ai-dev-control-plane/{{aiDevControlPlaneVersion}}/tools/control-plane.ts --check`。
 - 方向变化：改主题 owner 文档并在 `authority-registry.json` 更新登记，不新开并列的「总体架构」；不新建任务卡或交付报告文件，过程由提交信息与 PR 描述承接。
 
 ## 先读项目语义（不要按目录名猜）
@@ -42,7 +42,7 @@
 | 安装 | `npm install` | 安装锁定的开发工具链 |
 | 类型检查 | `npm run typecheck` | TypeScript strict typecheck |
 | 构建 | `npm run build` | 生成本地可运行 ESM 产物 |
-| 检查 | `npm run check` | 先调用随包 project-gate 校验声明、语义路径、安全、能力副本与项目上下文，再校验控制面登记表 `authority-registry.json` |
+| 检查 | `npm run check` | 先调用 deps/tooling 内的 project-gate 校验声明、语义路径、安全、能力副本与项目上下文，再校验控制面登记表 `authority-registry.json` |
 | 测试 | `npm test` | 契约与 HTTP 测试 |
 | 验收运行 | `npm run acceptance` | 跑构建/检查/测试，把结论写回 `project-context.json` 的 `acceptance` 与 `evidence`（唯一允许改变验收状态的入口） |
 | 启动 | `npm start` | 独立 HTTP 服务 |

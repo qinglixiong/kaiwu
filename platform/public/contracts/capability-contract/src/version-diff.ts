@@ -1,4 +1,4 @@
-import type { Diagnostic, Result } from '../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { CapabilityContract } from '../types/index.js';
 import { finiteStateModel } from './schema-types.ts';
 import type { CapabilityState, CapabilityTransition } from './schema-types.ts';

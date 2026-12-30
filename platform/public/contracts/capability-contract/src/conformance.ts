@@ -1,4 +1,4 @@
-import type { Diagnostic, Result } from '../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { CapabilityContract, ConformanceSuite } from '../types/index.js';
 import { finiteStateModel } from './schema-types.ts';
 import type {
@@ -7,6 +7,7 @@ import type {
   CapabilityOperation,
   CapabilityState,
 } from './schema-types.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
 
 export type ConformanceCase = ConformanceSuite['cases'][number];
 export type ConformanceThen = ConformanceCase['then'];
@@ -43,14 +44,6 @@ function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
     compareText(a.pointer ?? '', b.pointer ?? '')
     || compareText(a.code, b.code)
     || compareText(a.message, b.message));
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
-  }
-  return value;
 }
 
 function describe(value: unknown): string {

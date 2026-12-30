@@ -1,9 +1,9 @@
 import commonSchemaJson from '../../schemas/common.schema.json' with { type: 'json' };
 import workspaceSchemaJson from '../../schemas/workspace.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { WorkspaceManifest } from '../../types/index.js';
-import { createContractAjv } from '../../../shared/src/ajv.ts';
+import { createContractAjv } from '#kaiwu/shared/ajv';
 import { parseProjectRelativePath } from './location-path.ts';
 
 const ajv = createContractAjv();

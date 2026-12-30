@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { renderModulePage } from '../../app/registry.ts';
-import { modulePageHtml } from '../../app/react-page.ts';
+import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
-import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/blocks.ts';
+import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/react/blocks.ts';
 import { SHELL_REGION_ROLE_PLACEMENT, SHELL_REGION_ROLES } from '../../public/contracts/shell-slots/src/index.ts';
-import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/glossary.ts';
+import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/model/glossary.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const appDir = path.join(here, '../../app');
@@ -25,7 +25,7 @@ test('资产区块：每类资产都登记了视图，且登记区块都有渲�
 });
 
 test('资产区块：区块层只认事实，不读声明字段、不碰文件系统', () => {
-  const blocks = read('showcase/blocks.ts');
+  const blocks = read('showcase/react/blocks.ts');
   for (const forbidden of ['from \'node:fs\'', 'from \'./projection', 'loadAssetProjection', 'resolvedBindings', 'degradedTo', 'baseline', 'capabilities.json']) {
     assert.equal(blocks.includes(forbidden), false, `区块只吃事实位，不应出现声明细节：${forbidden}`);
   }
@@ -81,13 +81,13 @@ test('资产目录：卡片覆盖全部槽位，分布数字与声明一致', as
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-cards-')));
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
-    const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, {}));
+    const html = await modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, {}));
     for (const slot of ctx.projection.slots) {
       assert.ok(html.includes(`/assets/catalog/?slot=${slot.id}`), `目录必须给出${slot.label}的入口`);
     }
     const total = ctx.projection.shells.length;
     for (const slot of ctx.projection.slots) {
-      const detail = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { slot: slot.id }));
+      const detail = await modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { slot: slot.id }));
       const counts = slot.layouts.reduce((sum, layout) => sum + 1, 0);
       assert.equal(counts, total, `${slot.label}的落点数量必须等于外壳数量`);
       if (total === 0) continue;
@@ -103,7 +103,7 @@ test('外壳详情：绑定表行数与声明槽位数一致，降级行给出�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const shell of ctx.projection.shells) {
-      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { asset: shell.id }));
+      const html = await modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { asset: shell.id }));
       const rows = (html.match(/class="table__row"/g) ?? []).length;
       assert.ok(rows >= shell.slots.length, `${shell.title}的绑定表必须列出全部槽位`);
       for (const slot of shell.slots.filter((item) => item.degradedTo)) {
@@ -149,7 +149,7 @@ test('组件详情：活样例来自组件自己的声明，页面不贴任何�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const component of ctx.projection.components) {
-      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { component: component.id }));
+      const html = await modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { component: component.id }));
       assert.equal(html.includes('aw-shots'), false, `${component.id} 不得再贴运行截图：资产中心只做声明投影`);
       assert.equal(html.includes('/evidence/artifact/'), false, `${component.id} 不得引用证据位图`);
       if (component.previews.length === 0) {
@@ -176,7 +176,7 @@ test('契约详情：协议标识、公开面与依赖方来自声明，缺依�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const contract of ctx.projection.contracts) {
-      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { contract: contract.id }));
+      const html = await modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { contract: contract.id }));
       assert.ok(html.includes('谁依赖它'), `${contract.id} 要回答被谁依赖`);
       if (contract.schemaId) assert.ok(html.includes(contract.schemaId), `${contract.id} 要露出协议标识 ${contract.schemaId}`);
       for (const dependent of contract.dependents) assert.ok(html.includes(dependent.id), `${contract.id} 要列出依赖它的资产 ${dependent.id}`);
@@ -192,7 +192,7 @@ test('主题详情：每个分组都给出自己的读数方式，不共用一�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const theme of ctx.projection.themes) {
-      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { 'theme-id': theme.id }));
+      const html = await modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { 'theme-id': theme.id }));
       const notes = (html.match(/class="kw-muted aw-group-note"/g) ?? []).length;
       const colorGroups = theme.groups.filter((group) => group.subgroups && group.subgroups.length > 0).length;
       assert.ok(notes >= theme.groups.length - colorGroups, `${theme.title} 每个非颜色分组都要有读数说明`);

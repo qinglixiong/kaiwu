@@ -1,21 +1,22 @@
 /**
  * 构建统一应用的客户端入口包（平台内部应用专用，不对外发布为新资产）。
  *
- * 入口：`platform/app/client/index.ts`；产物：`platform/app/generated/client.js`（IIFE，框架运行时内联）。
- * 产物是构建物，不入库；开发态由 `platform/app/server.ts` 懒构建，发布态在打包阶段预生成。
+ * 入口取自 `platform/app/clients` 的运行时登记（默认 React）；产物：`platform/app/generated/client.js`（IIFE，框架运行时内联）。
+ * 产物是构建物，不入库；开发态由 `platform/app/hosts/node-http/server.ts` 懒构建，发布态在打包阶段预生成。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { DEFAULT_CLIENT_RUNTIME } from '../app/clients/index.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-export const APP_CLIENT_ENTRY = 'platform/app/client/index.ts';
+export const APP_CLIENT_ENTRY = DEFAULT_CLIENT_RUNTIME.consoleEntry;
 export const APP_CLIENT_OUTPUT = 'platform/app/generated/client.js';
 
 /** 资产预览客户端：与统一应用同一套绑定，单独打包一个入口，预览页只引它。 */
-export const PREVIEW_CLIENT_ENTRY = 'platform/app/client/preview.ts';
+export const PREVIEW_CLIENT_ENTRY = DEFAULT_CLIENT_RUNTIME.previewEntry;
 export const PREVIEW_CLIENT_OUTPUT = 'platform/app/generated/preview-client.js';
 
 export interface AppClientBuildResult {
@@ -39,7 +40,7 @@ export async function buildAppClient(options: { repoRoot?: string; outfile?: str
     jsx: 'transform',
     jsxFactory: 'React.createElement',
     jsxFragment: 'React.Fragment',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', '__VUE_OPTIONS_API__': 'true', '__VUE_PROD_DEVTOOLS__': 'false' },
     minify: true,
     logLevel: 'silent',
     legalComments: 'none',

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appRegistry } from '../../app/registry.ts';
-import { CLIENT_PAGES } from '../../app/client/pages.ts';
-import { CLIENT_OVERLAYS } from '../../app/client/overlays.ts';
+import { CLIENT_PAGES } from '../../app/clients/react/pages.ts';
+import { CLIENT_OVERLAYS } from '../../app/clients/react/overlays.ts';
 
 /** 应用装配契约（ADR-20261230 D5）：路由清单与客户端视图登记必须同源到位，缺一即失败。 */
 test('装配契约：每个路由都有客户端视图登记，登记不得指向不存在的路由', () => {
