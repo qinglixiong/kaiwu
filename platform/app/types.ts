@@ -155,10 +155,10 @@ export interface RouteViewState {
   title?: string;
 }
 
-/** 页面结果：标题 + 框架节点。页面一律由 React 树产出，不回退字符串标记。 */
+/** 页面结果：标题 + 视图节点（框架无关，节点解释权在选定渲染器）。 */
 export interface ModulePageResult {
   title: string;
-  react: ReactNode;
+  view: unknown;
 }
 
 /**

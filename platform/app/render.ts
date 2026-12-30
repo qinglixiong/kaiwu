@@ -652,7 +652,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   // 渲染时机由应用形态声明：csr 时首屏不出页面内容，由客户端拉数据后渲染；ssr/static 出完整首屏。
   const clientOnly = ctx.renderMode === 'csr';
   const page = clientOnly
-    ? { title: renderRouteTitle(ctx, routeId, options.params), react: null }
+    ? { title: renderRouteTitle(ctx, routeId, options.params), view: null }
     : renderRoute(ctx, routeId, options.params);
   // 页面已数据化时，把装载结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
   const pageEntry = moduleForRoute(routeId)?.pages[routeId];
@@ -744,7 +744,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       topActions,
       tabs,
       statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
-      page: page.react,
+      page: page.view as never,
       overlay: null,
     };
     const bodyMarkup = renderToString(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
@@ -797,7 +797,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       navSections: topnavSections,
       ...(navContext === undefined ? {} : { navContext }),
       topActions: topnavActions,
-      page: page.react,
+      page: page.view as never,
       overlay: null,
     };
     const bodyMarkup = renderToString(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, { ...topnavModel, icon: shellIcon }));
