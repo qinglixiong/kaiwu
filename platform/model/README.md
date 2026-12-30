@@ -14,7 +14,7 @@
 | `shared` | `shared/` | 元模型底座：`ModelRef`、`ModelMeta`、`SourceRef`、七种 `RelationKind`、`ModelGraph` 组装查询与不变量校验 | 已建（D1） |
 | `frontend` | `frontend/` | 令牌、主题、组件（`ComponentBinding` 子节点按真实绑定文件导出决定 available/reserved）、视图翻译/运行时、外壳与槽位、导航、页面模板、图标与原语、渲染框架/客户端运行时/渲染时机/外壳适配器 | 已建（D2） |
 | `backend` | `backend/` | `storage-port` 可用端口 + 三个存储适配器（机制由源码 import 判定，implements 边连端口）；对象存储/身份/支付/邮件/队列/AI 模型六个 reserved 端口位（源自《目标架构》§6）；HTTP 路由模型（源码抽取）、AccessControl（本地匿名 available / RBAC reserved）、宿主能力画像、能力契约格式 | 已建（D3） |
-| `runtime` | `runtime/` | 宿主运行时、部署目标与公网可达性、环境拓扑、应用形态组合、发布物 | 待建（D4） |
+| `runtime` | `runtime/` | HostRuntime（longRunning 投影自 HOST_RUNTIMES）、DeploymentTarget（区分云厂商 publicByDefault 与自有主机网络配置决定；保留位读 manifest maturity）、AppShape（组合表 + 宿主 composes 边）、Release（真实 release manifest 计数）、Environment（开放字符串环境标签契约） | 已建（D4） |
 | `composition` | `composition/` | 项目模板、Profile、构建预设、资产注册表、组合规格 `CompositionSpec` 与组合推导引擎 | 待建（D5） |
 | 全图总装 | `index.ts` | 四域片段合并为闭合的 `PlatformModelGraph`，跨域边全部解析到真实节点 | 待建（D6） |
 
