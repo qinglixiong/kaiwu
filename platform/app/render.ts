@@ -850,9 +850,24 @@ export function contextFingerprint(ctx: AppContext): string {
   const fields = ctx as unknown as Record<string, unknown>;
   for (const key of Object.keys(fields).sort()) {
     if (key === 'generatedAt') continue;
-    parts.push(key, JSON.stringify(fields[key]));
+    parts.push(key, digestOf(fields[key]));
   }
   return createHash('sha1').update(parts.join('\u0000')).digest('hex');
+}
+
+/**
+ * 派生表（资产投影、展示目录等）只在文件签名变化时换实例，因此对象身份即可代表内容：
+ * 同一实例不再重复序列化，几十 KB 的投影不必每次请求重算一遍摘要。
+ */
+const digestCache = new WeakMap<object, string>();
+
+function digestOf(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'undefined';
+  const hit = digestCache.get(value as object);
+  if (hit !== undefined) return hit;
+  const digest = createHash('sha1').update(JSON.stringify(value) ?? 'undefined').digest('hex');
+  digestCache.set(value as object, digest);
+  return digest;
 }
 
 /** 文档渲染结果的内容寻址键；参数按名排序，同一组参数不因书写顺序换键。 */

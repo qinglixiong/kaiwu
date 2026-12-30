@@ -3,10 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialState, moveFocus, renderTabs, resolveActive, selectTab, togglePicker } from '../src/tabs.ts';
+import { initialState, moveFocus, resolveActive, selectTab, togglePicker } from '../src/tabs.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createReactTabsBinding } from '../src/bindings/react.ts';
+
+const Tabs = createReactTabsBinding(React) as (props: Record<string, unknown>) => React.ReactElement;
+const renderTabs = (props: { key: string; [k: string]: unknown }): string => {
+  const { key, ...rest } = props;
+  return renderToStaticMarkup(React.createElement(Tabs, { tabsKey: key, ...rest }));
+};
 import { TRIGGER_STATE_MACHINE, decideDismiss, decideTriggerClick } from '../../../primitives/trigger-contract/index.ts';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -19,22 +25,22 @@ const ITEMS = [
 
 test('tabs 渲染：标准行容器 + WAI-ARIA tablist + roving tabindex + 网格面板', () => {
   const html = renderTabs({ key: 'theme-type', items: ITEMS, value: 'space', ariaLabel: '变量类型' });
-  assert.match(html, /class="kw-row kw-tabs" data-kw-tabs="theme-type"/, '根节点必须挂平台标准行容器');
+  assert.match(html, /class="kw-row kw-tabs[^"]*" data-kw-tabs="theme-type"/, '根节点必须挂平台标准行容器');
   assert.match(html, /role="tablist" aria-label="变量类型"/);
   assert.match(html, /role="tab" id="theme-type-tab-space"/);
   assert.match(html, /id="theme-type-tab-space"[^>]*aria-selected="true" aria-controls="theme-type-panel-space" tabindex="0"/);
   assert.match(html, /data-kw-tabs-value="color"[^>]*aria-selected="false" aria-controls="theme-type-panel-color" tabindex="-1"/);
   assert.match(html, /data-kw-tabs-value="disabled"[^>]*disabled/);
   assert.match(html, /data-kw-tabs-grid[^>]*aria-expanded="false"/);
-  assert.match(html, /data-kw-tabs-popover hidden/);
+  assert.equal(html.includes('data-kw-tabs-popover'), false, '未展开时不渲染浮层');
   assert.match(html, /<span class="kw-tabs__count">52<\/span>/);
   const secondary = renderTabs({ key: 'color-family', items: ITEMS, ariaLabel: '颜色分类', level: 'secondary' });
-  assert.match(secondary, /class="kw-row kw-tabs is-secondary"/);
+  assert.match(secondary, /class="kw-row kw-tabs is-secondary[^"]*"/);
   assert.match(secondary, /aria-selected="true"[^>]*tabindex="0"/, '未传 value 时默认选中第一项');
   const inline = renderTabs({ key: 'aw-theme', items: ITEMS, ariaLabel: '预览主题', inline: true });
-  assert.match(inline, /class="kw-row kw-tabs is-inline"/);
+  assert.match(inline, /class="kw-row kw-tabs is-inline[^"]*"/);
   const noPicker = renderTabs({ key: 'ov-shell', items: ITEMS, ariaLabel: '外壳', disablePicker: true });
-  assert.match(noPicker, /class="kw-row kw-tabs is-no-picker"/);
+  assert.match(noPicker, /class="kw-row kw-tabs is-no-picker[^"]*"/);
   assert.equal(noPicker.includes('data-kw-tabs-grid'), false, '禁用快选时不渲染网格入口');
   assert.equal(noPicker.includes('data-kw-tabs-popover'), false, '禁用快选时不渲染浮层宿主');
 });
@@ -60,7 +66,6 @@ test('tabs 状态机：选择、键盘移动跳过禁用项、选择面板开关
 });
 
 test('tabs 绑定与皮肤：只消费组件令牌、溢出/网格/键盘行为归属绑定', () => {
-  const Tabs = createReactTabsBinding(React) as (props: Record<string, unknown>) => React.ReactElement;
   const html = renderToStaticMarkup(React.createElement(Tabs, { tabsKey: 'k', items: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }], value: 'a' }));
   assert.match(html, /role="tablist"/);
   assert.match(html, /role="tab"/);

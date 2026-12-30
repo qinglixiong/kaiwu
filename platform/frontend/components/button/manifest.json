@@ -12,7 +12,6 @@
     "Button(props, label): VNode",
     "createButtonController(props): Controller<ButtonState>",
     "buttonReducer / buttonActions / selectButtonBusy",
-    "h / cls / portal / fragment / text / iconVNode",
     "appearance/look.css + appearance/appearance.json"
   ],
   "dependencies": [],

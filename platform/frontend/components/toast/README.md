@@ -17,7 +17,6 @@
 - `createToastController(props): Controller<ToastState>`
 - `createReactToastBinding(ReactApi)` / `toReactToastNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
 - `toastReducer / toastActions / createAutoDismiss / createToastManager`（自动消失与多实例可选适配器，计时器可注入）
-- `assertProps / pickEnum / pickBool / pickFn`
 - `appearance/look.css + appearance/appearance.json`
 
 ## 退出方式

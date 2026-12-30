@@ -1,6 +1,6 @@
-/** Tabs 组件（页内页签）：纯状态与标准 HTML 渲染。
+/** Tabs 组件（页内页签）：无头状态机。
  * 行为对齐 WAI-ARIA Tabs：tablist / tab / tabpanel、roving tabindex、方向键切换；
- * 横向溢出由标准行容器承载，客户端行为见 bindings/react.ts。 */
+ * React 视图由 bindings/react.ts 产出，横向溢出由标准行容器承载。 */
 export interface TabsItem {
   id: string;
   label: string;
@@ -58,35 +58,4 @@ export function moveFocus(state: TabsState, items: readonly TabsItem[], key: 'Ar
   }
   const active = items[next]!.id;
   return { ...state, active, focusIndex: next, pickerOpen: false };
-}
-
-function esc(value: unknown): string {
-  return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch));
-}
-
-const ICON_GRID = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg>';
-const ICON_PREV = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ICON_NEXT = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-/** 渲染标准页签行：根节点挂平台标准行容器 .kw-row，所有几何与颜色只消费令牌。 */
-export function renderTabs(props: TabsProps): string {
-  if (!props || typeof props.key !== 'string' || !props.key.trim()) throw new TypeError('Tabs 需要非空 key');
-  if (!Array.isArray(props.items) || props.items.length === 0) throw new TypeError('Tabs 至少需要一个页签项');
-  const key = props.key;
-  const active = resolveActive(props);
-  const level = props.level === 'secondary' ? ' is-secondary' : '';
-  const inline = props.inline ? ' is-inline' : '';
-  const noPicker = props.disablePicker ? ' is-no-picker' : '';
-  const items = props.items.map((item) => {
-    const selected = item.id === active;
-    const count = item.count === undefined ? '' : `<span class="kw-tabs__count">${esc(item.count)}</span>`;
-    return `<button type="button" class="kw-tabs__tab" role="tab" id="${esc(key)}-tab-${esc(item.id)}" data-kw-tabs-value="${esc(item.id)}" data-kw-tabs-label="${esc(item.label)}"${item.count === undefined ? '' : ` data-kw-tabs-count="${esc(item.count)}"`} aria-selected="${selected}" aria-controls="${esc(key)}-panel-${esc(item.id)}" tabindex="${selected ? '0' : '-1'}"${item.disabled ? ' disabled' : ''}><span class="kw-tabs__label">${esc(item.label)}</span>${count}</button>`;
-  }).join('');
-  return `<div class="kw-row kw-tabs${level}${inline}${noPicker}" data-kw-tabs="${esc(key)}">
-    ${noPicker ? '' : `<button type="button" class="kw-tabs__trigger kw-tabs__grid" data-kw-tabs-grid aria-label="展开全部${esc(props.ariaLabel)}" aria-haspopup="true" aria-expanded="false" title="展开全部">${ICON_GRID}</button>`}
-    <div class="kw-tabs__track" role="tablist" aria-label="${esc(props.ariaLabel)}" data-kw-tabs-track>${items}</div>
-    <button type="button" class="kw-tabs__trigger kw-tabs__nav kw-tabs__nav--prev" data-kw-tabs-nav="-1" aria-label="向左滚动${esc(props.ariaLabel)}" title="向左">${ICON_PREV}</button>
-    <button type="button" class="kw-tabs__trigger kw-tabs__nav kw-tabs__nav--next" data-kw-tabs-nav="1" aria-label="向右滚动${esc(props.ariaLabel)}" title="向右">${ICON_NEXT}</button>
-    ${noPicker ? '' : '<div class="kw-tabs__popover" data-kw-tabs-popover hidden></div>'}
-  </div>`;
 }

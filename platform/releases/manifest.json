@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T04:43:14.649Z",
+  "generatedAt": "2026-12-30T04:45:34.295Z",
   "templatesSha256": "f3a53806152bfbf7d712c00e8afe117dcd35afee759ceee204cdbf53ec045902",
   "assets": [
     {
@@ -23,22 +23,22 @@
     {
       "asset": "button",
       "version": "0.5.0",
-      "sha256": "c3dddf9235286213439bee99b7f687fcc393cd7b5954cd767c9baed44ea85771"
+      "sha256": "20fc75b251a2d4ccf11b899df31a31425320cb7c7e3589c2e613f63f7599676e"
     },
     {
       "asset": "cascade-dropdown",
       "version": "0.3.0",
-      "sha256": "535791eba3f71cbe2e2ff0307a229b8639bb57848c963178a977c05faedcddbf"
+      "sha256": "cc7bf09a5899f21096dc3927919e0144fc92624ca6c70665adfd0ee4dde27921"
     },
     {
       "asset": "cascade-nav",
       "version": "0.3.0",
-      "sha256": "165ea4da01c5951d96de12d05a10e0706bb46470b3331a19ad401e368f410ae4"
+      "sha256": "0c0a2223cbee94dc1c814474a534f3089a36010363566bdaf9d30fa0ab24a19b"
     },
     {
       "asset": "checkbox",
       "version": "0.2.0",
-      "sha256": "503e43b1d9702aa18fd10104268f9bcb105a68d42599a606da07baaa4a7e8d30"
+      "sha256": "7b33a0a968364e0f5e2f60dc5ff25e658eed63425e3545ab4ac5af5abf0e242c"
     },
     {
       "asset": "cockpit-theme",
@@ -73,7 +73,7 @@
     {
       "asset": "dialog",
       "version": "0.5.0",
-      "sha256": "5588a9a00ef776dec1a4e3cd43c8c60aac62911b7bd69d09f4a9cff1e405a6cf"
+      "sha256": "9a511f53709509f70f4a12915e5394e3857e6b8f33ea7ab44ddf4d7d439887ec"
     },
     {
       "asset": "file-store",
@@ -88,7 +88,7 @@
     {
       "asset": "input",
       "version": "0.5.0",
-      "sha256": "e9a48be6b7da042ca8fde25b06c9dd7ee9e7e03a7ef1eac976316eb3df3c9529"
+      "sha256": "8dba5d262df7dc3acdcb82826c9161d9fec3556ad4d6cc62b9e5fabc66d6d52a"
     },
     {
       "asset": "navigation",
@@ -103,7 +103,7 @@
     {
       "asset": "select",
       "version": "0.6.0",
-      "sha256": "6ce8ddddd791f7667c07fe044846c2545c417bdba2ffa4bdffe6192d753c12f0"
+      "sha256": "2a8bf53e34964ef860a2b5844516b3b7bbfbd5d9e97c7ca102feb004254c5250"
     },
     {
       "asset": "shared-types",
@@ -133,27 +133,27 @@
     {
       "asset": "switch",
       "version": "0.2.0",
-      "sha256": "ba5f4388b150a4942a7ef92eecf5133a9b6795044b4168160740e531aaf6bf67"
+      "sha256": "1175c5cba5507111e406c6eebdbfdb6b53be728553c9a21b02e15fcb299c1950"
     },
     {
       "asset": "table",
       "version": "0.5.0",
-      "sha256": "0f88f9769297b7392b7af62a386b892535830fc83bda13becab2eccd53fb24a5"
+      "sha256": "41bac7c1c94c751c0079133c58dd1db57337849feba4c714b6b00bc418473ecf"
     },
     {
       "asset": "tabs",
       "version": "0.4.0",
-      "sha256": "7cb0b09552743be381bda2460a72dc4f6ebcb6f73939a41abd6729c4046a3770"
+      "sha256": "05fce6cb503fae1952d943d474a478d1ea27746ba50c98f7708eaeda614d3f43"
     },
     {
       "asset": "template-list",
       "version": "0.2.0",
-      "sha256": "39498a4b41d0d1a195698bfae321864f71ddcfdc28ca33a474c9308ac6fe7367"
+      "sha256": "7205f47025ca7609ccca96fdbdfb8f0a9def7783ac4ed19c370571bb649fd3ca"
     },
     {
       "asset": "toast",
       "version": "0.5.0",
-      "sha256": "20fa27c6aeae2cc5207233084703e9f5a54b8d965f18808e56a3b9347876e0a2"
+      "sha256": "5af7a440170f912f7eacb4465a36bd22b91bf4cfa546176a46461ebb55f28268"
     },
     {
       "asset": "topnav",
@@ -177,8 +177,8 @@
     },
     {
       "asset": "view-runtime",
-      "version": "0.1.0",
-      "sha256": "2414dcb2508a19aaa7423965688b457b9e63bc62c60fdca9aac0f0a2b3080ba0"
+      "version": "0.2.0",
+      "sha256": "bfb3e8be32606331652df735ed1c6fff3e7d1a4e2cf911435c521e25ed7d1097"
     },
     {
       "asset": "web-store",
@@ -236,5 +236,5 @@
       "semanticDigest": "3113b398fb777abd4ab5fd13fe0f8dc233c8c7bb499f42afe722e068d4c0b081"
     }
   ],
-  "resourceDigest": "b0f8110ab1e2f80c6d3e5677d35d80b054deffbb465c0891e32f5461564f83da"
+  "resourceDigest": "a30ead452017a381a20d40572b4dd346f2a1df1b8cff51ea7ad4aa5d0c610862"
 }

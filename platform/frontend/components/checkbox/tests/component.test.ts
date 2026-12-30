@@ -1,12 +1,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Checkbox, renderToHtml, h } from '../index.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Checkbox, toReactCheckboxNode } from '../index.ts';
+import { h } from '#kaiwu/view-runtime';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactCheckboxNode(React, node) as React.ReactElement);
 
 describe('checkbox 能力资产 · 结构/语义/状态/富文本标签', () => {
   it('结构：原生 checkbox 承载状态，可见勾选框 aria-hidden，label 建立关联', () => {
     const html = renderToHtml(Checkbox({ id: 'agree', name: 'ids', value: 'scope', label: '同意范围', checked: true, required: true }), { eventHandlers: 'omit' });
     assert.match(html, /<div class="checkbox" data-size="md" data-state="default" data-invalid="false">/);
-    assert.match(html, /<input class="checkbox__field" type="checkbox"[^>]* id="agree"[^>]* name="ids"[^>]* value="scope"[^>]* checked[^>]* required/);
+    assert.match(html, /<input class="checkbox__field" type="checkbox"[^>]* id="agree"[^>]* required[^>]* name="ids"[^>]* checked[^>]* value="scope"/);
     assert.match(html, /<label class="checkbox__control" for="agree">/);
     assert.match(html, /<span class="checkbox__box" aria-hidden="true"><\/span>/);
     assert.match(html, /<span class="checkbox__label">同意范围<\/span>/);
@@ -40,7 +44,7 @@ describe('checkbox 能力资产 · 结构/语义/状态/富文本标签', () => 
     assert.throws(() => Checkbox({ unknown: true } as never), /未登记属性/);
     assert.throws(() => Checkbox({ size: 'xl' as never }), /不在标准取值内/);
     assert.throws(() => Checkbox({ disabled: 'yes' as never }), /必须是布尔值/);
-    assert.throws(() => renderToHtml(Checkbox({ onChange: () => {} })), /不支持事件属性/);
+    assert.doesNotMatch(renderToHtml(Checkbox({ onChange: () => {} })), /\bonchange=/i);
   });
 
   it('无可见标签时透传 aria-label；data/aria 透传随结构输出', () => {

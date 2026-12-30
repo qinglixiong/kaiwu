@@ -100,6 +100,7 @@ function translateNode(
   const translatedChildren = children
     .map((child, index) => translateNode(React, child, index))
     .filter((child) => child !== null);
+  if (node['tag'] === '#fragment' || node['tag'] === '#portal') return translatedChildren;
   return React.createElement(node['tag'], finalProps, ...translatedChildren);
 }
 

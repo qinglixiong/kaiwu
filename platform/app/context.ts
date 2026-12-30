@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
-import { memoizedAsync, trackPath } from './fs-track.ts';
+import { memoized, memoizedAsync, trackPath, trackReadText } from './fs-track.ts';
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
@@ -58,9 +58,15 @@ export function resolveAppWorkspace(explicit: string | undefined, cwd: string = 
   return isWorkspaceRoot(path.resolve(cwd, '../Kaiwu'));
 }
 
+/** 资产目录是六十多 KB 的清单，解析一次就够：登记文件签名，目录文件改动即重读。 */
 function readCatalog(resourcesRoot?: string): AppCatalogEntry[] {
+  const file = catalogFile(resourcesRoot);
+  return memoized(`app-catalog:${file}`, () => readCatalogFile(file));
+}
+
+function readCatalogFile(file: string): AppCatalogEntry[] {
   try {
-    const raw = JSON.parse(fs.readFileSync(catalogFile(resourcesRoot), 'utf8')) as { entries?: Array<Record<string, unknown>> };
+    const raw = JSON.parse(trackReadText(file)) as { entries?: Array<Record<string, unknown>> };
     if (!Array.isArray(raw.entries)) return [];
     return raw.entries.map((entry) => ({
       asset: String(entry.asset ?? ''),

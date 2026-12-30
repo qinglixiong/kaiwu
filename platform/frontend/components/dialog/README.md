@@ -13,9 +13,7 @@ Dialog 标准声明式模态对话框能力：role=dialog + aria-modal + aria-la
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖、零平台引用）。
 
 - `Dialog(props, content?): VNode`
-- `renderToHtml(node, options): string`
 - `createDialogBehavior(props, options): Behavior（可选轻量适配器）`
-- `h / cls / fragment / text / escapeHtml / assertProps`
 
 ## 退出方式
 
