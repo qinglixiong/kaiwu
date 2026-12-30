@@ -28,9 +28,15 @@ const PACKAGE_EXPORTS: Readonly<Record<string, string>> = {
   './product-host': './platform/app/product-host.ts',
   './app-context': './platform/app/app-context.ts',
   './platform-modules': './platform/app/platform-modules.ts',
+  './renderers': './platform/app/renderers/index.ts',
   './client': './platform/app/client/app.ts',
   './runtime.json': './platform/app/runtime.json',
   './*': './*',
+};
+
+/** 包内源码自引用：运行时闭包内部消费的平台入口，必须写进包自己的 imports，否则产品侧解析不到。 */
+const PACKAGE_IMPORTS: Readonly<Record<string, string>> = {
+  '#kaiwu/view-runtime': './platform/frontend/runtime/view-runtime/index.ts',
 };
 
 function runtimePackageManifest(version: string): Record<string, unknown> {
@@ -41,6 +47,7 @@ function runtimePackageManifest(version: string): Record<string, unknown> {
     description: 'Kaiwu 平台运行时：宿主入口、渲染层、布局与外观、公开契约。产品以依赖形式消费，不拷贝源码。',
     license: 'Apache-2.0',
     exports: PACKAGE_EXPORTS,
+    imports: PACKAGE_IMPORTS,
     kaiwu: { schema: 'kaiwu.app-runtime-package/1', manifest: MANIFEST_FILE, anchor: RUNTIME_ANCHOR },
   };
 }
