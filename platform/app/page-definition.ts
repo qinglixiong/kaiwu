@@ -46,7 +46,7 @@ export interface PageResolverOptions {
 export interface PageEntry {
   readonly path: string;
   readonly segments: readonly string[];
-  readonly evaluate: (url: URL, params: Readonly<Record<string, string>>, options: PageResolverOptions) => Promise<Omit<ProductDocument, 'stylesheets'>>;
+  readonly evaluate: (url: URL, params: Readonly<Record<string, string>>, options: PageResolverOptions) => Promise<ProductDocument>;
 }
 
 /** 归一化路径：去掉尾部斜杠，根保持 `/`。 */
@@ -68,9 +68,11 @@ export function definePage<Data>(definition: PageDefinition<Data>): PageEntry {
       const title = definition.title;
       return {
         title: typeof title === 'function' ? title(data) : title ?? options.fallbackTitle ?? '',
-        markup: options.render(definition.view(data)),
+        // 路由级形态优先于应用形态：`csr` 的页不出首屏标记，交给浏览器求值。
+        markup: definition.renderMode === 'csr' ? '' : options.render(definition.view(data)),
         data,
-        stylesheets: definition.stylesheets,
+        ...(definition.stylesheets ? { stylesheets: definition.stylesheets } : {}),
+        ...(definition.renderMode ? { renderMode: definition.renderMode } : {}),
       };
     },
   };

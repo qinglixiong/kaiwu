@@ -19,6 +19,8 @@ export interface ProductDocument {
   readonly data: unknown;
   /** 额外样式表（相对站点根），按顺序注入。 */
   readonly stylesheets?: readonly string[];
+  /** 该页渲染时机；`csr` 表示首屏标记交给浏览器求值，服务端只出骨架。 */
+  readonly renderMode?: 'static' | 'ssr' | 'csr';
 }
 
 export interface ProductAppHostOptions {
@@ -120,8 +122,10 @@ export function createProductAppHost(options: ProductAppHostOptions): (request: 
       }
       const document = await options.renderPage(url);
       if (document) {
+        // 路由级 `csr`：服务端不输出首屏标记，避免与浏览器求值结果不一致。
+        const payload = document.renderMode === 'csr' ? { ...document, markup: '' } : document;
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        response.end(renderProductDocument(document, { clientEntry }));
+        response.end(renderProductDocument(payload, { clientEntry }));
         return;
       }
       if (url.pathname === '/' || path.posix.extname(url.pathname) === '') {

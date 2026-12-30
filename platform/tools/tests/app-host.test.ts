@@ -83,3 +83,21 @@ test('应用清单可注入：路由表与清单同源，注入后不残留平�
   assert.equal(appRegistry().routes.size, baseline, '恢复清单后路由表必须回到控制台');
   assert.throws(() => configureAppModules([]), /应用清单不能为空/);
 });
+
+test('路由级 renderMode 优先于应用形态：csr 页不出首屏标记', async () => {
+  const { createPageResolver, definePage } = await import('../../app/page-definition.ts');
+  const resolver = createPageResolver(
+    [
+      definePage({ path: '/', load: () => ({ n: 1 }), view: (data: { n: number }) => `<p>${data.n}</p>`, title: '首页' }),
+      definePage({ path: '/app', load: () => ({ n: 2 }), view: () => '<p>不该被服务端渲染</p>', title: '应用页', renderMode: 'csr' as const }),
+    ],
+    { render: (node) => String(node) },
+  );
+  const home = await resolver(new URL('/?x=1', 'https://example.com'));
+  assert.equal(home?.markup, '<p>1</p>', '默认页按应用形态出标记');
+  assert.equal(home?.renderMode, undefined, '未声明时不带路由级形态');
+  const app = await resolver(new URL('/app', 'https://example.com'));
+  assert.equal(app?.markup, '', 'csr 页服务端不出首屏标记，交给浏览器求值');
+  assert.equal(app?.renderMode, 'csr');
+  assert.equal(await resolver(new URL('/nope', 'https://example.com')), null, '未命中必须交给宿主 404');
+});
