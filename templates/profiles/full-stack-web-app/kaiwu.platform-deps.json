@@ -1,0 +1,10 @@
+{
+  "schema": "kaiwu.template-platform-deps/1",
+  "description": "这个模板要平台运行时：宿主入口、渲染层、布局与外观、公开契约。版本由生成器取平台版本锁定。",
+  "dependencies": [
+    {
+      "name": "app-runtime",
+      "kind": "app-runtime"
+    }
+  ]
+}

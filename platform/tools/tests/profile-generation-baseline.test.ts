@@ -34,12 +34,19 @@ const baseline = JSON.parse(
 const GENERATED_AT = /("generatedAt": ")[^"]*(")/;
 const MANIFEST = 'kaiwu.project.json';
 const TEXT_EXTENSIONS = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
+/**
+ * 运行时分发产物不是模板产物：`deps/` 与 `kaiwu.deps.lock.json` 由 runtime-bundle 按平台版本现场生成，
+ * 正确性由 `runtime-bundle.test.ts` 与 `platform-deps.test.ts` 守。若纳入本基线，任何平台资产变化
+ * 都会让模板基线变红，把「模板没变」和「平台变了」混成一个信号。
+ */
+const RUNTIME_LAYER = /^(deps(\/|$)|kaiwu\.deps\.lock\.json$)/;
 
 async function listFiles(directory: string, prefix = ''): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const files: string[] = [];
   for (const entry of entries) {
     const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (RUNTIME_LAYER.test(relative)) continue;
     if (entry.isDirectory()) files.push(...await listFiles(path.join(directory, entry.name), relative));
     else if (entry.isFile()) files.push(relative);
     else throw new Error(`生成物包含非普通文件：${relative}`);

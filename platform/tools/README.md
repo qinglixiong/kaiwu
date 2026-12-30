@@ -15,7 +15,9 @@
 |---|---|---|
 | 平台 CLI | 仓库根 `kaiwu.ts` | 统一路由手动诊断（`check`/`verify`）、产品创建、项目操作和能力资产命令 |
 | 工作区与项目管理 CLI | `tooling/workspace/manager/cli.ts`（根 CLI 路由 `workspace`/`project`） | 初始化工作区、登记/移出/迁移项目、校验 Git 边界、有界发现项目、创建/就地初始化/复制独立项目；支持 `--json` 与 `--dry-run` |
-| 独立产品生成 | `create-product.ts` | 从 `templates/` 的 profile 生成独立项目，并写入 `kaiwu.project.json`（UUIDv7、位置声明、可选 `workspaceRef`）；支持 `node-service` 等 profile，列表以 `--help` 与 `listProductProfiles()` 为准 |
+| 独立产品生成 | `create-product.ts` | 从 `templates/` 的 profile 生成独立项目，并写入 `kaiwu.project.json`（UUIDv7、位置声明、可选 `workspaceRef`）；模板声明 `kaiwu.platform-deps.json` 时按声明把平台运行时装进 `deps/` 并写锁文件；支持 `node-service` 等 profile，列表以 `--help` 与 `listProductProfiles()` 为准 |
+| 平台依赖落盘 | `platform-deps.ts` | 把平台运行时按类别装进项目 `deps/`，写 `kaiwu.deps.lock.json`（版本 + 落盘路径 + 逐文件摘要）；`install` / `verify` / `list`，锁文件是唯一事实源 |
+| 运行时资源闭包 | `runtime-bundle.ts` | 按资源层与执行层打包平台运行时并出清单；供 `create-product` 与运行时交付共用 |
 | 能力资产复制与生命周期 | `copy-asset.ts` | 显式复制、检查、diff、升级、卸载；升级/卸载默认只读预览，需 `--apply` 才写入 |
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
 | 组合诊断（手动） | `check-all.ts` | 手动诊断工具，不是门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |

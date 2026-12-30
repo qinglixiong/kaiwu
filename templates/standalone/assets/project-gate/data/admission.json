@@ -22,6 +22,7 @@
     "ignoredDirectories": [
       ".git",
       "node_modules",
+      "deps",
       ".DS_Store"
     ],
     "legacyIgnoredDirectories": [

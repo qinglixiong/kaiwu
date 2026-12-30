@@ -10,10 +10,30 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
+import { LOCK_FILE, installDependency, type DependencyKind } from './platform-deps.ts';
+import { buildRuntimeBundle, repoVersion } from './runtime-bundle.ts';
+import os from 'node:os';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
 const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', '.css', '.yml', '.yaml', '.txt']);
+/** 模板声明它要哪些平台依赖；没有这个文件的模板不装平台运行时（例如纯后端服务）。 */
+const PLATFORM_DEPS_TEMPLATE = 'kaiwu.platform-deps.json';
+interface PlatformDependencyDeclaration {
+  readonly schema: string;
+  readonly dependencies: readonly { readonly name: string; readonly kind: DependencyKind }[];
+}
+async function readPlatformDepsDeclaration(templateRoot: string): Promise<PlatformDependencyDeclaration | undefined> {
+  const file = path.join(templateRoot, PLATFORM_DEPS_TEMPLATE);
+  try {
+    const parsed = JSON.parse(await readFile(file, 'utf8')) as PlatformDependencyDeclaration;
+    if (parsed.schema !== 'kaiwu.template-platform-deps/1') throw new Error(`${PLATFORM_DEPS_TEMPLATE} 的 schema 必须是 kaiwu.template-platform-deps/1`);
+    return parsed;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
 
 /**
  * 资源根：默认取仓库 checkout（本文件位置上溯两级）；发布包由适配器显式注入包内只读资源目录。
@@ -307,8 +327,17 @@ export async function createProduct(input: CreateProductInput, source?: Template
   const gateFiles = profile.includeGate ? await walkTemplate(roots.gateAssetsRoot, path.join('assets', 'project-gate')) : [];
   // includeGate=false 的 profile（node-service）模板根本身就包含 assets/ 副本，不重复注入。
   const controlPlaneFiles = profile.includeGate ? await walkTemplate(roots.controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
-  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles];
-  const planned = [...sourceFiles.map((file) => outputRelativePath(file.relative)), PROJECT_MANIFEST_FILE, CONTROL_PLANE_REGISTRY_FILE];
+  // 模板声明文件是模板元数据，不进产物：产品侧要什么由锁文件表达。
+  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles]
+    .filter((file) => file.relative !== PLATFORM_DEPS_TEMPLATE);
+  // 模板自己声明要哪些平台依赖；装到 `deps/` 固定位置并写锁文件（ADR-20261230 D6）。
+  const platformDeps = await readPlatformDepsDeclaration(profile.root);
+  const planned = [
+    ...sourceFiles.map((file) => outputRelativePath(file.relative)),
+    PROJECT_MANIFEST_FILE,
+    CONTROL_PLANE_REGISTRY_FILE,
+    ...(platformDeps ? [LOCK_FILE, 'deps/'] : []),
+  ];
   const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);
   if (options.dryRun) {
     return {
@@ -359,6 +388,18 @@ export async function createProduct(input: CreateProductInput, source?: Template
     manifest.metadata = { ...metadata, 'kaiwu.product': productMetadata };
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
     await writeFile(path.join(output, CONTROL_PLANE_REGISTRY_FILE), renderedRegistry, { encoding: 'utf8', flag: 'wx' });
+    if (platformDeps) {
+      const version = repoVersion(roots.repoRoot);
+      const staging = path.join(os.tmpdir(), `kw-runtime-${process.pid}-${Date.now()}`);
+      try {
+        buildRuntimeBundle({ out: staging, repoRoot: roots.repoRoot });
+        for (const dependency of platformDeps.dependencies) {
+          installDependency({ projectDir: output, name: dependency.name, kind: dependency.kind, version, sourceDir: staging });
+        }
+      } finally {
+        await rm(staging, { recursive: true, force: true });
+      }
+    }
     if (options.gitInit) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });
       if (git.status !== 0) throw new Error('git init 失败：' + (git.stderr || git.stdout || 'unknown error'));
