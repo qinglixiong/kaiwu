@@ -142,6 +142,7 @@ export function buildContextSlice(graph: ModelGraph, options: ContextSliceOption
     if (depth >= maxDepth) continue;
     const neighbors = (adjacency.get(cur) ?? []).slice().sort(compareCodePoints);
     for (const nb of neighbors) {
+      if (!byKey.has(nb)) continue; // 悬空边指向不存在的节点：跳过，不让非空断言崩溃
       if (!depthByKey.has(nb)) {
         depthByKey.set(nb, depth + 1);
         queue.push(nb);
@@ -157,7 +158,10 @@ export function buildContextSlice(graph: ModelGraph, options: ContextSliceOption
   });
 
   const edges = graph.edges
-    .filter((e) => keySet.has(modelRefKey(e.from)) && keySet.has(modelRefKey(e.to)))
+    .filter((e) =>
+      keySet.has(modelRefKey(e.from)) &&
+      keySet.has(modelRefKey(e.to)) &&
+      (!allowedRelations || allowedRelations.has(e.relation)))
     .slice()
     .sort((a, b) => compareCodePoints(edgeKey(a), edgeKey(b)));
 
@@ -184,6 +188,14 @@ export function buildContextSlice(graph: ModelGraph, options: ContextSliceOption
   const missingByKey = new Map<string, ModelRef>();
   for (const r of rootsSorted) {
     if (!byKey.has(modelRefKey(r))) missingByKey.set(modelRefKey(r), r);
+  }
+  // 切片内节点通过允许关系指向不存在的节点时，把悬空引用如实报告进 missingRefs
+  for (const e of graph.edges) {
+    if (allowedRelations && !allowedRelations.has(e.relation)) continue;
+    const fk = modelRefKey(e.from);
+    const tk = modelRefKey(e.to);
+    if (keySet.has(fk) && !byKey.has(tk)) missingByKey.set(tk, e.to);
+    if (keySet.has(tk) && !byKey.has(fk) && follow === 'both') missingByKey.set(fk, e.from);
   }
 
   const sliceNodeRefs = new Set(nodes.map((n) => modelRefKey(n.ref)));

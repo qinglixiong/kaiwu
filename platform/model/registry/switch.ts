@@ -8,7 +8,7 @@
  * - 引擎只写 `CONTROLLED_DIR` 内并在本次计划输出的文件、只删上一份清单里登记且本次不再需要的文件，
  *   其余任何文件（含 `src/business/`、`src/domain/` 与未登记文件）一律不碰。
  */
-import { resolveTargetConfig } from '../../public/contracts/model-system/src/index.ts';
+import { resolveTargetConfig, validateTargetConfig } from '../../public/contracts/model-system/src/index.ts';
 import type { ModelRealizationEntry, TargetConfig, TargetResolutionOptions } from '../../public/contracts/model-system/src/index.ts';
 import { CONTROLLED_FILE_MARKER, skeletonRenderers } from './skeletons/index.ts';
 import type { SkeletonModuleSpecifiers } from './skeletons/index.ts';
@@ -26,6 +26,8 @@ export type SwitchFailureCode =
   | 'REALIZATION_RESERVED'
   | 'MANIFEST_INVALID'
   | 'CONTROLLED_PATH_FORBIDDEN'
+  | 'CONTROLLED_FILE_MODIFIED'
+  | 'CONCURRENT_SWITCH_IN_PROGRESS'
   | 'SKELETON_RENDER_FAILED';
 
 export interface SwitchIssue {
@@ -118,6 +120,8 @@ export function parseControlledManifest(input: unknown, protectedPaths: readonly
     return fail(`manifest.schema must be "${MODEL_CONTROLLED_MANIFEST_SCHEMA}"`);
   }
   if (!isRecord(input.targetConfig)) return fail('manifest.targetConfig must be an object');
+  const parsedTarget = validateTargetConfig(input.targetConfig);
+  if (!parsedTarget.ok) return fail(`manifest.targetConfig invalid: ${parsedTarget.errors.join('；')}`);
   if (!Array.isArray(input.files)) return fail('manifest.files must be an array');
   const seen = new Set<string>();
   const files: ModelControlledManifestFile[] = [];
@@ -130,6 +134,7 @@ export function parseControlledManifest(input: unknown, protectedPaths: readonly
     } catch (err) {
       return fail(`manifest contains forbidden file path: ${err instanceof Error ? err.message : String(err)}`);
     }
+    if (!/^[0-9a-f]{64}$/.test(item.sha256)) return fail(`manifest file sha256 must be 64 lowercase hex chars for "${item.path}"`);
     if (seen.has(item.path)) return fail(`manifest contains duplicate path "${item.path}"`);
     seen.add(item.path);
     files.push({ path: item.path, sha256: item.sha256 });

@@ -225,10 +225,21 @@ test('switch-target 落盘安全加固：符号链接（含悬空）、非受控
       (err: unknown) => err instanceof TargetSwitchError && err.code === 'CONTROLLED_PATH_FORBIDDEN',
     );
     assert.deepEqual(hashTree(manualProj), before, '人工文件不被覆盖，manifest 也不落盘');
-    // 带标记的旧受控文件可正常重生成
-    fs.writeFileSync(manualView, `${CONTROLLED_FILE_MARKER}\n// old controlled\n`);
-    applyTargetSwitch({ projectDir: manualProj, repoRoot: REPO_ROOT, targetConfig: cfgA });
-    assert.ok(fs.readFileSync(manualView, 'utf8').startsWith(`${CONTROLLED_FILE_MARKER}\n`));
+    // 首次正常落盘后篡改受控文件（保留首行标记但内容哈希偏离 manifest）-> CONTROLLED_FILE_MODIFIED 拒绝覆盖
+    const ownedProj = tmpDir('kaiwu-e2e-owned-');
+    try {
+      applyTargetSwitch({ projectDir: ownedProj, repoRoot: REPO_ROOT, targetConfig: cfgA });
+      const viewAbs = path.join(ownedProj, '.kaiwu/generated/view.ts');
+      fs.writeFileSync(viewAbs, `${CONTROLLED_FILE_MARKER}\nexport const userEdited = 42;\n`);
+      const beforeTamper = hashTree(ownedProj);
+      assert.throws(
+        () => applyTargetSwitch({ projectDir: ownedProj, repoRoot: REPO_ROOT, targetConfig: cfgB }),
+        (err: unknown) => err instanceof TargetSwitchError && err.code === 'CONTROLLED_FILE_MODIFIED',
+      );
+      assert.deepEqual(hashTree(ownedProj), beforeTamper, '人工改过的受控文件不被覆盖，其它文件也零写入');
+    } finally {
+      fs.rmSync(ownedProj, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(manualProj, { recursive: true, force: true });
   }

@@ -2,6 +2,8 @@
  * Verification Node 执行器：真实执行模型图校验、共址实现清单校验、存储 TCK 与 HTTP 契约探针，再汇总成统一报告。
  * 外部可注入任意异步验证探针（测试或 CI 可替换为不同数据源），所有异常都被捕获记为 failed check 而不中断其他检查。
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { modelRefKey, validateModelGraph } from '../shared/index.ts';
 import { evaluateConformance } from '../engine/conformance.ts';
 import type { ModelGraph } from '../shared/index.ts';
@@ -61,8 +63,8 @@ export async function runModelVerificationSuite(options: RunModelVerificationOpt
           kind: 'conformance',
           target: 'ModelGraph',
           status: 'passed',
-          summary: `合规引擎运行完成：扫描出 ${conf.plan.length} 个待办缺口（信息性统计，不将预留位直接判为验证失败）`,
-          details: { summary: conf.summary },
+          summary: `合规引擎执行成功（注意：引擎运行成功 ≠ 业务模型全合规）；当前已知待办缺口 ${conf.plan.length} 个`,
+          details: { summary: conf.summary, engineExecution: 'passed', knownGapCount: conf.plan.length, businessCompliance: conf.plan.length === 0 ? 'no-known-gaps' : 'known-gaps-present' },
         });
       }
     } catch (e) {
@@ -85,13 +87,34 @@ export async function runModelVerificationSuite(options: RunModelVerificationOpt
   if (options.scanRepoRoot) {
     try {
       const cat = collectRealizationCatalog(options.scanRepoRoot);
+      const missingEntrypoints: string[] = [];
+      for (const item of cat.items) {
+        const ep = item.realization.entrypoint;
+        if (!fs.existsSync(path.join(options.scanRepoRoot, ep))) missingEntrypoints.push(`${item.realization.slot}/${item.realization.id} -> ${ep}`);
+      }
+      const graphNodeKeys = options.graph ? new Set(options.graph.nodes.map((n) => modelRefKey(n.meta.ref))) : null;
+      const missingImplements: string[] = [];
+      if (graphNodeKeys) {
+        for (const item of cat.items) {
+          for (const spec of item.realization.implements) {
+            if (!graphNodeKeys.has(spec)) missingImplements.push(`${item.realization.slot}/${item.realization.id} -> ${spec}`);
+          }
+        }
+      }
+      const registryProblems = [
+        ...(cat.items.length === 0 ? ['扫描范围内未发现任何 realizations.json 条目（空扫描不算验证通过）'] : []),
+        ...(missingEntrypoints.length > 0 ? [`入口文件不存在（${missingEntrypoints.length}）：${missingEntrypoints.join('；')}`] : []),
+        ...(missingImplements.length > 0 ? [`implements 规范不在模型图中（${missingImplements.length}）：${missingImplements.join('；')}`] : []),
+      ];
       checks.push({
         id: 'realizations-catalog-scan',
         kind: 'registry',
         target: options.scanRepoRoot,
-        status: 'passed',
-        summary: `共址实现清单扫描通过（${cat.items.length} 条登记，无重复）`,
-        details: { count: cat.items.length },
+        status: registryProblems.length === 0 ? 'passed' : 'failed',
+        summary: registryProblems.length === 0
+          ? `共址实现清单通过：${cat.items.length} 条登记无重复、entrypoint 文件全部存在${graphNodeKeys ? '、implements 规范引用全部命中模型图' : ''}`
+          : `共址实现清单登记后核验未通过：${registryProblems.join('；')}`,
+        details: { count: cat.items.length, missingEntrypoints, missingImplements },
       });
     } catch (e) {
       checks.push({ id: 'realizations-catalog-scan', kind: 'registry', target: options.scanRepoRoot, status: 'failed', summary: errText(e) });

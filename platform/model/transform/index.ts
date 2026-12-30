@@ -32,8 +32,18 @@ function edgeKey(e: ModelEdge): string {
   return `${modelRefKey(e.from)}|${e.relation}|${modelRefKey(e.to)}`;
 }
 
+/** 键按码点排序的规范化 JSON 序列化：对象属性插入顺序不同但内容相同，不产生假差异。 */
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value ?? null);
+  if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v === undefined ? null : v)).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => compareCodePoints(a, b));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+}
+
 function nodeSignature(node: ModelNode): string {
-  return JSON.stringify({ meta: node.meta, model: node.model ?? null });
+  return canonicalJson({ meta: node.meta, model: node.model ?? null });
 }
 
 function metaChangedFields(before: ModelNode, after: ModelNode): string[] {
@@ -41,9 +51,9 @@ function metaChangedFields(before: ModelNode, after: ModelNode): string[] {
   const bMeta = before.meta as unknown as Record<string, unknown>;
   const aMeta = after.meta as unknown as Record<string, unknown>;
   for (const key of new Set([...Object.keys(bMeta), ...Object.keys(aMeta)]).values()) {
-    if (JSON.stringify(bMeta[key]) !== JSON.stringify(aMeta[key])) fields.push(`meta.${key}`);
+    if (canonicalJson(bMeta[key]) !== canonicalJson(aMeta[key])) fields.push(`meta.${key}`);
   }
-  if (JSON.stringify(before.model ?? null) !== JSON.stringify(after.model ?? null)) fields.push('model');
+  if (canonicalJson(before.model ?? null) !== canonicalJson(after.model ?? null)) fields.push('model');
   return fields.sort(compareCodePoints);
 }
 
@@ -96,7 +106,7 @@ const SLOT_TO_SPEC_KINDS: Record<string, readonly string[]> = {
   host: ['RuntimeTopology', 'HostRuntimeSpec', 'HostSpec'],
   client: ['ClientRuntimeSpec', 'ClientRuntime'],
   shellAdapter: ['ShellSlot', 'ShellEmbedding', 'ShellAdapterSpec'],
-  buildPreset: ['ProjectArchetype', 'BuildPresetSpec'],
+  buildPreset: ['BuildPreset', 'ProjectArchetype', 'BuildPresetSpec', 'RuntimeTopology'],
 };
 
 /** 在真实图里按 TargetConfig 维度和选中的 id 找最贴切的规范节点（找不到则退回同槽位第一个规范）。 */
@@ -113,6 +123,12 @@ export function findSpecForDimension(graph: ModelGraph, dimension: string, value
     const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, '');
     const exact = candidates.find((n) => n.meta.ref.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(normalized));
     if (exact) return exact.meta.ref;
+    // 名字不直接出现在规范节点上时，顺着选中实现 PSM 节点的真实 implements 边找它声明实现的 PIM 规范（如 buildPreset）
+    const psms = graph.nodes.filter((n) => n.meta.layer === 'realization' && n.meta.ref.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normalized);
+    const psmKeys = new Set(psms.map((n) => modelRefKey(n.meta.ref)));
+    const implSpecKeys = new Set(graph.edges.filter((e) => e.relation === 'implements' && psmKeys.has(modelRefKey(e.from))).map((e) => modelRefKey(e.to)));
+    const viaImplements = candidates.find((n) => implSpecKeys.has(modelRefKey(n.meta.ref)));
+    if (viaImplements) return viaImplements.meta.ref;
   }
   return candidates[0]?.meta.ref;
 }

@@ -129,8 +129,12 @@ export function configsToQueryParams(baseline: TargetConfig, target: TargetConfi
   return out;
 }
 
+/** 当前骨架生成器真正生成运行时代码接线的维度；其余维度现阶段只把选中值写入配置快照。 */
+export const RUNTIME_SKELETON_WIRED_DIMENSIONS: ReadonlySet<string> = new Set(['framework', 'renderMode', 'storage']);
+
 export interface SwitchPreviewChangeRow {
   readonly dimension: PreviewDimension;
+  readonly runtimeWired: boolean;
   readonly title: string;
   readonly fromLabel: string;
   readonly toLabel: string;
@@ -212,6 +216,7 @@ export function computeSwitchPreview(
     const targetEntry = targetRes.ok ? targetRes.selected[meta.dimension] : undefined;
     return {
       dimension: meta.dimension,
+      runtimeWired: RUNTIME_SKELETON_WIRED_DIMENSIONS.has(meta.dimension),
       title: meta.title,
       fromLabel: labelForDim(meta.dimension, fromId),
       toLabel: labelForDim(meta.dimension, toId),
@@ -394,13 +399,19 @@ export function renderSwitchPreviewSection(props: SwitchPreviewViewProps): React
       },
         h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
           h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, row.title),
-          row.changed ? h('span', { className: 'kw-badge', style: { fontSize: '11px' } }, '将重生成') : h('span', { className: 'kw-muted', style: { fontSize: '11px' } }, '保持不动')),
+          row.changed
+            ? h('span', { className: 'kw-badge', style: { fontSize: '11px' } }, row.runtimeWired ? '将重生成骨架' : '仅改配置快照')
+            : h('span', { className: 'kw-muted', style: { fontSize: '11px' } }, '保持不动')),
         h('div', { style: { fontSize: '13px' } }, `${row.fromLabel} → ${row.toLabel}`)))),
 
     h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' } },
       h('div', { style: { border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '8px', padding: '10px 12px', display: 'grid', gap: '6px' } },
         h('strong', { style: { fontSize: '13px' } }, '受控部分：按配置自动重生成'),
         h('p', { style: { margin: 0, fontSize: '12px' } }, preview.controlledSummary),
+        preview.ok && preview.changedCount > 0 && preview.changes.some((c) => c.changed && !c.runtimeWired)
+          ? h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '11px', lineHeight: 1.6 } },
+              '诚实边界：目前只有「前端框架 / 渲染方式 / 存储方式」3 个维度会在受控文件里生成真实运行代码接线；其余标「仅改配置快照」的维度（宿主、部署、客户端、嵌入、构建预设）在仓库里有各自实现，但切换骨架现阶段只记录配置值，外部 AI 拿到后仍需按快照把对应入口接上线。')
+          : null,
         preview.planItems.length > 0
           ? h('ul', { style: { margin: 0, paddingLeft: '18px', fontSize: '12px', display: 'grid', gap: '4px' } },
               ...preview.planItems.map((p) => h('li', { key: p.id, title: p.why }, p.title)))
