@@ -6,7 +6,7 @@
  * 全部走 Node 原生类型剥离与 esbuild，产物零运行依赖、零平台源码引用。
  */
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { readFileSync, type Dirent } from 'node:fs';
+import { existsSync, readFileSync, type Dirent } from 'node:fs';
 import { dirname, extname, join, relative } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 
@@ -18,10 +18,42 @@ export const PRODUCT_STYLESHEETS: ReadonlyArray<readonly [string, string]> = [
   ['dialog', 'appearance/look.css'],
 ];
 
-/** 依赖资产里的某个文件：版本从该资产的 `entry.json` 读，换版本不用改构建脚本。 */
-export function assetFile(root: string, assetId: string, assetRelative: string): string {
-  const entry = JSON.parse(readFileSync(join(root, 'deps', 'assets', assetId, 'entry.json'), 'utf8')) as { version: string };
-  return join(root, 'deps', 'assets', assetId, entry.version, assetRelative);
+/** 平台仓根：从项目根向上找到带平台工具链的目录，模板源码态据此引用同仓资产。 */
+function findPlatformRepoRoot(from: string): string {
+  let dir = from;
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (existsSync(join(dir, 'platform', 'tools', 'platform-deps.ts'))) return dir;
+    const up = dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  throw new Error(`找不到平台仓库根：${from}`);
+}
+
+/**
+ * 依赖资产里的某个文件。安装态（产品）从 `deps/assets/<id>/entry.json` 读版本；
+ * 源码态（模板在本仓自测）按模板的 `kaiwu.platform-deps.json` 声明的来源取同仓资产。
+ * 两态同一份构建脚本，换版本或换位置都不用改脚本。
+ */
+export function assetFile(projectRoot: string, assetId: string, assetRelative: string): string {
+  const installed = join(projectRoot, 'deps', 'assets', assetId);
+  const entryFile = join(installed, 'entry.json');
+  if (existsSync(entryFile)) {
+    const { version } = JSON.parse(readFileSync(entryFile, 'utf8')) as { version: string };
+    return join(installed, version, assetRelative);
+  }
+  const declarationFile = join(projectRoot, 'kaiwu.platform-deps.json');
+  if (!existsSync(declarationFile)) {
+    throw new Error(`依赖未安装且没有模板声明：${assetId}（缺 ${declarationFile}）`);
+  }
+  const declaration = JSON.parse(readFileSync(declarationFile, 'utf8')) as {
+    dependencies?: ReadonlyArray<{ name: string; kind: string; source: string }>;
+  };
+  const dependency = declaration.dependencies?.find((item) => item.name === assetId && item.kind === 'assets');
+  if (dependency === undefined) {
+    throw new Error(`模板没有声明资产依赖：${assetId}（在 kaiwu.platform-deps.json 补一条 assets 依赖）`);
+  }
+  return join(findPlatformRepoRoot(projectRoot), dependency.source, assetRelative);
 }
 
 /** 递归列出目录里的普通文件（跳过点文件与 node_modules），构建脚本只按这份清单干活。 */

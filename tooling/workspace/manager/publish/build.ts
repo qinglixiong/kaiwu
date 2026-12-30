@@ -113,21 +113,78 @@ async function copyJsonAssets(libDir: string): Promise<number> {
   return copied;
 }
 
-/** 门禁一：`lib/` 内所有相对导入必须落在包内且目标存在（编译闭包完整）。 */
+/**
+ * 门禁一：`lib/` 内所有相对导入必须落在包内且目标存在（编译闭包完整）。
+ *
+ * 用 esbuild 真实解析模块图，不拿正则扫源码文本：代码生成器里的模板字符串会写出
+ * `export * from '../…'` 这类文本，正则会把它们当成 import 误报。
+ */
 async function assertClosureComplete(libDir: string): Promise<void> {
-  const specifier = /(?:from\s*|import\s*\(\s*)['"](\.[^'"]*)['"]/g;
+  const entries = (await walkFiles(libDir))
+    .filter((file) => file.relative.endsWith('.js'))
+    .map((file) => file.source);
+  if (entries.length === 0) return;
+  const { build } = await import('esbuild');
+  let inputs: readonly string[] = [];
+  try {
+    const result = await build({
+      entryPoints: entries,
+      outdir: libDir,
+      bundle: true,
+      write: false,
+      metafile: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      logLevel: 'silent',
+      absWorkingDir: libDir,
+    });
+    inputs = Object.keys(result.metafile?.inputs ?? {});
+  } catch (error) {
+    const errors = (error as { errors?: ReadonlyArray<{ text: string; location?: { file?: string } | null }> }).errors ?? [];
+    const detail = errors
+      .map((item) => `${item.location?.file === undefined ? '' : path.relative(libDir, item.location.file)}${item.text}`)
+      .join('；');
+    fail(`编译闭包不完整：${detail.length > 0 ? detail : String(error)}`);
+  }
+  for (const input of inputs) {
+    const relative = path.relative(libDir, path.resolve(libDir, input));
+    if (relative.startsWith('..') || path.isAbsolute(relative)) fail(`编译闭包越出包内：${input}`);
+  }
+}
+
+/**
+ * 包内落地平台子路径入口：平台源码以 `#kaiwu/*` 消费同仓资产（仓库内由根 package.json 的
+ * `imports` 解析），分发包把平台源码一起编译进 `lib/` 后，必须把这套说明符在包内重新指到编译产物，
+ * 否则仓库外一 import 就 ERR_PACKAGE_IMPORT_NOT_DEFINED。映射仍来自仓库根 `imports` 这一份事实。
+ */
+async function writePlatformImportMap(outDir: string, libDir: string): Promise<void> {
+  const manifestFile = path.join(outDir, 'package.json');
+  const manifest = JSON.parse(await fs.promises.readFile(manifestFile, 'utf8')) as {
+    imports?: Record<string, string>;
+  } & Record<string, unknown>;
+  const declared = (JSON.parse(await fs.promises.readFile(path.join(repoRoot, 'package.json'), 'utf8')) as {
+    imports?: Record<string, string>;
+  }).imports ?? {};
+  const used = new Set<string>();
   for (const file of await walkFiles(libDir)) {
     if (!file.relative.endsWith('.js')) continue;
     const text = await fs.promises.readFile(file.source, 'utf8');
-    for (const match of text.matchAll(specifier)) {
-      const target = match[1];
-      if (target === undefined) continue;
-      const resolved = path.resolve(path.dirname(file.source), target);
-      const relative = path.relative(libDir, resolved);
-      if (relative.startsWith('..') || path.isAbsolute(relative)) fail(`编译闭包越出包内：${file.relative} → ${target}`);
-      if (!fs.existsSync(resolved)) fail(`编译闭包缺失目标：${file.relative} → ${target}`);
+    for (const match of text.matchAll(/['"](#kaiwu\/[a-z0-9-]+)['"]/g)) {
+      const specifier = match[1];
+      if (specifier !== undefined) used.add(specifier);
     }
   }
+  const imports: Record<string, string> = {};
+  for (const specifier of [...used].sort()) {
+    const target = declared[specifier];
+    if (target === undefined) fail(`包内引用了未声明的平台子路径：${specifier}（在根 package.json 的 imports 里登记）`);
+    const compiled = target.replace(/\.ts$/, '.js').replace(/^\.\//, './lib/');
+    if (!fs.existsSync(path.join(outDir, compiled))) fail(`平台子路径入口未随包编译：${specifier} → ${compiled}`);
+    imports[specifier] = compiled;
+  }
+  manifest.imports = imports;
+  await fs.promises.writeFile(manifestFile, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 }
 
 /** 门禁二：产物不得包含构建机仓库绝对路径。 */
@@ -244,6 +301,7 @@ async function main(): Promise<void> {
   await assertResourceManifest(resourcesRoot, resources);
 
   await fs.promises.copyFile(PACKAGE_SOURCE, path.join(outDir, 'package.json'));
+  await writePlatformImportMap(outDir, libDir);
   for (const name of ['README.md'] as const) {
     await fs.promises.copyFile(path.join(here, name), path.join(outDir, name));
   }

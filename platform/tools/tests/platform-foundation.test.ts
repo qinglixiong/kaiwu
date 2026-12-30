@@ -76,12 +76,20 @@ test('包间协作纪律：跨包只走公开契约或公开入口，不 import 
   assert.deepEqual(offenders, [], '跨包导入只能指向公开契约或公开入口：\n' + offenders.join('\n'));
 });
 
-test('样板消费纪律：宿主只消费资产皮肤，不内联覆盖资产选择器', () => {
+test('样板消费纪律：宿主只消费资产皮肤，不内联覆盖资产选择器', async () => {
   const render = read('platform/app/render.ts');
   for (const selector of ['.kw-cdrop__', '.kw-tabs__', '.kw-row{', '.kw-button']) {
     assert.equal(render.includes(selector), false, `宿主不得内联资产皮肤选择器 ${selector}`);
   }
-  const assets = read('platform/app/assets.ts');
-  assert.match(assets, /'\/assets\/cascade-dropdown\.css': 'components\/cascade-dropdown\/appearance\/look\.css'/);
-  assert.match(assets, /'\/assets\/tabs\.css': 'components\/tabs\/appearance\/look\.css'/);
+  // 断言对外可观测的路由表与加载顺序，不匹配源码里的写法：写法（单表/双表/生成）可以变，路由不能变。
+  const { ASSET_ROUTES, ASSET_STYLESHEETS } = await import('../../app/assets.ts');
+  const expected: Record<string, string> = {
+    '/assets/cascade-dropdown.css': 'components/cascade-dropdown/appearance/look.css',
+    '/assets/tabs.css': 'components/tabs/appearance/look.css',
+  };
+  for (const [url, file] of Object.entries(expected)) {
+    assert.equal(ASSET_ROUTES[url], file, `资产路由不对：${url}`);
+    assert.ok(ASSET_STYLESHEETS.includes(url), `公共样式栈必须带 ${url}`);
+    assert.ok(fs.existsSync(path.join(ROOT, 'platform/frontend', file)), `登记文件不存在：${file}`);
+  }
 });
