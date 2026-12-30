@@ -1,5 +1,5 @@
 {
-  "version": "0.10.0",
+  "version": "0.10.1",
   "source": "platform/frontend/layouts/console",
   "contractSurface": true,
   "removable": true

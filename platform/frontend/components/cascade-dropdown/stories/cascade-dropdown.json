@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "cascade-dropdown",
-  "version": "0.2.0",
   "kind": "component",
   "category": "component",
   "title": "下拉级联",

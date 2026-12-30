@@ -55,7 +55,8 @@ export interface ShowcaseCatalogView {
 }
 
 interface LoadedCatalog {
-  catalog: AssetPreviewCatalog;
+  /** 版本在装载时已解析：stories 可省略，缺失就取资产 manifest 的版本。 */
+  catalog: AssetPreviewCatalog & { version: string };
   storiesPath: string;
   diagnostic?: string;
 }
@@ -113,7 +114,12 @@ function scanCatalogs(frontendDir: string): LoadedCatalog[] {
       loaded.push({ catalog: { schema: 'kaiwu.asset-preview/1', asset: String(manifest.capability ?? 'unknown'), version: String(manifest.version ?? '0.0.0'), kind: 'layout', title: String(manifest.capability ?? 'unknown'), stories: [] }, storiesPath, diagnostic: `stories 校验失败：${validation.errors.join('；')}` });
       continue;
     }
-    const catalog = raw as AssetPreviewCatalog;
+    // 版本只有一处事实（资产 manifest）：stories 不再重复声明，这里补上再往下游传。
+    const declared = raw as AssetPreviewCatalog;
+    const catalog: AssetPreviewCatalog & { version: string } = {
+      ...declared,
+      version: declared.version ?? String(manifest.version ?? '0.0.0'),
+    };
     const diagnostic = RENDERER_FACTORIES[catalog.asset] === undefined ? `缺少资产 ${catalog.asset} 的平台预览渲染适配器` : undefined;
     loaded.push({ catalog, storiesPath, ...(diagnostic === undefined ? {} : { diagnostic }) });
   }

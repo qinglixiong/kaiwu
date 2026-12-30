@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "button",
-  "version": "0.3.0",
   "kind": "component",
   "category": "component",
   "title": "按钮",

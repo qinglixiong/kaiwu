@@ -7,7 +7,6 @@
   "required": [
     "schema",
     "asset",
-    "version",
     "kind",
     "title",
     "stories"

@@ -41,7 +41,6 @@ Kaiwu 让不懂代码的用户用自然语言与 AI 创建、开发、部署、�
 - `npm run test:scope` 按改动影响面选测（只跑依赖闭包含本次改动的用例）；单文件 `npm run test:one <文件>`；仓库无全量入口
 - `node platform/tools/check-source-policy.ts` 语言政策（禁手写 JS/MJS、禁 CJS 导出）；`node platform/tools/check-method-entry.ts` 方法入口自检
 - `node platform/tools/cleanup-workspaces.ts` 只读盘点缓存盘与 `/tmp` 残留
-- 前端资产证据 `node platform/frontend/evidence/run.ts` 按需看效果时再用，不默认跑
 
 ## 目录路由
 

@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "template-list",
-  "version": "0.2.0",
   "kind": "layout",
   "category": "page-template",
   "title": "列表页模板",

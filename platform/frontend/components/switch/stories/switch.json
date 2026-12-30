@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "switch",
-  "version": "0.1.0",
   "kind": "component",
   "category": "component",
   "title": "开关",

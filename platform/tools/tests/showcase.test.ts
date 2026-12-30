@@ -15,10 +15,10 @@ const CONSOLE_DIR = path.join(FRONTEND, 'layouts/console');
 test('资产预览契约校验 Console stories，且静态示例页已退出入口', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
   assert.equal(manifest.preview?.stories, 'stories/console-shell.json');
-  const raw = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'stories/console-shell.json'), 'utf8')) as { version: string };
+  const raw = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'stories/console-shell.json'), 'utf8')) as { version?: string };
   const result = validateAssetPreviewCatalog(raw);
   assert.deepEqual(result, { ok: true, errors: [] });
-  assert.equal(raw.version, manifest.version);
+  assert.equal(raw.version, undefined, '资产版本只在 manifest 声明一次，stories 不再重复');
   assert.equal(fs.existsSync(path.join(CONSOLE_DIR, 'examples/cockpit-shell.html')), false, '不应再维护静态示例 HTML');
   assert.equal(fs.existsSync(path.join(CONSOLE_DIR, 'preview/index.html')), false, '不应再维护静态预览 HTML');
 });

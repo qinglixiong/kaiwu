@@ -87,7 +87,6 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 - 分步推演视图按里程碑顺序展示切片、验收条件与 `task-<id>` / `acc-<id>` 状态（投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一给出，统一应用 Studio 模块使用同一份）；契约目前只要求 `slice` / `acceptance` 非空，验收是否可机器判定尚未定义，页面只展示原文与状态、不自行判定通过。
 - 任务/AI 协作/部署运营/组织设置模块尚未建设；底部状态中的任务与健康为真实空值。
 - 项目级布局偏好持久化 UI 尚未建立；当前由 URL `?layout=console|topnav` 选择布局，布局值复用组合根预检与装配路径。
-- 真实浏览器验收可按需运行 `npm run evidence:app`（结构断言、直达路由、Overlay、主题几何、移动端、layout 切换与截图证据）；不做默认门禁。
 
 ## 项目创建规则（Studio）
 

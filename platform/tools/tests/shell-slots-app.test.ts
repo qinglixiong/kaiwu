@@ -30,7 +30,6 @@ test('Console 资产声明为 kaiwu.shell-slots/1 并通过契约校验，语义
   const layout = loaded.layout!;
   assert.equal(layout.schema, 'kaiwu.shell-slots/1');
   assert.equal(layout.layout, 'console');
-  assert.equal(layout.version, '0.8.0');
   assert.deepEqual(layout.regions.map((region) => region.id), ['side', 'header', 'tabstrip', 'content', 'bottom', 'overlay', 'drawer']);
   assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20 });
   assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
@@ -75,7 +74,6 @@ test('topnav 布局资产已注册为 kaiwu.shell-slots/1，同一份平台 Prof
   const layout = loaded.layout!;
   assert.equal(layout.schema, 'kaiwu.shell-slots/1');
   assert.equal(layout.layout, 'topnav');
-  assert.equal(layout.version, '0.1.0');
   assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'content', 'overlay', 'drawer']);
   assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20 });
   assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });

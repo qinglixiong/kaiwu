@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import 级联状态函数 与类型，不 import 内部 src/）",
@@ -19,9 +19,6 @@
   "interactionModel": "Headless 级联状态：上一级决定下一级候选；browse 级不覆盖已打开工作；open 级推进打开路径；浏览路径分叉时不高亮为打开态",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "platform/frontend/components/cascade-nav/tests/cascade.test.ts（7/7 状态机契约）+ 资产总览真实浏览器验收（七个并列面、第三级候选联动、深链与深色主题）",
-    "verifiedAt": "2026-12-29",
-    "coveredBy": "platform/frontend/components/cascade-nav/tests/cascade.test.ts + 资产中心 #/assets.catalog?view=overview 实测",
     "knownGaps": []
   }
 }

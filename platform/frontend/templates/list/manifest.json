@@ -6,7 +6,7 @@
   "bucket": "frontend",
   "kind": "templates",
   "side": "frontend",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
@@ -78,9 +78,6 @@
   "interactionModel": "纯结构骨架：区域与状态由 props 驱动，工具条与集合区的交互由宿主注入的组件承担；零运行时常驻脚本",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "品牌自有模板包：本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-30",
-    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
     "knownGaps": [
       "手机端集合区卡片化由宿主提供的集合区组件承担，模板只约束区域折叠、工具条单列与批量条固定底栏",
       "行操作菜单与筛选抽屉为宿主注入的组件内容，模板不内置下拉或抽屉行为"

@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "console",
-  "version": "0.10.0",
   "kind": "layout",
   "category": "app-shell",
   "title": "驾驶舱 Shell",

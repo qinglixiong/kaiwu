@@ -18,7 +18,6 @@ describe('Console 资产预览故事', () => {
     const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as { schema: string; asset: string; version: string; kind: string; category: string; ends: Record<string, { label: string; width: number; height: number }>; stories: Array<{ id: string; title: string; ends?: string[]; defaultEnd?: string; themes?: string[]; defaultTheme?: string }> };
     assert.equal(catalog.schema, 'kaiwu.asset-preview/1');
     assert.equal(catalog.asset, 'console');
-    assert.equal(catalog.version, manifest.version);
     assert.equal(catalog.kind, 'layout');
     assert.equal(catalog.category, 'app-shell');
     assert.deepEqual(Object.keys(catalog.ends), ['desktop', 'tablet', 'mobile']);

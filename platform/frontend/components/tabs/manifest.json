@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
@@ -19,9 +19,6 @@
   "interactionModel": "WAI-ARIA Tabs：tablist/tab/tabpanel、roving tabindex、自动激活方向键、Escape 关闭网格选择；disablePicker 时点已选页签派发 kw:tabs-reselect 交给宿主的行末下拉",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "本地按需 npm run evidence（真实浏览器 + 双视口 + 截图）",
-    "verifiedAt": "2026-12-29",
-    "coveredBy": "platform/frontend/components/tabs/tests/tabs.test.ts + 资产中心真实页面 Playwright 验收",
     "knownGaps": []
   },
   "preview": {

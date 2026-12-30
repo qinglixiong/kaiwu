@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
@@ -21,9 +21,6 @@
   "interactionModel": "closed / hover / pinned 三态：横向标准行容器常驻且只占三行标准行高；hover→click 同触发器只升级为 pinned 绝不关闭，pinned 不受指针离开与宿主重绘影响；关闭只允许 Esc、pinned 再点同触发器、点击浮层外部（画布 iframe 由透明遮罩接管）、点击候选项确认、切换另一浮层五个显式入口；小屏一屏一列下钻与返回，drill=0 隐藏返回按钮",
   "maturity": {
     "level": "evidence-backed",
-    "evidence": "platform/frontend/components/cascade-dropdown/tests/dropdown.test.ts + browser-contract.test.ts 全过 + platform/frontend/evidence/browser-contracts/overview.contract.ts 固化 14 条真实浏览器交互契约全过 + 1440/1024/390 三档（三行高 92px、1024 画布宽 738、390 零横向溢出、7 层贴片 0 重叠 0 越界、深链别名、键盘焦点接管、10 轮快速操作零残留、标签恒定 1、控制台 0 错误）",
-    "verifiedAt": "2026-12-29",
-    "coveredBy": "platform/frontend/components/cascade-dropdown/tests/*.test.ts + platform/frontend/evidence/browser-contracts/overview.contract.ts",
     "knownGaps": []
   },
   "preview": {

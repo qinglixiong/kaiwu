@@ -90,7 +90,7 @@ describe('S06 React/Vue 真实宿主 conformance（Playwright）', () => {
     const browser = await launchBrowser();
     if (!browser) {
       if (REQUIRE_BROWSER) assert.fail('缺少可用 Chromium/Chrome，无法执行真实宿主验收');
-      t.skip('本机没有可用 Chromium/Chrome，真实宿主验收需在有浏览器的环境按需跑 npm run evidence');
+      t.skip('本机没有可用 Chromium/Chrome，真实宿主验收需在有浏览器的环境手动跑一次');
       return;
     }
     try {
