@@ -204,6 +204,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
   const [overlayTarget, setOverlayTarget] = React.useState<HTMLElement | null>(null);
   const [regions, setRegions] = React.useState<readonly OverviewRegion[]>([]);
   const [selectedRegionUi, setSelectedRegionUi] = React.useState('');
+  const [linkPoints, setLinkPoints] = React.useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const rootRef = React.useRef<HTMLElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const scaleRef = React.useRef(1);
@@ -387,10 +388,6 @@ export function AssetOverviewHost(): React.ReactElement | null {
         patchRouteParams({ view: 'overview', theme: value });
         return;
       }
-      if (key === 'ov-region-tab') {
-        patchRouteParams({ view: 'overview', region: value === '__all' ? '' : value, item: '' });
-        return;
-      }
       if (key === 'ov-item') {
         patchRouteParams({ view: 'overview', item: value === '__all' ? '' : value });
         return;
@@ -403,7 +400,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-region-tab', 'ov-item', 'ov-theme', 'ov-end'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
@@ -444,10 +441,37 @@ export function AssetOverviewHost(): React.ReactElement | null {
     };
   }, []);
 
-  if (overlayTarget === null || regions.length === 0) return null;
+  React.useEffect(() => {
+    if (selectedRegionUi === '') { setLinkPoints(null); return; }
+    let raf = 0;
+    let alive = true;
+    const measure = (): void => {
+      if (!alive) return;
+      const fromEl = document.querySelector(`[data-ov-hot-region="${CSS.escape(selectedRegionUi)}"]`);
+      const toEl = document.querySelector(`[data-ov-pick-region="${CSS.escape(selectedRegionUi)}"]`);
+      if (fromEl === null || toEl === null) {
+        setLinkPoints(null);
+      } else {
+        const fr = fromEl.getBoundingClientRect();
+        const tr = toEl.getBoundingClientRect();
+        const fromLeft = (tr.left + tr.width / 2) < (fr.left + fr.width / 2);
+        const x1 = fromLeft ? fr.left : fr.right;
+        const y1 = fr.top + fr.height / 2;
+        const x2 = fromLeft ? tr.right : tr.left;
+        const y2 = tr.top + Math.min(tr.height / 2, 16);
+        setLinkPoints((prev) => (prev !== null && Math.abs(prev.x1 - x1) < 0.5 && Math.abs(prev.y1 - y1) < 0.5 && Math.abs(prev.x2 - x2) < 0.5 && Math.abs(prev.y2 - y2) < 0.5)
+          ? prev
+          : { x1, y1, x2, y2 });
+      }
+      raf = window.requestAnimationFrame(measure);
+    };
+    measure();
+    return () => { alive = false; window.cancelAnimationFrame(raf); };
+  }, [selectedRegionUi]);
+
   const layer = layerRef.current;
-  if (layer !== 'slot' && layer !== 'shell') return null;
-  const pins = regions.map((region) => {
+  const pins = (overlayTarget !== null && regions.length > 0 && (layer === 'slot' || layer === 'shell')) ? (() => {
+  return regions.map((region) => {
     if (layer === 'slot' && region.count === 0) return null;
     return React.createElement('button', {
       key: region.id, type: 'button', className: 'aw-ov-region-hot',
@@ -461,5 +485,25 @@ export function AssetOverviewHost(): React.ReactElement | null {
       React.createElement('b', null, region.label),
       React.createElement('em', null, String(region.count))));
   });
-  return createPortal(React.createElement(React.Fragment, null, pins), overlayTarget) as unknown as React.ReactElement;
+  })() : [];
+
+  const nodes: React.ReactNode[] = [];
+  if (overlayTarget !== null && pins.length > 0) {
+    nodes.push(createPortal(React.createElement(React.Fragment, null, pins), overlayTarget));
+  }
+  if (linkPoints !== null && typeof document !== 'undefined') {
+    const { x1, y1, x2, y2 } = linkPoints;
+    const dir = x2 >= x1 ? 1 : -1;
+    const dx = Math.max(48, Math.abs(x2 - x1) * 0.45);
+    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dir * dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dir * dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    nodes.push(createPortal(
+      React.createElement('svg', { className: 'aw-ov-link-svg', 'aria-hidden': 'true', key: `link-${selectedRegionUi}` },
+        React.createElement('path', { className: 'aw-ov-link-draw', d, pathLength: 1 }),
+        React.createElement('path', { className: 'aw-ov-link-flow', d }),
+        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x1, cy: y1, r: 3 }),
+        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x2, cy: y2, r: 3.5 })),
+      document.body,
+    ));
+  }
+  return React.createElement(React.Fragment, null, nodes) as unknown as React.ReactElement;
 }

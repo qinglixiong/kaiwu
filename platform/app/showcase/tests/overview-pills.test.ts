@@ -41,9 +41,8 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/模板/区�
 
     assert.ok(tabsGroupText(html, 'ov-shell').includes('顶栏导航外壳'));
     assert.ok(tabsGroupText(html, 'ov-shell').includes('侧边导航外壳'));
-    assert.ok(tabsGroupText(html, 'ov-region-tab').includes('侧边分区'), '外壳一级子项含区域胶囊');
-    const regionHtml = await render({ view: 'overview', region: 'side' });
-    assert.ok(tabsGroupText(regionHtml, 'ov-region-tab').includes('aria-selected="true"'), '区域胶囊支持按 region 参数选中');
+    assert.ok(!html.includes('data-kw-tabs="ov-region-tab"'), '区域不再单独占一行胶囊');
+    assert.ok(html.includes('data-ov-pick-region="side"') && html.includes('aw-ov-region-chips'), '右侧直接展示各分区槽位标签');
     assert.ok(tabsGroupText(html, 'ov-theme').includes('深色'), '画布工具条提供全局主题切换');
 
     const slotHtml = await render({ view: 'overview', facet: 'slot' });
