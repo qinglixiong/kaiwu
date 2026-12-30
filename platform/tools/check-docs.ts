@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * 文档检查：校验入口文档、Markdown 相对链接与现行文档中的内联仓库路径。
+ * 文档检查：校验入口文档、Markdown 相对链接、现行文档内联仓库路径与 ADR 索引覆盖。
  * - 核心入口文档存在，根 README 链接到架构与治理索引，CLAUDE.md 只转发 AGENTS.md；
  * - 全仓 Markdown（跳过生成目录与依赖目录）的相对链接均可解析；
- * - 现行文档反引号里的仓库相对路径必须存在（历史记录、第三方 pstack 与本机配置除外）。
+ * - 现行文档反引号里的仓库相对路径必须存在（历史记录、第三方 pstack 与本机配置除外）；
+ * - 每个 ADR 文件都在 decisions/README.md 索引中有一条链接（accepted ADR 不改写，索引由本检查防漏登）。
  * 不限制新增文档，不做文件白名单、ADR 编号或主题权威登记表校验。
  *
  * 用法：npm run check:docs 或 node platform/tools/check-docs.ts
@@ -34,6 +35,8 @@ const INLINE_PATH_PREFIXES = ['platform/', 'docs/', 'templates/', 'tooling/', '.
 const INLINE_PATH_SKIP_FILES = new Set(['CHANGELOG.md']);
 const INLINE_PATH_SKIP_PREFIXES = ['platform/governance/decisions/adr/', 'platform/method/pstack/'];
 const LOCAL_ONLY_PATHS = new Set(['tooling/workspace/workspace.config.json']);
+const ADR_DIR = 'platform/governance/decisions/adr';
+const ADR_INDEX = 'platform/governance/decisions/README.md';
 
 const errors: string[] = [];
 
@@ -46,6 +49,19 @@ if (readme && !/架构与治理索引/.test(readme)) errors.push('根 README.md 
 
 const claude = fs.existsSync(path.join(REPO_ROOT, 'CLAUDE.md')) ? fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8') : '';
 if (claude && !/@AGENTS\.md/.test(claude)) errors.push('CLAUDE.md 必须转发 @AGENTS.md，不复制规则正文');
+
+const adrDir = path.join(REPO_ROOT, ADR_DIR);
+const adrIndex = path.join(REPO_ROOT, ADR_INDEX);
+if (fs.existsSync(adrDir) && fs.existsSync(adrIndex)) {
+  const linked = new Set<string>();
+  const indexText = fs.readFileSync(adrIndex, 'utf8');
+  for (const match of indexText.matchAll(/\]\(\.\/adr\/([^)#]+)(?:#[^)]+)?\)/g)) {
+    linked.add(decodeURIComponent(match[1]!));
+  }
+  for (const file of fs.readdirSync(adrDir).filter((name) => name.endsWith('.md')).sort()) {
+    if (!linked.has(file)) errors.push(`ADR 索引漏收：${ADR_INDEX} 未链接 ./adr/${file}（在索引表补一条链接）`);
+  }
+}
 
 function collectMarkdown(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
