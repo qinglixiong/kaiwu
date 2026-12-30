@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-shell-adapter",
+  "realizations": [
+    {
+      "id": "iframe",
+      "slot": "shellAdapter",
+      "status": "reserved",
+      "implements": [
+        "frontend/ShellEmbedding/iframe"
+      ],
+      "entrypoint": "platform/app/shell-adapters/iframe/index.ts",
+      "summary": "iframe 独立 frame 壳适配器（预留位）：布局声明可校验，独立 frame 外壳尚未接线，选中即抛保留位错误。"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-shell-adapter",
+  "realizations": [
+    {
+      "id": "web-component",
+      "slot": "shellAdapter",
+      "status": "reserved",
+      "implements": [
+        "frontend/ShellEmbedding/web-component"
+      ],
+      "entrypoint": "platform/app/shell-adapters/web-component/index.ts",
+      "summary": "Web Component 自定义元素壳适配器（预留位）：生命周期自管形态位置已留，尚未接线，选中即抛保留位错误。"
+    }
+  ]
+}

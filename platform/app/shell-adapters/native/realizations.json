@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-shell-adapter",
+  "realizations": [
+    {
+      "id": "native",
+      "slot": "shellAdapter",
+      "status": "available",
+      "implements": [
+        "frontend/ShellEmbedding/native"
+      ],
+      "entrypoint": "platform/app/shell-adapters/native/index.ts",
+      "summary": "原生 DOM 壳适配器：布局槽位直接生成文档 DOM 进入文档流，是当前唯一已接线的嵌入形态。"
+    }
+  ]
+}

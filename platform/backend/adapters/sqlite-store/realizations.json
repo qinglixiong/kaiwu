@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "sqlite-store",
+  "realizations": [
+    {
+      "id": "sqlite-store",
+      "slot": "storage",
+      "status": "available",
+      "implements": [
+        "backend/StoragePort/record-store"
+      ],
+      "entrypoint": "platform/backend/adapters/sqlite-store/src/sqlite-store.ts",
+      "summary": "SQLite 本地文件存储适配器：以嵌入式 SQLite 承载 RecordStore 记录，支持整批替换。",
+      "version": "0.1.1"
+    }
+  ]
+}

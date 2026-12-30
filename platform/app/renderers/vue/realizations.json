@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-renderer",
+  "realizations": [
+    {
+      "id": "vue",
+      "slot": "framework",
+      "status": "available",
+      "implements": [
+        "frontend/RenderFramework/vue"
+      ],
+      "entrypoint": "platform/app/renderers/vue/renderer.ts",
+      "summary": "Vue 3 整页渲染器：用官方 vue/server-renderer 把 Vue VNode 渲染为 HTML 字符串。"
+    }
+  ]
+}

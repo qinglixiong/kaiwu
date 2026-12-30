@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "ts-node",
+  "realizations": [
+    {
+      "id": "ts-node",
+      "slot": "buildPreset",
+      "status": "available",
+      "implements": [
+        "runtime/RuntimeTopology/build-tool-process"
+      ],
+      "entrypoint": "platform/public/build-presets/ts-node/src/build.ts",
+      "summary": "Node 原生 TS 构建预设：类型剥离 + 说明符改写，零第三方依赖产出编译后的静态文件集合。",
+      "version": "0.1.1"
+    }
+  ]
+}

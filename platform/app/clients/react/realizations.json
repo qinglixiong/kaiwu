@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-client",
+  "realizations": [
+    {
+      "id": "react",
+      "slot": "client",
+      "status": "available",
+      "implements": [
+        "frontend/RenderFramework/react"
+      ],
+      "entrypoint": "platform/app/clients/react/index.ts",
+      "summary": "React 浏览器端客户端运行时：注入平台业务模块页面、浮层与页内宿主，在浏览器接管交互。"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-renderer",
+  "realizations": [
+    {
+      "id": "react",
+      "slot": "framework",
+      "status": "available",
+      "implements": [
+        "frontend/RenderFramework/react"
+      ],
+      "entrypoint": "platform/app/renderers/react/renderer.ts",
+      "summary": "React 19 整页渲染器：把页面声明树交给 react-dom/server 渲染为 HTML 字符串。"
+    }
+  ]
+}
