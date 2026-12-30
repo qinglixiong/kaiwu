@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { renderModulePage } from '../../app/registry.ts';
+import { modulePageHtml } from '../../app/react-page.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/blocks.ts';
@@ -31,7 +33,7 @@ test('资产区块：区块层只认事实，不读声明字段、不碰文件�
 });
 
 test('资产区块：页面模板不按资产手写结构，只做取资产与套视图', () => {
-  const module = fs.readFileSync(path.join(appDir, '../modules/assets/index.ts'), 'utf8');
+  const module = fs.readFileSync(path.join(appDir, '../modules/assets/page.ts'), 'utf8');
   for (const legacy of ['renderSlotList', 'renderSlotDetail', 'renderBrandDetail', 'renderShellDeclaration', 'renderComponentDetail', 'renderThemeDetail', 'renderContractDetail', 'tokenSpecimen', 'renderTabRow']) {
     assert.equal(module.includes(legacy), false, `资产中心不应再有按资产手写的页面函数：${legacy}`);
   }
@@ -79,13 +81,13 @@ test('资产目录：卡片覆盖全部槽位，分布数字与声明一致', as
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-cards-')));
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
-    const html = assetsModule.pages['assets.catalog']!(ctx, {}).html;
+    const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, {}));
     for (const slot of ctx.projection.slots) {
-      assert.ok(html.includes(`#/assets.catalog?slot=${slot.id}`), `目录必须给出${slot.label}的入口`);
+      assert.ok(html.includes(`/assets/catalog/?slot=${slot.id}`), `目录必须给出${slot.label}的入口`);
     }
     const total = ctx.projection.shells.length;
     for (const slot of ctx.projection.slots) {
-      const detail = assetsModule.pages['assets.catalog']!(ctx, { slot: slot.id }).html;
+      const detail = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { slot: slot.id }));
       const counts = slot.layouts.reduce((sum, layout) => sum + 1, 0);
       assert.equal(counts, total, `${slot.label}的落点数量必须等于外壳数量`);
       if (total === 0) continue;
@@ -101,8 +103,8 @@ test('外壳详情：绑定表行数与声明槽位数一致，降级行给出�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const shell of ctx.projection.shells) {
-      const html = assetsModule.pages['assets.catalog']!(ctx, { asset: shell.id }).html;
-      const rows = (html.match(/<tr><td><strong>/g) ?? []).length;
+      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { asset: shell.id }));
+      const rows = (html.match(/class="table__row"/g) ?? []).length;
       assert.ok(rows >= shell.slots.length, `${shell.title}的绑定表必须列出全部槽位`);
       for (const slot of shell.slots.filter((item) => item.degradedTo)) {
         assert.ok(html.includes('由「'), `${shell.title}里合并降级的槽位要说明由谁承载`);
@@ -127,12 +129,12 @@ test('区域排布语义：每个角色都说明它是常驻区还是浮层，�
 test('声明与渲染一致：外壳声明的每个区域在装配里恰有一个同名容器，常驻区顺序与声明一致', () => {
   const layouts = ['console', 'topnav'] as const;
   for (const layout of layouts) {
-    const source = fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/src/assembly.ts`), 'utf8');
+    const source = fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/src/bindings/react.ts`), 'utf8');
     const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/appearance/capabilities.json`), 'utf8')) as {
       regions: Array<{ id: string; role: string }>;
     };
     assert.ok(capabilities.regions.length > 0, `${layout} 必须声明区域`);
-    const indexOfRegion = (id: string): number => source.indexOf(`data-region="${id}"`);
+    const indexOfRegion = (id: string): number => source.indexOf(`'data-region': '${id}'`);
     for (const region of capabilities.regions) {
       assert.notEqual(indexOfRegion(region.id), -1, `${layout} 声明的区域 ${region.id} 必须在装配里打上同名 data-region`);
     }
@@ -147,7 +149,7 @@ test('组件详情：活样例来自组件自己的声明，页面不贴任何�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const component of ctx.projection.components) {
-      const html = assetsModule.pages['assets.catalog']!(ctx, { component: component.id }).html;
+      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { component: component.id }));
       assert.equal(html.includes('aw-shots'), false, `${component.id} 不得再贴运行截图：资产中心只做声明投影`);
       assert.equal(html.includes('/evidence/artifact/'), false, `${component.id} 不得引用证据位图`);
       if (component.previews.length === 0) {
@@ -155,7 +157,7 @@ test('组件详情：活样例来自组件自己的声明，页面不贴任何�
       } else {
         assert.ok(html.includes('活样例'), `${component.id} 要提供活样例入口`);
         for (const story of component.previews) {
-          const href = `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`.replace(/&/g, '&amp;');
+          const href = `/assets/catalog/?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`.replace(/&/g, '&amp;');
           assert.ok(html.includes(href), `${component.id} 的活样例 ${story.id} 要能直接打开`);
         }
       }
@@ -174,7 +176,7 @@ test('契约详情：协议标识、公开面与依赖方来自声明，缺依�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const contract of ctx.projection.contracts) {
-      const html = assetsModule.pages['assets.catalog']!(ctx, { contract: contract.id }).html;
+      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { contract: contract.id }));
       assert.ok(html.includes('谁依赖它'), `${contract.id} 要回答被谁依赖`);
       if (contract.schemaId) assert.ok(html.includes(contract.schemaId), `${contract.id} 要露出协议标识 ${contract.schemaId}`);
       for (const dependent of contract.dependents) assert.ok(html.includes(dependent.id), `${contract.id} 要列出依赖它的资产 ${dependent.id}`);
@@ -190,7 +192,7 @@ test('主题详情：每个分组都给出自己的读数方式，不共用一�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     for (const theme of ctx.projection.themes) {
-      const html = assetsModule.pages['assets.catalog']!(ctx, { 'theme-id': theme.id }).html;
+      const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, { 'theme-id': theme.id }));
       const notes = (html.match(/class="kw-muted aw-group-note"/g) ?? []).length;
       const colorGroups = theme.groups.filter((group) => group.subgroups && group.subgroups.length > 0).length;
       assert.ok(notes >= theme.groups.length - colorGroups, `${theme.title} 每个非颜色分组都要有读数说明`);

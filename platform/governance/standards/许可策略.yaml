@@ -6,8 +6,13 @@ license:
   notice: NOTICE
   contribution: CONTRIBUTING.md
 third_party:
-  registry: platform/governance/archive/legacy-15-83/内化登记.json
   rule: R-GOV-07
+  # 两档规则（外部能力唯一口径，不建登记台账）：
+  # 1) 材料：许可放行自由商用/修改/再分发且只要求保留声明（MIT/ISC/Apache-2.0/CC0 等）的表达，
+  #    可原样落盘，版权与许可声明随文件保留，并在 manifest.thirdPartyDependencies 如实声明来源与许可；
+  # 2) 重画：许可受限、来源不明或要求完全自主时，不搬表达，只依据公开行为与规格用自有模型重画到等价，
+  #    产物零上游依赖、零声明义务、可任意处置（专利/商标/专属素材授权另行核对）。
+  # 自检：删掉上游仓库仍可构建运行；可任意改许可分发；无运行时依赖。
 security_disclosure:
   policy: platform/governance/standards/法律与许可.md
 # SBOM 口径指针（不复制法务正文；法务正本仍为 LICENSE / NOTICE / CONTRIBUTING.md）

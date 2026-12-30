@@ -252,6 +252,8 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
 /* 选中＝选中底＋主文字色＋500 字重（真版：不是蓝字） */
 .kw-nav-row.is-active { background: var(--kw-s-color-bg-selected); color: var(--kw-s-color-label-primary); font-weight: var(--kw-s-weight-emphasis); }
 .kw-nav-row.is-active svg { color: var(--kw-s-color-label-primary); }
+/* 分组内含当前页：只给底色提示，选中项仍是具体子项（不与 is-active 混用）。 */
+.kw-nav-row.has-active { background: var(--kw-s-color-bg-selected); }
 /* 待开放＝长期占位：tertiary 读得清、无悬停反馈、不挂行内标签（真版） */
 .kw-btn.kw-nav-row.is-planned,
 .kw-btn.kw-nav-row.is-planned:hover { color: var(--kw-s-color-label-tertiary); background: transparent; cursor: default; }

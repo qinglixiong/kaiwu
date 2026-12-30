@@ -1,6 +1,6 @@
 /** Tabs 组件（页内页签）：纯状态与标准 HTML 渲染。
  * 行为对齐 WAI-ARIA Tabs：tablist / tab / tabpanel、roving tabindex、方向键切换；
- * 横向溢出由标准行容器承载，客户端运行时见 runtime.ts。 */
+ * 横向溢出由标准行容器承载，客户端行为见 bindings/react.ts。 */
 export interface TabsItem {
   id: string;
   label: string;
@@ -15,6 +15,8 @@ export interface TabsProps {
   ariaLabel: string;
   level?: 'primary' | 'secondary';
   inline?: boolean;
+  /** 关闭网格快选浮层：用于行末已有独立级联下拉入口的行，点击已选页签不再弹出遮挡。 */
+  disablePicker?: boolean;
 }
 
 export interface TabsState {
@@ -74,16 +76,17 @@ export function renderTabs(props: TabsProps): string {
   const active = resolveActive(props);
   const level = props.level === 'secondary' ? ' is-secondary' : '';
   const inline = props.inline ? ' is-inline' : '';
+  const noPicker = props.disablePicker ? ' is-no-picker' : '';
   const items = props.items.map((item) => {
     const selected = item.id === active;
     const count = item.count === undefined ? '' : `<span class="kw-tabs__count">${esc(item.count)}</span>`;
     return `<button type="button" class="kw-tabs__tab" role="tab" id="${esc(key)}-tab-${esc(item.id)}" data-kw-tabs-value="${esc(item.id)}" data-kw-tabs-label="${esc(item.label)}"${item.count === undefined ? '' : ` data-kw-tabs-count="${esc(item.count)}"`} aria-selected="${selected}" aria-controls="${esc(key)}-panel-${esc(item.id)}" tabindex="${selected ? '0' : '-1'}"${item.disabled ? ' disabled' : ''}><span class="kw-tabs__label">${esc(item.label)}</span>${count}</button>`;
   }).join('');
-  return `<div class="kw-row kw-tabs${level}${inline}" data-kw-tabs="${esc(key)}">
-    <button type="button" class="kw-tabs__trigger kw-tabs__grid" data-kw-tabs-grid aria-label="展开全部${esc(props.ariaLabel)}" aria-haspopup="true" aria-expanded="false" title="展开全部">${ICON_GRID}</button>
+  return `<div class="kw-row kw-tabs${level}${inline}${noPicker}" data-kw-tabs="${esc(key)}">
+    ${noPicker ? '' : `<button type="button" class="kw-tabs__trigger kw-tabs__grid" data-kw-tabs-grid aria-label="展开全部${esc(props.ariaLabel)}" aria-haspopup="true" aria-expanded="false" title="展开全部">${ICON_GRID}</button>`}
     <div class="kw-tabs__track" role="tablist" aria-label="${esc(props.ariaLabel)}" data-kw-tabs-track>${items}</div>
     <button type="button" class="kw-tabs__trigger kw-tabs__nav kw-tabs__nav--prev" data-kw-tabs-nav="-1" aria-label="向左滚动${esc(props.ariaLabel)}" title="向左">${ICON_PREV}</button>
     <button type="button" class="kw-tabs__trigger kw-tabs__nav kw-tabs__nav--next" data-kw-tabs-nav="1" aria-label="向右滚动${esc(props.ariaLabel)}" title="向右">${ICON_NEXT}</button>
-    <div class="kw-tabs__popover" data-kw-tabs-popover hidden></div>
+    ${noPicker ? '' : '<div class="kw-tabs__popover" data-kw-tabs-popover hidden></div>'}
   </div>`;
 }

@@ -17,7 +17,8 @@ import {
   requireShellLayout,
   slotBoundToRegion,
 } from '../../app/shell.ts';
-import { appRegistry, appShellProfile, KAIWU_MODULES } from '../../app/registry.ts';
+import { appRegistry, appShellProfile } from '../../app/registry.ts';
+import { KAIWU_MODULES } from '../../app/platform-modules.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');

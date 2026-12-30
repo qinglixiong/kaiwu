@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext } from '../../app/context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from '../../app/registry.ts';
+import { modulePageHtml } from '../../app/react-page.ts';
 import { createAppServer } from '../../app/server.ts';
 import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
@@ -40,10 +41,10 @@ test('统一应用注册表：模块无诊断，rail 顺序由注册表决定，
     for (const routeId of registry.routes.keys()) {
       const page = renderRoute(ctx, routeId);
       assert.ok(page.title.length > 0, `${routeId} 缺少标题`);
-      assert.ok(page.html.length > 0, `${routeId} 缺少内容`);
+      assert.ok(modulePageHtml(page).length > 0, `${routeId} 缺少内容`);
     }
-    const notFound = renderRoute(ctx, 'no.such.route');
-    assert.match(notFound.html, /无法访问|没有找到/);
+    const notFound = modulePageHtml(renderRoute(ctx, 'no.such.route'));
+    assert.match(notFound, /无法访问|没有找到/);
   });
 });
 
@@ -137,14 +138,20 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
 
       const projects = await (await fetch(base + '/api/page?route=projects.list')).json() as { title: string; html: string };
       assert.equal(projects.title, '我的项目');
+      assert.ok(projects.html.includes('data-template="list"'), '项目列表页应由列表页模板骨架承载');
+      assert.ok(projects.html.includes('class="template-list"'));
+      for (const region of ['page-header', 'collection', 'footer']) assert.ok(projects.html.includes('data-region="' + region + '"'), '项目列表缺少模板区域：' + region);
       assert.ok(projects.html.includes('http-blog'));
       assert.ok(projects.html.includes('data-overlay-kind="inspector"'));
       assert.ok(projects.html.includes('data-resource-id="project:http-blog"'));
 
-      const overlay = await (await fetch(base + '/api/overlay?kind=inspector&resourceId=project:http-blog')).json() as { title: string; html: string };
+      const overlay = await (await fetch(base + '/api/overlay?kind=inspector&resourceId=project:http-blog')).json() as { title: string; data: { memberId: string; found: boolean; hasContext: boolean } };
       assert.equal(overlay.title, '项目详情');
-      assert.ok(overlay.html.includes('http-blog'));
-      assert.ok(overlay.html.includes('project-context.json'));
+      assert.equal(overlay.data.memberId, 'http-blog');
+      assert.equal(overlay.data.found, true);
+      assert.equal(typeof overlay.data.hasContext, 'boolean');
+      const overlayNode = renderOverlay(await loadAppContext({ workspace: workspace.rootPath, cwd: dir }), 'inspector', 'project:http-blog');
+      assert.equal(modulePageHtml(overlayNode).includes('project-context.json'), true);
 
       const missing = await fetch(base + '/api/page?route=no.such.route');
       assert.equal(missing.status, 404);
@@ -269,18 +276,18 @@ test('统一应用 Studio 分步推演：按里程碑顺序展示切片、验收
     writeStudioDraft(draftPath(workspace.rootPath, draft.name), draft);
 
     const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
-    const page = renderRoute(ctx, 'studio.start', { draft: 'steps-demo' });
-    assert.match(page.html, /分步推演/);
-    assert.match(page.html, /共 3 步/);
-    assert.match(page.html, /已完成 1 步/);
-    assert.match(page.html, /AI 技术主控定制/);
-    assert.match(page.html, /第 1 步/);
-    assert.match(page.html, /第 3 步/);
-    assert.ok(page.html.indexOf('第 1 步') < page.html.indexOf('第 3 步'), '里程碑应按规划顺序展示');
-    assert.match(page.html, /建立文章模型与本地存取。/, '应展示交付切片原文');
-    assert.match(page.html, /端到端用例通过且无回归。/, '应展示验收条件原文');
-    assert.match(page.html, /未开工/, '未完成里程碑应标未开工');
-    assert.match(page.html, /待验收/);
+    const page = modulePageHtml(renderRoute(ctx, 'studio.start', { draft: 'steps-demo' }));
+    assert.match(page, /分步推演/);
+    assert.match(page, /共 3 步/);
+    assert.match(page, /已完成 1 步/);
+    assert.match(page, /AI 技术主控定制/);
+    assert.match(page, /第 1 步/);
+    assert.match(page, /第 3 步/);
+    assert.ok(page.indexOf('第 1 步') < page.indexOf('第 3 步'), '里程碑应按规划顺序展示');
+    assert.match(page, /建立文章模型与本地存取。/, '应展示交付切片原文');
+    assert.match(page, /端到端用例通过且无回归。/, '应展示验收条件原文');
+    assert.match(page, /未开工/, '未完成里程碑应标未开工');
+    assert.match(page, /待验收/);
   });
 });
 
@@ -374,10 +381,10 @@ test('统一应用 Studio：AI 技术主控可提交定制规划，校验后替�
 test('统一应用无工作区时，Studio 明确提示引导而不是展示假数据', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
-    const page = renderRoute(ctx, 'studio.start');
-    assert.match(page.html, /尚未打开本地工作区/);
-    assert.match(page.html, /--workspace/);
-    assert.equal(page.html.includes('data-kw-post action="/api/studio/drafts"'), false);
+    const page = modulePageHtml(renderRoute(ctx, 'studio.start'));
+    assert.match(page, /尚未打开本地工作区/);
+    assert.match(page, /--workspace/);
+    assert.equal(page.includes('data-kw-post action="/api/studio/drafts"'), false);
   });
 });
 
@@ -386,10 +393,10 @@ test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Kaiwu 统一应用/);
   assert.match(result.stdout, /--workspace/);
-  assert.equal(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing').html.includes('没有找到'), true);
+  assert.equal(modulePageHtml(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing')).includes('没有找到'), true);
 });
 
-test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本读取 hash 并支持刷新保持', async () => {
+test('统一应用直达路由：?route 首屏渲染目标页面，客户端入口接管 hash 路由与刷新保持', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
     const { renderShellDocument } = await import('../../app/render.ts');
@@ -397,9 +404,53 @@ test('统一应用直达路由：?route 首屏渲染目标页面，启动脚本�
     assert.ok(html.includes('创建应用'), '按 routeId 渲染时应输出目标页面');
     assert.match(html, /class="kw-tab is-active"[^>]*data-tab="local::studio\.start"/, '标签应由当前路由初始化');
     assert.match(html, /data-route="studio\.start"[^>]*aria-current="page"/, '导航应高亮当前路由');
-    assert.ok(html.includes('location.hash && location.hash.indexOf(\'#/\') === 0'), '客户端启动应读取 hash 直达路由');
-    assert.ok(html.includes('navigate(initialSpec, { hash: false })'), 'hash 与首屏路由不同时应立即切换页面');
-    assert.ok(html.includes('hashchange'), '应响应后续 hash 路由变化');
+    assert.ok(html.includes('window.__KAIWU_APP__'), '文档应序列化客户端入口的壳模型');
+    assert.ok(html.includes('src="/client.js"'), '文档应加载统一客户端入口');
+    const payload = /__KAIWU_APP__ = (\{.+?\});<\/script>/s.exec(html);
+    assert.ok(payload !== null, '壳模型需可被客户端读取');
+    const model = JSON.parse((payload as RegExpExecArray)[1] as string) as { route: string; layout: string; model: { tabs: Array<{ viewId: string }> } };
+    assert.equal(model.route, 'studio.start', '壳模型的首屏路由来自服务端判定');
+    assert.equal(model.layout, 'console');
+    assert.equal(model.model.tabs[0]?.viewId, 'studio.start', '首屏页签来自服务端');
+  });
+});
+
+test('统一应用路径路由：一个路由一个目录，三种形态共用同一地址（ADR-20261230 D4）', async () => {
+  await withTemp(async (dir) => {
+    const handle = createAppServer({ workspace: path.join(dir, 'missing'), port: 0 });
+    await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
+    const address = handle.server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const root = await fetch(base + '/');
+      assert.equal(root.status, 200, '根路径落在默认路由');
+      assert.ok((await root.text()).includes('data-route="workbench.home"'));
+
+      const page = await fetch(base + '/studio/start/');
+      assert.equal(page.status, 200, '目录路径直达目标路由');
+      const html = await page.text();
+      assert.match(html, /class="kw-tab is-active"[^>]*data-tab="local::studio\.start"/);
+      const payload = /__KAIWU_APP__ = (\{.+?\});<\/script>/s.exec(html);
+      assert.equal((JSON.parse((payload as RegExpExecArray)[1] as string) as { route: string }).route, 'studio.start');
+
+      const trailing = await fetch(base + '/studio/start?draft=abc', { redirect: 'manual' });
+      assert.equal(trailing.status, 301, '缺尾斜杠先重定向，同一页只有一条地址');
+      assert.equal(trailing.headers.get('location'), '/studio/start/?draft=abc', '重定向保留查询参数');
+
+      const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
+      const { routeStates } = await import('../../app/registry.ts');
+      const state = routeStates(ctx, 'assets.catalog')[0];
+      assert.ok(state !== undefined, '资产目录必须声明可静态求值的视图状态');
+      const statePage = await fetch(base + `/assets/catalog/${state.id}/`);
+      assert.equal(statePage.status, 200, '状态目录按声明参数渲染');
+      assert.ok((await statePage.text()).includes(String(Object.values(state.params)[0])), '状态参数进入页面数据');
+
+      const missing = await fetch(base + '/no/such/route/');
+      assert.equal(missing.status, 404, '未知路径明确 404，不静默回落到首页');
+    } finally {
+      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    }
   });
 });
 
@@ -430,7 +481,14 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
       assert.equal(page.status, 200);
       const html = await page.text();
       assert.ok(html.includes('data-shell-layout="topnav"') && html.includes('/assets/topnav-shell.css'));
-      assert.ok(html.includes('location.hash && location.hash.indexOf(\'#/\') === 0'), '切换布局不改变客户端路由启动方式');
+      assert.ok(html.includes('src="/client.js"'), '切换布局不改变客户端入口挂载方式');
+      const payload = /__KAIWU_APP__ = (\{.+?\});<\/script>/s.exec(html);
+      assert.ok(payload !== null, '切换布局后同样序列化壳模型');
+      assert.equal((JSON.parse((payload as RegExpExecArray)[1] as string) as { layout: string }).layout, 'topnav', '壳模型如实带上当前布局');
+      const client = await fetch(base + '/client.js');
+      assert.equal(client.status, 200, '客户端入口应可加载');
+      assert.match(client.headers.get('content-type') ?? '', /javascript/);
+      assert.ok((await client.text()).includes('popstate'), '客户端入口接管浏览历史（pushState/popstate）');
       const bad = await fetch(base + '/?layout=no-such-layout');
       assert.equal(bad.status, 400);
       const badHtml = await bad.text();

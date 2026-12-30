@@ -1,0 +1,72 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "checkbox",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "control",
+    "field",
+    "box",
+    "label",
+    "hint",
+    "error"
+  ],
+  "states": {
+    "default": {
+      "box.bg": "var(--kw-s-color-surface-panel)",
+      "box.border": "var(--kw-s-color-border-l2)",
+      "label.fg": "var(--kw-s-color-label-primary)"
+    },
+    "hover": {
+      "box.border": "var(--kw-s-color-border-l3)"
+    },
+    "focus-visible": {
+      "box.ring": "var(--kw-s-color-border-focus)"
+    },
+    "disabled": {
+      "box.bg": "var(--kw-s-color-bg-sunken)",
+      "box.border": "var(--kw-s-color-border-l1)",
+      "label.fg": "var(--kw-s-color-label-disabled)"
+    },
+    "invalid": {
+      "box.border": "var(--kw-s-color-state-danger)"
+    },
+    "selected": {
+      "box.bg": "var(--kw-s-color-brand-fill)",
+      "box.border": "var(--kw-s-color-brand-fill)",
+      "box.mark": "var(--kw-s-color-label-on-brand)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "box": "0.875rem"
+    },
+    "md": {
+      "box": "1rem"
+    },
+    "lg": {
+      "box": "1.25rem"
+    }
+  },
+  "tokens": [
+    "--checkbox-size",
+    "--checkbox-gap",
+    "--checkbox-radius",
+    "--checkbox-bg",
+    "--checkbox-border",
+    "--checkbox-border-hover",
+    "--checkbox-mark",
+    "--checkbox-on",
+    "--checkbox-fg",
+    "--checkbox-fg-muted",
+    "--checkbox-ring",
+    "--checkbox-font"
+  ],
+  "layout": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "var(--kw-s-space-half)"
+  }
+}

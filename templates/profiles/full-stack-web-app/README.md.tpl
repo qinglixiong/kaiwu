@@ -18,3 +18,10 @@ npm run check
 ```
 
 命令以 `kaiwu.project.json` 的 `commands` 为准；生成物不手改。Node 基线：>=24。
+## 前端消费形态
+
+- `assets/`：从平台拷贝的组件与令牌资产（`button`、`dialog`、`cockpit-tokens`），各自带 `.provenance.json` 出处凭证与契约面；升级走平台 CLI 显式同步，不手改副本。
+- 页面只消费资产公开入口与 React 19 官方薄绑定（`createReactButtonBinding` / `createReactDialogBinding`），不手写资产类名与结构。
+- `react` / `react-dom` / `esbuild` 只在 `devDependencies`：构建期用 esbuild 打包客户端入口，产物已内联框架运行时，运行时零第三方依赖。
+- 服务端用 React 渲染首屏标记并注入同一份数据，浏览器用同一份组件 hydration；运行时只需 Node 承载服务端渲染。
+

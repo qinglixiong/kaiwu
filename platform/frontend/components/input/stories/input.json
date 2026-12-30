@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "input",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "kind": "component",
   "category": "component",
   "title": "输入框",
@@ -45,6 +45,20 @@
       "defaultTheme": "light",
       "props": {
         "variant": "sizes"
+      }
+    },
+    {
+      "id": "multiline",
+      "title": "多行文本",
+      "description": "多行文本域（multiline）：需求描述等长文本输入，共用标签、提示与校验语义。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "multiline"
       }
     }
   ]

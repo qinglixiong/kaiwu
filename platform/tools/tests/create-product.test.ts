@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createProduct } from '../create-product.ts';
+import { provisionDeclaredDependencies } from './helpers/provision-declared-dependencies.ts';
 
 async function withTempParent(fn: (parent: string) => Promise<void>): Promise<void> {
   const parent = await mkdtemp(path.join(tmpdir(), 'kaiwu-product-generator-'));
@@ -106,6 +107,7 @@ test('every template profile generates an independent product that builds, tests
       const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
       assert.equal(context.projectId, result.projectId);
       assert.equal(profile.build, true);
+      provisionDeclaredDependencies(out);
       run(out, ['build.ts']);
       const testFile = declaration.locations.find((location: { kind: string }) => location.kind === 'test').path as string;
       run(out, ['--disable-warning=ExperimentalWarning', '--test', testFile]);

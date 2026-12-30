@@ -1,0 +1,73 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "switch",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "control",
+    "field",
+    "track",
+    "thumb",
+    "label",
+    "hint",
+    "error"
+  ],
+  "states": {
+    "default": {
+      "track.bg": "var(--kw-s-color-bg-sunken)",
+      "track.border": "var(--kw-s-color-border-l2)",
+      "thumb.bg": "var(--kw-s-color-surface-raised)"
+    },
+    "hover": {
+      "track.border": "var(--kw-s-color-border-l3)"
+    },
+    "focus-visible": {
+      "track.ring": "var(--kw-s-color-border-focus)"
+    },
+    "disabled": {
+      "track.opacity": "0.5",
+      "label.fg": "var(--kw-s-color-label-disabled)"
+    },
+    "invalid": {
+      "track.border": "var(--kw-s-color-state-danger)"
+    },
+    "selected": {
+      "track.bg": "var(--kw-s-color-brand-fill)",
+      "track.border": "var(--kw-s-color-brand-fill)",
+      "thumb.bg": "var(--kw-s-color-label-on-brand)"
+    },
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "track": "1.875rem × 1rem"
+    },
+    "md": {
+      "track": "2.25rem × 1.25rem"
+    },
+    "lg": {
+      "track": "2.75rem × 1.5rem"
+    }
+  },
+  "tokens": [
+    "--switch-width",
+    "--switch-height",
+    "--switch-thumb",
+    "--switch-gap",
+    "--switch-track-off",
+    "--switch-track-on",
+    "--switch-border",
+    "--switch-thumb-bg",
+    "--switch-thumb-on",
+    "--switch-fg",
+    "--switch-fg-muted",
+    "--switch-ring",
+    "--switch-font"
+  ],
+  "layout": {
+    "display": "flex",
+    "direction": "column",
+    "gap": "var(--kw-s-space-half)"
+  }
+}

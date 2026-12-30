@@ -32,6 +32,9 @@ platform/frontend/evidence/.pages/
 platform/frontend/evidence/report.json
 platform/frontend/evidence/report.md
 
+# 统一应用客户端入口包（构建物，按需构建，不入库）
+platform/app/generated/
+
 # 其他 AI 工具本地残留，不入库（历史由 Git 跟踪）
 .trae/
 .workbuddy/

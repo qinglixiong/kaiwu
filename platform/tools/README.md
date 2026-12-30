@@ -52,7 +52,7 @@ node platform/tools/create-product.ts --help
 node platform/tools/check-all.ts --list
 ```
 
-没有默认检查或自动门禁：`npm run check`、`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查都是按需手动诊断；需要时按风险选最小相关命令。根 `package.json` 是 npm scripts 的唯一命令真源。
+没有默认检查或自动门禁：`npm run check`、`npm run test:scope`、`npm run check:docs`、`npm run contracts:check` 与项目检查都是按需手动诊断；需要时按风险选最小相关命令。根 `package.json` 是 npm scripts 的唯一命令真源。
 
 ## 权威与维护
 

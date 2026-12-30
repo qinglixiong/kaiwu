@@ -35,7 +35,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     assert.equal(topnavHtml.includes('tn-drawer-context'), false, 'topnav 抽屉不显示局部根上下文');
     assert.equal(topnavHtml.includes('<nav class="tn-breadcrumb"'), false, '全局主导航下 topnav 内容区不再重复显示面包屑');
     assert.ok(/data-nav="assets\.story\.console\.overview"[^>]*aria-current="page"/.test(topnavHtml), 'topnav 当前故事同样激活');
-    assert.ok(topnavHtml.includes('href="#/assets.catalog?asset=console&amp;story=overview"'), '导航链接带稳定参数');
+    assert.ok(topnavHtml.includes('href="/assets/catalog/?asset=console&amp;story=overview"'), '导航链接带稳定参数');
     assert.equal(topnavHtml.includes('aw-side'), false);
 
     const fragment = renderNavigationUpdate(ctx, 'topnav', 'assets.catalog', { asset: 'console', story: 'mobile-drawer', ends: 'all', theme: 'dark' });

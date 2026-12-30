@@ -14,7 +14,9 @@ import {
 } from '../../public/contracts/asset-preview/src/index.ts';
 import { createConsolePreviewRenderer } from './console.ts';
 import { createTopnavPreviewRenderer } from './topnav.ts';
+import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
 import { COMPONENT_PREVIEW_FACTORIES } from './components.ts';
+import { createTemplateListRenderer } from './templates.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../../frontend');
@@ -25,6 +27,7 @@ type RendererFactory = (frontendDir: string) => AssetPreviewRenderer;
 const RENDERER_FACTORIES: Readonly<Record<string, RendererFactory>> = Object.freeze({
   console: createConsolePreviewRenderer,
   topnav: createTopnavPreviewRenderer,
+  'template-list': createTemplateListRenderer,
   ...COMPONENT_PREVIEW_FACTORIES,
 });
 
@@ -83,7 +86,7 @@ function frontendManifestPaths(frontendDir: string): string[] {
   const walk = (dir: string, depth: number): void => {
     if (depth > 3) return;
     let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    try { entries = trackReadDir(dir); } catch { return; }
     for (const entry of entries) {
       if (entry.name.startsWith('.')) continue;
       const abs = path.join(dir, entry.name);
@@ -100,14 +103,18 @@ function frontendManifestPaths(frontendDir: string): string[] {
 }
 
 function loadCatalogs(frontendDir: string): LoadedCatalog[] {
+  return memoized(`catalogs:${frontendDir}`, () => scanCatalogs(frontendDir));
+}
+
+function scanCatalogs(frontendDir: string): LoadedCatalog[] {
   const loaded: LoadedCatalog[] = [];
   for (const manifestPath of frontendManifestPaths(frontendDir)) {
     let manifest: unknown;
-    try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { continue; }
+    try { manifest = JSON.parse(trackReadText(manifestPath)); } catch { continue; }
     if (!isRecord(manifest) || !isRecord(manifest.preview) || typeof manifest.preview.stories !== 'string') continue;
     const storiesPath = path.resolve(path.dirname(manifestPath), manifest.preview.stories);
     let raw: unknown;
-    try { raw = JSON.parse(fs.readFileSync(storiesPath, 'utf8')); } catch {
+    try { raw = JSON.parse(trackReadText(storiesPath)); } catch {
       loaded.push({ catalog: { schema: 'kaiwu.asset-preview/1', asset: String(manifest.capability ?? path.basename(path.dirname(manifestPath))), version: String(manifest.version ?? '0.0.0'), kind: 'layout', title: String(manifest.capability ?? 'unknown'), stories: [] }, storiesPath, diagnostic: `stories 文件无法读取：${manifest.preview.stories}` });
       continue;
     }

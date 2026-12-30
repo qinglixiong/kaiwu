@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { provisionDeclaredDependencies } from './helpers/provision-declared-dependencies.ts';
 import {
   approveStudioEntries,
   buildBaselinePlan,
@@ -151,6 +152,7 @@ test('embedded Studio plan-first: draft carries validated technical plan, approv
     assert.equal(fs.existsSync(draftPath(workspace.rootPath, customDraft.name)), false);
     const check = spawnSync(process.execPath, ['check.ts'], { cwd: root, encoding: 'utf8' });
     assert.equal(check.status, 0, check.stderr + check.stdout);
+    provisionDeclaredDependencies(root);
     const build = spawnSync(process.execPath, ['build.ts'], { cwd: root, encoding: 'utf8' });
     assert.equal(build.status, 0, build.stderr + build.stdout);
     assert.equal(fs.existsSync(path.join(root, 'dist/modules/articles/index.mjs')), true);

@@ -25,3 +25,9 @@ export declare const buttonActions: {
 };
 export declare function buttonReducer(state?: ButtonState, action?: { type?: string; loading?: boolean }): ButtonState;
 export declare function selectButtonBusy(state: ButtonState, props?: Record<string, unknown>): boolean;
+export interface ReactButtonApi {
+  createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
+}
+export type ReactButtonProps = ButtonProps & { children?: string | number };
+export declare function toReactButtonNode(React: ReactButtonApi, node: unknown, key?: string | number): unknown;
+export declare function createReactButtonBinding(React: ReactButtonApi): (props?: ReactButtonProps, label?: string | number) => unknown;

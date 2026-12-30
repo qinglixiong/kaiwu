@@ -2,7 +2,7 @@
  * 页面需求：把模块注册派生成"每个页面要求哪些语义槽位"，供资产中心反向显示"谁在用这个槽位"。
  * 这里只做一次换算，不新增第二份事实源——页面要什么、叫什么，仍然由模块注册声明决定。
  */
-import { KAIWU_MODULES } from './registry.ts';
+import { appModules } from './registry.ts';
 import { buildShellProfile } from './shell.ts';
 import type { NavigationNodeDef, NavigationSectionDef } from '../public/contracts/navigation/src/index.ts';
 import type { PageRequirementView } from './showcase/projection.ts';
@@ -17,7 +17,7 @@ function routeLabels(): Map<string, string> {
       if (node.children) walk(node.children);
     }
   };
-  for (const mod of KAIWU_MODULES) {
+  for (const mod of appModules()) {
     for (const section of (mod.registration.navigation ?? []) as readonly NavigationSectionDef[]) walk(section.items);
   }
   return labels;
@@ -25,7 +25,7 @@ function routeLabels(): Map<string, string> {
 
 export function currentPageRequirements(layout = 'console'): PageRequirementView[] {
   const labels = routeLabels();
-  return buildShellProfile(KAIWU_MODULES, layout).pages.map((page) => ({
+  return buildShellProfile(appModules(), layout).pages.map((page) => ({
     id: page.id,
     title: labels.get(page.id) ?? page.title ?? page.id,
     requires: [...(page.requires ?? [])],

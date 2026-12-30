@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
+import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number }
 export interface SlotProjection {
@@ -25,6 +26,16 @@ export interface ComponentProjection {
   /** 组件声明里自己写明的已知缺口；资产中心只投影声明，不引用任何一次运行留下的截图。 */
   gaps: string[];
   /** 资产自己声明的活样例故事（manifest.preview.stories）；没有就表示这组件还看不了实时样例。 */
+  previews: ComponentPreviewStory[];
+}
+export interface PageTemplateRegion { id: string; label: string; role: string }
+export interface PageTemplateResponsive { end: string; rule: string }
+export interface PageTemplateProjection {
+  id: string; type: string; title: string; version: string; description?: string;
+  regions: PageTemplateRegion[];
+  states: string[];
+  responsive: PageTemplateResponsive[];
+  gaps: string[];
   previews: ComponentPreviewStory[];
 }
 export interface ThemeToken {
@@ -51,7 +62,7 @@ export interface BrandProjection {
   source: string;
 }
 export interface AssetProjection {
-  brand: BrandProjection; slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
+  brand: BrandProjection; slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; pageTemplates: PageTemplateProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
   /** 模块注册派生出的页面需求，用于反向显示槽位使用方与切壳缺位。 */
   pageRequirements: PageRequirementView[];
 }
@@ -59,7 +70,10 @@ export interface AssetProjection {
 interface JsonRecord { [key: string]: unknown }
 function isRecord(value: unknown): value is JsonRecord { return typeof value === 'object' && value !== null && !Array.isArray(value); }
 function readJson(file: string): JsonRecord | undefined {
-  try { const raw = JSON.parse(fs.readFileSync(file, 'utf8')); return isRecord(raw) ? raw : undefined; } catch { return undefined; }
+  try { const raw = JSON.parse(trackReadText(file)); return isRecord(raw) ? raw : undefined; } catch { return undefined; }
+}
+function readDir(dir: string): fs.Dirent[] {
+  try { return trackReadDir(dir); } catch { return []; }
 }
 function str(value: unknown, fallback = ''): string { return typeof value === 'string' ? value : fallback; }
 function bool(value: unknown): boolean { return value === true; }
@@ -90,8 +104,7 @@ function selectorBlock(css: string, selector: string): string {
 
 function loadShells(frontendDir: string): ShellProjection[] {
   const layoutsDir = path.join(frontendDir, 'layouts');
-  let entries: fs.Dirent[] = [];
-  try { entries = fs.readdirSync(layoutsDir, { withFileTypes: true }); } catch { return []; }
+  const entries: fs.Dirent[] = readDir(layoutsDir);
   const shells: ShellProjection[] = [];
   for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
     const caps = readJson(path.join(layoutsDir, entry.name, 'appearance/capabilities.json'));
@@ -154,8 +167,7 @@ function loadPreviewStories(dir: string, manifest: JsonRecord): ComponentPreview
 
 function loadComponents(frontendDir: string): ComponentProjection[] {
   const dir = path.join(frontendDir, 'components');
-  let entries: fs.Dirent[] = [];
-  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  const entries: fs.Dirent[] = readDir(dir);
   const list: ComponentProjection[] = [];
   for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
     const manifest = readJson(path.join(dir, entry.name, 'manifest.json'));
@@ -179,6 +191,37 @@ function loadComponents(frontendDir: string): ComponentProjection[] {
       ...(maturity ? { maturity } : {}),
       states, sizes, tokens, hasSkin: appearance !== undefined && typeof appearance.component === 'string',
       gaps,
+      previews: loadPreviewStories(path.join(dir, entry.name), manifest),
+    });
+  }
+  return list;
+}
+
+/** 页面模板：读各模板包 manifest.pageTemplate 声明（区域、必备状态、多端折叠规则），不补默认值。 */
+function loadPageTemplates(frontendDir: string): PageTemplateProjection[] {
+  const dir = path.join(frontendDir, 'templates');
+  const entries: fs.Dirent[] = readDir(dir);
+  const list: PageTemplateProjection[] = [];
+  for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+    const manifest = readJson(path.join(dir, entry.name, 'manifest.json'));
+    if (!manifest) continue;
+    const meta = isRecord(manifest.pageTemplate) ? manifest.pageTemplate : {};
+    const regions = Array.isArray(meta.regions) ? meta.regions.filter(isRecord).map((region) => ({
+      id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role),
+    })) : [];
+    const states = Array.isArray(meta.states) ? meta.states.filter((state): state is string => typeof state === 'string') : [];
+    const responsive = Array.isArray(meta.responsive) ? meta.responsive.filter(isRecord).map((item) => ({
+      end: str(item.end), rule: str(item.rule),
+    })) : [];
+    const maturityRaw = manifest.maturity && isRecord(manifest.maturity) ? manifest.maturity : undefined;
+    const gaps = maturityRaw && Array.isArray(maturityRaw.knownGaps)
+      ? maturityRaw.knownGaps.filter((item): item is string => typeof item === 'string')
+      : [];
+    const id = str(manifest.capability, entry.name);
+    list.push({
+      id, type: str(meta.type, id), title: str(manifest.title, id), version: str(manifest.version),
+      ...(typeof manifest.description === 'string' ? { description: manifest.description } : {}),
+      regions, states, responsive, gaps,
       previews: loadPreviewStories(path.join(dir, entry.name), manifest),
     });
   }
@@ -290,10 +333,10 @@ function buildColorSubgroups(tokens: ThemeToken[]): ThemeSubgroup[] {
 }
 function loadThemes(frontendDir: string): ThemeProjection[] {
   const tokensDir = path.join(frontendDir, 'tokens/cockpit-tokens/appearance');
-  const tokensCss = (() => { try { return fs.readFileSync(path.join(tokensDir, 'tokens.css'), 'utf8'); } catch { return ''; } })();
-  const textureCss = (() => { try { return fs.readFileSync(path.join(tokensDir, 'texture.css'), 'utf8'); } catch { return ''; } })();
+  const tokensCss = (() => { try { return trackReadText(path.join(tokensDir, 'tokens.css')); } catch { return ''; } })();
+  const textureCss = (() => { try { return trackReadText(path.join(tokensDir, 'texture.css')); } catch { return ''; } })();
   const themeDir = path.join(frontendDir, 'themes/cockpit-theme');
-  const themeCss = (() => { try { return fs.readFileSync(path.join(themeDir, 'appearance/theme.css'), 'utf8'); } catch { return ''; } })();
+  const themeCss = (() => { try { return trackReadText(path.join(themeDir, 'appearance/theme.css')); } catch { return ''; } })();
   if (!themeCss) return [];
   const rawProps = new Map<string, string>([...bodyProps(tokensCss), ...bodyProps(textureCss)]);
   const semanticBase = new Map<string, string>();
@@ -339,8 +382,7 @@ function manifestDirs(frontendDir: string, resourcesRoot: string | undefined): s
     : resourcesRoot;
   const roots = ['frontend', 'public/contracts', 'backend'].map((rel) => path.join(base, 'platform', rel));
   return roots.flatMap((root) => {
-    let entries: fs.Dirent[] = [];
-    try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch { return []; }
+    const entries: fs.Dirent[] = readDir(root);
     return entries.filter((item) => item.isDirectory()).map((item) => path.join(root, item.name, 'manifest.json'));
   });
 }
@@ -353,8 +395,7 @@ function loadContracts(frontendDir: string, resourcesRoot: string | undefined): 
   const contractsDir = resourcesRoot === undefined
     ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../public/contracts')
     : path.join(resourcesRoot, 'platform/public/contracts');
-  let entries: fs.Dirent[] = [];
-  try { entries = fs.readdirSync(contractsDir, { withFileTypes: true }); } catch { return []; }
+  const entries: fs.Dirent[] = readDir(contractsDir);
   // 依赖方只从各资产自己的 manifest.dependencies 里读，不从代码 import 猜。
   const declared = manifestDirs(frontendDir, resourcesRoot).flatMap((file) => {
     const manifest = readJson(file);
@@ -387,7 +428,7 @@ function loadBrand(frontendDir: string): BrandProjection {
   const mark = isRecord(raw.mark) ? raw.mark : {};
   const shell = isRecord(raw.shell) ? raw.shell : {};
   const markIconId = str(mark.iconId, 'layout-grid');
-  const markSvg = (() => { try { return fs.readFileSync(path.join(frontendDir, `icons/svg-icons/appearance/svg/${markIconId}.svg`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').trim(); } catch { return undefined; } })();
+  const markSvg = (() => { try { return trackReadText(path.join(frontendDir, `icons/svg-icons/appearance/svg/${markIconId}.svg`)).replace(/<!--[\s\S]*?-->/g, '').trim(); } catch { return undefined; } })();
   return {
     id: str(raw.id, 'kaiwu'), name: str(raw.name, '开物'), internationalName: str(raw.internationalName, 'Kaiwu'), fullName: str(raw.fullName, '开物 Kaiwu'),
     markIconId, ...(typeof mark.description === 'string' ? { markDescription: mark.description } : {}), ...(markSvg ? { markSvg } : {}),
@@ -399,6 +440,11 @@ function loadBrand(frontendDir: string): BrandProjection {
 }
 
 export function loadAssetProjection(frontendDir: string, resourcesRoot?: string, pageRequirements: readonly PageRequirementView[] = []): AssetProjection {
+  const requirementsKey = JSON.stringify(pageRequirements);
+  return memoized(`projection:${frontendDir}:${resourcesRoot ?? ''}:${requirementsKey}`, () => buildProjection(frontendDir, resourcesRoot, pageRequirements));
+}
+
+function buildProjection(frontendDir: string, resourcesRoot: string | undefined, pageRequirements: readonly PageRequirementView[]): AssetProjection {
   const shells = loadShells(frontendDir);
   const slots: SlotProjection[] = SHELL_SLOT_DEFINITIONS.map((definition) => ({
     id: definition.id, group: definition.group, label: definition.label, description: definition.description, baseline: definition.baseline,
@@ -415,7 +461,7 @@ export function loadAssetProjection(frontendDir: string, resourcesRoot?: string,
     }),
   }));
   return {
-    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(frontendDir, resourcesRoot),
+    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), pageTemplates: loadPageTemplates(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(frontendDir, resourcesRoot),
     pageRequirements: pageRequirements.map((requirement) => ({ id: requirement.id, title: requirement.title, requires: [...requirement.requires] })),
   };
 }

@@ -19,7 +19,8 @@ function usage() {
     '  node kaiwu.ts check --list              列出诊断项',
     '',
     '  【统一应用】',
-    '  node kaiwu.ts app [--workspace <工作区目录>] [--port 4319]  本地启动 Kaiwu 五区统一应用（无账号，模块见 platform/modules）',
+    '  node kaiwu.ts app [--workspace <工作区目录>] [--port 4319] [--render-mode ssr|csr|static]  本地启动 Kaiwu 五区统一应用（无账号，模块见 platform/modules）',
+    '  node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layout console|topnav] [--route <routeId>]  构建期导出静态页面（纯标记 + 样式，不挂客户端入口）',
     '  【会话状态体检（只读、不联网、按需）】',
     '  node kaiwu.ts status [--json] [--repo <路径>]',
     '      一次输出：分支与主线关系、脏工作区、未合并分支、登记表基线、最近提交与处置提示',
@@ -101,6 +102,11 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
   }
   if (command === 'app') {
     const script = path.join(repoRoot, 'platform/app/dev-entry.ts');
+    const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), stdio: 'inherit' });
+    return result.status ?? 1;
+  }
+  if (command === 'export') {
+    const script = path.join(repoRoot, 'platform/tools/export-static.ts');
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), stdio: 'inherit' });
     return result.status ?? 1;
   }

@@ -1,12 +1,14 @@
 # dialog
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.1.0` · 来源 `platform/frontend/components/dialog`
+> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/dialog`
 
 ## 职责
 
 Dialog 标准声明式模态对话框能力：role=dialog + aria-modal + aria-labelledby、打开/关闭生命周期、Escape 与遮罩点击、焦点进入/归还指令（零 DOM）。
 
 ## 契约面
+
+- 公开入口 `index.ts`：跨包只从这里 import 本包能力与类型，不直接引用 `src/` 内部文件。
 
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖、零平台引用）。
 

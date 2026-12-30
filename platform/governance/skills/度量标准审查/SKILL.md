@@ -14,7 +14,7 @@ A gate is useful only when it detects a meaningful failure with acceptable false
 3. Is the threshold from an authoritative standard, repository measurement, or explicit contract limit?
 4. What are the false-positive and false-negative cases?
 5. Can a focused test or simpler check detect the same failure more directly?
-6. Should this be a focused test, a manual diagnostic (`npm run check` / `npm test`), or not exist at all? It is never a silent default step or a merge-blocking required check.
+6. Should this be a focused test, a manual diagnostic (`npm run check` / `npm run test:scope`), or not exist at all? It is never a silent default step or a merge-blocking required check.
 7. What is the measured execution cost and who depends on the result?
 
 ## Decision

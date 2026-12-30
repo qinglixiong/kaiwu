@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildAppClient } from '../../../../platform/tools/build-app-client.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../../../');
@@ -159,6 +160,7 @@ async function copyResources(resourcesRoot: string): Promise<{ files: number; di
   const registryFiles = [
     'platform/governance/standards/资产版本清单.json',
     'platform/governance/standards/能力资产目录.json',
+    'platform/governance/standards/品类目录.json',
     'platform/governance/standards/准入定义.json',
     'platform/governance/standards/公共目录准入策略.json',
     'platform/governance/standards/许可策略.yaml',
@@ -237,6 +239,8 @@ async function main(): Promise<void> {
   await assertClosureComplete(libDir);
   assertNoDevAdapter(libDir);
 
+  // 统一应用客户端入口包：仓库里是构建物（不入库），发布包必须先构建再进资源清单。
+  await buildAppClient({ outfile: path.join(resourcesRoot, 'app/client.js') });
   const resources = await copyResources(resourcesRoot);
   await assertResourceManifest(resourcesRoot, resources);
 

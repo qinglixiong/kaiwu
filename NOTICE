@@ -7,3 +7,6 @@ Copyright (C) 2026 qinglixiong
 
 「开物 / Kaiwu」名称与标识由著作权人持有，不随代码许可一并授予；fork 后请更名。
 贡献与品牌使用规则见 CONTRIBUTING.md。
+
+第三方材料（原样落盘，许可随文件保留）
+- lucide-static 1.96.0：图标 SVG（ISC），许可全文见 platform/frontend/icons/svg-icons/appearance/svg/LICENSE

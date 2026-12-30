@@ -40,3 +40,14 @@ export declare function createToastManager(options?: ToastTimers & {
   dismiss(id: string, reason?: string): boolean;
   list(): Array<{ id: string; state: ToastState }>;
 };
+
+export interface ReactToastApi {
+  createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
+  useRef?<T>(initial: T): { current: T };
+  useEffect?(effect: () => void | (() => void), deps?: readonly unknown[]): void;
+  useSyncExternalStore?(subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => unknown, getServerSnapshot?: () => unknown): unknown;
+  useId?(): string;
+}
+export type ReactToastProps = ToastProps & { children?: string };
+export declare function toReactToastNode(React: ReactToastApi, node: unknown, key?: string | number): unknown;
+export declare function createReactToastBinding(React: ReactToastApi): (props?: ReactToastProps) => unknown;

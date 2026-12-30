@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadAppContext } from '../../app/context.ts';
-import { navigationRegistry } from '../../app/registry.ts';
+import { modulePageHtml } from '../../app/react-page.ts';
+import { navigationRegistry, renderModulePage } from '../../app/registry.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 
 test('资产中心声明投影：槽位目录、外壳、组件、主题与契约都直接投影现行声明', async () => {
@@ -19,7 +20,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(navIds.includes('assets.cat.theme'));
     assert.ok(navIds.includes('assets.cat.contract'));
 
-    const page = (params: Record<string, string> = {}) => assetsModule.pages['assets.catalog']!(ctx, params).html;
+    const page = (params: Record<string, string> = {}) => modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, params));
     const slots = page();
     assert.ok(slots.includes('槽位目录'));
     assert.ok(!slots.includes('项平台能力资产'), '资产中心内容区不再插入多余的页头说明');
@@ -50,11 +51,11 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
 
     const theme = page({ 'theme-id': 'cockpit-theme' });
     assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
-    assert.ok(theme.includes('class="kw-row kw-tabs" data-kw-tabs="theme-type"'), '类型页签使用标准 Tabs 组件与标准行容器');
+    assert.ok(/class="[^"]*kw-row kw-tabs[^"]*" data-kw-tabs="theme-type"/.test(theme), '类型页签使用标准 Tabs 组件与标准行容器');
     assert.ok(theme.includes('data-kw-tabs-value="color"') && theme.includes('data-kw-tabs-value="space"') && theme.includes('data-kw-tabs-value="font"'));
-    assert.ok(theme.includes('data-kw-tabs="color-family"'), '颜色按语义家族提供二级 Tabs');
+    assert.ok(/data-kw-tabs="color-family"/.test(theme), '颜色按语义家族提供二级 Tabs');
     assert.ok(theme.includes('data-kw-tabs-value="surface"') && theme.includes('data-kw-tabs-value="text"') && theme.includes('data-kw-tabs-value="state"'));
-    assert.ok(theme.includes('data-kw-tabs-grid') && theme.includes('data-kw-tabs-popover'), '页签组件带网格快速选择面板');
+    assert.ok(theme.includes('data-kw-tabs-grid'), '页签组件带网格快速选择入口（弹层由 React 交互按需渲染）');
     assert.ok(theme.includes('role="tablist"') && theme.includes('role="tabpanel"'));
     assert.ok(theme.includes('data-kw-tabs-panel="theme-type"') && theme.includes('data-kw-tabs-panel="color-family"'));
     assert.ok(theme.includes('aw-token-color') && theme.includes('aw-token-bar') && theme.includes('aw-token-font-family'));

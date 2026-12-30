@@ -81,6 +81,22 @@ export interface TopnavShellModel {
   labels?: Partial<TopnavShellLabels>;
 }
 
-export declare function renderTopnavTopActions(items: readonly TopnavTopAction[], icon: TopnavIconRenderer): string;
-export declare function renderTopnavShell(model: TopnavShellModel, icon: TopnavIconRenderer): string;
-export declare function topnavShellRuntimeScript(): string;
+// ---- React 19 官方薄绑定（注入宿主 API，不 import React）----
+export interface TopnavReactApi { createElement(type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown; Fragment?: unknown; }
+export type TopnavReactNode = unknown;
+export type TopnavReactIconRenderer = (iconId: string, options?: { size?: TopnavIconSize; className?: string }) => TopnavReactNode;
+export interface TopnavShellReactModel extends Omit<TopnavShellModel, 'pageHtml' | 'spriteHtml' | 'overlayHtml' | 'stylesheets' | 'appCss' | 'boot' | 'clientScript'> {
+  page?: TopnavReactNode;
+  sprite?: TopnavReactNode;
+  overlay?: TopnavReactNode;
+  icon: TopnavReactIconRenderer;
+  labels?: Partial<TopnavShellLabels>;
+}
+export interface TopnavShellBinding {
+  TopnavShell: (props: TopnavShellReactModel) => TopnavReactNode;
+  TopnavNav: (props: { sections: readonly TopnavNavSection[]; icon: TopnavReactIconRenderer; context?: TopnavNavContext }) => TopnavReactNode;
+  TopnavDrawerNav: (props: { sections: readonly TopnavNavSection[]; icon: TopnavReactIconRenderer; context?: TopnavNavContext }) => TopnavReactNode;
+  TopnavBreadcrumb: (props: { context: TopnavNavContext | undefined; icon: TopnavReactIconRenderer }) => TopnavReactNode;
+  TopnavTopActions: (props: { items: readonly TopnavTopAction[]; icon: TopnavReactIconRenderer }) => TopnavReactNode;
+}
+export declare function createTopnavShellBinding(React: TopnavReactApi): TopnavShellBinding;

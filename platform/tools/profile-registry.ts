@@ -10,13 +10,23 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PROFILE_SCHEMA = 'kaiwu.profile/1';
+export const PROFILE_SCHEMA = 'kaiwu.profile/2';
 
 /** S03 `kaiwu.project/1` 允许的项目 kind 枚举。 */
 export const PROJECT_KINDS = ['application', 'service', 'library', 'cli', 'other'] as const;
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
 /** 封闭字段集：出现未知字段即拒绝，避免 Profile 悄悄长出第二套语义。 */
+/** 渲染时机：Profile 用它声明生成物的首屏策略；页面不写死。 */
+export const PROFILE_RENDER_MODES = ['static', 'ssr', 'csr'] as const;
+export type ProfileRenderMode = (typeof PROFILE_RENDER_MODES)[number];
+
+/** 缺省渲染时机按 Profile id 给出：静态站构建期出页，浏览器应用首屏交客户端，其余服务端渲染。 */
+const RENDER_MODE_DEFAULTS: Readonly<Record<string, ProfileRenderMode>> = {
+  'static-site': 'static',
+  'browser-web-app': 'csr',
+};
+
 const PROFILE_FIELDS: readonly string[] = [
   'schema',
   'id',
@@ -27,7 +37,11 @@ const PROFILE_FIELDS: readonly string[] = [
   'kinds',
   'includeGate',
   'projectKind',
+  'renderMode',
 ];
+
+/** 可选字段：出现则校验取值，不出现按 id 缺省补齐。 */
+const PROFILE_OPTIONAL_FIELDS: readonly string[] = ['renderMode'];
 
 const PROFILE_FILE = 'profile.json';
 const PROFILE_README = 'README.md';
@@ -55,6 +69,8 @@ export interface ProfileDefinition {
   readonly kinds: readonly string[];
   readonly includeGate: boolean;
   readonly projectKind: ProjectKind;
+  /** 生成物的渲染时机；未声明时按 Profile id 缺省补齐（见 RENDER_MODE_DEFAULTS）。 */
+  readonly renderMode: ProfileRenderMode;
 }
 
 /** 校验失败：message 已包含可定位的文件与原因。 */
@@ -105,6 +121,7 @@ export function parseProfileDocument(text: string, file: string, dirName: string
   const unknown = Object.keys(doc).filter((key) => !PROFILE_FIELDS.includes(key));
   if (unknown.length > 0) fail(file, `存在未定义字段：${unknown.join(', ')}`);
   for (const key of PROFILE_FIELDS) {
+    if (PROFILE_OPTIONAL_FIELDS.includes(key)) continue;
     if (!(key in doc)) fail(file, `缺少字段：${key}`);
   }
 
@@ -143,6 +160,12 @@ export function parseProfileDocument(text: string, file: string, dirName: string
     fail(file, `projectKind 必须是 ${PROJECT_KINDS.join(' / ')} 之一，实际 ${projectKind}`);
   }
 
+  const declaredMode = doc['renderMode'];
+  if (declaredMode !== undefined && (typeof declaredMode !== 'string' || !(PROFILE_RENDER_MODES as readonly string[]).includes(declaredMode))) {
+    fail(file, `renderMode 必须是 ${PROFILE_RENDER_MODES.join(' / ')} 之一，实际 ${String(declaredMode)}`);
+  }
+  const renderMode: ProfileRenderMode = (declaredMode as ProfileRenderMode | undefined) ?? RENDER_MODE_DEFAULTS[id] ?? 'ssr';
+
   return Object.freeze({
     id,
     version,
@@ -152,6 +175,7 @@ export function parseProfileDocument(text: string, file: string, dirName: string
     kinds: Object.freeze(kinds) as readonly string[],
     includeGate,
     projectKind: projectKind as ProjectKind,
+    renderMode,
   });
 }
 
@@ -199,6 +223,7 @@ export function loadProfileDefinitions(options: ProfileSource = {}): readonly Pr
 /** 生成器运行时视图：`root` 是解析后的绝对路径。 */
 export interface TemplateProfile {
   readonly root: string;
+  readonly renderMode: ProfileRenderMode;
   readonly templateId: string;
   readonly templateVersion: string;
   readonly kinds: readonly string[];
@@ -223,6 +248,7 @@ function buildRegistry(definitions: readonly ProfileDefinition[], repoRoot: stri
       kinds: definition.kinds,
       includeGate: definition.includeGate,
       projectKind: definition.projectKind,
+      renderMode: definition.renderMode,
     });
     for (const kind of definition.kinds) kindToProfile[kind] = definition.id;
   }

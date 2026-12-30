@@ -11,7 +11,7 @@
 | [`product-role/`](./product-role/SKILL.md) | 产品与体验角色（分析师 / 产品经理 / UX / UI） |
 | [`industry-best-practice/`](./industry-best-practice/SKILL.md) | 行业最佳实践对标 |
 | [`variant-set-design/`](./variant-set-design/SKILL.md) | 变体套设计 |
-| [`内化/`](./内化/SKILL.md) | 资产内化流程 |
+| [`内化/`](./内化/SKILL.md) | 外部能力吸收（材料 / 重画两档） |
 | [`多代理并行交付/`](./多代理并行交付/SKILL.md) | 多代理并行交付 |
 | [`度量标准审查/`](./度量标准审查/SKILL.md) | 度量标准审查 |
 | [`性能审查/`](./性能审查/SKILL.md) | 性能审查 |

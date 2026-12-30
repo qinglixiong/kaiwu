@@ -63,6 +63,8 @@ export interface ProductProfileInfo {
   readonly templateId: string;
   readonly templateVersion: string;
   readonly projectKind: TemplateProfile['projectKind'];
+  /** 该 Profile 生成物的渲染时机（static/ssr/csr）。 */
+  readonly renderMode: TemplateProfile['renderMode'];
 }
 
 /** Public catalog for CLIs and help text; templates remain owned by this generator. */
@@ -75,6 +77,7 @@ export function listProductProfiles(source?: TemplateResourceSource): readonly P
       templateId: profile.templateId,
       templateVersion: profile.templateVersion,
       projectKind: profile.projectKind,
+      renderMode: profile.renderMode,
     };
   });
 }

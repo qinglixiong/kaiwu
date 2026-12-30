@@ -1,7 +1,7 @@
 {
-  "schema": "kaiwu.profile/1",
+  "schema": "kaiwu.profile/2",
   "id": "browser-web-app",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "templateId": "browser-web-app",
   "templateVersion": "1.3.0",
   "templateRoot": "templates/profiles/browser-web-app",
@@ -9,5 +9,6 @@
     "browser-web-app"
   ],
   "includeGate": true,
-  "projectKind": "application"
+  "projectKind": "application",
+  "renderMode": "csr"
 }

@@ -6,12 +6,22 @@
  */
 import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRole } from '../../public/contracts/shell-slots/src/index.ts';
 import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from './projection.ts';
-import { esc } from '../html.ts';
 import { phrase } from './glossary.ts';
+import { linksHref, routePath, type RouteLinks } from '../links.ts';
+import type { CatalogHref } from './overview.ts';
+
+/** 默认链接出口：单独换算事实时回落到资产目录路由，页面渲染时注入真实出口。 */
+const DEFAULT_CATALOG_HREF: CatalogHref = (params) => linksHref({ base: routePath('assets.catalog'), states: {} } satisfies RouteLinks, params);
 import type {
-  ChainFact, ComponentFacts, ContractFacts, DistributionFact, FactBadge, PlacementFact, PlacementStep, ShellFacts,
+  ChainFact, ComponentFacts, ContractFacts, DistributionFact, FactBadge, FactCell, PlacementFact, PlacementStep, ShellFacts,
   SketchRegion, SlotCardFacts, SlotFacts, ThemeFacts, UsageFact,
 } from './blocks.ts';
+
+/** 事实单元格构造器：等宽代码值、同行片段、多行堆叠。 */
+const code = (value: string): FactCell => ({ code: value });
+const parts = (...items: FactCell[]): FactCell => ({ parts: items });
+const lines = (...items: FactCell[]): FactCell => ({ lines: items });
+const joined = (items: readonly FactCell[]): FactCell => parts(...items.flatMap((item, index) => (index === 0 ? [item] : [' · ', item])));
 
 const BREAKPOINT_ORDER = ['default', 'desktop', 'tablet', 'mobile'] as const;
 
@@ -226,22 +236,27 @@ export function slotFacts(projection: AssetProjection, slot: SlotProjection, bra
     provenance: {
       source: 'platform/public/contracts/shell-slots/src/index.ts 与各外壳 appearance/capabilities.json',
       rows: [
-        { label: '槽位标识', value: `<code>${slot.id}</code>` },
-        { label: '分组', value: `${phrase('group', slot.group)}（<code>${slot.group}</code>）` },
+        { label: '槽位标识', value: code(slot.id) },
+        { label: '分组', value: parts(phrase('group', slot.group), '（', code(slot.group), '）') },
         { label: '级别', value: slot.baseline ? '平台底线：每套外壳必须提供，或显式降级到最终提供它的位置' : '可选增强：外壳可以不提供' },
         {
           label: '外壳绑定',
-          value: slot.layouts.map((layout) => {
+          value: lines(...slot.layouts.map((layout) => {
             const bindings = layout.resolvedBindings ?? layout.bindings;
             const detail = bindings.map((binding) => `${binding.breakpoint}:${binding.region}/${binding.presentation}${binding.order === undefined ? '' : `#${binding.order}`}`).join('；');
-            const target = layout.degradedTo ? ` → <code>${layout.degradedTo}</code>${layout.degradedMode ? `（${phrase('degradationMode', layout.degradedMode)}）` : ''}` : '';
-            return `<code>${layout.layout}</code> · ${phrase('state', layout.state)}${target} · ${detail || '—'}`;
-          }).join('<br>'),
+            const row: FactCell[] = [code(layout.layout), ` · ${phrase('state', layout.state)}`];
+            if (layout.degradedTo) {
+              row.push(' → ', code(layout.degradedTo));
+              if (layout.degradedMode) row.push(`（${phrase('degradationMode', layout.degradedMode)}）`);
+            }
+            row.push(` · ${detail || '—'}`);
+            return parts(...row);
+          })),
         },
         ...(isBrand ? [
           { label: '品牌名称', value: `${brand.name} / ${brand.internationalName} / ${brand.fullName}` },
-          { label: '品牌标识', value: `<code>${brand.markIconId}</code>${brand.markDescription ? ` · ${brand.markDescription}` : ''}` },
-          { label: '品牌声明', value: `<code>${brand.source}</code>` },
+          { label: '品牌标识', value: parts(code(brand.markIconId), ...(brand.markDescription ? [` · ${brand.markDescription}`] : [])) },
+          { label: '品牌声明', value: code(brand.source) },
         ] : []),
       ],
     },
@@ -249,12 +264,12 @@ export function slotFacts(projection: AssetProjection, slot: SlotProjection, bra
   };
 }
 
-export function slotCardFacts(projection: AssetProjection, slot: SlotProjection): SlotCardFacts {
+export function slotCardFacts(projection: AssetProjection, slot: SlotProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): SlotCardFacts {
   const facts = slotFacts(projection, slot);
   return {
     kind: 'slot-card',
     id: facts.id,
-    identity: { ...facts.identity, eyebrow: '槽位', href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}` },
+    identity: { ...facts.identity, eyebrow: '槽位', href: catalogHref({ slot: slot.id }) },
     distribution: facts.distribution,
     gaps: [],
   };
@@ -305,16 +320,10 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
   }];
   const rows = shell.slots.map((slot) => {
     const bindings = slot.resolvedBindings ?? slot.bindings;
-    const via = slot.degradedTo ? `由「${slotLabelOf(slot.degradedTo)}」承载 · ` : '';
-    return {
-      label: slotLabelOf(slot.slot),
-      cells: [
-        phrase('state', slot.state),
-        bindings.length > 0
-          ? `${via}${bindings.map((binding) => `${phrase('breakpoint', binding.breakpoint)} · ${regionLabelOf(shell, binding.region)} / ${phrase('presentation', binding.presentation)}`).join('<br>')}`
-          : '—',
-      ],
-    };
+    const items = bindings.map((binding) => `${phrase('breakpoint', binding.breakpoint)} · ${regionLabelOf(shell, binding.region)} / ${phrase('presentation', binding.presentation)}`);
+    if (items.length > 0 && slot.degradedTo) items[0] = `由「${slotLabelOf(slot.degradedTo)}」承载 · ${items[0]}`;
+    const cells: FactCell[] = [phrase('state', slot.state), items.length > 0 ? lines(...items) : '—'];
+    return { label: slotLabelOf(slot.slot), cells };
   });
   return {
     kind: 'shell',
@@ -333,8 +342,10 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
       note: '外壳声明投影 · 直接读取这套外壳的能力声明，与运行时装配同源。',
       source: 'platform/frontend/layouts/*/appearance/capabilities.json',
       rows: [
-        { label: '版本', value: `<code>${shell.version}</code>` },
-        { label: '物理区域', value: shell.regions.map((region) => `${region.label}（<code>${region.id}</code> / ${phrase('role', region.role)}）`).join('<br>') || '—' },
+        { label: '版本', value: code(shell.version) },
+        { label: '物理区域', value: shell.regions.length > 0
+          ? lines(...shell.regions.map((region) => parts(region.label, '（', code(region.id), ' / ', phrase('role', region.role), '）')))
+          : '—' },
         { label: '导航承载能力', value: shell.navigation.presentation ? phrase('presentation', shell.navigation.presentation) : '未声明' },
       ],
     },
@@ -342,7 +353,7 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
   };
 }
 
-export function componentFacts(component: ComponentProjection): ComponentFacts {
+export function componentFacts(component: ComponentProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): ComponentFacts {
   const badges: FactBadge[] = [{ label: `v${component.version}`, tone: 'neutral' }];
   if (component.maturity) badges.push({ label: phrase('maturity', component.maturity), tone: 'neutral' });
   badges.push({ label: component.hasSkin ? '有独立皮肤声明' : '无独立皮肤声明', tone: 'neutral' });
@@ -368,7 +379,7 @@ export function componentFacts(component: ComponentProjection): ComponentFacts {
           title: story.title,
           ...(story.description === undefined ? {} : { description: story.description }),
           ends: story.ends,
-          href: `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`,
+          href: catalogHref({ asset: component.id, story: story.id }),
         })),
       },
     }),
@@ -384,7 +395,7 @@ export function componentFacts(component: ComponentProjection): ComponentFacts {
     provenance: {
       source: `platform/frontend/components/${component.id}/manifest.json 与 appearance/appearance.json`,
       rows: [
-        { label: '版本', value: `<code>${component.version}</code>` },
+        { label: '版本', value: code(component.version) },
         { label: '成熟度', value: component.maturity ? phrase('maturity', component.maturity) : '未声明' },
         { label: '交互模型', value: component.interactionModel ?? '未声明' },
       ],
@@ -451,10 +462,10 @@ export function themeFacts(theme: ThemeProjection): ThemeFacts {
       rows: theme.tokens.map((token) => ({
         label: token.name,
         cells: [
-          `<code>${esc(token.group)}</code>`,
-          token.light !== undefined ? `<code>${esc(token.light)}</code>` : '—',
-          token.dark !== undefined ? `<code>${esc(token.dark)}</code>` : '—',
-        ],
+          code(token.group),
+          token.light !== undefined ? code(token.light) : '—',
+          token.dark !== undefined ? code(token.dark) : '—',
+        ] as FactCell[],
       })),
       emptyNote: '未解析到令牌声明。',
       details: true,
@@ -462,9 +473,9 @@ export function themeFacts(theme: ThemeProjection): ThemeFacts {
     provenance: {
       source: 'platform/frontend/tokens/cockpit-tokens/appearance 与 platform/frontend/themes/cockpit-theme/appearance/theme.css',
       rows: [
-        { label: '版本', value: `<code>${theme.version}</code>` },
-        { label: '模式', value: theme.modes.map((mode) => `${mode.label}（<code>${mode.id}</code>）`).join(' · ') },
-        { label: '切换属性', value: `<code>${theme.selector}</code>` },
+        { label: '版本', value: code(theme.version) },
+        { label: '模式', value: joined(theme.modes.map((mode) => parts(mode.label, '（', code(mode.id), '）'))) },
+        { label: '切换属性', value: code(theme.selector) },
       ],
     },
     gaps: theme.tokens.length === 0 ? ['主题里没有解析到语义变量。'] : [],
@@ -508,10 +519,10 @@ export function contractFacts(contract: ContractProjection): ContractFacts {
     provenance: {
       source: `platform/public/contracts/${contract.id}/manifest.json`,
       rows: [
-        { label: '版本', value: `<code>${contract.version}</code>` },
-        { label: '协议标识', value: contract.schemaId ? `<code>${contract.schemaId}</code>` : '未声明' },
-        { label: '依赖', value: contract.dependencies.length === 0 ? '无（自包含）' : contract.dependencies.map((item) => `<code>${item}</code>`).join(' · ') },
-        { label: '被依赖', value: contract.dependents.length === 0 ? '未在声明里登记' : contract.dependents.map((item) => `<code>${item.id}</code>`).join(' · ') },
+        { label: '版本', value: code(contract.version) },
+        { label: '协议标识', value: contract.schemaId ? code(contract.schemaId) : '未声明' },
+        { label: '依赖', value: contract.dependencies.length === 0 ? '无（自包含）' : joined(contract.dependencies.map((item) => code(item))) },
+        { label: '被依赖', value: contract.dependents.length === 0 ? '未在声明里登记' : joined(contract.dependents.map((item) => code(item.id))) },
       ],
     },
     gaps,

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderCascadeDropdown, renderCascadeDropdownTrigger } from '../src/dropdown.ts';
+import type { CascadeDropdownData } from '../src/dropdown.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const BINDING = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/bindings/react.ts'), 'utf8');
+
+const data: CascadeDropdownData = {
+  key: 'ov-cdrop',
+  ariaLabel: '资产总览导航',
+  browse: ['console', 'slot', 'project-switcher'],
+  open: ['console', 'slot', 'project-switcher'],
+  levels: [
+    { id: 'shell', ariaLabel: '外壳', options: [{ id: 'console', label: 'Console 五区布局' }, { id: 'topnav', label: '顶栏 + 内容区布局' }] },
+    { id: 'facet', ariaLabel: '资产面', options: [{ id: 'theme', label: '主题' }, { id: 'slot', label: '槽位' }] },
+    { id: 'item', ariaLabel: '下一级', options: [{ id: 'brand', label: '品牌标识' }, { id: 'project-switcher', label: '项目切换' }],
+      transitions: {
+        'console:slot': [{ id: 'brand', label: '品牌标识' }, { id: 'project-switcher', label: '项目切换' }],
+        'topnav:theme': [{ id: 'light', label: '浅色' }, { id: 'dark', label: '深色' }],
+      } },
+  ],
+};
+
+test('行末触发器对齐标准行，具备 aria-expanded 与 aria-controls 指向', () => {
+  const trigger = renderCascadeDropdownTrigger({ key: 'ov-cdrop', level: 1, ariaLabel: '展开资产面' });
+  assert.match(trigger, /class="kw-cdrop__trigger"/);
+  assert.match(trigger, /data-kw-cdrop-level="1"/);
+  assert.match(trigger, /aria-expanded="false"/);
+  assert.match(trigger, /aria-controls="ov-cdrop-panel"/);
+});
+
+test('浮层默认隐藏，声明数据带复合键 transitions 且转义标签闭合', () => {
+  const html = renderCascadeDropdown({
+    ...data,
+    levels: data.levels.map((lv, i) => i === 0
+      ? { ...lv, options: [{ id: 'x', label: '较长名称</script><script>alert(1)</script>' }] }
+      : lv),
+  });
+  assert.match(html, /data-kw-cdrop="ov-cdrop" hidden/);
+  assert.match(html, /console:slot/);
+  assert.match(html, /\\u003c\/script/);
+  assert.doesNotMatch(html, /<\/script><script>alert\(1\)<\/script>/);
+});
+
+test('绑定：hover 预览、click 确认、Esc 关闭、小屏下钻与键盘均具备', () => {
+  assert.match(BINDING, /onSelect\?\.\(/);
+  assert.match(BINDING, /setTimeout/, 'hover 延迟归绑定');
+  assert.match(BINDING, /Escape/);
+  assert.match(BINDING, /window\.innerWidth <= 720/, '小屏下钻判定归绑定');
+  assert.doesNotMatch(BINDING + renderCascadeDropdown(data), /[▦▤▣◫＋☰◐✖×]/);
+});
+
+test('绑定：三态契约、hover→click 升级与重绘后重新定位', () => {
+  assert.match(BINDING, /initialTriggerState/);
+  assert.match(BINDING, /decideDismiss/);
+  assert.match(BINDING, /decideTriggerClick\(/);
+  assert.match(BINDING, /decideTriggerHover\(/);
+  assert.match(BINDING, /decidePointerLeave\(/);
+  assert.match(BINDING, /addEventListener\('resize', onResize\)/);
+});
+
+test('严格消费平台统一触发契约，不私藏第二份状态机', () => {
+  assert.match(BINDING, /from '.*primitives\/trigger-contract\/index\.ts'/);
+  assert.doesNotMatch(BINDING, /initialDropdownState|DROPDOWN_STATE_MACHINE/);
+});

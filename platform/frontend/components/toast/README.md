@@ -1,6 +1,6 @@
 # toast
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.1.0` · 来源 `platform/frontend/components/toast`
+> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/toast`
 
 ## 职责
 
@@ -9,10 +9,13 @@
 
 ## 契约面
 
+- 公开入口 `index.ts`：跨包只从这里 import 本包能力与类型，不直接引用 `src/` 内部文件。
+
 对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；内核为 `src/*.ts`（零第三方依赖），不暴露内部实现文件。
 
 - `Toast(props, content): VNode`
 - `createToastController(props): Controller<ToastState>`
+- `createReactToastBinding(ReactApi)` / `toReactToastNode(React, node)`：React 19 官方薄绑定（宿主注入 API，资产内零 React 静态 import）
 - `toastReducer / toastActions / createAutoDismiss / createToastManager`（自动消失与多实例可选适配器，计时器可注入）
 - `assertProps / pickEnum / pickBool / pickFn`
 - `appearance/look.css + appearance/appearance.json`

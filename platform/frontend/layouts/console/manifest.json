@@ -4,10 +4,11 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createShellState(options): ShellState",
+    "createConsoleShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；ConsoleShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
     "isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot",
     "appearance/capabilities.json（kaiwu.shell-slots/1：物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
     "REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue",
@@ -15,7 +16,6 @@
     "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
     "deriveBottomStatus / maxLevel",
     "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleNavSections / renderConsoleNavButton / renderConsoleTabs / renderConsoleStatuses / renderConsoleTopActions / renderConsoleToolbar / renderConsoleViewToggle（标准五区 HTML 装配：左栏通高+右内容列五区、抽屉、右浮层、账号/项目菜单、顶栏动作溢出、悬浮工具条、视图切换、保存胶囊；导航叶项锚点语义）",
-    "consoleShellRuntimeScript()（壳交互运行时：分组折叠、标签关闭事件、账号/项目菜单、顶栏动作溢出、左栏折叠与悬停预览、移动抽屉、右浮层拖拽与 Esc 分层；renderConsoleShell 自动内联）",
     "renderConsoleShell(model, icon) / renderConsoleNav / renderConsoleNavSections / renderConsoleNavButton / renderConsoleTabs / renderConsoleStatuses（标准五区 HTML 装配；导航支持分区/分组/子菜单、active/planned/disabled 状态、badge/subtitle，账号栏为整行 .kw-account-trigger）",
     "导航行统一 .kw-btn.is-ghost.is-md.kw-nav-row（悬停/焦点/激活复用驾驶舱按钮态，不另写交互样式）",
     "appearance/navigation.json（kaiwu.navigation-layout/1：side-panel 主导航、局部导航承载能力）",
@@ -37,7 +37,7 @@
   "maturity": {
     "level": "evidence-backed",
     "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-29",
+    "verifiedAt": "2026-12-30",
     "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe）+ npm run evidence:app（五区几何、hover/焦点态、标签、折叠预览、抽屉、浮层拖拽、直达路由、应用内工作台多端预览与无横向溢出）；预览由统一应用资产体验中心按 stories/console-shell.json 多端故事实时渲染，不维护静态 HTML"
   },
   "preview": {

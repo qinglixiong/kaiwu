@@ -1,0 +1,30 @@
+/* cascade-dropdown · 触发式竖列级联下拉的标准皮肤（只消费驾驶舱语义令牌）
+   宿主只消费本皮肤与公开契约，不在应用内联样式里覆盖 .kw-cdrop__* 选择器。 */
+.kw-cdrop__trigger{flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--kw-c-tabs-trigger-size);height:var(--kw-c-shell-row-height);border:0;border-inline-start:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-panel);color:var(--kw-s-color-label-tertiary);cursor:pointer;box-sizing:border-box}
+.kw-cdrop__trigger:hover,.kw-cdrop__trigger[aria-expanded="true"]{color:var(--kw-s-color-label-brand);background:var(--kw-s-color-brand-soft)}
+/* 触发式竖列级联下拉：列宽列高固定、列内滚动、逐级向右展开、小屏下钻 */
+.kw-cdrop{position:absolute;z-index:20;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--kw-s-color-surface-popover-solid);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);border-radius:var(--kw-s-radius-control);box-shadow:var(--kw-c-shell-elevation-1)}
+.kw-cdrop[hidden]{display:none}
+.kw-cdrop__shield{position:absolute;inset:0;z-index:19;background:transparent}
+.kw-cdrop__cols{display:flex;align-items:stretch;min-height:0;min-width:0}
+.kw-cdrop__col{flex:0 0 var(--kw-c-cdrop-col-width);width:var(--kw-c-cdrop-col-width);max-height:var(--kw-c-cdrop-col-height);display:flex;flex-direction:column;min-height:0;box-sizing:border-box;border-inline-end:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+.kw-cdrop__col:last-child{border-inline-end:0}
+.kw-cdrop__colhead{flex:none;height:var(--kw-c-shell-row-height);display:flex;align-items:center;padding:0 var(--kw-s-space-field);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+.kw-cdrop__list{flex:1 1 auto;min-height:0;margin:0;padding:var(--kw-s-space-half) 0;list-style:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.kw-cdrop__item{width:100%;display:flex;align-items:center;gap:var(--kw-s-space-half);height:var(--kw-s-size-control-md);padding:0 var(--kw-s-space-field);box-sizing:border-box;border:0;border-inline-start:2px solid transparent;background:transparent;color:var(--kw-s-color-label-secondary);font:inherit;font-size:var(--kw-s-font-caption);text-align:start;cursor:pointer;min-width:0}
+.kw-cdrop__item:hover,.kw-cdrop__item.is-preview{background:var(--kw-s-color-bg-hover);color:var(--kw-s-color-label-primary)}
+.kw-cdrop__item.is-open{background:var(--kw-s-color-brand-soft);border-inline-start-color:var(--kw-s-color-brand-fill);color:var(--kw-s-color-label-brand);font-weight:var(--kw-s-weight-heading)}
+.kw-cdrop__item:focus-visible{outline:none;box-shadow:inset 0 0 0 var(--kw-s-border-focus) var(--kw-s-color-focus-ring)}
+.kw-cdrop__text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kw-cdrop__chev{flex:none;opacity:.65}
+.kw-cdrop__bar{display:none}
+@media (max-width:720px){
+  .kw-cdrop{left:0!important;top:0!important;width:100%;max-width:100%;min-height:100%}
+  .kw-cdrop__col{display:none;max-height:none;width:100%;flex:1 1 auto;border-inline-end:0}
+  .kw-cdrop__col.is-drill-active{display:flex}
+  .kw-cdrop__list{max-height:calc(var(--kw-s-size-control-lg) * 10)}
+  .kw-cdrop__bar{display:flex;align-items:center;gap:var(--kw-s-space-inline);height:var(--kw-c-shell-row-height);padding:0 var(--kw-s-space-field);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
+  .kw-cdrop__back{display:inline-flex;align-items:center;gap:var(--kw-s-space-half);border:0;background:transparent;color:var(--kw-s-color-label-brand);font:inherit;font-size:var(--kw-s-font-caption);cursor:pointer}
+  .kw-cdrop__crumb{flex:1 1 auto;min-width:0;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+.kw-cdrop__bar[hidden],.kw-cdrop__back[hidden]{display:none}

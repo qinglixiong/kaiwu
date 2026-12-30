@@ -1,0 +1,34 @@
+{
+  "schema": "kaiwu.category-catalog/1",
+  "categories": [
+    {
+      "id": "dropdown",
+      "title": "下拉",
+      "problem": "从一组（或逐级）候选里选定一个值：候选平时收起、用时才展开，选完收起。",
+      "sharedContract": "trigger-contract",
+      "closed": [
+        { "item": "触发状态与关闭白名单：closed / hover / pinned 三态，Esc、再点触发器、点外部、确认候选项、切换另一浮层五个显式入口", "owner": "primitives/trigger-contract" },
+        { "item": "行几何与左右排布：标准行只占行高，不允许变体自写高度或内边距", "owner": "primitives/base-primitives（.kw-row）" },
+        { "item": "键盘与焦点：方向键移动、Enter/Space 确认、Esc 关闭并归位触发器", "owner": "各变体按 WAI-ARIA APG 对应模式声明，迁移规则消费 trigger-contract" },
+        { "item": "外观只消费组件令牌与语义令牌，不写死字面色值", "owner": "tokens/cockpit-tokens + 各变体 appearance/look.css" }
+      ],
+      "open": [
+        "数据模型：单值 / 多值 / 远程搜索 / 多级层级",
+        "行为参数档位：尺寸、校验、禁用、是否可搜索、changeOnSelect",
+        "外观取值：主题明暗、品牌色、密度倾向（只改令牌取值）",
+        "业务内容与规则：候选项来源、排序、权限与二次确认"
+      ],
+      "variants": [
+        { "asset": "select", "role": "单值选择（listbox）", "when": "候选扁平、一次选一个值，点触发器展开列表" },
+        { "asset": "cascade-dropdown", "role": "多级级联（横竖结合）", "when": "候选按层级依赖、横向空间宝贵，需要逐级展开并预览" }
+      ],
+      "promotion": [
+        { "gate": "重复出现", "met": true, "evidence": "select 与 cascade-dropdown 两个变体同时存在于资产版本清单并被平台真实消费" },
+        { "gate": "差异可枚举", "met": true, "evidence": "差异收敛为三层：外观取值（令牌）、行为参数（尺寸/校验/禁用等配置档）、本质模型（单值 vs 多级独立变体）" },
+        { "gate": "边界稳定", "met": true, "evidence": "trigger-contract 0.2.0 给出 closed/hover/pinned 三态与五个显式关闭入口，两变体共用同一份迁移函数" },
+        { "gate": "有证据", "met": true, "evidence": "trigger-contract 单测 3 条 + platform-foundation.test.ts 底座合规 + overview.contract.ts 14 条真实浏览器契约" },
+        { "gate": "可退出", "met": true, "evidence": "trigger-contract、select、cascade-dropdown 在资产版本清单均 removable:true，样式经独立路由登记" }
+      ]
+    }
+  ]
+}

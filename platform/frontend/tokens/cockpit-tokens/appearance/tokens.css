@@ -216,6 +216,9 @@
   --kw-c-tabs-picker-height: var(--kw-s-size-control-sm);
   --kw-c-tabs-picker-padding-x: var(--kw-s-space-field);
   --kw-c-tabs-picker-min-width: 112px;
+  /* 触发式级联下拉组件：浮层列宽列高固定，列宽 4 个 lg 控件档、列高 12 个 lg 控件档 */
+  --kw-c-cdrop-col-width: calc(var(--kw-s-size-control-lg) * 4);
+  --kw-c-cdrop-col-height: calc(var(--kw-s-size-control-lg) * 12);
   --kw-c-shell-right-panel-padding: var(--kw-s-space-card);
   --kw-s-space-card-padding: var(--kw-s-space-card);
   --kw-s-space-card-gap: var(--kw-s-space-card);

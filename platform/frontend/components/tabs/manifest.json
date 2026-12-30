@@ -4,21 +4,25 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签）",
+    "index.ts 公开入口（跨包只从这里 import renderTabs 与类型，不 import 内部 src/）",
+    "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
+    "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签，disablePicker 可关闭网格快选浮层）",
     "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
-    "TABS_RUNTIME（溢出同步、网格快选、键盘与 roving tabindex 客户端运行时）",
-    "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）"
+    "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）",
+    "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "trigger-contract"
+  ],
   "thirdPartyDependencies": [],
   "sourceProvenance": [
     "docs/design/tabs-wai-aria-apg",
     "用户当前选择的标准行容器 + 网格快选交互"
   ],
-  "interactionModel": "WAI-ARIA Tabs：tablist/tab/tabpanel、roving tabindex、自动激活方向键、Escape 关闭网格选择",
+  "interactionModel": "WAI-ARIA Tabs：tablist/tab/tabpanel、roving tabindex、自动激活方向键、Escape 关闭网格选择；disablePicker 时点已选页签派发 kw:tabs-reselect 交给宿主的行末下拉",
   "maturity": {
     "level": "evidence-backed",
     "evidence": "本地按需 npm run evidence（真实浏览器 + 双视口 + 截图）",

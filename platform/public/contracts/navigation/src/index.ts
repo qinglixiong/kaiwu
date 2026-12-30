@@ -590,6 +590,29 @@ function toResolvedSections(sections: readonly RegisteredNavigationSection[], ac
   }));
 }
 
+
+/** 路由级命中：按导航声明顺序取第一个指向该路由的节点，返回其路径。 */
+function findFirstNodeForRoute(
+  sections: readonly RegisteredNavigationSection[],
+  routeId: string,
+): { node: RegisteredNavigationNode; path: readonly RegisteredNavigationNode[] } | null {
+  const walk = (nodes: readonly RegisteredNavigationNode[], path: readonly RegisteredNavigationNode[]): { node: RegisteredNavigationNode; path: readonly RegisteredNavigationNode[] } | null => {
+    for (const node of nodes) {
+      const nextPath = [...path, node];
+      if (node.target?.routeId === routeId) return { node, path: nextPath };
+      if (node.children !== undefined) {
+        const found = walk(node.children, nextPath);
+        if (found !== null) return found;
+      }
+    }
+    return null;
+  };
+  for (const section of sections) {
+    const found = walk(section.items, []);
+    if (found !== null) return found;
+  }
+  return null;
+}
 /** 解析当前路由对应的导航视图：过滤、激活路径、导航根、局部导航与面包屑。 */
 export function resolveNavigation(registry: NavigationRegistry, location: NavigationLocation, ctx: NavigationFilterContext): NavigationResolution {
   let filteredSections: RegisteredNavigationSection[] = registry.sections.map((section) => ({
@@ -601,8 +624,13 @@ export function resolveNavigation(registry: NavigationRegistry, location: Naviga
   const routeVisible = canAccessRoute(registry, location.routeId, ctx);
   const { hit, sectionId } = routeVisible ? findActiveNode(filteredSections, location) : { hit: null, sectionId: null };
 
-  const activeId = hit?.node.id ?? null;
-  const trailPath = hit?.path ?? [];
+  // 精确参数未命中时回落到路由级命中：当前路由有对应导航节点就取第一个（如目录页总览），
+  // 保证任何允许访问的页面都有一条高亮路径，而不是落地页整条导航都没选中。
+  const routeFallback = hit === null && routeVisible
+    ? findFirstNodeForRoute(filteredSections, location.routeId)
+    : null;
+  const activeId = hit?.node.id ?? routeFallback?.node.id ?? null;
+  const trailPath = hit?.path ?? routeFallback?.path ?? [];
   const trailIds = new Set(trailPath.map((node) => node.id));
 
   let localRoot: { node: RegisteredNavigationNode; sectionId: string; path: readonly RegisteredNavigationNode[] } | null = null;

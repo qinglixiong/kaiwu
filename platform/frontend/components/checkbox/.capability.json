@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "source": "platform/frontend/components/checkbox",
+  "contractSurface": true,
+  "removable": true
+}
