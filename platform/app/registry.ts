@@ -25,7 +25,7 @@ import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/in
 import { appHref, resolveRoutePath } from './links.ts';
 import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage, RouteViewState } from './types.ts';
 
-/** Kaiwu 自己的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
+/** 控制台（平台自身应用）的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
 export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
   workbenchModule,
   studioModule,
@@ -33,6 +33,23 @@ export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
   projectsModule,
   assetsModule,
 ]);
+
+/**
+ * 当前应用实例的模块清单（ADR-20261230 D5/D6）：默认就是控制台清单，产品项目可在进程起步时
+ * 用 `configureAppModules` 换成自己的页面模块，宿主、路由表、外壳与客户端登记都读这一份。
+ */
+let activeModules: readonly KaiwuModule[] = KAIWU_MODULES;
+
+export function appModules(): readonly KaiwuModule[] {
+  return activeModules;
+}
+
+/** 进程内一次性装配应用清单：清空派生缓存，保证路由表与清单永远同步。 */
+export function configureAppModules(modules: readonly KaiwuModule[]): void {
+  if (modules.length === 0) throw new Error('应用清单不能为空：至少声明一个模块');
+  activeModules = Object.freeze([...modules]);
+  cachedRegistry = undefined;
+}
 
 function registrationFor(mod: KaiwuModule, ctx?: AppContext): ModuleRegistration {
   const navigation = ctx && mod.navigationFor ? mod.navigationFor(ctx) : mod.registration.navigation;
@@ -43,17 +60,17 @@ let cachedRegistry: NavigationRegistry | undefined;
 
 /** 静态注册表：用于健康检查、路由归属与默认路由；不依赖运行上下文。 */
 export function appRegistry(): NavigationRegistry {
-  cachedRegistry ??= createNavigationRegistry(KAIWU_MODULES.map((mod) => mod.registration), { knownSlots: SHELL_SLOT_IDS });
+  cachedRegistry ??= createNavigationRegistry(activeModules.map((mod) => mod.registration), { knownSlots: SHELL_SLOT_IDS });
   return cachedRegistry;
 }
 
 /** 动态导航注册表：合并模块按当前上下文生成的导航树（如资产中心局部导航）。 */
 export function navigationRegistry(ctx: AppContext): NavigationRegistry {
-  return createNavigationRegistry(KAIWU_MODULES.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
+  return createNavigationRegistry(activeModules.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
 }
 
 export function appShellProfile(layoutId = 'console'): ShellProjectProfile {
-  return buildShellProfile(KAIWU_MODULES, layoutId);
+  return buildShellProfile(activeModules, layoutId);
 }
 
 export function appFilterContext(ctx: AppContext): NavigationFilterContext {
@@ -69,7 +86,7 @@ export function appNavigation(ctx: AppContext, location: NavigationLocation): Na
 export function moduleForRoute(routeId: string): KaiwuModule | undefined {
   const route = appRegistry().routes.get(routeId);
   if (!route) return undefined;
-  return KAIWU_MODULES.find((mod) => mod.registration.id === route.moduleId);
+  return activeModules.find((mod) => mod.registration.id === route.moduleId);
 }
 
 export function defaultRouteId(): string {
@@ -164,7 +181,7 @@ export function hasPage(routeId: string): boolean {
 
 /** 浮层数据（`/api/overlay` 与客户端导航共用）：命中模块即返回可序列化数据。 */
 export function loadOverlay(ctx: AppContext, kind: string, resourceId: string): { title: string; data: unknown } | null {
-  for (const mod of KAIWU_MODULES) {
+  for (const mod of activeModules) {
     const overlay = mod.overlay;
     if (overlay === undefined) continue;
     const data = overlay.load(ctx, kind, resourceId);
@@ -176,7 +193,7 @@ export function loadOverlay(ctx: AppContext, kind: string, resourceId: string): 
 
 /** 浮层节点：与 `loadOverlay` 同一份求值，只是把视图节点直接产出。 */
 export function renderOverlay(ctx: AppContext, kind: string, resourceId: string): ModulePageResult {
-  for (const mod of KAIWU_MODULES) {
+  for (const mod of activeModules) {
     const overlay = mod.overlay;
     if (overlay === undefined) continue;
     const data = overlay.load(ctx, kind, resourceId);
