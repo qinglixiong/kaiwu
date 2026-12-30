@@ -8,19 +8,20 @@
       "README.md": "14ec9bac6742ebe67e9129fdfe2c4c6f4b8b716fb6eb8e62b7d385e5944262c1",
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "backend/http.ts": "57fb5b46ebfbbe0a5d567509b35afaa58daaa521b1714890eea77a55600a8f8c",
-      "backend/tsconfig.json": "0847293ded59f1039b537d172bf7dbfc9307ddf39a9340c3bc24cbc8f5197d8c",
+      "backend/tsconfig.json": "cf6d2337e6315ed9501016a95461871bb8a97af2971eabb6d1402be3d332d1cf",
       "build.ts": "102683fa7f7fc947f21e572aae237bcfbf3be9da5fd5f08090c6b7271ad77627",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
       "contracts/constants.json": "529504d0b4d2c537202a9b99ed0a5f166f7881ddd0db7621b1a562370fdee423",
       "contracts/types.d.ts": "0609586b34edf0e241d6240c63491b686bd73e2788ab504b85e18d2998d89cd6",
       "frontend/app.ts": "77bbd2c5dc40262c5b4f64a9046d3d01a77165fc106b2778e0df944c314eb1e3",
       "frontend/index.html": "d99a72538d96ecc9d3b0ff9e9ab4c3973f0ed78578f895a480c6d236b717db75",
-      "frontend/tsconfig.json": "72fbaf2fd7705551934cba6cf49ec64ac9a1afa4a3d3564ca25bb53dbd1cd9cb",
-      "kaiwu.project.json": "b02d8dfcc03113b914e86704079476e2e7fc74c1f06859a67834c600fc18883f",
+      "frontend/tsconfig.json": "4b80bf2ee03b2762b4136589debfd4caa199443e7ba0303ebef42931686f659e",
+      "kaiwu.project.json": "6ca6dfe18aa731a404c1ae7293d116d1957ead03698adfe4c08de896a571be44",
       "package.json": "b9b9edd6aa8705f4b4fd0a0928c2f2a0194362d2c9900d392a415e1987e5d64f",
       "project-context.json": "a11e001f2a439137c9dbde1dda232448ffe0be7d646e009641aa0c0fe8d83ca2",
       "server.ts": "ecd15af7afefe0e95b81a779d69889e0e4792a1e72ff8161ab17753606e44379",
-      "tests/contract.test.ts": "06bb13a3ba196047b307dd4abb7cf4721157fe9abc190917fd27956bf783d0d5"
+      "tests/contract.test.ts": "06bb13a3ba196047b307dd4abb7cf4721157fe9abc190917fd27956bf783d0d5",
+      "tsconfig.base.json": "d225aba719f2dc11a7c73a63e81477cd20f3a82aab5c82f850d39729107e7c9a"
     }
   },
   "static-site": {
