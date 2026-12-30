@@ -86,3 +86,23 @@ export function reachableFrom(graph: ModelGraph, start: ModelRef, relations?: re
   }
   return result;
 }
+
+/** 只取规范层（PIM）节点。 */
+export function specificationNodes(graph: Pick<ModelGraph, 'nodes'>): readonly ModelNode[] {
+  return graph.nodes.filter((n) => n.meta.layer === 'specification');
+}
+
+/** 只取实现层（PSM）节点。 */
+export function realizationNodes(graph: Pick<ModelGraph, 'nodes'>): readonly ModelNode[] {
+  return graph.nodes.filter((n) => n.meta.layer === 'realization');
+}
+
+/** 一个规范模型的所有实现（沿 implements 入边，从 realization 指向该 specification）。 */
+export function implementationsOf(graph: Pick<ModelGraph, 'nodes' | 'edges'>, specRef: ModelRef): readonly ModelNode[] {
+  return sourcesOf(graph, specRef, 'implements');
+}
+
+/** 一个实现模型所实现的规范（沿 implements 出边）。 */
+export function specificationsOf(graph: Pick<ModelGraph, 'nodes' | 'edges'>, realizationRef: ModelRef): readonly ModelNode[] {
+  return targetsOf(graph, realizationRef, 'implements');
+}

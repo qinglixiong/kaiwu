@@ -55,9 +55,12 @@ export function metaErrors(meta: unknown): string[] {
   if (!meta || typeof meta !== 'object') return ['meta 必须是对象'];
   const m = meta as Partial<ModelMeta>;
   const errors = modelRefErrors(m.ref);
+  if (m.layer !== 'specification' && m.layer !== 'realization') errors.push(`非法 layer：${String(m.layer)}`);
   if (m.status !== 'available' && m.status !== 'reserved') errors.push(`非法 status：${String(m.status)}`);
   if (typeof m.label !== 'string' || !m.label.trim()) errors.push('label 不能为空');
   if (typeof m.summary !== 'string' || !m.summary.trim()) errors.push('summary 不能为空');
+  if (typeof m.businessMeaning !== 'string' || !m.businessMeaning.trim()) errors.push('businessMeaning（人话业务含义）不能为空');
+  if (typeof m.useWhen !== 'string' || !m.useWhen.trim()) errors.push('useWhen（适用边界）不能为空');
   const source = m.source as SourceRef | undefined;
   if (!source || typeof source.path !== 'string' || !isValidRepoPath(source.path)) {
     errors.push('source.path 必须是仓库内相对路径（不允许绝对路径或 .. 越界）');
