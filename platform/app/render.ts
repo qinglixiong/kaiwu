@@ -1,9 +1,11 @@
 /** 统一应用骨架渲染（第二层）：唯一 Shell 文档，五区结构与模块内容全部由注册表装配。
  *  外观、几何与图标只消费 `platform/frontend` 的驾驶舱资产栈（cockpit-tokens → cockpit-theme → base-primitives → svg-icons → console/shell.css）；
  *  Shell 结构由 console 布局 React 绑定装配；本文件不定义第二套壳样式，只保留页面内容区（模块 HTML）的排版类；资产体验中心样式也在此收口。 */
+import { createHash } from 'node:crypto';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';
 import { esc } from './html.ts';
+import { memoized } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, moduleForRoute, renderModulePageData, renderRoute, renderRouteTitle } from './registry.ts';
@@ -483,6 +485,20 @@ export function renderNavigationUpdate(
   params: Readonly<Record<string, string>> | undefined,
   frontendDir: string = DEFAULT_FRONTEND_DIR,
 ): NavigationFragment {
+  const paramsKey = params === undefined ? '' : JSON.stringify(Object.entries(params).sort());
+  return memoized(
+    `navigation:${contextFingerprint(ctx)}:${layoutId}:${routeId}:${paramsKey}:${frontendDir}`,
+    () => buildNavigationUpdate(ctx, layoutId, routeId, params, frontendDir),
+  );
+}
+
+function buildNavigationUpdate(
+  ctx: AppContext,
+  layoutId: string,
+  routeId: string,
+  params: Readonly<Record<string, string>> | undefined,
+  frontendDir: string,
+): NavigationFragment {
   const navHref = defaultNavHref(ctx);
   const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
   assertNavigationReady(layoutId, frontendDir, view);
@@ -568,6 +584,9 @@ export const PREVIEW_CLIENT_ROUTE = '/preview-client.js';
 /**
  * 组装客户端入口的壳模型：外壳绑定的同一份入参（去掉函数与页面节点）+ 首屏页面标记 + 图标名映射。
  * 客户端据此 hydration，不重新推导任何服务端已经决定的装配结果。
+ *
+ * 页面节点与浮层节点不进载荷：客户端按 `/api/data` 回来的数据自己渲染这两处（`client/app.ts` 里
+ * `page`、`overlay` 都是本地组件树覆盖上去的），序列化元素树只会把首屏标记再付一遍字节。
  */
 function clientPayload(
   layout: 'console' | 'topnav',
@@ -577,7 +596,8 @@ function clientPayload(
   iconNames: Record<string, string>,
   page: unknown,
 ): unknown {
-  return { layout, model, page, iconNames, boot, route };
+  const { page: _pageNode, overlay: _overlayNode, ...shellModel } = model;
+  return { layout, model: shellModel, page, iconNames, boot, route };
 }
 
 function serializePayload(value: unknown): string {
@@ -819,4 +839,29 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   }
 
   throw new Error(`布局 ${layoutId} 已通过槽位预检，但缺少统一应用装配适配器`);
+}
+
+/**
+ * 上下文指纹：除装配时刻外每个字段都参与，工作区、资产投影、能力目录任一变化都会换键。
+ * 渲染期读到的资源文件（图标、布局声明）不在这里，由 fs-track 的签名负责失效。
+ */
+export function contextFingerprint(ctx: AppContext): string {
+  const parts: string[] = [];
+  const fields = ctx as unknown as Record<string, unknown>;
+  for (const key of Object.keys(fields).sort()) {
+    if (key === 'generatedAt') continue;
+    parts.push(key, JSON.stringify(fields[key]));
+  }
+  return createHash('sha1').update(parts.join('\u0000')).digest('hex');
+}
+
+/** 文档渲染结果的内容寻址键；参数按名排序，同一组参数不因书写顺序换键。 */
+export function documentRenderKey(ctx: AppContext, options: RenderShellOptions = {}): string {
+  const params = options.params === undefined ? '' : JSON.stringify(Object.entries(options.params).sort());
+  return `document:${contextFingerprint(ctx)}:${options.layoutId ?? 'console'}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
+}
+
+/** 同一份上下文的重复文档请求复用上次标记；命中只付一次 stat 校验，不重跑 React 装配。 */
+export function renderShellDocumentCached(ctx: AppContext, options: RenderShellOptions = {}): string {
+  return memoized(documentRenderKey(ctx, options), () => renderShellDocument(ctx, options));
 }
