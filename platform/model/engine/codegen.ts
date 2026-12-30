@@ -3,7 +3,7 @@
  * 纯函数、零外部网络/文件副作用；生成结果是声明式契约的直接投影，避免手写类型与 Schema 漂移。
  */
 import type { JsonSchema } from '../shared/index.ts';
-import type { DataEntitySpec, ExternalPortSpec, StoragePortSpec } from '../backend/types.ts';
+import type { DataEntitySpec, EventContractSpec, ExternalPortSpec, StoragePortSpec, WorkflowStateMachineSpec } from '../backend/types.ts';
 import { entityRowJsonSchema } from '../backend/schema.ts';
 import type { ComponentSpec } from '../frontend/types.ts';
 
@@ -262,5 +262,65 @@ export function generateComponentBindingContractTest(spec: ComponentSpec, framew
     }
   }
   lines.push('});', '');
+  return lines.join('\n');
+}
+
+function camelCaseIdent(pascal: string): string {
+  return pascal.charAt(0).toLowerCase() + pascal.slice(1);
+}
+
+/** 由事件契约规范生成事件载荷 TS 类型文件（含按 topic 索引的 EventDetailByTopic 映射接口）。 */
+export function generateEventContractTypesFile(contracts: readonly EventContractSpec[]): string {
+  const ordered = [...contracts].sort((a, b) => (a.contractId < b.contractId ? -1 : a.contractId > b.contractId ? 1 : 0));
+  const seenTopics = new Set<string>();
+  const lines: string[] = [
+    '/** 由平台事件契约规范模型自动生成（Schema-First），请勿手工编辑。',
+    ' * 重新生成命令：node platform/model/backend/scripts/generate-contract-types.ts',
+    ' */',
+  ];
+  for (const c of ordered) {
+    if (seenTopics.has(c.topic)) throw new Error(`事件契约 topic 重复，无法生成唯一索引类型：${c.topic}`);
+    seenTopics.add(c.topic);
+    lines.push(`/** ${c.topic}：${c.businessMeaning} */`);
+    lines.push(`export type ${pascalCase(c.contractId)}EventDetail = ${schemaToTsType(c.payloadSchema)};`, '');
+  }
+  lines.push('export interface EventDetailByTopic {');
+  for (const c of ordered) lines.push(`  readonly ${propKey(c.topic)}: ${pascalCase(c.contractId)}EventDetail;`);
+  lines.push('}', '');
+  return lines.join('\n');
+}
+
+/** 由工作流状态机规范生成状态联合、事件联合、迁移表常量与确定性 nextStateFor 迁移函数。 */
+export function generateWorkflowStateMachinesFile(machines: readonly WorkflowStateMachineSpec[]): string {
+  const ordered = [...machines].sort((a, b) => (a.machineId < b.machineId ? -1 : a.machineId > b.machineId ? 1 : 0));
+  const lines: string[] = [
+    '/** 由平台工作流状态机规范模型自动生成（Schema-First），请勿手工编辑。',
+    ' * 重新生成命令：node platform/model/backend/scripts/generate-contract-types.ts',
+    ' */',
+  ];
+  for (const m of ordered) {
+    const p = pascalCase(m.machineId);
+    const events: string[] = [];
+    for (const t of m.transitions) if (!events.includes(t.event)) events.push(t.event);
+    lines.push(`/** ${m.title}：${m.businessMeaning} */`);
+    lines.push(`export type ${p}State = ${m.states.map((s) => JSON.stringify(s)).join(' | ')};`);
+    lines.push(`export type ${p}Event = ${events.map((e) => JSON.stringify(e)).join(' | ')};`);
+    lines.push(`export interface ${p}Transition { readonly from: ${p}State; readonly event: ${p}Event; readonly to: ${p}State }`);
+    lines.push(`export const ${camelCaseIdent(p)}Transitions: readonly ${p}Transition[] = ${JSON.stringify(m.transitions.map((t) => ({ from: t.from, event: t.event, to: t.to })))};`);
+    lines.push(`export function nextStateFor${p}(from: ${p}State, event: ${p}Event): ${p}State {`);
+    lines.push('  switch (from) {');
+    for (const state of m.states) {
+      const outgoing = m.transitions.filter((t) => t.from === state);
+      if (outgoing.length === 0) continue;
+      lines.push(`    case ${JSON.stringify(state)}:`);
+      lines.push('      switch (event) {');
+      for (const t of outgoing) lines.push(`        case ${JSON.stringify(t.event)}: return ${JSON.stringify(t.to)};`);
+      lines.push('      }');
+      lines.push('      break;');
+    }
+    lines.push('  }');
+    lines.push(`  throw new Error('非法状态迁移: ' + from + ' --' + event + '-->');`);
+    lines.push('}', '');
+  }
   return lines.join('\n');
 }

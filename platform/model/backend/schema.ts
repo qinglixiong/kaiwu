@@ -2,6 +2,8 @@
 import type { JsonSchema } from '../shared/index.ts';
 import type { DataEntitySpec, DataFieldSpec, MigrationSpec } from './types.ts';
 import type { EntityRowByEntityId } from './generated/entity-rows.generated.ts';
+import type { EventDetailByTopic } from './generated/event-contracts.generated.ts';
+import type { EventContractSpec } from './types.ts';
 import { validateValueAgainstSchema } from '../shared/index.ts';
 
 export function fieldToJsonSchema(field: DataFieldSpec): JsonSchema {
@@ -103,4 +105,18 @@ export function validateEntityRowById<K extends KnownEntityId>(
   const entity = allEntities.find((e) => e.entityId === entityId);
   if (!entity) return false;
   return validateValueAgainstSchema(row, entityRowJsonSchema(entity)).length === 0;
+}
+
+/** 生成的事件载荷映射中的 topic 联合（编译期校验 topic 合法性）。 */
+export type KnownEventTopic = keyof EventDetailByTopic;
+
+/** 按 topic 校验 CustomEvent.detail / 事件载荷：编译期收窄为 EventDetailByTopic[topic]，运行时按 EventContract payloadSchema 校验。 */
+export function validateEventDetailByTopic<K extends KnownEventTopic>(
+  topic: K,
+  detail: unknown,
+  contracts: readonly EventContractSpec[],
+): detail is EventDetailByTopic[K] {
+  const contract = contracts.find((c) => c.topic === topic);
+  if (!contract) return false;
+  return validateValueAgainstSchema(detail, contract.payloadSchema).length === 0;
 }

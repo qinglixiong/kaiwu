@@ -9,6 +9,7 @@ import type { AppCatalogEntry, AppContext, AppProfile, RenderMode } from './type
 import type { AssetProjection, BrandProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
+import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */
@@ -34,6 +35,7 @@ export interface AppContextSeed {
   showcase?: readonly ShowcaseCatalogView[];
   projection?: AssetProjection;
   learningJourney?: LearningJourney;
+  liveModelOverview?: LiveModelOverview;
   categoryCatalog?: CategoryCatalog;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
@@ -63,6 +65,12 @@ export function emptyProjection(brand: BrandProjection): AssetProjection {
 
 /** 空教学主线：产品应用没有平台模型图，给空声明而不是编内容。 */
 const EMPTY_LEARNING_JOURNEY: LearningJourney = { title: '', subtitle: '', stages: [] };
+/** 空活模型投影：非平台宿主（如独立产品壳）没有平台模型图时给空声明，不伪造模型。 */
+const EMPTY_LIVE_MODEL_OVERVIEW: LiveModelOverview = {
+  title: '', subtitle: '',
+  counts: { specificationNodes: 0, realizationNodes: 0, availableRealizations: 0, reservedRealizations: 0, readySpecs: 0, totalSpecs: 0, planItemCount: 0 },
+  kindSections: [], presets: [], plan: [],
+};
 
 export function createAppContext(seed: AppContextSeed): AppContext {
   const projection = seed.projection ?? emptyProjection(brandProjection(seed.brand ?? { name: 'Kaiwu 应用' }));
@@ -79,6 +87,7 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     showcase: [...(seed.showcase ?? [])],
     projection,
     learningJourney: seed.learningJourney ?? EMPTY_LEARNING_JOURNEY,
+    liveModelOverview: seed.liveModelOverview ?? EMPTY_LIVE_MODEL_OVERVIEW,
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
     studioDrafts: [],
     pendingStudioDrafts: [],

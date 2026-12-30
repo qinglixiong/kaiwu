@@ -12,6 +12,10 @@ import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/categ
 import { currentPageRequirements } from './page-requirements.ts';
 import { buildPlatformModelGraph } from '../model/graph.ts';
 import { projectLearningJourney } from '../model/learning-journey.ts';
+import { projectLiveModelOverview } from '../model/live-model-overview.ts';
+import { evaluateConformance } from '../model/engine/conformance.ts';
+import { solveComposition } from '../model/engine/solve.ts';
+import type { AppIntent } from '../model/composition/types.ts';
 import { resolveAppShape } from './app-shapes/index.ts';
 import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
@@ -28,6 +32,28 @@ import type {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../..');
+
+/** 活模型页演示用的三组典型业务意图（只描述用户能回答的业务问题，选型结果由 solveComposition 真实推导）。 */
+const LIVE_MODEL_INTENT_PRESETS: ReadonlyArray<{ presetId: string; question: string; businessProfile: string; intent: AppIntent }> = [
+  {
+    presetId: 'preset-public-static-site',
+    question: '我想做一个给所有人看的品牌官网，要能被搜索引擎搜到，不需要用户登录存数据',
+    businessProfile: '纯静态网站 · 公开访问 · 需要 SEO · 单人维护',
+    intent: { intentId: 'preset-public-static-site', deliveryForm: 'static-web', usageScope: 'public-service', concurrentWriters: 'single', seoRequired: true, offlineNeed: 'none', publicAccess: true, hostingPreference: 'agnostic' },
+  },
+  {
+    presetId: 'preset-team-internal-saas',
+    question: '我要给团队做一个多人一起用的业务后台，需要存数据、放云上，只给内部团队用',
+    businessProfile: '全栈应用 · 多人协作 · 需要后端存储 · 内部使用',
+    intent: { intentId: 'preset-team-internal-saas', deliveryForm: 'fullstack-web', usageScope: 'team-internal', concurrentWriters: 'multiple', seoRequired: false, offlineNeed: 'none', publicAccess: false, hostingPreference: 'cloud-provider' },
+  },
+  {
+    presetId: 'preset-public-saas-auth-risk',
+    question: '我要做一个开放在公网上、让用户注册登录并保存各自数据的在线服务',
+    businessProfile: '全栈应用 · 公网开放访问 · 多人写入 · 需要鉴权保护',
+    intent: { intentId: 'preset-public-saas-auth-risk', deliveryForm: 'fullstack-web', usageScope: 'public-service', concurrentWriters: 'multiple', seoRequired: false, offlineNeed: 'none', publicAccess: true, hostingPreference: 'cloud-provider' },
+  },
+];
 const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
 const FRONTEND_DIR = path.resolve(HERE, '../frontend');
 
@@ -267,6 +293,8 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
       workspace = null;
     }
   }
+  const modelGraph = buildPlatformModelGraph(resourcesRoot ?? REPO_ROOT);
+  const modelConformance = evaluateConformance(modelGraph);
   return {
     generatedAt: now ?? new Date().toISOString(),
     mode: 'local',
@@ -279,7 +307,15 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     showcase: showcaseCatalogViews(frontendDirOf(resourcesRoot)),
     projection: loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements()),
     // 模型图读盘只在装配处发生一次：客户端可达的页面模块据此保持零 node 依赖。
-    learningJourney: projectLearningJourney(buildPlatformModelGraph(resourcesRoot ?? REPO_ROOT)),
+    learningJourney: projectLearningJourney(modelGraph),
+    liveModelOverview: projectLiveModelOverview({
+      graph: modelGraph,
+      conformance: modelConformance,
+      presets: LIVE_MODEL_INTENT_PRESETS.map((p) => ({
+        presetId: p.presetId, question: p.question, businessProfile: p.businessProfile,
+        solution: solveComposition(p.intent, modelGraph),
+      })),
+    }),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,

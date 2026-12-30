@@ -7,6 +7,7 @@ import { modelEdge, modelRef, specNode, type ModelEdge, type ModelFragment, type
 import type {
   ApiOperationSpec, AuthzPolicySpec, DataEntitySpec, ExternalPortSpec, MigrationSpec, PortOperationSpec, StoragePortSpec,
 } from './types.ts';
+import { EVENT_CONTRACT_SPECS, WORKFLOW_STATE_MACHINE_SPECS } from './event-workflow.ts';
 
 const SPEC_FILE = 'platform/model/backend/spec.ts';
 
@@ -312,6 +313,24 @@ export function loadBackendSpecificationFragment(): ModelFragment {
       businessMeaning: ep.businessMeaning, useWhen: ep.useWhen,
       source: { path: SPEC_FILE, selector: `ExternalPort:${ep.category}` },
     }, ep));
+  }
+
+  for (const ev of EVENT_CONTRACT_SPECS) {
+    nodes.push(specNode({
+      ref: modelRef('backend', 'EventContract', ev.contractId), label: `事件契约规范 · ${ev.topic}`,
+      summary: `${ev.transport} / ${ev.topic}`,
+      businessMeaning: ev.businessMeaning, useWhen: ev.useWhen,
+      source: { path: SPEC_FILE, selector: `EventContract:${ev.contractId}` },
+    }, ev));
+  }
+
+  for (const wf of WORKFLOW_STATE_MACHINE_SPECS) {
+    nodes.push(specNode({
+      ref: modelRef('backend', 'WorkflowStateMachine', wf.machineId), label: `状态机规范 · ${wf.title}`,
+      summary: `${wf.states.length} 个状态（初始 ${wf.initialState}）/ ${wf.transitions.length} 条迁移`,
+      businessMeaning: wf.businessMeaning, useWhen: wf.useWhen,
+      source: { path: SPEC_FILE, selector: `WorkflowStateMachine:${wf.machineId}` },
+    }, wf));
   }
 
   return { group: 'backend', nodes, edges };
