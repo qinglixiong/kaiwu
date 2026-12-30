@@ -214,8 +214,15 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-region-list{display:flex;flex-direction:column;gap:var(--kw-s-space-half);flex:0 0 auto}
 .aw-ov-region-item{display:flex;flex-direction:column;gap:1px;padding:var(--kw-s-space-half) var(--kw-s-space-field);background:var(--kw-s-color-surface-sunken);border-radius:var(--kw-s-radius-control)}
 .aw-ov-region-item-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field)}
-.aw-ov-region-item-head strong{font-size:var(--kw-s-font-label);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.aw-ov-region-item-head strong{font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
 .aw-ov-region-item-head em{font-style:normal;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
+.aw-ov-region-pick{border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;box-sizing:border-box}
+.aw-ov-region-focus{display:flex;flex-direction:column;gap:var(--kw-s-space-half);padding:var(--kw-s-space-half) var(--kw-s-space-field)}
+.aw-ov-region-focus-head{display:flex;align-items:center;justify-content:space-between;gap:var(--kw-s-space-inline)}
+.aw-ov-region-focus-head strong{font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading)}
+.aw-ov-row>[data-ov-sub-row]:last-child{flex:1 1 auto}
+.aw-ov-controls .aw-ov-row>.aw-ov-context{margin-left:auto;flex:none;padding-inline-end:var(--kw-s-space-field);white-space:nowrap}
+.aw-ov-chip{text-decoration:none}
 .aw-ov-region-item-desc{font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-caption);color:var(--kw-s-color-label-tertiary)}
 .aw-ov[data-aw-ov-layer="theme"] .aw-ov-body{flex-direction:column}
 .aw-ov-theme-dock{flex:none;display:flex;flex-direction:row;align-items:center;gap:var(--kw-s-space-field);flex-wrap:wrap;padding:var(--kw-s-space-half) var(--kw-s-space-field);border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-panel);min-width:0}
