@@ -83,7 +83,7 @@ test('资产目录：卡片覆盖全部槽位，分布数字与声明一致', as
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     const html = modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, {}));
     for (const slot of ctx.projection.slots) {
-      assert.ok(html.includes(`#/assets.catalog?slot=${slot.id}`), `目录必须给出${slot.label}的入口`);
+      assert.ok(html.includes(`/assets/catalog/?slot=${slot.id}`), `目录必须给出${slot.label}的入口`);
     }
     const total = ctx.projection.shells.length;
     for (const slot of ctx.projection.slots) {
@@ -157,7 +157,7 @@ test('组件详情：活样例来自组件自己的声明，页面不贴任何�
       } else {
         assert.ok(html.includes('活样例'), `${component.id} 要提供活样例入口`);
         for (const story of component.previews) {
-          const href = `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`.replace(/&/g, '&amp;');
+          const href = `/assets/catalog/?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`.replace(/&/g, '&amp;');
           assert.ok(html.includes(href), `${component.id} 的活样例 ${story.id} 要能直接打开`);
         }
       }

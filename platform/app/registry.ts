@@ -22,7 +22,7 @@ import { assetsModule } from '../modules/assets/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
-import { appHref } from './links.ts';
+import { appHref, resolveRoutePath } from './links.ts';
 import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage, RouteViewState } from './types.ts';
 
 /** Kaiwu 自己的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
@@ -118,6 +118,31 @@ export function routeStates(ctx: AppContext, routeId: string): readonly RouteVie
   const Page = moduleForRoute(routeId)?.pages[routeId];
   if (Page === undefined || Page.states === undefined) return [];
   return Page.states(ctx);
+}
+
+/**
+ * 目录路径 → 请求：服务端路径路由的唯一入口（ADR-20261230 D4）。
+ *
+ * `/` 落在默认路由；`/<route 目录>/` 落在该路由；`/<route 目录>/<状态目录>/` 落在该路由的声明状态
+ * （参数取状态声明，查询串优先）。未命中已有路由返回 null，由调用方给 404。
+ */
+export function resolveRouteRequest(
+  ctx: AppContext,
+  pathname: string,
+  search: URLSearchParams,
+): { routeId: string; params: Record<string, string> } | null {
+  const routes = appRegistry().routes;
+  const hit = pathname === '/' ? { routeId: defaultRouteId() } : resolveRoutePath(pathname, routes.keys());
+  if (hit === null || !routes.has(hit.routeId)) return null;
+  const params: Record<string, string> = {};
+  for (const [key, value] of search.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
+  if (hit.stateId !== undefined) {
+    const state = routeStates(ctx, hit.routeId).find((item) => item.id === hit.stateId);
+    if (state !== undefined) {
+      for (const [key, value] of Object.entries(state.params)) if (params[key] === undefined) params[key] = value;
+    }
+  }
+  return { routeId: hit.routeId, params };
 }
 
 /** 路由标题：csr 首屏不出页面内容时用它渲染文档标题与页签，与 ssr 同源。 */

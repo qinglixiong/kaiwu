@@ -396,6 +396,7 @@ function toConsoleNavButton(node: ResolvedNavigationNode, policy: NavHrefPolicy,
     label: node.labelKey,
     iconId: node.iconId ?? fallbackIcon,
     active: node.active,
+    ...(node.activeTrail ? { activeTrail: true } : {}),
     state: node.state,
     expanded: node.expanded,
     ...(node.subtitle === undefined ? {} : { subtitle: node.subtitle }),
@@ -423,6 +424,7 @@ function toTopnavNavItem(node: ResolvedNavigationNode, policy: NavHrefPolicy, fa
     label: node.labelKey,
     iconId: node.iconId ?? fallbackIcon,
     ...(node.active ? { active: true } : {}),
+    ...(node.activeTrail ? { activeTrail: true } : {}),
     state: node.state,
     ...(node.badge === undefined ? {} : { badge: node.badge }),
     ...(node.children === undefined ? {} : { children: node.children.map((child) => toTopnavNavItem(child, policy, node.iconId ?? fallbackIcon)) }),
@@ -520,6 +522,9 @@ export function renderNavigationUpdate(
       drawerHtml: markup(React.createElement(TopnavDrawerNav as never, { sections, icon: iconForShell, context })),
       breadcrumbHtml: markup(React.createElement(TopnavBreadcrumb as never, { context: breadcrumbContext, icon: iconForShell })),
       local: context !== undefined,
+      // 结构化导航是客户端唯一来源；标记只服务预览与历史通道，客户端不接受 HTML。
+      navSections: sections,
+      ...(context === undefined ? {} : { navContext: context }),
     };
   }
   throw new Error(`布局 ${layoutId} 缺少导航片段装配适配器`);
@@ -652,7 +657,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   // 页面已数据化时，把装载结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
   const pageEntry = moduleForRoute(routeId)?.pages[routeId];
   const pageLoaded = clientOnly || pageEntry === undefined ? null : renderModulePageData(pageEntry, ctx, options.params);
-  const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, title: pageLoaded.title, data: pageLoaded.data };
+  const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, route: routeId, title: pageLoaded.title, data: pageLoaded.data };
 
   const workspaceName = ctx.workspace?.name ?? '未打开工作区';
   const projectCount = (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length;

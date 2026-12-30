@@ -23,7 +23,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 
 宿主侧契约以 [ADR-20261230 应用装配契约](../governance/decisions/adr/ADR-20261230-应用装配契约.md) 为准（本 README 只写实现现状与操作命令）。
 
-渲染时机由**应用形态声明**决定，不写死：profile 的 `renderMode` 缺省 `ssr`（首屏服务端渲染 + 客户端接管），`csr` 只出壳、页面数据走 `/api/data`，`static` 由 `kaiwu.ts export` 在构建期把每个路由渲染成 `/<route 目录>/index.html`，只带标记与样式、不挂客户端入口。链接形态同一口径：`appHref(ctx, routeId, params)` 在 ssr/csr 下产出 `#/routeId`，在 static 下产出 `/route 目录/`。静态导出覆盖**路由默认态 + 路由声明的视图状态**：路由模块可选实现 `states(ctx)`，返回 `RouteViewState[]`（id 即状态目录名），导出器据此为每个状态渲染一页（如资产详情 `?asset=` 落到 `/assets/catalog/asset-<资产>-<故事>/`），并在构建期建索引 `ctx.staticStates`，`appHref` 命中索引就产出状态目录、参数退化为普通查询串。作用等价于生态里的 `generateStaticParams`（Next.js）/`getStaticPaths`（Astro）：状态是**声明**，不是枚举页面代码。
+渲染时机由**应用形态声明**决定，不写死：profile 的 `renderMode` 缺省 `ssr`（首屏服务端渲染 + 客户端接管），`csr` 只出壳、页面数据走 `/api/data`，`static` 由 `kaiwu.ts export` 在构建期把每个路由渲染成 `/<route 目录>/index.html`，只带标记与样式、不挂客户端入口。链接形态同一口径（ADR-20261230 D4）：`appHref(ctx, routeId, params)` 一律产出目录路径 `/route 目录/`（可带查询串），三种形态同一地址；服务端按同一路径规则分发，静态产物由目录索引承接；客户端用 `pushState`/`popstate` 接管页内跳转，`#/routeId` 只作为旧链接的一次性重定向入口。静态导出覆盖**路由默认态 + 路由声明的视图状态**：路由模块可选实现 `states(ctx)`，返回 `RouteViewState[]`（id 即状态目录名），导出器据此为每个状态渲染一页（如资产详情 `?asset=` 落到 `/assets/catalog/asset-<资产>-<故事>/`），并在构建期建索引 `ctx.staticStates`，`appHref` 命中索引就产出状态目录、参数退化为普通查询串。作用等价于生态里的 `generateStaticParams`（Next.js）/`getStaticPaths`（Astro）：状态是**声明**，不是枚举页面代码。
 
 资产中心的预览同理：`previewHref(ctx, asset, storyId, {theme, end})` 是预览链接的唯一出口，ssr/csr 回落到预览宿主路由 `/assets/preview/<asset>?...`，static 命中 `ctx.staticPreviews` 索引落到已导出的预览目录（导出器把每个资产的可渲染故事的「主题 × 端」组合都落成页面，并复制同一个 `preview-client.js` 供其接管交互）。因此静态站点里资产详情页的 iframe 不需要任何服务端。
 
@@ -39,11 +39,11 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 |---|---|
 | `types.ts` | 上下文、模块、页面结果类型（模块契约） |
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
-| `links.ts` | 链接口径：`appHref(ctx, routeId, params)` 按 `renderMode` 产出 hash 或目录路径；页面与外壳的链接都从这里取，静态导出才不会出现点不动的链接 |
+| `links.ts` | 链接口径：`routePath` / `resolveRoutePath` / `specHref` / `appHref` 只产出目录路径（静态命中状态索引时落到状态目录），页面内链接用可序列化的 `RouteLinks`+`linksHref` 下发给视图；页面与外壳都不拼 URL |
 | `registry.ts` | 模块注册与统一导航解析：静态 `navigation` + 动态 `navigationFor(ctx)` 合并，按 `kaiwu.navigation/1` 过滤、计算激活路径、导航根、局部导航与面包屑；Bottom 状态聚合（`deriveBottomStatus`） |
 | `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
 | `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行槽位声明校验、目标布局 Profile 预检与布局导航能力预检（`appearance/navigation.json`），只消费统一解析后的导航上下文（局部导航根、返回、面包屑、递归菜单）。文档里的首屏是同一棵 React 树的静态投影，同时序列化 `window.__KAIWU_APP__`（外壳绑定入参 + 页面装载结果 + 图标名映射）并挂载 `/client.js`（`clientScript: false` 时两者都不产出，静态导出用），由客户端入口 hydration 后接管壳层状态与页面宿主；图标、页签与布局全部来自布局资产绑定，不内联字符串脚本 |
-| `client/index.ts` | 统一应用客户端入口：读 `window.__KAIWU_APP__`，用与首屏同一套布局绑定 `createRoot` 根接管页签（打开/激活/关闭/全部关闭）、主题（`html[data-theme]` + `localStorage`）、hash 路由与右浮层（`/api/overlay` 取数据后按 `kind` 用同一份浮层视图渲染，外壳模型只拿节点）；页面一律经 `/api/data` 取数据、用同一份视图渲染（外壳只接受页面节点，不接受页面 HTML 字符串）；`/api/page` 只作为服务端页面片段出口（无客户端场景与测试） |
+| `client/index.ts` | 统一应用客户端入口：读 `window.__KAIWU_APP__`，用与首屏同一套布局绑定 `createRoot` 根接管页签（打开/激活/关闭/全部关闭）、主题（`html[data-theme]` + `localStorage`）、目录路径路由（`pushState`/`popstate`、拦截页内链接、旧 hash 深链重定向）与右浮层（`/api/overlay` 取数据后按 `kind` 用同一份浮层视图渲染，外壳模型只拿节点）；页面一律经 `/api/data` 取数据、用同一份视图渲染（外壳只接受页面节点，不接受页面 HTML 字符串）；`/api/page` 只作为服务端页面片段出口（无客户端场景与测试） |
 | `client/page-host.ts` | 页面宿主组件：轻提示（`kw:toast`）、`[data-tip]` 悬浮提示、`[data-copy-prompt]` 复制、`form[data-kw-post]` 提交与诉求确认（向 Dialog 发 `kw:dialog-open`）；节点由组件持有，不直接改其他 React 子树 |
 | `client/previews.ts` | 资产预览组件：工作台画布缩放/放大/刷新与端、主题选择（选择只改 URL，页面按数据重渲染）、槽位目录筛选、总览画布缩放与区域贴片（portal 渲染进 `[data-aw-ov-overlay]`）、总览层级选择（`kw:tabs-change` / `kw:cascade-change` → URL） |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `server.ts` 的 `runAppCli` |

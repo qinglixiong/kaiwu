@@ -13,8 +13,16 @@ import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/i
 import type { AssetProjection, ShellProjection, SlotBinding } from './projection.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from './index.ts';
 import { phrase, stateTone } from './glossary.ts';
+import { linksHref, routePath, type RouteLinks } from '../links.ts';
 
 const h = React.createElement;
+
+/**
+ * 页面内链接出口：由页面把 `RouteLinks`（静态状态索引切片 + 路由目录基址）注入，
+ * 组件不拼 URL。缺省回落到资产目录路由的目录路径，保证单独渲染该区块也不产出 hash 链接。
+ */
+export type CatalogHref = (params: Readonly<Record<string, string>>) => string;
+const DEFAULT_CATALOG_HREF: CatalogHref = (params) => linksHref({ base: routePath('assets.catalog'), states: {} } satisfies RouteLinks, params);
 
 /* ---------------- 槽位 × 外壳覆盖矩阵（槽位目录复用） ---------------- */
 
@@ -41,7 +49,7 @@ function slotLabelOf(id: string): string {
 }
 
 /** 槽位 × 外壳覆盖热力矩阵： statuses 直接来自每个外壳对槽位的声明，不推测。 */
-export function renderSlotCoverageMatrix(projection: AssetProjection): React.ReactNode {
+export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactNode {
   const shells = projection.shells;
   if (shells.length === 0 || projection.slots.length === 0) return null;
   const orderedSlots = [...projection.slots].sort((a, b) => {
@@ -59,7 +67,7 @@ export function renderSlotCoverageMatrix(projection: AssetProjection): React.Rea
   const head = h('tr', null,
     h('th', { scope: 'col' }, '语义槽位'),
     ...shells.map((shell) => h('th', { key: shell.id, scope: 'col' },
-      h('a', { href: `#/assets.catalog?asset=${encodeURIComponent(shell.id)}` }, shell.title))));
+      h('a', { href: catalogHref({ asset: shell.id }) }, shell.title))));
   const rows = orderedSlots.map((slot) => {
     const cells = shells.map((shell) => {
       const entry = shell.slots.find((item) => item.slot === slot.id);
@@ -73,7 +81,7 @@ export function renderSlotCoverageMatrix(projection: AssetProjection): React.Rea
     });
     return h('tr', { key: slot.id },
       h('th', { scope: 'row' },
-        h('a', { href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}` }, slot.label),
+        h('a', { href: catalogHref({ slot: slot.id }) }, slot.label),
         h('span', { className: 'aw-ov-row-sub' }, phrase('group', slot.group))),
       cells);
   });
@@ -201,10 +209,10 @@ function inspector(ariaLabel: string, children: React.ReactNode): React.ReactEle
   return h('aside', { className: 'aw-ov-inspector', 'data-aw-ov-inspector': '', 'aria-label': ariaLabel }, children);
 }
 
-function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary, selectedRegion: string): React.ReactElement {
+function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary, selectedRegion: string, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const visible = selectedRegion === '' ? placements : placements.filter((slot) => slot.regionId === selectedRegion);
   const items = visible.map((slot) => h('a', {
-    key: slot.id, className: 'aw-ov-slot', href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}`,
+    key: slot.id, className: 'aw-ov-slot', href: catalogHref({ slot: slot.id }),
     'data-ov-slot': '', 'data-ov-item': slot.id, 'data-ov-slot-region': slot.regionId,
   },
     h('span', { className: 'aw-ov-slot-head' },
@@ -227,7 +235,7 @@ function renderSlotInspector(placements: readonly OverviewSlot[], summary: Overv
     h('p', { className: 'aw-ov-insp-foot' }, '点选左侧区域筛选，点槽位看详情')));
 }
 
-function renderShellInspector(shell: ShellProjection, placements: readonly OverviewSlot[], summary: OverviewSummary): React.ReactElement {
+function renderShellInspector(shell: ShellProjection, placements: readonly OverviewSlot[], summary: OverviewSummary, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const counts = new Map<string, number>();
   for (const slot of placements) if (slot.regionId) counts.set(slot.regionId, (counts.get(slot.regionId) ?? 0) + 1);
   const regions = shell.regions.map((region) => h('div', {
@@ -241,7 +249,7 @@ function renderShellInspector(shell: ShellProjection, placements: readonly Overv
       h('div', null,
         h('strong', null, '外壳信息'),
         h('span', { className: 'aw-ov-insp-sub' }, `${shell.title} v${shell.version}`)),
-      h('a', { className: 'kw-link aw-ov-insp-link', href: `#/assets.catalog?asset=${encodeURIComponent(shell.id)}` }, '详情')),
+      h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
     shell.description ? h('p', { className: 'aw-ov-shell-desc' }, shell.description) : null,
     h('div', { className: 'aw-ov-meta-grid' },
       h('span', null, h('b', null, shell.regions.length), ' 区域'),
@@ -252,13 +260,13 @@ function renderShellInspector(shell: ShellProjection, placements: readonly Overv
     h('div', { className: 'aw-ov-region-list' }, regions)));
 }
 
-function renderPageTemplateInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[]): React.ReactElement {
+function renderPageTemplateInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const built = projection.pageTemplates.map((template) => {
     const view = showcase.find((item) => item.asset === template.id);
     const story = view?.stories[0];
     const href = story
-      ? `#/assets.catalog?asset=${encodeURIComponent(template.id)}&story=${encodeURIComponent(story.id)}`
-      : `#/assets.catalog?asset=${encodeURIComponent(template.id)}`;
+      ? catalogHref({ asset: template.id, story: story.id })
+      : catalogHref({ asset: template.id });
     return h('a', { key: template.id, className: 'aw-ov-slot', href, 'data-ov-item': template.id },
       h('span', { className: 'aw-ov-slot-head' },
         h('strong', null, template.title),
@@ -291,13 +299,13 @@ function renderPlannedInspector(title: string, items: readonly string[], section
     h('div', { className: 'aw-ov-region-list' }, list)));
 }
 
-function renderComponentInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[]): React.ReactElement {
+function renderComponentInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const items = projection.components.map((component) => {
     const view = showcase.find((item) => item.asset === component.id);
     const firstStory = view?.stories[0];
     const href = firstStory
-      ? `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(firstStory.id)}`
-      : `#/assets.catalog?component=${encodeURIComponent(component.id)}`;
+      ? catalogHref({ asset: component.id, story: firstStory.id })
+      : catalogHref({ component: component.id });
     const storyCount = view?.stories.length ?? 0;
     const chip = storyCount > 0
       ? h('span', { className: 'aw-ov-chip is-ok' }, `${storyCount} 活样例`)
@@ -315,9 +323,9 @@ function renderComponentInspector(projection: AssetProjection, showcase: readonl
     h('p', { className: 'aw-ov-insp-foot' }, '点组件看真实运行的活样例，不贴静态截图')));
 }
 
-function renderContractInspector(projection: AssetProjection): React.ReactElement {
+function renderContractInspector(projection: AssetProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const items = projection.contracts.map((contract) => h('a', {
-    key: contract.id, className: 'aw-ov-slot', href: `#/assets.catalog?contract=${encodeURIComponent(contract.id)}`, 'data-ov-item': contract.id,
+    key: contract.id, className: 'aw-ov-slot', href: catalogHref({ contract: contract.id }), 'data-ov-item': contract.id,
   },
     h('span', { className: 'aw-ov-slot-head' },
       h('strong', null, contract.schemaId ?? contract.id),
@@ -332,11 +340,11 @@ function renderContractInspector(projection: AssetProjection): React.ReactElemen
     h('div', { className: 'aw-ov-slots' }, items)));
 }
 
-function renderThemeDock(themeTitle: string, themeLabel: string, themeId: string | undefined): React.ReactElement {
+function renderThemeDock(themeTitle: string, themeLabel: string, themeId: string | undefined, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const swatches = OVERVIEW_COLOR_TOKENS.map((token) => h('span', { key: token.name, className: 'aw-ov-swatch', title: token.name },
     h('i', { 'data-ov-var': token.name }), h('em', null, token.label)));
   const link = themeId
-    ? h('a', { className: 'kw-link aw-ov-dock-link', href: `#/assets.catalog?theme-id=${encodeURIComponent(themeId)}` }, '主题详情')
+    ? h('a', { className: 'kw-link aw-ov-dock-link', href: catalogHref({ 'theme-id': themeId }) }, '主题详情')
     : null;
   return h('footer', { className: 'aw-ov-theme-dock', 'data-aw-ov-theme-dock': '' },
     h('header', { className: 'aw-ov-dock-head' }, h('strong', null, `${themeTitle} · ${themeLabel}`), link),
@@ -349,21 +357,21 @@ function renderThemeDock(themeTitle: string, themeLabel: string, themeId: string
         h('span', { className: 'aw-ov-radius-sample', 'data-ov-radius': '--kw-s-radius-control' }, '圆角'))));
 }
 
-function renderChain(projection: AssetProjection, shell: ShellProjection, summary: OverviewSummary, themeTitle: string, themeLabel: string): React.ReactElement {
+function renderChain(projection: AssetProjection, shell: ShellProjection, summary: OverviewSummary, themeTitle: string, themeLabel: string, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const theme = projection.themes[0];
   const themeText = `${themeTitle} · ${themeLabel}`;
   const firstComponent = projection.components[0];
   const firstContract = projection.contracts[0];
   const parts: React.ReactNode[] = [
-    h('a', { key: 'shell', className: 'aw-ov-chain-node', href: `#/assets.catalog?asset=${encodeURIComponent(shell.id)}` },
+    h('a', { key: 'shell', className: 'aw-ov-chain-node', href: catalogHref({ asset: shell.id }) },
       h('b', null, shell.title), h('span', null, `v${shell.version} · 外壳`)),
     h('span', { key: 'regions', className: 'aw-ov-chain-node' },
       h('b', null, shell.regions.length), h('span', null, '个区域')),
-    h('a', { key: 'slots', className: 'aw-ov-chain-node', href: '#/assets.catalog?view=catalog' },
+    h('a', { key: 'slots', className: 'aw-ov-chain-node', href: catalogHref({ view: 'catalog' }) },
       h('b', null, `${shell.slots.length} 个槽位`),
       h('span', null, `${summary.provided} 提供 · ${summary.degraded} 降级 · ${summary.unsupported} 不支持`)),
     theme
-      ? h('a', { key: 'theme', className: 'aw-ov-chain-node', href: `#/assets.catalog?theme-id=${encodeURIComponent(theme.id)}` },
+      ? h('a', { key: 'theme', className: 'aw-ov-chain-node', href: catalogHref({ 'theme-id': theme.id }) },
           h('b', null, themeText), h('span', null, '主题'))
       : h('span', { key: 'theme', className: 'aw-ov-chain-node' }, h('b', null, themeText), h('span', null, '主题')),
   ];
@@ -376,13 +384,13 @@ function renderChain(projection: AssetProjection, shell: ShellProjection, summar
 }
 
 /** 骨架之外的紧凑直达索引：不抢画布主线，供需要逐个进入槽位详情时使用。 */
-function renderSlotDirectory(projection: AssetProjection): React.ReactElement {
+function renderSlotDirectory(projection: AssetProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const groups = [...new Set(projection.slots.map((slot) => slot.group))];
   const ordered = ['global', 'navigation', 'content', ...groups].filter((group, index, list) => list.indexOf(group) === index);
   const sections = ordered.map((group) => {
     const slots = projection.slots.filter((slot) => slot.group === group).sort((a, b) => a.id.localeCompare(b.id));
     const chips = slots.map((slot) => h('a', {
-      key: slot.id, className: 'aw-ov-dir-chip', href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}`,
+      key: slot.id, className: 'aw-ov-dir-chip', href: catalogHref({ slot: slot.id }),
     }, h('strong', null, slot.label), h('code', null, slot.id)));
     return h('div', { key: group, className: 'aw-ov-dir-group' },
       h('span', null, phrase('group', group)), h('div', null, chips));
@@ -422,6 +430,7 @@ export function renderOverview(
   projection: AssetProjection,
   showcase: readonly ShowcaseCatalogView[],
   params: Readonly<Record<string, string>> = {},
+  catalogHref: CatalogHref = DEFAULT_CATALOG_HREF,
 ): React.ReactElement {
   const initialShell = projection.shells.find((item) => item.id === params.shell) ?? projection.shells[0];
   if (!initialShell) {
@@ -556,18 +565,18 @@ export function renderOverview(
         h('div', { className: 'kw-empty' }, h('p', null, catalog ? '这套外壳还没有登记可运行的活样例故事。' : '没有找到这套外壳的活样例。')));
 
   const extras = layer === 'theme'
-    ? renderThemeDock(themeTitle, themeLabel, themeId)
+    ? renderThemeDock(themeTitle, themeLabel, themeId, catalogHref)
     : layer === 'slot'
-      ? renderSlotInspector(placements, summary, selectedRegion)
+      ? renderSlotInspector(placements, summary, selectedRegion, catalogHref)
       : layer === 'shell'
-        ? renderShellInspector(shell, placements, summary)
+        ? renderShellInspector(shell, placements, summary, catalogHref)
         : layer === 'page-template'
-          ? renderPageTemplateInspector(projection, showcase)
+          ? renderPageTemplateInspector(projection, showcase, catalogHref)
           : layer === 'block'
             ? renderPlannedInspector('业务区块 / 模式', PLANNED_BLOCKS, '§7.5')
             : layer === 'component'
-              ? renderComponentInspector(projection, showcase)
-              : renderContractInspector(projection);
+              ? renderComponentInspector(projection, showcase, catalogHref)
+              : renderContractInspector(projection, catalogHref);
 
   const data = JSON.stringify({ regions: regionMeta, item }).replace(/</g, '\\u003c');
   return h('section', {
@@ -578,7 +587,7 @@ export function renderOverview(
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
       stagebar,
       h('div', { className: `aw-ov-body${hasInspector ? ' has-inspector' : ''}` }, canvas, extras)),
-    renderChain(projection, shell, summary, themeTitle, themeLabel),
-    renderSlotDirectory(projection),
+    renderChain(projection, shell, summary, themeTitle, themeLabel, catalogHref),
+    renderSlotDirectory(projection, catalogHref),
     h('script', { type: 'application/json', 'data-aw-ov-data': '', dangerouslySetInnerHTML: { __html: data } }));
 }

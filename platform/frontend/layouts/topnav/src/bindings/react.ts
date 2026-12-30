@@ -128,11 +128,12 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
     const children = item.children ?? [];
     if (children.length > 0) {
       const active = item.active === true;
+      const hasActive = item.activeTrail === true;
       const key = `group:${item.id}`;
       const expanded = menu.open === key;
       return h('div', { className: 'tn-menu', 'data-group': item.id },
         h('button', {
-          type: 'button', className: navStateClass(item, active, 'is-sm is-group'), 'data-group': item.id,
+          type: 'button', className: `${navStateClass(item, active, 'is-sm is-group')}${hasActive ? ' has-active' : ''}`, 'data-group': item.id,
           'data-tn-menu-trigger': '', 'aria-haspopup': 'menu', 'aria-expanded': String(expanded), title: item.label,
           onClick: (event: Event): void => { event.stopPropagation(); menu.toggle(key); },
         }, navLabel(item, icon), h('span', { className: 'tn-chevron', 'aria-hidden': 'true' }, icon('chevron-down', { size: 'xs' }))),
@@ -147,7 +148,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
       title: item.label,
     };
     if (state !== 'default') return h('span', { ...attrs, 'aria-disabled': 'true' }, navLabel(item, icon));
-    const href = item.href ?? `#/${item.routeId}`;
+    const href = item.href;
     return h('a', { ...attrs, href }, navLabel(item, icon));
   }
 
@@ -211,7 +212,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
     };
     const cls = `${navStateClass(item, active, 'is-md')}${depth > 0 ? ' is-nested' : ''}`;
     if (state !== 'default') return h('span', { ...attrs, className: cls, 'aria-disabled': 'true' }, navLabel(item, icon));
-    const href = item.href ?? `#/${item.routeId}`;
+    const href = item.href;
     return h('a', { ...attrs, className: cls, href }, navLabel(item, icon));
   }
 

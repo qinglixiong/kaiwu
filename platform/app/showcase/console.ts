@@ -81,9 +81,9 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omi
     { id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false },
   ];
   const accountMenuItems: ConsoleAccountMenuItem[] = [
-    { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
-    { id: 'projects', label: '我的项目', href: '#/projects.list' },
-    { id: 'logout', label: '退出登录', href: '#/workbench.home', danger: true },
+    { id: 'workspace', label: '工作空间', href: '/workspace/overview/' },
+    { id: 'projects', label: '我的项目', href: '/projects/list/' },
+    { id: 'logout', label: '退出登录', href: '/workbench/home/', danger: true },
   ];
   const tabs: ConsoleTabView[] = [
     { id: 'local::workbench.home', viewId: 'workbench.home', title: '概览', iconId: 'home', active: true, pinned: true },
@@ -109,10 +109,10 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omi
     railSwitcher: {
       label: '开物 · 演示',
       iconId: 'layout-grid',
-      href: '#/workspace.overview',
+      href: '/workspace/overview/',
       items: [
-        { id: 'demo', label: '演示工作区', checked: true, href: '#/workspace.overview' },
-        { id: 'delivery', label: '客户交付', href: '#/workspace.overview' },
+        { id: 'demo', label: '演示工作区', checked: true, href: '/workspace/overview/' },
+        { id: 'delivery', label: '客户交付', href: '/workspace/overview/' },
       ],
     },
     accountName: story.props?.variant === 'states' ? '体验账号' : '演示用户',

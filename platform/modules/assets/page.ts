@@ -12,10 +12,10 @@ import { findCategory, type CategoryDef } from '../../app/showcase/category-mode
 import { renderAssetView } from '../../app/showcase/blocks.ts';
 import { renderCategoryPage } from '../../app/showcase/category-view.ts';
 import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/facts.ts';
-import { renderOverview, renderSlotCoverageMatrix } from '../../app/showcase/overview.ts';
+import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/overview.ts';
 import { phrase } from '../../app/showcase/glossary.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
-import { previewHref } from '../../app/links.ts';
+import { linksHref, previewHref, routeLinks, type RouteLinks } from '../../app/links.ts';
 import type { AppContext, ModuleRoutePage, RouteViewState } from '../../app/types.ts';
 
 const h = React.createElement;
@@ -45,6 +45,8 @@ export interface AssetsData {
   showcase: readonly ShowcaseCatalogView[];
   /** 品类声明由服务端装载；没有命中时为 null。 */
   category: CategoryDef | null;
+  /** 页面内链接出口（可序列化）：链接拼法只在 `links.ts` 一处，视图不拼 URL。 */
+  links: RouteLinks;
 }
 
 interface Selection {
@@ -124,7 +126,7 @@ function renderThemeTabs(story: ShowcaseStoryView, theme: AssetPreviewTheme): Re
   });
 }
 
-function renderSlotCatalog(projection: AssetProjection): React.ReactElement {
+function renderSlotCatalog(projection: AssetProjection, catalogHref: CatalogHref): React.ReactElement {
   const groups = [...new Set([...projection.slots.map((slot) => slot.group)])];
   const ordered = ['global', 'navigation', 'content', ...groups].filter((group, index, list) => list.indexOf(group) === index);
   const sections = ordered.map((group) => {
@@ -135,7 +137,7 @@ function renderSlotCatalog(projection: AssetProjection): React.ReactElement {
       className: 'aw-card',
       'data-aw-filter-item': '',
       'data-search': `${slot.label} ${slot.id} ${slot.description} ${phrase('group', slot.group)}`,
-    }, renderAssetView(slotCardFacts(projection, slot), { variant: 'card' })));
+    }, renderAssetView(slotCardFacts(projection, slot, catalogHref), { variant: 'card' })));
     return h('section', { key: group, className: 'aw-block aw-block--group' },
       h('header', { className: 'aw-section-head' },
         h('h3', { className: 'kw-section-title' }, phrase('group', group)),
@@ -146,7 +148,7 @@ function renderSlotCatalog(projection: AssetProjection): React.ReactElement {
     h('div', { className: 'aw-head' }, h('div', null,
       h('h2', { className: 'kw-section-title', id: 'showcase-title' }, '槽位目录'),
       h('p', { className: 'kw-muted' }, '平台能承载哪些内容：', `${projection.slots.length} 个语义槽位，直接投影自 `, h('code', null, 'kaiwu.shell-slots/1'), ' 与各外壳 ', h('code', null, 'appearance/capabilities.json'), '。先在这里认识有哪些位置，再进外壳看它们各自摆在哪。'))),
-    renderSlotCoverageMatrix(projection),
+    renderSlotCoverageMatrix(projection, catalogHref),
     h('div', { className: 'aw-ov-filterbar' },
       h(ReactInput, { type: 'search', label: '快速定位', placeholder: '筛选槽位名称、说明或标识…', autocomplete: 'off', 'data-aw-filter': '' }),
       h('span', { className: 'aw-ov-filter-state', 'data-aw-filter-state': '', 'aria-live': 'polite' }, '显示全部槽位')),
@@ -273,18 +275,26 @@ function withPreviewLinks(ctx: AppContext, showcase: readonly ShowcaseCatalogVie
   }));
 }
 
-/** 静态导出用的视图状态：每个资产一个 canonical 首屏（首个故事 + 其默认主题与端）。 */
+/**
+ * 静态导出用的视图状态：可运行资产各一个 canonical 首屏（`asset`），外加每个故事一份（`asset`+`story`）。
+ *
+ * 状态参数必须与页面内链接产出的参数同一份（`linksHref` 按规范化查询串匹配），
+ * 否则静态站点的链接只能回落到目录首页、点出来是另一张页面。主题与端由页面默认值决定，不进状态。
+ */
 function catalogStates(ctx: AppContext): readonly RouteViewState[] {
-  return ctx.showcase.filter((view) => view.renderable).flatMap((view) => {
-    const story = view.stories[0];
-    if (story === undefined) return [];
-    const params: Record<string, string> = { asset: view.asset, story: story.id, theme: story.defaultTheme, ends: story.defaultEnd };
-    return [{
-      id: `asset-${view.asset}-${story.id}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
-      params,
-      title: `${view.title} · ${story.title}`,
-    }];
-  });
+  const states: RouteViewState[] = [];
+  for (const view of ctx.showcase) {
+    if (!view.renderable || view.stories.length === 0) continue;
+    const id = (params: Record<string, string>): string => `asset-${params['asset']}-${params['story'] ?? 'overview'}`
+      .toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+    const canonical = { asset: view.asset };
+    states.push({ id: `asset-${view.asset}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-'), params: canonical, title: view.title });
+    for (const story of view.stories) {
+      const params = { asset: view.asset, story: story.id };
+      states.push({ id: id(params), params, title: `${view.title} · ${story.title}` });
+    }
+  }
+  return states;
 }
 
 export const assetsCatalog: ModuleRoutePage<AssetsData> = {
@@ -304,10 +314,12 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       projection: ctx.projection,
       showcase: withPreviewLinks(ctx, ctx.showcase),
       category: page.category,
+      links: routeLinks(ctx, 'assets.catalog'),
     };
   },
   view(data: AssetsData): React.ReactNode {
     const { projection, params } = data;
+    const catalogHref = (next: Readonly<Record<string, string>>): string => linksHref(data.links, next);
     switch (data.kind) {
       case 'empty':
         return h(REmptyState, { message: '没有读取到资产目录（platform/governance/standards/能力资产目录.json）。' });
@@ -317,7 +329,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       }
       case 'component': {
         const component = projection.components.find((item) => item.id === params['component']);
-        return component ? renderAssetView(componentFacts(component), { variant: 'component' }) : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
+        return component ? renderAssetView(componentFacts(component, catalogHref), { variant: 'component' }) : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
       }
       case 'theme': {
         const theme = projection.themes.find((item) => item.id === params['theme-id']);
@@ -330,11 +342,11 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'workbench': return renderWorkbench(projection, data.showcase, params);
       case 'category': return data.category === null
         ? renderNotFound('品类不存在', `没有找到品类：${params['category'] ?? ''}`)
-        : renderCategoryPage(data.category, data.showcase);
-      case 'slot-catalog': return renderSlotCatalog(projection);
+        : renderCategoryPage(data.category, data.showcase, catalogHref);
+      case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
-      default: return renderOverview(projection, data.showcase, params);
+      default: return renderOverview(projection, data.showcase, params, catalogHref);
     }
   },
 };

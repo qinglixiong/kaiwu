@@ -7,6 +7,11 @@
 import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRole } from '../../public/contracts/shell-slots/src/index.ts';
 import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from './projection.ts';
 import { phrase } from './glossary.ts';
+import { linksHref, routePath, type RouteLinks } from '../links.ts';
+import type { CatalogHref } from './overview.ts';
+
+/** 默认链接出口：单独换算事实时回落到资产目录路由，页面渲染时注入真实出口。 */
+const DEFAULT_CATALOG_HREF: CatalogHref = (params) => linksHref({ base: routePath('assets.catalog'), states: {} } satisfies RouteLinks, params);
 import type {
   ChainFact, ComponentFacts, ContractFacts, DistributionFact, FactBadge, FactCell, PlacementFact, PlacementStep, ShellFacts,
   SketchRegion, SlotCardFacts, SlotFacts, ThemeFacts, UsageFact,
@@ -259,12 +264,12 @@ export function slotFacts(projection: AssetProjection, slot: SlotProjection, bra
   };
 }
 
-export function slotCardFacts(projection: AssetProjection, slot: SlotProjection): SlotCardFacts {
+export function slotCardFacts(projection: AssetProjection, slot: SlotProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): SlotCardFacts {
   const facts = slotFacts(projection, slot);
   return {
     kind: 'slot-card',
     id: facts.id,
-    identity: { ...facts.identity, eyebrow: '槽位', href: `#/assets.catalog?slot=${encodeURIComponent(slot.id)}` },
+    identity: { ...facts.identity, eyebrow: '槽位', href: catalogHref({ slot: slot.id }) },
     distribution: facts.distribution,
     gaps: [],
   };
@@ -348,7 +353,7 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
   };
 }
 
-export function componentFacts(component: ComponentProjection): ComponentFacts {
+export function componentFacts(component: ComponentProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): ComponentFacts {
   const badges: FactBadge[] = [{ label: `v${component.version}`, tone: 'neutral' }];
   if (component.maturity) badges.push({ label: phrase('maturity', component.maturity), tone: 'neutral' });
   badges.push({ label: component.hasSkin ? '有独立皮肤声明' : '无独立皮肤声明', tone: 'neutral' });
@@ -374,7 +379,7 @@ export function componentFacts(component: ComponentProjection): ComponentFacts {
           title: story.title,
           ...(story.description === undefined ? {} : { description: story.description }),
           ends: story.ends,
-          href: `#/assets.catalog?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`,
+          href: catalogHref({ asset: component.id, story: story.id }),
         })),
       },
     }),

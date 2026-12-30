@@ -13,6 +13,8 @@ export interface TopnavNavItem {
   label: string;
   iconId: string;
   active?: boolean;
+  /** 该分组内包含当前激活项（自身不是激活项）：分组只展开/着色，不当作选中。 */
+  activeTrail?: boolean;
   badge?: string;
   state?: TopnavNavState;
   children?: readonly TopnavNavItem[];

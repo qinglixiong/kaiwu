@@ -63,7 +63,7 @@ test('列表页模板：资产总览投影读取声明（区域/状态/多端/�
     const overview = renderToStaticMarkup(renderOverview(ctx.projection, showcaseCatalogViews(FRONTEND), { facet: 'page-template' }));
     assert.ok(overview.includes('1 个已建 · 4 类待建'), '列表页已建后待建应为 4 类');
     assert.ok(overview.includes('data-ov-item="template-list"'));
-    assert.ok(overview.includes('href="#/assets.catalog?asset=template-list&amp;story=normal"'));
+    assert.ok(overview.includes('href="/assets/catalog/?asset=template-list&amp;story=normal"'));
     assert.equal(overview.includes('data-ov-item="列表页"'), false, '已建类型不应再出现在待建行');
 
     const handle = createAppServer({ workspace: path.join(dir, 'no-ws'), port: 0 });

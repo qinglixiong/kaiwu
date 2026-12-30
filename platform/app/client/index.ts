@@ -2,9 +2,8 @@
  * 统一应用客户端入口（标准框架客户端入口）。
  *
  * 文档由服务端用 React 绑定渲染出首屏标记，这里用同一套绑定与同一份视图模型做 hydration，随后由 React 接管：
- * - 外壳状态：页签（打开 / 激活 / 关闭 / 全部关闭）、主题、hash 路由；
- * - 页面宿主：页面标记来自 `/api/page`（服务端同一棵 React 树的投影），只在 React 树里挂载一次，
- *   切换时替换内容，v1 不再由宿主脚本直接改 `innerHTML` 拼页面；
+ * - 外壳状态：页签（打开 / 激活 / 关闭 / 全部关闭）、主题、目录路径路由（pushState + popstate）；
+ * - 页面宿主：页面数据来自 `/api/data`，视图用与服务端同一份组件渲染，不消费任何 HTML 字符串；
  * - 页面交互（轻提示、悬浮提示、表单提交与确认、资产总览量测、资产工作台）由组件持有，
  *   组件之间只通过 `kw:*` CustomEvent 通信，不共享全局变量。
  */
@@ -16,6 +15,11 @@ import { PageHost } from './page-host.ts';
 import { AssetOverviewHost, AssetWorkbenchHost } from './previews.ts';
 import { CLIENT_PAGES } from './pages.ts';
 import { CLIENT_OVERLAYS } from './overlays.ts';
+import { resolveRoutePath, specHref } from '../links.ts';
+
+// 绑定工厂只创建一次：工厂返回的 Shell 是组件函数，每次渲染重建类型会让 React 卸载重挂，外壳状态随之丢失。
+const consoleShellBinding = createConsoleShellBinding(React);
+const topnavShellBinding = createTopnavShellBinding(React);
 
 type ShellIconRenderer = (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) => unknown;
 
@@ -42,7 +46,7 @@ export interface KaiwuAppPayload {
   /** 外壳视图模型：可直接序列化的布局绑定入参（不含函数、页面节点与浮层节点）。 */
   model: Record<string, unknown>;
   /** 首屏页面装载结果：客户端用同一份视图渲染，不消费任何 HTML 字符串。 */
-  page?: PagePayload;
+  page?: { mode: 'data'; title: string; data: unknown; route?: string };
   /** 图标 id → sprite 内符号名；客户端渲染图标不再依赖服务端目录扫描。 */
   iconNames: Record<string, string>;
   boot: BootPayload;
@@ -50,7 +54,11 @@ export interface KaiwuAppPayload {
   route: string;
 }
 
-type PagePayload = { mode: 'data'; title: string; data: unknown };
+/**
+ * 页面数据按路由归属：切路由到数据到达之间存在空窗，页面视图只能吃「属于当前路由」的数据，
+ * 否则会用上一页的数据渲染下一页（`.name` 这类读法直接抛错）。
+ */
+type PagePayload = { mode: 'data'; title: string; data: unknown; route: string; };
 
 interface AppState {
   /** 当前激活的路由规格（可带查询参数）。 */
@@ -95,6 +103,29 @@ function tabIdFor(spec: string): string {
   return `${CONTEXT_KEY}::${spec}`;
 }
 
+const ROUTE_IDS = Object.keys(CLIENT_PAGES);
+
+/**
+ * 地址栏 → 路由规格（`routeId?query`）：目录路径是唯一地址（ADR-20261230 D4）。
+ * 状态目录（如 `/assets/catalog/asset-x/`）不参与还原，参数由查询串承载，与链接产出同一份口径。
+ */
+function specFromUrl(url: URL): string {
+  const hit = resolveRoutePath(url.pathname, ROUTE_IDS);
+  if (hit === null) return '';
+  return url.search === '' ? hit.routeId : `${hit.routeId}${url.search}`;
+}
+
+/** 点击链接 → 路由规格：只接管应用内部的路由路径，静态资产与预览文档照旧整页跳转。 */
+function specFromHref(href: string): string | null {
+  if (!href.startsWith('/') || href.startsWith('//') || href.startsWith('/api/') || href.startsWith('/assets/')) return null;
+  let url: URL;
+  try { url = new URL(href, location.origin); } catch { return null; }
+  if (url.origin !== location.origin) return null;
+  const hit = resolveRoutePath(url.pathname, ROUTE_IDS);
+  if (hit === null) return null;
+  return url.search === '' ? hit.routeId : `${hit.routeId}${url.search}`;
+}
+
 function initialTabs(payload: KaiwuAppPayload): TabView[] {
   const raw = Array.isArray(payload.model.tabs) ? (payload.model.tabs as TabView[]) : [];
   if (raw.length > 0) return raw.map((tab) => ({ ...tab }));
@@ -136,7 +167,9 @@ function applyTheme(dark: boolean): void {
 function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: boolean }): React.ReactElement {
   const [state, setState] = React.useState<AppState>(() => ({
     spec: payload.route,
-    page: payload.page ?? { mode: 'data', title: '', data: undefined },
+    page: payload.page === undefined
+      ? { mode: 'data', title: '', data: undefined, route: payload.route }
+      : { mode: 'data', title: payload.page.title, data: payload.page.data, route: payload.page.route ?? payload.route },
     title: payload.boot.title,
     tabs: initialTabs(payload),
     nav: null,
@@ -158,7 +191,7 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     } catch { /* 导航刷新失败不阻断页面切换 */ }
   }, [payload.boot.layout, payload.layout]);
 
-  const load = React.useCallback(async (spec: string, options: { reuseActiveTab?: boolean; hash?: boolean } = {}): Promise<void> => {
+  const load = React.useCallback(async (spec: string, options: { reuseActiveTab?: boolean; history?: 'push' | 'replace' | 'none' } = {}): Promise<void> => {
     const { base, query } = splitSpec(spec);
     const queryString = `${query ? `&${query}` : ''}&layout=${encodeURIComponent(payload.boot.layout ?? payload.layout)}`;
     const dataPage = CLIENT_PAGES[base];
@@ -171,13 +204,13 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
         const body = await res.json() as { title?: string; data?: unknown; error?: string };
         if (!res.ok) throw new Error(body.error ?? '页面数据加载失败');
         title = body.title ?? base;
-        next = { mode: 'data', title, data: body.data };
+        next = { mode: 'data', title, data: body.data, route: base };
       } else {
         throw new Error(`页面 ${base} 没有登记客户端视图，无法渲染。`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setState((prev) => ({ ...prev, spec, page: { mode: 'data', title: base, data: { __error: message } } }));
+      setState((prev) => ({ ...prev, spec, page: { mode: 'data', title: base, data: { __error: message }, route: base } }));
       return;
     }
     const routeIcons = payload.boot.routeIcons ?? {};
@@ -195,8 +228,9 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
         : prev.tabs.map((item) => (item === reused ? tab : item));
       return { ...prev, spec, page: next, title, tabs: markActive(tabs, spec) };
     });
-    if (options.hash !== false) {
-      try { history.replaceState(null, '', `#/${spec}`); } catch { /* 无历史环境时忽略 */ }
+    // 地址栏与状态同步：用户导航 pushState（可后退），兼容旧 hash 深链与重定向走 replace。
+    if (options.history !== 'none') {
+      try { history[options.history === 'replace' ? 'replaceState' : 'pushState'](null, '', specHref(spec)); } catch { /* 无历史环境时忽略 */ }
     }
     void refreshNav(base, query);
     document.dispatchEvent(new CustomEvent('kw:page-changed', { detail: { route: spec } }));
@@ -212,12 +246,14 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       ? { ...tab, id, viewId: spec, iconId: routeIcons[splitSpec(spec).base] ?? tab.iconId ?? 'home' }
       : tab));
     setState({ ...current, spec, tabs });
+    // 同页参数变化只改地址，不新增历史记录。
+    try { history.replaceState(null, '', specHref(spec)); } catch { /* 无历史环境时忽略 */ }
   }, [payload.boot.routeIcons]);
 
   React.useEffect(() => {
-    // 服务端拿不到 hash：首屏按请求路由渲染，客户端接管后必须改认 hash 里的目标路由，直接命中深链。
-    const hashSpec = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
-    if (hashSpec !== '' && hashSpec !== payload.route) void load(hashSpec, { hash: false });
+    // 服务端按请求路径渲染首屏，客户端接管后改认地址栏里的目标路由，直达与刷新都命中同一页。
+    const deepSpec = specFromUrl(new URL(location.href));
+    if (deepSpec !== '' && deepSpec !== payload.route) void load(deepSpec, { history: 'none' });
     const onNavigate = (event: Event): void => {
       const detail = (event as CustomEvent<{ spec?: string; reuseActiveTab?: boolean }>).detail ?? {};
       if (!detail.spec) return;
@@ -273,10 +309,35 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       if (event.key !== 'Escape') return;
       setState((prev) => (prev.overlay === null ? prev : { ...prev, overlay: null }));
     };
-    const onHashChange = (): void => {
-      const spec = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
-      if (!spec || spec === stateRef.current.spec) return;
-      void load(spec, { hash: false });
+    // 页内参数（预览端/主题、总览区域）由页面声明补丁，应用把它合进当前规格后按数据重载，地址栏用 replace 不新增历史。
+    const onRouteParams = (event: Event): void => {
+      const patch = (event as CustomEvent<{ patch?: Record<string, string> }>).detail?.patch ?? {};
+      const current = stateRef.current.spec;
+      const { base, query } = splitSpec(current);
+      const params = new URLSearchParams(query);
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === '') params.delete(key);
+        else params.set(key, value);
+      }
+      const nextQuery = params.toString();
+      const next = nextQuery === '' ? base : `${base}?${nextQuery}`;
+      if (next === current) return;
+      void load(next, { history: 'replace', reuseActiveTab: true });
+    };
+    const onPopState = (): void => {
+      const spec = specFromUrl(new URL(location.href));
+      if (spec === '' || spec === stateRef.current.spec) return;
+      void load(spec, { history: 'none' });
+    };
+    // 页内链接统一接管：外壳与页面只产出目录路径，客户端不刷新文档地切换。
+    const onAnchorClick = (event: MouseEvent): void => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (anchor === null) return;
+      const spec = specFromHref(anchor.getAttribute('href') ?? '');
+      if (spec === null) return;
+      event.preventDefault();
+      void load(spec);
     };
     const onThemeClick = (event: Event): void => {
       const target = event.target instanceof Element ? event.target.closest('[data-top-action="theme"]') : null;
@@ -288,6 +349,7 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     };
     document.addEventListener('kw:navigate', onNavigate);
     document.addEventListener('kw:route-param', onRetarget);
+    document.addEventListener('kw:route-params', onRouteParams);
     document.addEventListener('kw:tabs-close', onTabClose);
     document.addEventListener('kw:tabs-close-all', onTabCloseAll);
     document.addEventListener('kw:nav-refresh', onNavRefresh);
@@ -295,7 +357,8 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     document.addEventListener('kw:overlay-close', onOverlayClose);
     document.addEventListener('keydown', onOverlayKey);
     document.addEventListener('click', onThemeClick);
-    window.addEventListener('hashchange', onHashChange);
+    document.addEventListener('click', onAnchorClick);
+    window.addEventListener('popstate', onPopState);
     return () => {
       document.removeEventListener('kw:navigate', onNavigate);
       document.removeEventListener('kw:route-param', onRetarget);
@@ -306,7 +369,8 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       document.removeEventListener('kw:overlay-close', onOverlayClose);
       document.removeEventListener('keydown', onOverlayKey);
       document.removeEventListener('click', onThemeClick);
-      window.removeEventListener('hashchange', onHashChange);
+      document.removeEventListener('click', onAnchorClick);
+      window.removeEventListener('popstate', onPopState);
     };
   }, [dark, load, retarget]);
 
@@ -319,21 +383,22 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
   React.useEffect(() => {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
-    const deepLink = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
-    if (deepLink && deepLink !== stateRef.current.spec) {
-      void load(deepLink, { hash: false });
+    const deepLink = specFromUrl(new URL(location.href));
+    if (deepLink !== '' && deepLink !== stateRef.current.spec) {
+      void load(deepLink, { history: 'none' });
       return;
     }
     if (stateRef.current.page.mode === 'data' && stateRef.current.page.data === undefined) {
-      void load(stateRef.current.spec, { hash: false });
+      void load(stateRef.current.spec, { history: 'none' });
     }
   }, [load]);
 
   const { base: activeBase } = splitSpec(state.spec);
-  const dataEntry = state.page.mode === 'data' ? CLIENT_PAGES[activeBase] : undefined;
+  // 视图只认登记表里的入口；数据未到位或仍属于上一个路由时不渲染页面内容。
+  const dataEntry = CLIENT_PAGES[activeBase];
   const pageData = state.page.mode === 'data' ? state.page.data : undefined;
   // 数据未到位（csr 首屏或导航中）时不渲染视图，等 /api/data 回来再出内容，避免用空数据渲染。
-  const pageNode = state.page.mode === 'data' && state.page.data !== undefined
+  const pageNode = state.page.mode === 'data' && state.page.data !== undefined && state.page.route === activeBase
     ? React.createElement(React.Fragment, null,
         dataEntry !== undefined
           ? dataEntry.view(pageData as never)
@@ -344,7 +409,7 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     : null;
   const model: Record<string, unknown> = {
     ...payload.model,
-    tabs: state.tabs,
+    tabs: state.tabs.map((tab) => ({ ...tab, href: specHref(tab.viewId) })),
     ...(state.nav === null ? {} : { navSections: state.nav.sections, navContext: state.nav.context }),
     page: pageNode,
     topActions: themeActions(payload.model, dark),
@@ -355,18 +420,20 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     icon,
   };
 
-  if (payload.layout === 'topnav') {
-    const { TopnavShell } = createTopnavShellBinding(React);
-    return React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, model) as React.ReactElement;
-  }
-  const { ConsoleShell } = createConsoleShellBinding(React);
-  return React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, model) as React.ReactElement;
+  const Shell = payload.layout === 'topnav'
+    ? topnavShellBinding.TopnavShell
+    : consoleShellBinding.ConsoleShell;
+  return React.createElement(Shell as unknown as React.FC<Record<string, unknown>>, model) as React.ReactElement;
 }
 
 
 const payload = window.__KAIWU_APP__;
 const container = document.getElementById('kaiwu-root');
 if (payload && container) {
+  // 旧 `#/routeId` 链接一次性兼容：重定向到目录路径，仓库不长期维持第二条地址。
+  if (location.hash.startsWith('#/') && location.hash.length > 2) {
+    try { history.replaceState(null, '', specHref(location.hash.slice(2))); } catch { /* 无历史环境时忽略 */ }
+  }
   let savedTheme = 'cockpit';
   try { savedTheme = localStorage.getItem('kaiwu.theme') ?? 'cockpit'; } catch { /* 本地存储不可用时保持默认 */ }
   const dark = savedTheme === 'cockpit-dark';

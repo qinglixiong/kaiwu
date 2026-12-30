@@ -94,6 +94,7 @@
 }
 .tn-nav-link .label { display: inline-flex; align-items: center; gap: var(--kw-s-space-inline); min-width: 0; }
 .tn-nav-link .kw-nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-nav-link.has-active { background: var(--kw-s-color-bg-selected); }
 .tn-nav-link.is-active {
   background: var(--kw-s-color-bg-selected);
   color: var(--kw-s-color-label-primary);

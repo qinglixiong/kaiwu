@@ -97,9 +97,9 @@ function shellModel(story: AssetPreviewStory): { model: Omit<TopnavShellReactMod
     { id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false },
   ];
   const accountMenuItems: TopnavAccountMenuItem[] = [
-    { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
-    { id: 'projects', label: '我的项目', href: '#/projects.list' },
-    { id: 'logout', label: '退出登录', href: '#/workbench.home', danger: true },
+    { id: 'workspace', label: '工作空间', href: '/workspace/overview/' },
+    { id: 'projects', label: '我的项目', href: '/projects/list/' },
+    { id: 'logout', label: '退出登录', href: '/workbench/home/', danger: true },
   ];
   const navIconIds = navSections.flatMap((section) => section.items.flatMap((item) => [item.iconId, ...(item.children ?? []).map((child) => child.iconId)]));
   const spriteIds = [...new Set([
@@ -119,8 +119,8 @@ function shellModel(story: AssetPreviewStory): { model: Omit<TopnavShellReactMod
       label: '开物 · 演示',
       iconId: 'layout-grid',
       items: [
-        { id: 'demo', label: '演示工作区', checked: true, href: '#/workspace.overview' },
-        { id: 'delivery', label: '客户交付', href: '#/workspace.overview' },
+        { id: 'demo', label: '演示工作区', checked: true, href: '/workspace/overview/' },
+        { id: 'delivery', label: '客户交付', href: '/workspace/overview/' },
       ],
     },
     accountName: variant === 'states' ? '体验账号' : '演示用户',

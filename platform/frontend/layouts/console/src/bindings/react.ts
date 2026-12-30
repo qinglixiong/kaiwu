@@ -140,6 +140,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     const children = item.children ?? [];
     if (children.length > 0) {
       const active = item.active === true;
+      const hasActive = item.activeTrail === true;
       const expanded = expandedGroups[item.id] === undefined ? item.expanded !== false : expandedGroups[item.id] === true;
       const groupBase: ConsoleNavButton = {
         id: item.id,
@@ -152,7 +153,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
       return h('div', { className: 'kw-nav-group' },
         h('button', {
           type: 'button',
-          className: `${navStateClass(groupBase, active)} is-group`,
+          className: `${navStateClass(groupBase, active)} is-group${hasActive ? ' has-active' : ''}`,
           'data-group': item.id,
           'data-depth': depth,
           'aria-expanded': String(expanded),
@@ -302,7 +303,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
       key: tab.id, className: `kw-tab${tab.active ? ' is-active' : ''}`, 'data-tab': tab.id,
       title: tab.pinned ? `${tab.title}（固定，不可关闭）` : tab.title,
     },
-      h('a', { className: 'kw-tab-main', href: tab.href ?? `#/${tab.viewId}`, ...(tab.active ? { 'aria-current': 'page' } : {}) },
+      h('a', { className: 'kw-tab-main', href: tab.href, ...(tab.active ? { 'aria-current': 'page' } : {}) },
         icon(tab.iconId ?? 'house', { size: 'sm' }), h('span', { className: 'kw-tab-name' }, tab.title)),
       tab.pinned ? null : h('button', {
         type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close',
@@ -428,6 +429,51 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     const [overlayWidth, setOverlayWidth] = useShellState(0);
     const previewTimer = useShellRef<ReturnType<typeof setTimeout> | null>(null);
     const dragState = useShellRef<{ x: number; width: number } | null>(null);
+
+    // 浮层焦点：打开时记住触发点（属性 + 元素），关闭后按属性重查再归还，避免重渲染换掉节点导致焦点丢到 body。
+    const overlayOpen = model.overlayOpen === true;
+    const overlayReturnFocus = useShellRef<{ key: string; element: Element | null } | null>(null);
+    useShellEffect(() => {
+      if (typeof document === 'undefined') return;
+      const onClick = (event: Event): void => {
+        const trigger = event.target instanceof Element ? event.target.closest('[data-overlay-kind]') : null;
+        if (trigger === null) return;
+        const key = [trigger.getAttribute('data-overlay-kind'), trigger.getAttribute('data-resource-id')].filter((part) => part).join('|');
+        overlayReturnFocus.current = { key, element: trigger };
+      };
+      document.addEventListener('click', onClick, true);
+      return () => document.removeEventListener('click', onClick, true);
+    }, []);
+    useShellEffect(() => {
+      if (typeof document === 'undefined') return;
+      if (overlayOpen) {
+        document.getElementById('overlay-close')?.focus();
+        return;
+      }
+      const previous = overlayReturnFocus.current;
+      overlayReturnFocus.current = null;
+      if (previous === null) return;
+      const [kind, resourceId] = previous.key.split('|');
+      const reQueried = kind
+        ? document.querySelector(`[data-overlay-kind="${kind}"]${resourceId ? `[data-resource-id="${resourceId}"]` : ''}`)
+        : null;
+      const target = reQueried ?? (previous.element !== null && document.contains(previous.element) ? previous.element : null);
+      if (target instanceof HTMLElement) target.focus();
+    }, [overlayOpen]);
+
+    // 抽屉（窄屏导航）按模态面板处理：展开后焦点进入关闭键，收起后回到开启键。
+    const drawerWasOpen = useShellRef(false);
+    useShellEffect(() => {
+      if (typeof document === 'undefined') return;
+      if (drawerOpen) {
+        drawerWasOpen.current = true;
+        document.getElementById('rail-close')?.focus();
+        return;
+      }
+      if (!drawerWasOpen.current) return;
+      drawerWasOpen.current = false;
+      document.getElementById('rail-toggle')?.focus();
+    }, [drawerOpen]);
 
     // 分组默认展开态来自模型声明；用户点开/点收的覆盖值只存在组件状态里。
     const groupDefaults: Record<string, boolean> = {};
@@ -574,7 +620,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
 
     const railToggleIcon = narrow
       ? model.icon(drawerOpen ? 'panel-left' : 'menu')
-      : model.icon(collapsed ? 'panel-left' : 'panel-left-open');
+      : model.icon(collapsed ? 'panel-left-open' : 'panel-left');
     const railToggleLabel = narrow
       ? (drawerOpen ? labels.closeRail : labels.openRail)
       : (collapsed ? labels.expandRail : labels.toggleRail);

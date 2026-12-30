@@ -40,16 +40,16 @@ function model(overrides: Partial<TopnavShellModel> = {}): TopnavShellModel {
     workspaceName: '演示工作区',
     projectCount: 2,
     projectTitle: '开物 · 演示',
-    projectSwitcher: { label: '开物 · 演示', items: [{ id: 'demo', label: '演示工作区', checked: true, href: '#/workspace.overview' }] },
+    projectSwitcher: { label: '开物 · 演示', items: [{ id: 'demo', label: '演示工作区', checked: true, href: '/workspace/overview/' }] },
     accountName: '演示用户',
     accountSubtitle: 'Local',
     accountInitial: '演',
-    accountMenuItems: [{ id: 'workspace', label: '工作空间', href: '#/workspace.overview' }],
+    accountMenuItems: [{ id: 'workspace', label: '工作空间', href: '/workspace/overview/' }],
     navSections: [{
       id: 'workspace', label: '工作',
       items: [
-        { id: 'overview', routeId: 'workbench.home', label: '概览', iconId: 'home', active: true },
-        { id: 'group', routeId: 'assets.catalog', label: '资产', iconId: 'layers', expanded: true, children: [{ id: 'layouts', routeId: 'assets.catalog?kind=layouts', label: '布局', iconId: 'layout-grid', active: true }] },
+        { id: 'overview', routeId: 'workbench.home', href: '/workbench/home/', label: '概览', iconId: 'home', active: true },
+        { id: 'group', routeId: 'assets.catalog', href: '/assets/catalog/', label: '资产', iconId: 'layers', expanded: true, children: [{ id: 'layouts', routeId: 'assets.catalog?kind=layouts', href: '/assets/catalog/?kind=layouts', label: '布局', iconId: 'layout-grid', active: true }] },
       ],
     }],
     topActions: [{ id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false }],
@@ -107,7 +107,8 @@ describe('topnav 布局资产', () => {
     assert.ok(!html.includes('kw-rail'), '顶栏布局不应渲染侧栏');
     assert.ok(!html.includes('kw-tabbar'), '顶栏布局不应渲染标签带');
     assert.ok(!html.includes('kw-status'), '顶栏布局不应渲染底栏');
-    assert.ok(html.includes('href="#/workbench.home"') && html.includes('href="#/assets.catalog?kind=layouts"'));
+    // 导航地址只由装配层声明（目录路径），绑定不再自己拼 hash。
+    assert.ok(html.includes('href="/workbench/home/"') && !html.includes('href="#/'));
   });
 
   it('顶栏动作、分组状态与空导航/空账号菜单可稳定渲染', () => {

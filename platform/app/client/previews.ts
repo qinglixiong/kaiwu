@@ -11,20 +11,9 @@ import { createPortal } from 'react-dom';
 
 type DocumentLike = Document;
 
-function hashParams(): URLSearchParams {
-  const hash = window.location.hash.startsWith('#/') ? window.location.hash.slice(2) : window.location.hash.replace('#', '');
-  const [, ...rest] = hash.split('?');
-  return new URLSearchParams(rest.join('?'));
-}
-
-function currentBase(): string {
-  const hash = window.location.hash.startsWith('#/') ? window.location.hash.slice(2) : window.location.hash.replace('#', '');
-  const [base] = hash.split('?');
-  return base || 'assets.catalog';
-}
-
-function navigateWith(params: URLSearchParams): void {
-  document.dispatchEvent(new CustomEvent('kw:navigate', { detail: { spec: `${currentBase()}?${params.toString()}`, reuseActiveTab: true } }));
+/** 页内参数变化只向应用声明补丁：URL 拼法与数据重载由应用入口统一负责，页面不自己拼地址。 */
+function patchRouteParams(patch: Record<string, string>): void {
+  document.dispatchEvent(new CustomEvent('kw:route-params', { detail: { patch } }));
 }
 
 function pick(node: ParentNode | null | undefined, selector: string): HTMLElement | null {
@@ -119,15 +108,11 @@ export function AssetWorkbenchHost(): React.ReactElement | null {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.value === undefined) return;
       if (detail.key === 'aw-end-mode') {
-        const params = hashParams();
-        params.set('ends', detail.value);
-        navigateWith(params);
+        patchRouteParams({ ends: detail.value });
         return;
       }
       if (detail.key === 'aw-theme') {
-        const params = hashParams();
-        params.set('theme', detail.value);
-        navigateWith(params);
+        patchRouteParams({ theme: detail.value });
       }
     };
     const filter = pick(root, '[data-aw-filter]') as HTMLInputElement | null;
@@ -341,27 +326,19 @@ export function AssetOverviewHost(): React.ReactElement | null {
 
   React.useEffect(() => {
     const navigateOverview = (key: string, value: string): void => {
-      const params = hashParams();
-      params.set('view', 'overview');
       if (key === 'facet') {
-        params.delete('item');
-        params.delete('layer');
-        params.delete('theme');
-        params.set('facet', value);
-      } else if (key === 'item') {
-        const facet = params.get('facet') ?? params.get('layer') ?? '';
-        params.delete('layer');
-        params.set('facet', facet);
-        params.set('item', value);
-        if (facet === 'theme') params.set('theme', value);
-      } else if (key === 'shell') {
-        params.set('shell', value);
-        params.delete('item');
-        params.delete('theme');
-      } else {
-        params.set('end', value);
+        patchRouteParams({ view: 'overview', facet: value, item: '', layer: '', theme: '' });
+        return;
       }
-      navigateWith(params);
+      if (key === 'item') {
+        patchRouteParams({ view: 'overview', item: value });
+        return;
+      }
+      if (key === 'shell') {
+        patchRouteParams({ view: 'overview', shell: value, item: '', theme: '' });
+        return;
+      }
+      patchRouteParams({ view: 'overview', end: value });
     };
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
@@ -383,11 +360,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onRegion = (event: Event): void => {
       const value = (event as CustomEvent<{ region?: string }>).detail?.region;
       if (value === undefined) return;
-      const params = hashParams();
-      params.set('view', 'overview');
-      if (value === '') params.delete('region');
-      else params.set('region', value);
-      navigateWith(params);
+      patchRouteParams({ view: 'overview', region: value });
     };
     const onClear = (event: Event): void => {
       const target = event.target instanceof Element ? event.target.closest('[data-ov-region-clear]') : null;
@@ -399,10 +372,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     document.addEventListener('click', onClear);
 
     const onSelect = (): void => {
-      // 区域选择通过导航参数回到服务端/数据面重算，这里不维护第二份选中状态。
-      const params = hashParams();
-      const value = params.get('region');
-      if (value === undefined) return;
+      // 选中态只认页面数据（区域来自参数）；这里只重画贴片，不维护第二份状态。
       draw();
     };
     document.addEventListener('kw:ov-region', onSelect);

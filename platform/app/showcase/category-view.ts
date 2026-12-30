@@ -6,17 +6,22 @@
 import * as React from 'react';
 import type { CategoryDef, CategoryVariant } from './category.ts';
 import type { ShowcaseCatalogView } from './index.ts';
+import { linksHref, routePath, type RouteLinks } from '../links.ts';
 
 const h = React.createElement;
 
-function variantLiveSample(variant: CategoryVariant, catalogs: readonly ShowcaseCatalogView[]): React.ReactNode {
+/** 页面内链接出口（与总览同一份契约）：由页面注入，缺省回落到资产目录路由。 */
+export type CatalogHref = (params: Readonly<Record<string, string>>) => string;
+const DEFAULT_CATALOG_HREF: CatalogHref = (params) => linksHref({ base: routePath('assets.catalog'), states: {} } satisfies RouteLinks, params);
+
+function variantLiveSample(variant: CategoryVariant, catalogs: readonly ShowcaseCatalogView[], catalogHref: CatalogHref): React.ReactNode {
   const catalog = catalogs.find((item) => item.asset === variant.asset);
   if (!catalog) {
     return h('p', { className: 'kw-muted' }, '资产清单里没有找到 ', h('code', null, variant.asset), '。');
   }
   const story = catalog.stories[0];
   if (!catalog.renderable || !story) {
-    return h('p', { className: 'kw-muted' }, `该变体没有声明故事预览（${catalog.diagnostic ?? '未提供 manifest.preview.stories'}）；真实形态由`, h('a', { href: '#/assets.catalog?view=overview' }, '资产总览画布'), '承载。');
+    return h('p', { className: 'kw-muted' }, `该变体没有声明故事预览（${catalog.diagnostic ?? '未提供 manifest.preview.stories'}）；真实形态由`, h('a', { href: catalogHref({ view: 'overview' }) }, '资产总览画布'), '承载。');
   }
   const src = story.previewUrls[story.defaultTheme][story.defaultEnd] ?? story.previewUrl;
   return h(React.Fragment, null,
@@ -26,7 +31,7 @@ function variantLiveSample(variant: CategoryVariant, catalogs: readonly Showcase
 }
 
 /** 品类样板间：收口 / 放开 / 变体矩阵（带活样例）/ 升格门槛。只投影声明与真实预览。 */
-export function renderCategoryPage(category: CategoryDef, catalogs: readonly ShowcaseCatalogView[]): React.ReactElement {
+export function renderCategoryPage(category: CategoryDef, catalogs: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const closed = category.closed.map((item, index) => h('article', { key: index, className: 'aw-card', 'data-aw-filter-item': '' },
     h('div', { className: 'aw-detail' },
       h('h4', { className: 'aw-hero-title' }, item.item),
@@ -37,7 +42,7 @@ export function renderCategoryPage(category: CategoryDef, catalogs: readonly Sho
   }, h('div', { className: 'aw-detail' },
     h('h4', { className: 'aw-hero-title' }, `${variant.asset} · ${variant.role}`),
     h('p', { className: 'kw-muted' }, `什么时候用：${variant.when}`),
-    variantLiveSample(variant, catalogs))));
+    variantLiveSample(variant, catalogs, catalogHref))));
   const gates = category.promotion.map((gate, index) => h('li', {
     key: index, className: 'aw-cat-gate', 'data-met': gate.met ? 'true' : 'false',
   }, h('strong', null, gate.gate),
