@@ -15,7 +15,9 @@
     "诊断码 SCHEMA_VERSION_UNSUPPORTED（error）/ SCHEMA_VERSION_DEPRECATED（warning）",
     "validatorForProjectSchema（按 schemaFile 取对应版本校验器）"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "capability-contract"
+  ],
   "thirdPartyDependencies": [
     "ajv@8.17.1",
     "ajv-formats@3.0.1",
