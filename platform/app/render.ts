@@ -567,13 +567,12 @@ export const PREVIEW_CLIENT_ROUTE = '/preview-client.js';
 function clientPayload(
   layout: 'console' | 'topnav',
   model: Record<string, unknown>,
-  pageMarkup: string,
   route: string,
   boot: unknown,
   iconNames: Record<string, string>,
   page: unknown,
 ): unknown {
-  return { layout, model, pageMarkup, page, iconNames, boot, route };
+  return { layout, model, page, iconNames, boot, route };
 }
 
 function serializePayload(value: unknown): string {
@@ -648,16 +647,12 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   // 渲染时机由应用形态声明：csr 时首屏不出页面内容，由客户端拉数据后渲染；ssr/static 出完整首屏。
   const clientOnly = ctx.renderMode === 'csr';
   const page = clientOnly
-    ? { title: renderRouteTitle(ctx, routeId, options.params), html: '' }
+    ? { title: renderRouteTitle(ctx, routeId, options.params), react: null }
     : renderRoute(ctx, routeId, options.params);
   // 页面已数据化时，把装载结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
   const pageEntry = moduleForRoute(routeId)?.pages[routeId];
   const pageLoaded = clientOnly || pageEntry === undefined ? null : renderModulePageData(pageEntry, ctx, options.params);
-  const pagePayload = clientOnly
-    ? null
-    : pageLoaded === null
-      ? { mode: 'markup' as const, markup: page.html ?? '' }
-      : { mode: 'data' as const, title: pageLoaded.title, data: pageLoaded.data };
+  const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, title: pageLoaded.title, data: pageLoaded.data };
 
   const workspaceName = ctx.workspace?.name ?? '未打开工作区';
   const projectCount = (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length;
@@ -728,7 +723,6 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       pinned: tab.pinned,
       active: tab.id === initialTabState.activeId,
     }));
-    const pageMarkup = page.html ?? '';
     const consoleModel: Record<string, unknown> = {
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
@@ -745,7 +739,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       topActions,
       tabs,
       statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
-      pageMarkup,
+      page: page.react,
       overlayMarkup: '',
     };
     const bodyMarkup = renderToString(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
@@ -761,7 +755,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       bodyMarkup,
       boot,
       ...(withClient ? {
-        appPayload: clientPayload('console', consoleModel, pageMarkup, routeId, boot, iconNames, pagePayload),
+        appPayload: clientPayload('console', consoleModel, routeId, boot, iconNames, pagePayload),
         clientScriptSrc: APP_CLIENT_ROUTE,
       } : {}),
     });
@@ -784,7 +778,6 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       ...(item.href === undefined ? {} : { href: item.href }),
       ...(item.danger === undefined ? {} : { danger: item.danger }),
     }));
-    const pageMarkup = page.html ?? '';
     const topnavModel: Record<string, unknown> = {
       appTitle: brand.fullName,
       documentTitle: brand.internationalName,
@@ -799,7 +792,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       navSections: topnavSections,
       ...(navContext === undefined ? {} : { navContext }),
       topActions: topnavActions,
-      pageMarkup,
+      page: page.react,
       overlayMarkup: '',
     };
     const bodyMarkup = renderToString(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, { ...topnavModel, icon: shellIcon }));
@@ -814,7 +807,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       bodyMarkup,
       boot,
       ...(options.clientScript === false ? {} : {
-        appPayload: clientPayload('topnav', topnavModel, pageMarkup, routeId, boot, iconNames, pagePayload),
+        appPayload: clientPayload('topnav', topnavModel, routeId, boot, iconNames, pagePayload),
         clientScriptSrc: APP_CLIENT_ROUTE,
       }),
     });

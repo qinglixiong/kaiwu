@@ -131,7 +131,6 @@ export type ConsoleReactNode = unknown;
 export type ConsoleReactIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize; className?: string }) => ConsoleReactNode;
 export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtml' | 'spriteHtml' | 'overlayHtml' | 'stylesheets' | 'appCss' | 'boot' | 'clientScript'> {
   page?: ConsoleReactNode;
-  pageMarkup?: string;
   sprite?: ConsoleReactNode;
   overlay?: ConsoleReactNode;
   overlayMarkup?: string;

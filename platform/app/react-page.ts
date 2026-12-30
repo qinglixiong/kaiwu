@@ -8,13 +8,12 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ModulePageResult } from './types.ts';
 
-/** 页面结果：框架节点 + 序列化 HTML（迁移期页面与 `/api/page` 片段使用）。 */
+/** 页面结果：标题 + 框架节点。 */
 export function reactPage(title: string, react: React.ReactNode): ModulePageResult {
-  return { title, react, html: renderToStaticMarkup(React.createElement(React.Fragment, null, react)) };
+  return { title, react };
 }
 
-/** 迁移期统一出口：模块若已返回框架节点则序列化为 HTML，否则沿用字符串。 */
+/** 页面节点的 HTML 序列化（`/api/page` 片段与 `/api/overlay` 使用）；页面本身不含字符串分支。 */
 export function modulePageHtml(page: ModulePageResult): string {
-  if (page.react !== undefined) return renderToStaticMarkup(React.createElement(React.Fragment, null, page.react));
-  return page.html ?? '';
+  return renderToStaticMarkup(React.createElement(React.Fragment, null, page.react));
 }

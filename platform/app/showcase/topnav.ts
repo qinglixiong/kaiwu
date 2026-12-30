@@ -185,6 +185,7 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
         model: { ...model, ...stateProps },
         topActions,
         iconNames,
+        // 预览载荷是 JSON：页面内容以标记形式传，客户端把它包成节点交给外壳。
         pageMarkup: renderToStaticMarkup(demoPage()),
         overlayMarkup: renderToStaticMarkup(overlay),
       },

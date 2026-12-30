@@ -15,6 +15,7 @@ import type { ModulePageEntry, RenderMode } from './types.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactToast } from './react-ui.ts';
+import { modulePageHtml } from './react-page.ts';
 import { loadShellLayout } from './shell.ts';
 import { renderShowcasePreview } from './showcase/index.ts';
 import {
@@ -280,7 +281,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const Page = pageEntry(routeId);
         const loaded = Page === undefined ? null : renderModulePageData(Page, ctx, params);
         if (loaded === null) {
-          sendJson(res, 409, { error: `路由 ${routeId} 的页面尚未数据化，客户端无法渲染；改用 /api/page 取服务端页面。`, route: routeId });
+          sendJson(res, 409, { error: `路由 ${routeId} 没有页面登记，无法按数据渲染。`, route: routeId });
           return;
         }
         sendJson(res, 200, { route: routeId, title: loaded.title, data: loaded.data, navigation: renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir) });
@@ -299,7 +300,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const page = renderRoute(ctx, routeId, params);
         try {
           const navigation = renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir);
-          sendJson(res, 200, { route: routeId, title: page.title, html: page.html, navigation });
+          sendJson(res, 200, { route: routeId, title: page.title, html: modulePageHtml(page), navigation });
         } catch (error) {
           sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
         }
@@ -386,7 +387,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const kind = url.searchParams.get('kind') ?? 'inspector';
         const resourceId = url.searchParams.get('resourceId') ?? '';
         const overlay = renderOverlay(ctx, kind, resourceId);
-        sendJson(res, 200, { kind, resourceId, title: overlay.title, html: overlay.html });
+        sendJson(res, 200, { kind, resourceId, title: overlay.title, html: modulePageHtml(overlay) });
         return;
       }
 

@@ -92,36 +92,31 @@ export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<
   return renderModulePage(Page, ctx, params);
 }
 
-/**
- * 页面登记归一：数据化页面（`load` + `view`）在服务端装载数据后渲染视图；
- * 迁移期页面直接执行。两者输出同一种 `ModulePageResult`，调用方无需分支。
- */
+/** 页面登记归一：服务端装载数据后渲染视图，输出标题 + 框架节点。 */
 export function renderModulePage(
   Page: ModulePageEntry,
   ctx: AppContext,
   params?: Readonly<Record<string, string>>,
 ): ModulePageResult {
-  if (typeof Page === 'function') return Page(ctx, params);
   const data = Page.load(ctx, params);
   const node = React.createElement(React.Fragment, null, Page.view(data as never));
   return reactPage(pageTitle(Page, data), node);
 }
 
-/** 页面数据（客户端导航用）：只对数据化页面可用，返回可序列化的页面数据。 */
+/** 页面数据（客户端导航用）：返回可序列化的页面数据，视图由客户端用同一份组件渲染。 */
 export function renderModulePageData(
   Page: ModulePageEntry,
   ctx: AppContext,
   params?: Readonly<Record<string, string>>,
 ): { title: string; data: unknown } | null {
-  if (typeof Page === 'function') return null;
   const data = Page.load(ctx, params);
   return { title: pageTitle(Page, data), data };
 }
 
-/** 路由声明的视图状态：只有数据化页面可以声明；未声明视为「只有默认态」。 */
+/** 路由声明的视图状态：未声明视为「只有默认态」。 */
 export function routeStates(ctx: AppContext, routeId: string): readonly RouteViewState[] {
   const Page = moduleForRoute(routeId)?.pages[routeId];
-  if (Page === undefined || typeof Page === 'function' || Page.states === undefined) return [];
+  if (Page === undefined || Page.states === undefined) return [];
   return Page.states(ctx);
 }
 
@@ -129,7 +124,6 @@ export function routeStates(ctx: AppContext, routeId: string): readonly RouteVie
 export function renderRouteTitle(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): string {
   const Page = moduleForRoute(routeId)?.pages[routeId];
   if (Page === undefined) return routeId;
-  if (typeof Page === 'function') return Page(ctx, params).title;
   return pageTitle(Page, Page.load(ctx, params));
 }
 
@@ -138,11 +132,9 @@ function pageTitle(Page: ModuleRoutePage<unknown>, data: unknown): string {
   return Page.titleOf === undefined ? Page.title : Page.titleOf(data);
 }
 
-/** 某路由是否已数据化：CSR 模式与 `/api/data` 用它给出明确诊断，而不是静默降级。 */
-export function isDataPage(routeId: string): boolean {
-  const mod = moduleForRoute(routeId);
-  const Page = mod?.pages[routeId];
-  return Page !== undefined && typeof Page !== 'function';
+/** 某路由是否有页面登记：`/api/data` 用它给出明确诊断，而不是静默降级。 */
+export function hasPage(routeId: string): boolean {
+  return moduleForRoute(routeId)?.pages[routeId] !== undefined;
 }
 
 export function renderOverlay(ctx: AppContext, kind: string, resourceId: string): ModulePageResult {

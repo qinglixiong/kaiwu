@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext } from '../../app/context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from '../../app/registry.ts';
+import { modulePageHtml } from '../../app/react-page.ts';
 import { createAppServer } from '../../app/server.ts';
 import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
@@ -40,10 +41,10 @@ test('统一应用注册表：模块无诊断，rail 顺序由注册表决定，
     for (const routeId of registry.routes.keys()) {
       const page = renderRoute(ctx, routeId);
       assert.ok(page.title.length > 0, `${routeId} 缺少标题`);
-      assert.ok(page.html.length > 0, `${routeId} 缺少内容`);
+      assert.ok(modulePageHtml(page).length > 0, `${routeId} 缺少内容`);
     }
-    const notFound = renderRoute(ctx, 'no.such.route');
-    assert.match(notFound.html, /无法访问|没有找到/);
+    const notFound = modulePageHtml(renderRoute(ctx, 'no.such.route'));
+    assert.match(notFound, /无法访问|没有找到/);
   });
 });
 
@@ -272,18 +273,18 @@ test('统一应用 Studio 分步推演：按里程碑顺序展示切片、验收
     writeStudioDraft(draftPath(workspace.rootPath, draft.name), draft);
 
     const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
-    const page = renderRoute(ctx, 'studio.start', { draft: 'steps-demo' });
-    assert.match(page.html, /分步推演/);
-    assert.match(page.html, /共 3 步/);
-    assert.match(page.html, /已完成 1 步/);
-    assert.match(page.html, /AI 技术主控定制/);
-    assert.match(page.html, /第 1 步/);
-    assert.match(page.html, /第 3 步/);
-    assert.ok(page.html.indexOf('第 1 步') < page.html.indexOf('第 3 步'), '里程碑应按规划顺序展示');
-    assert.match(page.html, /建立文章模型与本地存取。/, '应展示交付切片原文');
-    assert.match(page.html, /端到端用例通过且无回归。/, '应展示验收条件原文');
-    assert.match(page.html, /未开工/, '未完成里程碑应标未开工');
-    assert.match(page.html, /待验收/);
+    const page = modulePageHtml(renderRoute(ctx, 'studio.start', { draft: 'steps-demo' }));
+    assert.match(page, /分步推演/);
+    assert.match(page, /共 3 步/);
+    assert.match(page, /已完成 1 步/);
+    assert.match(page, /AI 技术主控定制/);
+    assert.match(page, /第 1 步/);
+    assert.match(page, /第 3 步/);
+    assert.ok(page.indexOf('第 1 步') < page.indexOf('第 3 步'), '里程碑应按规划顺序展示');
+    assert.match(page, /建立文章模型与本地存取。/, '应展示交付切片原文');
+    assert.match(page, /端到端用例通过且无回归。/, '应展示验收条件原文');
+    assert.match(page, /未开工/, '未完成里程碑应标未开工');
+    assert.match(page, /待验收/);
   });
 });
 
@@ -377,10 +378,10 @@ test('统一应用 Studio：AI 技术主控可提交定制规划，校验后替�
 test('统一应用无工作区时，Studio 明确提示引导而不是展示假数据', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
-    const page = renderRoute(ctx, 'studio.start');
-    assert.match(page.html, /尚未打开本地工作区/);
-    assert.match(page.html, /--workspace/);
-    assert.equal(page.html.includes('data-kw-post action="/api/studio/drafts"'), false);
+    const page = modulePageHtml(renderRoute(ctx, 'studio.start'));
+    assert.match(page, /尚未打开本地工作区/);
+    assert.match(page, /--workspace/);
+    assert.equal(page.includes('data-kw-post action="/api/studio/drafts"'), false);
   });
 });
 
@@ -389,7 +390,7 @@ test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Kaiwu 统一应用/);
   assert.match(result.stdout, /--workspace/);
-  assert.equal(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing').html.includes('没有找到'), true);
+  assert.equal(modulePageHtml(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing')).includes('没有找到'), true);
 });
 
 test('统一应用直达路由：?route 首屏渲染目标页面，客户端入口接管 hash 路由与刷新保持', async () => {

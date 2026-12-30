@@ -87,7 +87,6 @@ export type TopnavReactNode = unknown;
 export type TopnavReactIconRenderer = (iconId: string, options?: { size?: TopnavIconSize; className?: string }) => TopnavReactNode;
 export interface TopnavShellReactModel extends Omit<TopnavShellModel, 'pageHtml' | 'spriteHtml' | 'overlayHtml' | 'stylesheets' | 'appCss' | 'boot' | 'clientScript'> {
   page?: TopnavReactNode;
-  pageMarkup?: string;
   sprite?: TopnavReactNode;
   overlay?: TopnavReactNode;
   overlayMarkup?: string;

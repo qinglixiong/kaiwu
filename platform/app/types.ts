@@ -141,11 +141,8 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   states?(ctx: AppContext): readonly RouteViewState[];
 }
 
-/** 迁移期页面：直接吃上下文并返回渲染结果，客户端无法执行（CSR 模式会给出诊断）。 */
-export type LegacyModulePage = (ctx: AppContext, params?: Readonly<Record<string, string>>) => ModulePageResult;
-
-/** 模块页面登记：新页面用 `ModuleRoutePage`，未迁移页面保留旧形态。 */
-export type ModulePageEntry = ModuleRoutePage<unknown> | LegacyModulePage;
+/** 模块页面登记：一律是 `load` + `view` 形态，客户端与服务端共用同一份视图。 */
+export type ModulePageEntry = ModuleRoutePage<unknown>;
 
 /**
  * 视图状态：一个路由在构建期可静态求值的具体状态（等价于框架里的静态路径参数）。
@@ -158,12 +155,10 @@ export interface RouteViewState {
   title?: string;
 }
 
-/** 模块页面结果：新代码返回框架节点（react），迁移期旧代码仍可返回 HTML 字符串（html）。 */
+/** 页面结果：标题 + 框架节点。页面一律由 React 树产出，不回退字符串标记。 */
 export interface ModulePageResult {
   title: string;
-  /** 新代码可返回框架节点；迁移期保留 html 作为 `/api/page` 片段输出。 */
-  react?: ReactNode;
-  html: string;
+  react: ReactNode;
 }
 
 /** 第三层业务模块通过该接口挂载到统一应用骨架：只贡献注册项、页面内容与可选 Overlay 内容。 */

@@ -78,10 +78,13 @@ function Preview({ payload }: { payload: PreviewPayload }): React.ReactElement {
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
   }, []);
+  const { page: _page, ...shellModel } = payload.model;
   const model: Record<string, unknown> = {
-    ...payload.model,
+    ...shellModel,
     topActions: themeActions(payload.topActions, dark),
-    pageMarkup: payload.pageMarkup,
+    // 预览文档里的页面内容是服务端渲染好的演示标记；这里只把它包成节点交给外壳绑定，
+    // 外壳本身不再接受字符串页面通道。
+    page: payload.pageMarkup === '' ? null : React.createElement('div', { dangerouslySetInnerHTML: { __html: payload.pageMarkup } }),
     overlayMarkup: payload.overlayMarkup,
     icon: iconRenderer(payload.iconNames),
   };

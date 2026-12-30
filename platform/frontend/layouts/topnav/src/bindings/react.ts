@@ -33,7 +33,6 @@ export type TopnavReactIconRenderer = (iconId: string, options?: { size?: Topnav
 export interface TopnavShellReactModel extends Omit<TopnavShellModel, 'pageHtml' | 'spriteHtml' | 'overlayHtml' | 'stylesheets' | 'appCss' | 'boot' | 'clientScript'> {
   page?: TopnavReactNode;
   /** 迁移期宿主：直接作为 #page 的内部 HTML（不额外包一层节点）。 */
-  pageMarkup?: string;
   sprite?: TopnavReactNode;
   overlay?: TopnavReactNode;
   /** 迁移期宿主：直接作为 #overlay-body 的内部 HTML。 */
@@ -375,7 +374,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
             accountArea(model, model.icon, labels, menu))),
         h('main', { className: 'tn-content kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
           h(Breadcrumb, { context: model.navContext, icon: model.icon }),
-          h('div', { id: 'page', ...(model.pageMarkup === undefined ? {} : { dangerouslySetInnerHTML: { __html: model.pageMarkup } }) }, model.pageMarkup === undefined ? model.page : null)),
+          h('div', { id: 'page' }, model.page)),
         h('div', {
           className: 'tn-drawer', id: 'nav-drawer', 'data-region': 'drawer',
           'data-open': String(drawerOpen), 'aria-hidden': String(!drawerOpen),

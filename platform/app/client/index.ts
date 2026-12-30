@@ -40,9 +40,7 @@ export interface KaiwuAppPayload {
   layout: 'console' | 'topnav';
   /** 外壳视图模型：可直接序列化的布局绑定入参（不含函数、页面节点与浮层节点）。 */
   model: Record<string, unknown>;
-  /** 首屏页面标记：服务端同一棵 React 树的投影，hydration 时原样复用。 */
-  pageMarkup: string;
-  /** 页面数据化后的装载结果：客户端用同一份视图渲染，不再依赖服务端返回 HTML。 */
+  /** 首屏页面装载结果：客户端用同一份视图渲染，不消费任何 HTML 字符串。 */
   page?: PagePayload;
   /** 图标 id → sprite 内符号名；客户端渲染图标不再依赖服务端目录扫描。 */
   iconNames: Record<string, string>;
@@ -51,9 +49,7 @@ export interface KaiwuAppPayload {
   route: string;
 }
 
-type PagePayload =
-  | { mode: 'data'; title: string; data: unknown }
-  | { mode: 'markup'; markup: string };
+type PagePayload = { mode: 'data'; title: string; data: unknown };
 
 interface AppState {
   /** 当前激活的路由规格（可带查询参数）。 */
@@ -75,6 +71,12 @@ declare global {
 }
 
 const CONTEXT_KEY = 'local';
+
+/** 页面数据出错时的提示文案：客户端不注入 HTML 字符串，只用文本节点说明原因。 */
+function errorText(data: unknown): string {
+  if (typeof data === 'object' && data !== null && typeof (data as { __error?: unknown }).__error === 'string') return (data as { __error: string }).__error;
+  return '页面数据不可用。';
+}
 
 function splitSpec(spec: string): { base: string; query: string } {
   const [base = '', ...rest] = spec.split('?');
@@ -126,7 +128,7 @@ function applyTheme(dark: boolean): void {
 function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: boolean }): React.ReactElement {
   const [state, setState] = React.useState<AppState>(() => ({
     spec: payload.route,
-    page: payload.page ?? { mode: 'markup', markup: '' },
+    page: payload.page ?? { mode: 'data', title: '', data: undefined },
     title: payload.boot.title,
     tabs: initialTabs(payload),
     nav: null,
@@ -163,15 +165,11 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
         title = body.title ?? base;
         next = { mode: 'data', title, data: body.data };
       } else {
-        const res = await fetch(`/api/page?route=${encodeURIComponent(base)}${queryString}`);
-        const body = await res.json() as { title?: string; html?: string; error?: string };
-        if (!res.ok) throw new Error(body.error ?? '页面加载失败');
-        title = body.title ?? base;
-        next = { mode: 'markup', markup: body.html ?? '' };
+        throw new Error(`页面 ${base} 没有登记客户端视图，无法渲染。`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setState((prev) => ({ ...prev, spec, page: { mode: 'markup', markup: `<div class="kw-empty"><p>${message.replace(/[<>&]/g, '')}</p></div>` } }));
+      setState((prev) => ({ ...prev, spec, page: { mode: 'data', title: base, data: { __error: message } } }));
       return;
     }
     const routeIcons = payload.boot.routeIcons ?? {};
@@ -318,28 +316,29 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       void load(deepLink, { hash: false });
       return;
     }
-    if (stateRef.current.page.mode === 'markup' && stateRef.current.page.markup === '') {
+    if (stateRef.current.page.mode === 'data' && stateRef.current.page.data === undefined) {
       void load(stateRef.current.spec, { hash: false });
     }
   }, [load]);
 
   const { base: activeBase } = splitSpec(state.spec);
   const dataEntry = state.page.mode === 'data' ? CLIENT_PAGES[activeBase] : undefined;
-  const pageNode = state.page.mode === 'data' && dataEntry !== undefined
+  const pageData = state.page.mode === 'data' ? state.page.data : undefined;
+  // 数据未到位（csr 首屏或导航中）时不渲染视图，等 /api/data 回来再出内容，避免用空数据渲染。
+  const pageNode = state.page.mode === 'data' && state.page.data !== undefined
     ? React.createElement(React.Fragment, null,
-        dataEntry.view(state.page.data as never),
+        dataEntry !== undefined
+          ? dataEntry.view(pageData as never)
+          : React.createElement('div', { className: 'kw-empty' }, React.createElement('p', null, errorText(pageData))),
         React.createElement(PageHost, { key: 'page-host' }),
         React.createElement(AssetWorkbenchHost, { key: 'asset-workbench' }),
         React.createElement(AssetOverviewHost, { key: 'asset-overview' }))
-    : undefined;
+    : null;
   const model: Record<string, unknown> = {
     ...payload.model,
     tabs: state.tabs,
     ...(state.nav === null ? {} : { navSections: state.nav.sections, navContext: state.nav.context }),
-    // 页面宿主二选一：有框架节点时必须清掉字符串标记，否则绑定会优先消费标记、把节点丢掉。
-    ...(pageNode === undefined
-      ? { pageMarkup: state.page.mode === 'markup' ? state.page.markup : '' }
-      : { page: pageNode, pageMarkup: undefined }),
+    page: pageNode,
     topActions: themeActions(payload.model, dark),
     overlayOpen: state.overlay !== null,
     ...(state.overlay === null ? {} : { overlayTitle: state.overlay.title, overlayMarkup: state.overlay.markup }),

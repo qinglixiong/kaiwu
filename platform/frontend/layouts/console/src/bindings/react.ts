@@ -33,7 +33,6 @@ export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtm
   /** 页面内容（框架节点）。 */
   page?: ConsoleReactNode;
   /** 迁移期宿主：直接作为 #page 的内部 HTML（不额外包一层节点）。 */
-  pageMarkup?: string;
   /** 内联图标 sprite（框架节点，可选）。 */
   sprite?: ConsoleReactNode;
   /** 右浮层内容（框架节点，可选）。 */
@@ -666,7 +665,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
               model.navContext ? h(ContentBreadcrumb, { context: model.navContext, icon: model.icon }) : null,
               toolbar,
               viewToggle,
-              h('div', { id: 'page', ...(model.pageMarkup === undefined ? {} : { dangerouslySetInnerHTML: { __html: model.pageMarkup } }) }, model.pageMarkup === undefined ? model.page : null)),
+              h('div', { id: 'page' }, model.page)),
             h('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               h('div', { className: 'kw-row' },
                 h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus }, statuses)))),
