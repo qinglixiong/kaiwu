@@ -43,7 +43,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `registry.ts` | 模块注册与统一导航解析：静态 `navigation` + 动态 `navigationFor(ctx)` 合并，按 `kaiwu.navigation/1` 过滤、计算激活路径、导航根、局部导航与面包屑；Bottom 状态聚合（`deriveBottomStatus`） |
 | `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
 | `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行槽位声明校验、目标布局 Profile 预检与布局导航能力预检（`appearance/navigation.json`），只消费统一解析后的导航上下文（局部导航根、返回、面包屑、递归菜单）。文档里的首屏是同一棵视图树经默认渲染器的静态投影，同时序列化 `window.__KAIWU_APP__`（外壳绑定入参 + 页面装载结果 + 图标名映射）并挂载 `/client.js`（`clientScript: false` 时两者都不产出，静态导出用），由客户端入口 hydration 后接管壳层状态与页面宿主；图标、页签与布局全部来自布局资产绑定，不内联字符串脚本 |
-| `renderers/` | 渲染框架的并列位：`index.ts` 是 `RENDERERS` / `DEFAULT_RENDERER` / `DEFAULT_APP_RENDERER` 登记表，`react/` 是当前唯一一家（页面渲染器 + 应用渲染器 + React UI 原语）；加一家＝新增目录并在登记表加一行，注册表、页面契约与模板不改 |
+| `renderers/` | 渲染框架的并列位：`index.ts` 是 `RENDERERS` / `DEFAULT_RENDERER` / `DEFAULT_APP_RENDERER` 登记表，`react/` 是当前一家（页面渲染器 + 应用渲染器 + React UI 原语 + 页面结果构造与片段序列化 `page.ts`），`vue/` 是保留位；框架中立的页面结果构造在 `page-result.ts`，串 HTML 归渲染器；加一家＝新增目录并在登记表加一行，注册表、页面契约与模板不改 |
 | `clients/` | 客户端运行时的并列位：`index.ts` 是 `CLIENT_RUNTIMES` ＋ `availableClientRuntimes()` 登记表（含 `status`），`react/` 是当前一家，`vue/` 是保留位（三个挂载入口抛错）；服务端装配只读登记，不写死 React |
 | `hosts/` | 宿主运行时的并列位：`index.ts` 是 `HOST_RUNTIMES`（`node-http` 长驻、`static-export` 非长驻、`worker` 保留位）＋ `availableHostRuntimes()`；保留位 `createWorkerHost()` 抛错，签名先定死 |
 | `render-modes/` | 渲染形态的并列位：`ssr` / `static` / `csr` 各自成目录并声明 `emitsPageMarkup` 与 `usesStaticIndex`，`index.ts` 汇总为 `RENDER_MODES`；`render.ts` 与 `links.ts` 只读登记，不再比较形态字符串 |

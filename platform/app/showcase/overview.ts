@@ -5,7 +5,7 @@
  * 也不画与真实前端无关的示意图。外壳、主题与查看层变化后，页面只重新投影当前组合。
  */
 import * as React from 'react';
-import { ReactCascadeDropdown, ReactTabs } from '../react-ui.ts';
+import { ReactCascadeDropdown, ReactTabs } from '../renderers/react/ui.ts';
 import { initialCascadeState, resolveCascade, type CascadeLevelDef, type CascadeOption } from '../../frontend/components/cascade-nav/index.ts';
 import type { CascadeDropdownData } from '../../frontend/components/cascade-dropdown/index.ts';
 import type { AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';

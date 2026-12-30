@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { renderModulePage } from '../../app/registry.ts';
-import { modulePageHtml } from '../../app/react-page.ts';
+import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/blocks.ts';

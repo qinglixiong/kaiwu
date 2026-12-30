@@ -5,7 +5,7 @@
  * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；页面不按资产手写结构。
  */
 import * as React from 'react';
-import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/react-ui.ts';
+import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/projection.ts';
 import { findCategory, type CategoryDef } from '../../app/showcase/category-model.ts';

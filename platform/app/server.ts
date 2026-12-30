@@ -18,8 +18,8 @@ import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import type { ModulePageEntry, RenderMode } from './types.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactToast } from './react-ui.ts';
-import { modulePageHtml } from './react-page.ts';
+import { ReactToast } from './renderers/react/ui.ts';
+import { modulePageHtml } from './renderers/react/page.ts';
 import { loadShellLayout } from './shell.ts';
 import { renderShowcasePreview } from './showcase/index.ts';
 import {
