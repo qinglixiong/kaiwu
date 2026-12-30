@@ -7,7 +7,7 @@
     "platform/public/contracts"
   ],
   "exclude": [
-    "platform/app/server.ts",
+    "platform/app/hosts/node-http/server.ts",
     "platform/app/evidence.ts",
     "platform/app/dev-entry.ts",
     "platform/app/generated",

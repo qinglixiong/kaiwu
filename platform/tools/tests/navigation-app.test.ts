@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadAppContext } from '../../app/context.ts';
-import { createAppServer } from '../../app/server.ts';
+import { createAppServer } from '../../app/hosts/node-http/server.ts';
 import { renderNavigationUpdate, renderShellDocument } from '../../app/render.ts';
 import { appNavigation, navigationRegistry } from '../../app/registry.ts';
 

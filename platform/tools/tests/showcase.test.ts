@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateAssetPreviewCatalog } from '../../public/contracts/asset-preview/src/index.ts';
 import { renderShowcasePreview, showcaseCatalogViews } from '../../app/showcase/index.ts';
-import { createAppServer } from '../../app/server.ts';
+import { createAppServer } from '../../app/hosts/node-http/server.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
