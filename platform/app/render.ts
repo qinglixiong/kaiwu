@@ -568,6 +568,9 @@ export const PREVIEW_CLIENT_ROUTE = '/preview-client.js';
 /**
  * 组装客户端入口的壳模型：外壳绑定的同一份入参（去掉函数与页面节点）+ 首屏页面标记 + 图标名映射。
  * 客户端据此 hydration，不重新推导任何服务端已经决定的装配结果。
+ *
+ * 页面节点与浮层节点不进载荷：客户端按 `/api/data` 回来的数据自己渲染这两处（`client/app.ts` 里
+ * `page`、`overlay` 都是本地组件树覆盖上去的），序列化元素树只会把首屏标记再付一遍字节。
  */
 function clientPayload(
   layout: 'console' | 'topnav',
@@ -577,7 +580,8 @@ function clientPayload(
   iconNames: Record<string, string>,
   page: unknown,
 ): unknown {
-  return { layout, model, page, iconNames, boot, route };
+  const { page: _pageNode, overlay: _overlayNode, ...shellModel } = model;
+  return { layout, model: shellModel, page, iconNames, boot, route };
 }
 
 function serializePayload(value: unknown): string {
