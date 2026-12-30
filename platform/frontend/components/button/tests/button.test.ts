@@ -12,6 +12,7 @@ registerHooks({
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Button } from '../src/button.ts';
+import type { VNode } from '../src/runtime.ts';
 import { createButtonController } from '../src/controller.ts';
 import { buttonActions, buttonReducer, selectButtonBusy } from '../src/state.ts';
 
@@ -24,7 +25,7 @@ describe('button 契约测试', () => {
     assert.equal(v.props['data-tone'], 'brand');
     assert.equal(v.props['data-size'], 'md');
     assert.equal(v.props['data-state'], 'default');
-    assert.equal(v.children.at(-1)?.children[0], '保存');
+    assert.equal((v.children?.at(-1) as VNode).children?.[0], '保存');
   });
   it('href 模式渲染链接语义且禁用时移除 href', () => {
     assert.equal(Button({ href: '/docs/' }, '文档').tag, 'a');
