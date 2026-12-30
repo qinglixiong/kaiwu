@@ -5,7 +5,6 @@
  * - 迁移 PlanItem 在真实全量 `ModelGraph` 上由 `planModelTransformation` 计算；
  * - 纯函数零 `node:*`，可在服务端预渲染与浏览器包中同时运行。
  */
-import * as React from 'react';
 import { resolveTargetConfig } from '../../public/contracts/model-system/src/index.ts';
 import type { ModelRealizationEntry, TargetConfig } from '../../public/contracts/model-system/src/index.ts';
 import { APP_SHAPES } from '../../app/app-shapes/index.ts';
@@ -13,8 +12,6 @@ import { createAppShapeCombinationChecker } from '../../model/registry/switch.ts
 import { BINDING_PHASE_LABELS, describeDimensionBinding } from '../../model/registry/skeletons/bindings.ts';
 import { planModelTransformation } from '../../model/transform/index.ts';
 import type { ModelGraph, PlanItem } from '../../model/shared/index.ts';
-
-const h = React.createElement;
 
 export type PreviewDimension = 'framework' | 'renderMode' | 'storage' | 'deployTarget' | 'host';
 
@@ -276,171 +273,4 @@ export function computeSwitchPreview(
     controlledSummary,
     untouchedSummary: '引擎只重生成受控目录内的骨架与适配文件：手写业务文件（业务目录与 protectedPaths）不被覆盖、不重构、哈希不变。切换框架或存储后的运行行为差异，由切换后的真实构建与验证测试确认。',
   };
-}
-
-export interface SwitchPreviewViewProps {
-  readonly params: Readonly<Record<string, string>>;
-  readonly catalogHref: (next: Readonly<Record<string, string>>) => string;
-  readonly graph?: ModelGraph;
-  readonly realizations?: readonly ModelRealizationEntry[];
-  /** 与当前选中规范最相关的切换维度：排在选项区前面并标出高亮，其余维度照常全部保留。 */
-  readonly focusDimensions?: readonly PreviewDimension[];
-}
-
-function configWithPatch(target: TargetConfig, patch: Readonly<Record<string, string | undefined>>): TargetConfig {
-  const next: Record<string, unknown> = { ...target };
-  for (const [k, v] of Object.entries(patch)) {
-    if (v === undefined) delete next[k];
-    else next[k] = v;
-  }
-  return next as unknown as TargetConfig;
-}
-
-export function renderSwitchPreviewSection(props: SwitchPreviewViewProps): React.ReactElement {
-  const { params, catalogHref, graph, realizations, focusDimensions } = props;
-  const catalog = buildPreviewCatalog(realizations ?? []);
-  const focusSet = new Set<PreviewDimension>(focusDimensions ?? []);
-  const orderedDimensions = focusSet.size === 0
-    ? PREVIEW_DIMENSIONS
-    : [...PREVIEW_DIMENSIONS.filter((d) => focusSet.has(d.dimension)), ...PREVIEW_DIMENSIONS.filter((d) => !focusSet.has(d.dimension))];
-  if (!graph || catalog.length === 0) {
-    return h('section', {
-      'aria-label': '配置化无缝切换预演',
-      'data-model-section': 'switch-preview',
-      'data-switch-preview-status': 'unavailable',
-      style: { border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '10px', padding: '14px' },
-    }, h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '12px' } },
-      '当前上下文未提供平台模型图与共址实现清单，暂不展示配置切换预演（不会伪造可用实现）。'));
-  }
-
-  const { baseline, target } = parseConfigsFromParams(params);
-  const preview = computeSwitchPreview(baseline, target, catalog, graph);
-
-  const hrefWithTarget = (patch: Readonly<Record<string, string | undefined>>): string => {
-    const nextTarget = configWithPatch(target, patch);
-    return catalogHref(configsToQueryParams(baseline, nextTarget));
-  };
-
-  const setBaselineToTargetHref = catalogHref(configsToQueryParams(target, target));
-  const resetAllHref = catalogHref({ view: 'models' });
-
-  return h('section', {
-    'aria-label': '配置化无缝切换预演',
-    'data-model-section': 'switch-preview',
-    'data-switch-preview-status': preview.status,
-    style: { display: 'grid', gap: '12px', border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '10px', padding: '14px' },
-  },
-    h('div', { style: { display: 'grid', gap: '4px' } },
-      h('h3', { className: 'kw-section-title', style: { margin: 0 } }, '换配置就能换地基：多套结构无缝切换预演'),
-      h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '13px', lineHeight: 1.6 } },
-        '换框架、换渲染方式、换存储、换部署环境，理想状态下不应该让 AI 把代码推倒重写。下面直接读取平台代码旁的 realizations.json 实现清单做真实预检（与真实落盘共用同一套组合规则），看看什么会重生成、什么绝不动。')),
-
-    h('div', { style: { display: 'grid', gap: '10px' } },
-      ...orderedDimensions.map((meta) => {
-        const options = catalog.filter((e) => e.slot === meta.dimension);
-        const currentVal = target[meta.dimension];
-        const focused = focusSet.has(meta.dimension);
-        return h('div', {
-          key: meta.dimension, 'data-preview-dimension': meta.dimension,
-          'data-preview-focus': focused ? 'true' : 'false',
-          style: {
-            display: 'grid', gap: '6px', padding: focused ? '10px 12px' : '0',
-            borderRadius: focused ? '8px' : '0',
-            background: focused ? 'var(--kw-s-color-brand-soft, rgba(21, 94, 239, 0.05))' : 'transparent',
-          },
-        },
-          h('div', { title: meta.question, style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-            h('strong', { style: { fontSize: '13px' } }, meta.title),
-            focused ? h('span', { className: 'aw-ov-chip is-ok' }, '当前规范相关') : null,
-            focused ? null : h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, meta.question)),
-          h('div', { role: 'group', 'aria-label': `${meta.title}可选实现`, style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } },
-            ...(meta.dimension === 'host'
-              ? [h('a', {
-                  key: 'host-auto',
-                  href: hrefWithTarget({ host: undefined }),
-                  'data-option-id': 'auto',
-                  'data-option-active': currentVal === undefined ? 'true' : 'false',
-                  title: '不指定宿主，由平台 APP_SHAPES 组合表自动匹配',
-                  style: {
-                    display: 'inline-flex', alignItems: 'center', padding: '5px 10px', borderRadius: '999px',
-                    fontSize: '12px', textDecoration: 'none', cursor: 'pointer',
-                    border: `1px solid ${currentVal === undefined ? 'var(--kw-color-action-primary-bg, #155eef)' : 'var(--kw-color-border, #d0d5dd)'}`,
-                    fontWeight: currentVal === undefined ? 600 : 400,
-                  },
-                }, '自动匹配宿主')]
-              : []),
-            ...options.map((opt) => {
-              const active = currentVal === opt.id;
-              const label = dimensionDisplayLabel(opt.id);
-              return h('a', {
-                key: `${meta.dimension}-${opt.id}`,
-                href: hrefWithTarget({ [meta.dimension]: opt.id }),
-                'aria-current': active ? 'true' : undefined,
-                'data-option-id': opt.id,
-                'data-option-status': opt.status,
-                'data-option-active': active ? 'true' : 'false',
-                title: `${opt.status === 'reserved' ? '【预留位：实现尚未到位，切换会被明确拦截】' : '【可用实现】'}\n${opt.summary}\n\n实现源码（技术详情）：${opt.entrypoint}`,
-                style: {
-                  display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 10px', borderRadius: '999px',
-                  fontSize: '12px', textDecoration: 'none', cursor: 'pointer',
-                  border: `1px solid ${active ? 'var(--kw-color-action-primary-bg, #155eef)' : 'var(--kw-color-border, #d0d5dd)'}`,
-                  fontWeight: active ? 600 : 400,
-                  opacity: opt.status === 'reserved' && !active ? 0.8 : 1,
-                },
-              },
-                h('span', null, label),
-                opt.status === 'reserved' ? h('span', { className: 'kw-muted', style: { fontSize: '11px' } }, '预留') : null);
-            })));
-      })),
-
-    h('div', {
-      'data-preview-banner': preview.status,
-      style: {
-        borderRadius: '8px', padding: '12px', display: 'grid', gap: '8px',
-        border: `1px solid ${preview.status === 'blocked' ? 'var(--kw-color-danger-border, #f04438)' : 'var(--kw-color-border, #d0d5dd)'}`,
-      },
-    },
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
-        h('strong', { style: { fontSize: '14px' } },
-          preview.status === 'blocked' ? '切换已拦截：没有改动任何文件' : preview.status === 'ready' ? `切换预检通过：已找到可落地的切换组合（变动 ${preview.changedCount} 项）` : '当前与起点配置一致（选一个不同配置试试）'),
-        h('div', { style: { display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '12px' } },
-          preview.changedCount > 0 && preview.ok ? h('a', { href: setBaselineToTargetHref, title: '把当前选中的目标设为新的起点配置，方便继续试下一次切换' }, '以当前目标为新起点继续试') : null,
-          h('a', { href: resetAllHref, title: '清空 URL 上的配置参数，回到默认起点配置' }, '重置为默认配置'))),
-      h('p', { style: { margin: 0, fontSize: '12px', lineHeight: 1.6 } }, preview.controlledSummary),
-      ...preview.friendlyIssues.map((issue) => h('div', {
-        key: `${issue.code}-${issue.title}`, title: `机器可读错误码：${issue.code}`,
-        style: { fontSize: '12px', display: 'grid', gap: '3px' },
-      },
-        h('strong', null, issue.title),
-        h('div', { className: 'kw-muted' }, issue.detail))),
-
-    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '8px' } },
-      ...preview.changes.map((row) => h('div', {
-        key: row.dimension, 'data-change-dimension': row.dimension, 'data-changed': row.changed ? 'true' : 'false',
-        title: `对比来源：平台共址 realizations.json 真实声明\n旧实现入口：${row.fromEntrypoint ?? '（未指定/自动匹配）'}\n新实现入口：${row.toEntrypoint ?? '（未指定/自动匹配）'}`,
-        style: { border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '8px', padding: '10px 12px', display: 'grid', gap: '4px' },
-      },
-        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-          h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, row.title),
-          row.changed
-            ? h('span', { className: 'kw-badge', style: { fontSize: '11px' } }, row.bindingBadge)
-            : h('span', { className: 'kw-muted', style: { fontSize: '11px' } }, '保持不动')),
-        h('div', { style: { fontSize: '13px' } }, `${row.fromLabel} → ${row.toLabel}`)))),
-
-    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' } },
-      h('div', { style: { border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '8px', padding: '10px 12px', display: 'grid', gap: '6px' } },
-        h('strong', { style: { fontSize: '13px' } }, '受控部分：按配置自动重生成'),
-        h('p', { style: { margin: 0, fontSize: '12px' } }, preview.controlledSummary),
-        h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '11px', lineHeight: 1.6 } },
-          '受控骨架共生成 8 个文件（target/view/entry/storage/client/server/build/deploy.ts），按真实执行阶段接线：框架/渲染方式/存储（统一 createStore 契约）/嵌入外壳走运行时；client.ts 走浏览器挂载；server.ts 走 Node HTTP 服务；build.ts 走构建与静态导出；deploy.ts 只计算部署计划，执行步骤必须由宿主注入授权上下文。切换时会同步安装 deps/app-runtime 平台依赖并写 kaiwu.deps.lock.json，业务代码零改动、不引用平台仓库绝对路径。'),
-        preview.planItems.length > 0
-          ? h('ul', { style: { margin: 0, paddingLeft: '18px', fontSize: '12px', display: 'grid', gap: '4px' } },
-              ...preview.planItems.map((p) => h('li', { key: p.id, title: p.why }, p.title)))
-          : null),
-      h('div', { style: { border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '8px', padding: '10px 12px', display: 'grid', gap: '6px', alignContent: 'start' } },
-        h('strong', { style: { fontSize: '13px' } }, '业务部分：你手写和 AI 写的文件不动'),
-        h('p', { style: { margin: 0, fontSize: '12px', lineHeight: 1.6 } }, preview.untouchedSummary),
-        h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '11px' } },
-          '注意边界：只有在模型受控骨架结构内编写的业务逻辑享受免重构保护；如果把框架专属写法写死进业务文件，换框架时仍需人工或 AI 审阅这部分代码。'))),
-      ));
 }

@@ -66,7 +66,7 @@ test('开发态 /client.js 不复用陈旧磁盘缓存，发布态仍直发预�
       assert.equal(res.status, 200);
       const body = await res.text();
       assert.ok(!body.includes(staleMarker), '开发态不得把陈旧 client.js 发给浏览器');
-      assert.ok(body.includes('popstate') && body.includes('data-live-models'), '新构建的客户端包必须包含 popstate 与活模型视图代码');
+      assert.ok(body.includes('popstate') && body.includes('data-rcfg-root'), '新构建的客户端包必须包含 popstate 与运行配置画布代码');
 
       const firstBuiltMtime = fs.statSync(devOutfile).mtimeMs;
       await new Promise((resolve) => setTimeout(resolve, 30));
@@ -121,13 +121,13 @@ test('开发态 /client.js 不复用陈旧磁盘缓存，发布态仍直发预�
   }
 });
 
-test('资产中心模型与配置工作台与开发主线：首屏 SSR 标记与 /api/data 参数一致', async () => {
+test('资产中心运行与配置画布与开发主线：首屏 SSR 标记与 /api/data 参数一致', async () => {
   await withServer({}, async (base) => {
     const modelsHtml = await (await fetch(base + '/assets/catalog/?view=models')).text();
-    assert.ok(modelsHtml.includes('data-model-explorer'), '模型与配置工作台首屏应含工作台根标记');
+    assert.ok(modelsHtml.includes('data-rcfg-root'), '运行与配置画布首屏应含画布根标记');
     const modelsData = await (await fetch(base + '/api/data?route=assets.catalog&view=models')).json() as { title: string; data: { kind: string } };
     assert.equal(modelsData.data.kind, 'models');
-    assert.equal(modelsData.title, '资产中心 · 模型与配置');
+    assert.equal(modelsData.title, '资产中心 · 运行与配置');
 
     const journeyHtml = await (await fetch(base + '/assets/catalog/?view=journey')).text();
     assert.ok(journeyHtml.includes('data-aw-journey'), '开发主线首屏应含六步主线根标记');
