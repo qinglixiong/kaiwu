@@ -16,6 +16,7 @@
     "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
+    "view-bindings",
     "view-runtime"
   ],
   "dependencyClosure": {
@@ -27,7 +28,9 @@
       "src/compute-core.ts",
       "src/compute-query.ts",
       "src/table.ts",
-      "src/types.d.ts"
+      "src/types.d.ts",
+      "../../bindings/view-bindings/index.ts",
+      "../../bindings/view-bindings/src/translate.ts"
     ]
   },
   "thirdPartyDependencies": [],

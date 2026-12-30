@@ -15,6 +15,7 @@
     "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
+    "view-bindings",
     "view-runtime"
   ],
   "dependencyClosure": {
@@ -24,7 +25,9 @@
       "src/behavior.ts",
       "src/bindings/react.ts",
       "src/bindings/vue.ts",
-      "src/component.ts"
+      "src/component.ts",
+      "../../bindings/view-bindings/index.ts",
+      "../../bindings/view-bindings/src/translate.ts"
     ]
   },
   "thirdPartyDependencies": [],

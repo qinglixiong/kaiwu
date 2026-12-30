@@ -136,7 +136,10 @@ describe('clean consumer：只复制 select 资产 + 宿主提供已声明的平
         define: { 'process.env.NODE_ENV': '"production"' },
         // 宿主侧职责：把资产声明的平台依赖解析到平台公开入口。这里显式给出 view-runtime 的入口，
         // 证明副本在没有平台 package.json imports 的环境里，按依赖声明的口径也能构建。
-        alias: { '#kaiwu/view-runtime': path.join(ROOT, 'platform/frontend/runtime/view-runtime/index.ts') },
+        alias: {
+          '#kaiwu/view-bindings': path.join(ROOT, 'platform/frontend/bindings/view-bindings/index.ts'),
+          '#kaiwu/view-runtime': path.join(ROOT, 'platform/frontend/runtime/view-runtime/index.ts'),
+        },
         logLevel: 'silent',
       });
       assert.equal(result.outputFiles.length, 2, '应分别构建 React 与 Vue 两个宿主 bundle');

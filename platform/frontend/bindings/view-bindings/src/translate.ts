@@ -64,17 +64,25 @@ function wrapKey(React: ReactApi, node: unknown, key: number): unknown {
 }
 
 export function toReact(React: ReactApi, vnode: unknown, opts: Record<string, unknown> = {}): unknown {
+  const rootMerge = typeof opts['rootMerge'] === 'function'
+    ? (opts['rootMerge'] as (props: Record<string, unknown>) => Record<string, unknown>)
+    : null;
+  const controlMerge = typeof opts['controlMerge'] === 'function'
+    ? (opts['controlMerge'] as (props: Record<string, unknown>) => Record<string, unknown>)
+    : null;
+  const childOpts = rootMerge ? { ...opts, rootMerge: undefined } : opts;
   if (vnode === null || vnode === undefined || vnode === false || vnode === true) return null;
   if (typeof vnode === 'string' || typeof vnode === 'number') return vnode;
+  if (isRecord(vnode) && typeof vnode['$$typeof'] === 'symbol') return vnode;
   if (Array.isArray(vnode)) {
     const list: unknown[] = vnode;
-    return list.map((c, i) => wrapKey(React, toReact(React, c, opts), i));
+    return list.map((c, i) => wrapKey(React, toReact(React, c, childOpts), i));
   }
   const record = vnode as Record<string, unknown>;
   const tag = record['tag'];
   const props = isRecord(record['props']) ? record['props'] : {};
   const children: unknown[] = Array.isArray(record['children']) ? record['children'] : [];
-  const kids = children.map((c, i) => wrapKey(React, toReact(React, c, opts), i));
+  const kids = children.map((c, i) => wrapKey(React, toReact(React, c, childOpts), i));
   if (tag === '#fragment') return React.createElement(React.Fragment, null, ...kids);
   if (tag === '#portal') {
     const el = React.createElement(React.Fragment, null, ...kids);
@@ -99,7 +107,10 @@ export function toReact(React: ReactApi, vnode: unknown, opts: Record<string, un
   }
   const rootKey = opts['key'];
   if (rootKey !== undefined && rootKey !== null) rp['key'] = rootKey;
-  return React.createElement(tag, rp, ...kids);
+  const merged = tag === 'input' || tag === 'textarea' || tag === 'select'
+    ? (controlMerge ? controlMerge(rp) : rp)
+    : (rootMerge ? rootMerge(rp) : rp);
+  return React.createElement(tag, merged, ...kids);
 }
 
 const VUE_ATTR_ALIAS: Readonly<Record<string, string>> = { class: 'class', for: 'for', tabindex: 'tabindex' };

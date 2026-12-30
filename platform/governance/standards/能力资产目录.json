@@ -259,6 +259,7 @@
       "contract": "platform/frontend/components/checkbox/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
@@ -291,6 +292,7 @@
       "contract": "platform/frontend/components/dialog/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Dialog、React 绑定与类型，不 import 内部 src/）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
@@ -324,6 +326,7 @@
       "contract": "platform/frontend/components/input/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
@@ -397,6 +400,7 @@
       "contract": "platform/frontend/components/switch/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
@@ -429,6 +433,7 @@
       "contract": "platform/frontend/components/table/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
@@ -494,6 +499,7 @@
       "contract": "platform/frontend/components/toast/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
