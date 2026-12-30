@@ -5,7 +5,7 @@
  */
 import * as React from 'react';
 import { appHref } from '../../app/links.ts';
-import { RBadge, RButton, REmptyState, RPageHead, ReactListTemplate, ReactTable } from '../../app/react-ui.ts';
+import { RBadge, RButton, REmptyState, RPageHead, ReactListTemplate, ReactTable } from '../../app/renderers/react/ui.ts';
 import { staticColumn } from '../../app/ui.ts';
 import type { AppContext, ModuleRoutePage } from '../../app/types.ts';
 

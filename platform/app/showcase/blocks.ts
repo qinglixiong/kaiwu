@@ -6,7 +6,7 @@
  * 页面与区块不需要跟着改。每类资产在 ASSET_VIEWS 里登记启用哪些区块与顺序，不写自己的页面代码。
  */
 import * as React from 'react';
-import { RBadge, ReactTabs, ReactTable } from '../react-ui.ts';
+import { RBadge, ReactTabs, ReactTable } from '../renderers/react/ui.ts';
 import { staticColumn } from '../ui.ts';
 import { phrase, stateTone } from './glossary.ts';
 

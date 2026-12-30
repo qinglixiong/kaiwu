@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.3",
   "source": "platform/frontend/components/switch",
   "contractSurface": true,
   "removable": true

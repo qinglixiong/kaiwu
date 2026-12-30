@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",

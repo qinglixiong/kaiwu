@@ -4,7 +4,7 @@
  * 本文件只能引用浏览器可用的模块；工作区事实由 `load` 从上下文取，视图只吃数据。
  */
 import * as React from 'react';
-import { RBadge } from '../../app/react-ui.ts';
+import { RBadge } from '../../app/renderers/react/ui.ts';
 import type { AppContext, ModuleOverlay } from '../../app/types.ts';
 
 const h = React.createElement;

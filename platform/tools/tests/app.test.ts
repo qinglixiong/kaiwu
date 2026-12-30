@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext } from '../../app/context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from '../../app/registry.ts';
-import { modulePageHtml } from '../../app/react-page.ts';
+import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { createAppServer } from '../../app/server.ts';
 import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';

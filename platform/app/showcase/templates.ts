@@ -7,7 +7,7 @@ import { ASSET_COMPONENT_STYLESHEETS } from '../assets.ts';
 import { renderIconSprite } from '../icons.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactButton, ReactInput, ReactListTemplate, ReactSelect, ReactTable } from '../react-ui.ts';
+import { ReactButton, ReactInput, ReactListTemplate, ReactSelect, ReactTable } from '../renderers/react/ui.ts';
 import type { AssetPreviewEnd, AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
 
 const h = React.createElement;
