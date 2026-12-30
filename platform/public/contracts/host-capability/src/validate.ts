@@ -5,8 +5,8 @@ import capabilityKeysSchemaJson from '../schemas/capability-keys.schema.json' wi
 import featureKeysSchemaJson from '../schemas/feature-keys.schema.json' with { type: 'json' };
 import protocolRegistrySchemaJson from '../schemas/protocol-registry.schema.json' with { type: 'json' };
 import securityConstraintRegistrySchemaJson from '../schemas/security-constraint-registry.schema.json' with { type: 'json' };
-import { createContractAjv } from '../../shared/src/ajv.ts';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
+import { createContractAjv } from '#kaiwu/shared/ajv';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type {
   CapabilityKeysCatalog,
   FeatureKeysRegistry,
@@ -14,7 +14,7 @@ import type {
   ProtocolRegistry,
   SecurityConstraintRegistry,
 } from '../types/index.js';
-import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 
 const ajv = createContractAjv();
 ajv.addSchema(commonSchemaJson as AnySchema);

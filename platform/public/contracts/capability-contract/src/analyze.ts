@@ -1,4 +1,4 @@
-import type { Diagnostic, Result } from '../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { CapabilityContract } from '../types/index.js';
 import { finiteStateModel } from './schema-types.ts';
 import type {
@@ -12,7 +12,7 @@ import type {
   CapabilityTransition,
   CapabilityType,
 } from './schema-types.ts';
-import { deepFreeze } from '../../shared/src/freeze.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
 
 /** Stable identifier index of one Capability Contract, sorted for deterministic consumption. */
 export interface CapabilityContractIndex {

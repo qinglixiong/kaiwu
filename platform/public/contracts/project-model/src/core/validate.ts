@@ -1,12 +1,12 @@
 import commonSchemaJson from '../../schemas/common.schema.json' with { type: 'json' };
 import projectSchemaJson from '../../schemas/project.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
-import { createContractAjv } from '../../../shared/src/ajv.ts';
+import { createContractAjv } from '#kaiwu/shared/ajv';
 import { PROJECT_SCHEMA_VERSIONS, negotiateProjectSchema } from './schema-versions.ts';
 import type { ProjectSchemaVersionEntry } from './schema-versions.ts';
-import { compareDiagnostics, diagnosticPointer } from '../../../shared/src/diagnostics.ts';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 
 /**
  * 注册表登记的 schemaFile → 随包携带的 schema 原文。

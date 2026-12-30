@@ -1,10 +1,10 @@
 import authorizationRecordSchemaJson from '../schemas/authorization-record.schema.json' with { type: 'json' };
 import executionEvidenceSchemaJson from '../schemas/execution-evidence.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import { createContractAjv } from '../../shared/src/ajv.ts';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
+import { createContractAjv } from '#kaiwu/shared/ajv';
 import type { AuthorizationRecord, ExecutionEvidenceRecord } from '../types/index.js';
-import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 
 const ajv = createContractAjv();
 ajv.addSchema(executionEvidenceSchemaJson as AnySchema);

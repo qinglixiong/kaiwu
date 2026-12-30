@@ -1,7 +1,7 @@
 // Project Manifest 的 schema 版本协商：不认识版本要明确说"版本不认识"，而不是报"字段写错"。
 // 唯一事实源是 schemas/versions.json：本模块直接消费该文件，不另存一份人工维护的副本。
 import versionsJson from '../../schemas/versions.json' with { type: 'json' };
-import type { Diagnostic } from '../../../shared/types/index.js';
+import type { Diagnostic } from '#kaiwu/shared/diagnostics';
 
 export type ProjectSchemaStatus = 'current' | 'deprecated' | 'removed';
 

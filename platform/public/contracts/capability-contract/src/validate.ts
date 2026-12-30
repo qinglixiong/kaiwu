@@ -2,10 +2,10 @@ import commonSchemaJson from '../schemas/common.schema.json' with { type: 'json'
 import contractSchemaJson from '../schemas/capability-contract.schema.json' with { type: 'json' };
 import suiteSchemaJson from '../schemas/conformance-suite.schema.json' with { type: 'json' };
 import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { CapabilityContract, ConformanceSuite } from '../types/index.js';
-import { createContractAjv } from '../../shared/src/ajv.ts';
-import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
+import { createContractAjv } from '#kaiwu/shared/ajv';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 
 const ajv = createContractAjv();
 ajv.addSchema(commonSchemaJson as AnySchema);

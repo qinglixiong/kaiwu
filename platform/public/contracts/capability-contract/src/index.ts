@@ -16,3 +16,4 @@ export type {
   ContractDiffReason,
   ContractDiffReport,
 } from './version-diff.ts';
+export type { CapabilityContract } from '../types/index.js';

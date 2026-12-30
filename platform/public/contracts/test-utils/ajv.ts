@@ -1,1 +1,1 @@
-export { createContractAjv } from '../shared/src/ajv.ts';
+export { createContractAjv } from '#kaiwu/shared/ajv';

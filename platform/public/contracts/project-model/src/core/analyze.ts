@@ -1,8 +1,8 @@
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
 import { buildProjectGraph, type ProjectGraph } from './graph.ts';
 import { validateProjectReferences } from './semantic.ts';
-import { sortDiagnostics } from '../../../shared/src/diagnostics.ts';
+import { sortDiagnostics } from '#kaiwu/shared/diagnostics';
 
 /** Analyze an already structurally validated Project Manifest without IO. */
 export function analyzeProjectManifest(manifest: ProjectManifest): Result<ProjectGraph> {

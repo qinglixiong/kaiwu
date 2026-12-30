@@ -108,6 +108,12 @@ function sha256(file: string): string {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
+/** 计算镜像文件到目标模块的相对导入说明符（镜像位于子目录时自动补 `../`，始终带 `./`/`../` 前缀）。 */
+function relativeModulePath(fromFile: string, toFile: string): string {
+  const rel = path.relative(path.dirname(fromFile), toFile).split(path.sep).join('/');
+  return rel.startsWith('.') ? rel : `./${rel}`;
+}
+
 /** 把一个来源目录装成平台依赖：落到 `deps/` 固定位置，并写进锁文件。 */
 export function installDependency(input: InstallInput): LockedDependency {
   const projectDir = path.resolve(input.projectDir);
@@ -143,7 +149,7 @@ export function installDependency(input: InstallInput): LockedDependency {
         const name = specifier.replace(/^\.\//, '');
         const file = path.join(mirror, `${name}.ts`);
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, `export * from '../${input.version}/${relative.replace(/^\.\//, '')}';\n`);
+        fs.writeFileSync(file, `export * from '${relativeModulePath(file, path.join(target, relative))}';\n`);
       }
     }
   }
@@ -174,7 +180,7 @@ export function installDependency(input: InstallInput): LockedDependency {
         if (!rel.endsWith('.ts')) continue;
         const mirrorFile = path.join(contractRoot, rel);
         fs.mkdirSync(path.dirname(mirrorFile), { recursive: true });
-        fs.writeFileSync(mirrorFile, `export * from './${input.version}/src/${rel}';\n`);
+        fs.writeFileSync(mirrorFile, `export * from '${relativeModulePath(mirrorFile, path.join(srcDir, rel))}';\n`);
       }
     }
   }
@@ -183,6 +189,61 @@ export function installDependency(input: InstallInput): LockedDependency {
   const kept = lock.dependencies.filter((dep) => !(dep.name === entry.name && dep.kind === entry.kind));
   writeLock(projectDir, { schema: LOCK_SCHEMA, root: DEPENDENCY_ROOT, dependencies: [...kept, entry] });
   return entry;
+}
+
+/** 扫描源码里以 `#kaiwu/` 开头的平台入口说明符（含 `export ... from` 与动态 import）。 */
+export function listKaiwuSpecifiers(source: string): string[] {
+  const out: string[] = [];
+  for (const match of source.matchAll(/(?:from|import)\s*\(?\s*['"](#kaiwu\/[a-z0-9-]+(?:\/[a-z0-9._/-]+)?)['"]/g)) {
+    out.push(match[1] as string);
+  }
+  return out;
+}
+
+/** 判断 `#kaiwu/...` 说明符是否已被 imports 的精确键或通配键（`*`）覆盖。 */
+export function specifierCoveredByImports(specifier: string, imports: Record<string, string>): boolean {
+  if (specifier in imports) return true;
+  return Object.keys(imports).some((key) => {
+    const star = key.indexOf('*');
+    if (star === -1) return false;
+    return specifier.startsWith(key.slice(0, star)) && specifier.endsWith(key.slice(star + 1));
+  });
+}
+
+/**
+ * 按契约源码里实际的 `#kaiwu/<name>` 引用计算契约传递依赖闭包，返回拓扑序（先依赖后本体）。
+ * resolveSource(name) 返回契约包源目录（需含 src/ 子目录）；解析不到的 `#kaiwu/...`（如前端资产）不视为契约依赖，
+ * 交由生成期的 imports 覆盖检查兜底。`shared` 这类无 manifest 的基础契约同样按源码引用自动纳入闭包。
+ */
+export function collectContractClosure(
+  initialNames: readonly string[],
+  resolveSource: (name: string) => string | undefined,
+): string[] {
+  const ordered: string[] = [];
+  const visited = new Set<string>();
+  const visit = (name: string): void => {
+    if (visited.has(name)) return;
+    visited.add(name);
+    const sourceDir = resolveSource(name);
+    if (sourceDir) {
+      const srcDir = path.join(sourceDir, 'src');
+      if (fs.existsSync(srcDir) && fs.statSync(srcDir).isDirectory()) {
+        for (const file of walkFiles(srcDir)) {
+          if (!file.endsWith('.ts')) continue;
+          const code = fs.readFileSync(path.join(srcDir, file), 'utf8');
+          for (const specifier of listKaiwuSpecifiers(code)) {
+            const depName = specifier.slice('#kaiwu/'.length).split('/')[0] as string;
+            if (depName === name || visited.has(depName)) continue;
+            const depSource = resolveSource(depName);
+            if (depSource && fs.existsSync(path.join(depSource, 'src'))) visit(depName);
+          }
+        }
+      }
+    }
+    ordered.push(name);
+  };
+  for (const name of initialNames) visit(name);
+  return ordered;
 }
 
 /** 校验落盘与锁文件一致：缺件、摘要不符、夹带多余文件都会说出来。 */

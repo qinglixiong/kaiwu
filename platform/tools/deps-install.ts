@@ -25,6 +25,13 @@ function toolingSource(toolingId: string): string {
   return hit;
 }
 
+/** 契约依赖的源目录：按平台公开契约目录定位，支持无 manifest 的基础契约（如 shared）。 */
+function contractSource(contractId: string): string {
+  const dir = path.join(repoRoot, 'platform', 'public', 'contracts', contractId);
+  if (!existsSync(path.join(dir, 'src'))) throw new Error(`契约 ${contractId} 的平台源目录不存在`);
+  return dir;
+}
+
 /** 资产依赖的源目录：以能力资产目录的登记来源为唯一依据，不按目录名猜。 */
 function assetSource(assetId: string): string {
   const catalog = JSON.parse(
@@ -52,7 +59,9 @@ async function main(): Promise<number> {
         ? staging
         : dependency.kind === 'tooling'
           ? toolingSource(dependency.name)
-          : assetSource(dependency.name);
+          : dependency.kind === 'contracts'
+            ? contractSource(dependency.name)
+            : assetSource(dependency.name);
       installDependency({
         projectDir,
         name: dependency.name,
