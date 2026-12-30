@@ -17,8 +17,9 @@ export function provisionDeclaredDependencies(projectRoot: string): void {
   };
   const declared = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
   if (!declared.has('react') && !declared.has('esbuild')) return;
-  // 传递依赖：react-dom → scheduler；esbuild → 平台二进制包 @esbuild/<platform>。
-  for (const extra of ['scheduler', '@esbuild']) declared.add(extra);
+  // 传递依赖：react-dom → scheduler；esbuild → @esbuild/<platform>；
+  // vue（渲染器登记表 `#kaiwu/renderers` 会加载）→ @vue/*、compiler-core 的 entities、compiler-sfc 的 parser/estree/source-map。
+  for (const extra of ['scheduler', '@esbuild', '@vue', 'entities', '@babel/parser', 'estree-walker', 'source-map-js']) declared.add(extra);
   for (const name of declared) {
     if (name.startsWith('@types/')) continue;
     const source = path.join(REPO_MODULES, name);

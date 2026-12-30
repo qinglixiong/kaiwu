@@ -41,12 +41,27 @@ test('约束求解引擎：单人本机场景选本地存储与客户端管线�
   assert.ok(r.reasons.length >= 4 && r.reasons.join('').includes('本机回环'));
 });
 
-test('约束求解引擎：显式选 Vue 渲染器时预留实现报 RENDERER_IMPLEMENTATION_RESERVED，绝不静默退回 React', () => {
+test('约束求解引擎：实现层标为预留的渲染框架报 RENDERER_IMPLEMENTATION_RESERVED，绝不静默退回另一个框架', () => {
   const graph = buildPlatformModelGraph(repoRoot);
-  const r = solveComposition({ ...baseIntent, preferredRenderer: 'vue' }, graph);
+  // 不依赖当前登记面：直接把实现层 Vue 渲染器标回 reserved，测引擎自身的判定逻辑。
+  const patched = {
+    nodes: graph.nodes.map((n) => n.meta.layer === 'realization' && n.meta.ref.kind === 'Renderer' && n.meta.ref.name === 'vue'
+      ? { ...n, meta: { ...n.meta, status: 'reserved' as const } }
+      : n),
+    edges: graph.edges,
+  };
+  const r = solveComposition({ ...baseIntent, preferredRenderer: 'vue' }, patched);
   assert.equal(r.ok, false);
   assert.equal(r.selection, undefined);
   assert.ok(r.diagnostics.some((d) => d.code === 'RENDERER_IMPLEMENTATION_RESERVED'));
+});
+
+test('约束求解引擎：显式选 Vue 渲染器已可用，按指定落地不报预留位', () => {
+  const graph = buildPlatformModelGraph(repoRoot);
+  const r = solveComposition({ ...baseIntent, preferredRenderer: 'vue' }, graph);
+  assert.equal(r.ok, true);
+  assert.ok(r.selection !== undefined && 'renderer' in r.selection && r.selection.renderer === 'vue');
+  assert.equal(r.diagnostics.some((d) => d.code === 'RENDERER_IMPLEMENTATION_RESERVED'), false);
 });
 
 test('约束求解引擎：多人协作暴露事务存储实现差距；开公网自有服务器证明公网≠云厂商且暴露 node-host 预留位', () => {

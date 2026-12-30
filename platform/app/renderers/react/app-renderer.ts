@@ -1,15 +1,29 @@
 /**
- * React 应用渲染器：序列化、平台兜底页与节点包装三件事都在这一个对象里。
- *
- * 换框架＝另写一个同形状对象并登记；`registry.ts` 只认 `AppRenderer` 接口，不认识 React。
+ * React 应用渲染器：非水合片段序列化（`renderToStaticMarkup`）与水合序列化（`renderToString`）
+ * 分开，保证非水合片段无 React 水合注释标记，而首屏文档与导航片段与历史逐字节一致。
  */
 import * as React from 'react';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import type { AppRenderer } from '../../types.ts';
-import { reactRenderer } from './renderer.ts';
 import { RButton } from './ui.ts';
+import { REACT_SHELL_BINDINGS } from './shell-bindings.ts';
+
+export function reactShellIcon(symbolName: string, options?: { size?: string; className?: string }): React.ReactElement {
+  const className = options?.className === undefined ? 'kw-icon' : `kw-icon ${options.className}`;
+  return React.createElement('svg', {
+    className, 'data-size': options?.size ?? 'md', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
+  }, React.createElement('use', { href: `#icon-${symbolName}` }));
+}
 
 export const reactAppRenderer: AppRenderer = {
-  render: reactRenderer,
+  framework: 'react',
+  render(view) {
+    return renderToStaticMarkup(React.createElement(React.Fragment, null, view as React.ReactNode));
+  },
+  hydrate(view) {
+    return renderToString(view as React.ReactElement);
+  },
   notice({ text, action }) {
     return React.createElement(
       'div',
@@ -21,4 +35,11 @@ export const reactAppRenderer: AppRenderer = {
   group(view) {
     return React.createElement(React.Fragment, null, view as React.ReactNode);
   },
+  icon: reactShellIcon,
+  layout(layoutId) {
+    const binding = REACT_SHELL_BINDINGS[layoutId];
+    if (!binding) throw new Error(`布局 ${layoutId} 缺少 react 框架绑定`);
+    return binding;
+  },
+  clientEntry: 'platform/app/clients/react/index.ts',
 };

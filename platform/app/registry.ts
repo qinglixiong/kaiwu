@@ -103,7 +103,7 @@ export function defaultRouteId(): string {
   return resolveDefaultRouteId(appRegistry(), { permissions: [], capabilities: [], mode: 'local' }) ?? 'workbench.home';
 }
 
-export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): ModulePageResult {
+export async function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): Promise<ModulePageResult> {
   const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
     return pageResult('页面不可用', renderer.notice({
@@ -123,28 +123,28 @@ export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<
 }
 
 /** 页面登记归一：服务端装载数据后渲染视图，输出标题 + 框架节点。 */
-export function renderModulePage(
+export async function renderModulePage(
   Page: ModulePageEntry,
   ctx: AppContext,
   params?: Readonly<Record<string, string>>,
-): ModulePageResult {
-  const data = Page.load(ctx, params);
+): Promise<ModulePageResult> {
+  const data = await Page.load(ctx, params);
   const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
   return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)));
 }
 
 /** SSR 文档内部一次装载同时产出服务端视图与客户端载荷，避免同一请求把 Page.load 跑两遍。 */
-export function renderRouteWithData(
+export async function renderRouteWithData(
   ctx: AppContext,
   routeId: string,
   params?: Readonly<Record<string, string>>,
-): { page: ModulePageResult; loaded: { title: string; data: unknown } | null } {
+): Promise<{ page: ModulePageResult; loaded: { title: string; data: unknown } | null }> {
   const Page = moduleForRoute(routeId)?.pages[routeId];
   if (Page === undefined || !canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
-    return { page: renderRoute(ctx, routeId, params), loaded: null };
+    return { page: await renderRoute(ctx, routeId, params), loaded: null };
   }
   const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
-  const data = Page.load(ctx, params);
+  const data = await Page.load(ctx, params);
   const title = pageTitle(Page, data);
   return {
     page: pageResult(title, renderer.group(Page.view(data as never))),
@@ -153,12 +153,12 @@ export function renderRouteWithData(
 }
 
 /** 页面数据（客户端导航用）：返回可序列化的页面数据，视图由客户端用同一份组件渲染。 */
-export function renderModulePageData(
+export async function renderModulePageData(
   Page: ModulePageEntry,
   ctx: AppContext,
   params?: Readonly<Record<string, string>>,
-): { title: string; data: unknown } | null {
-  const data = Page.load(ctx, params);
+): Promise<{ title: string; data: unknown } | null> {
+  const data = await Page.load(ctx, params);
   return { title: pageTitle(Page, data), data };
 }
 
@@ -195,10 +195,10 @@ export function resolveRouteRequest(
 }
 
 /** 路由标题：csr 首屏不出页面内容时用它渲染文档标题与页签，与 ssr 同源。 */
-export function renderRouteTitle(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): string {
+export async function renderRouteTitle(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): Promise<string> {
   const Page = moduleForRoute(routeId)?.pages[routeId];
   if (Page === undefined) return routeId;
-  return pageTitle(Page, Page.load(ctx, params));
+  return pageTitle(Page, await Page.load(ctx, params));
 }
 
 /** 页面标题的唯一来源：静态 `title` 或由数据推导的 `titleOf`。 */

@@ -17,6 +17,7 @@
     "@types/react-dom": "19.3.0",
     "esbuild": "^0.28.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "vue": "3.5.48"
   }
 }

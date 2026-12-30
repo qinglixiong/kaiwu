@@ -20,7 +20,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     assert.ok(view.sections[0]!.items.some((node) => node.id === 'nav.assets'), '资产中心挂在主导航而不是独立局部导航');
     assert.deepEqual(view.breadcrumb.map((item) => item.labelKey), ['资产中心', '应用外壳', '驾驶舱 Shell', '五区布局总览']);
 
-    const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
+    const consoleHtml = await renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
     assert.equal(consoleHtml.includes('data-nav-context'), false, '主导航未被局部导航替换');
     assert.ok(consoleHtml.includes('data-group="nav.assets"'), 'Console 侧栏直接呈现资产中心子树');
     assert.equal(consoleHtml.includes('<nav class="tn-breadcrumb"'), false, '全局主导航已有侧栏与标签页定位，内容区不再重复显示面包屑');
@@ -30,7 +30,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     assert.equal(consoleHtml.includes('aw-tree'), false, '页面不得再自绘导航树');
     assert.ok(consoleHtml.includes('data-nav="nav.workbench"'), '主导航常规入口保持可见');
 
-    const topnavHtml = renderShellDocument(ctx, { layoutId: 'topnav', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
+    const topnavHtml = await renderShellDocument(ctx, { layoutId: 'topnav', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
     assert.equal(topnavHtml.includes('data-local-nav-trigger'), false, 'topnav 不替换为局部根菜单');
     assert.equal(topnavHtml.includes('tn-drawer-context'), false, 'topnav 抽屉不显示局部根上下文');
     assert.equal(topnavHtml.includes('<nav class="tn-breadcrumb"'), false, '全局主导航下 topnav 内容区不再重复显示面包屑');
@@ -38,7 +38,7 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     assert.ok(topnavHtml.includes('href="/assets/catalog/?asset=console&amp;story=overview"'), '导航链接带稳定参数');
     assert.equal(topnavHtml.includes('aw-side'), false);
 
-    const fragment = renderNavigationUpdate(ctx, 'topnav', 'assets.catalog', { asset: 'console', story: 'mobile-drawer', ends: 'all', theme: 'dark' });
+    const fragment = await renderNavigationUpdate(ctx, 'topnav', 'assets.catalog', { asset: 'console', story: 'mobile-drawer', ends: 'all', theme: 'dark' });
     assert.equal(fragment.local, false);
     assert.ok(fragment.primaryHtml.includes('assets.story.console.mobile'));
     assert.equal((fragment.primaryHtml.match(/class="[^"]*\b(?:kw-nav-row|kw-menu-item)\b[^"]*\bis-active\b/g) ?? []).length, 1, '局部/主导航树一次只选中一个导航项');

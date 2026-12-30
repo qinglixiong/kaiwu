@@ -1,19 +1,17 @@
 /**
- * Vue 客户端运行时：保留位。
- *
- * 位置与 `clients/react` 对称：控制台装配、壳运行时、预览三个入口各就各位，
- * 实现随真实 Vue 消费方补（Vue 3 + `createApp().mount()`）。
+ * Vue 控制台客户端入口：平台自身 Vue 形态时挂载到 `#kaiwu-root`。
+ * 与 React 客户端注入控制台 React JSX 页面不同，这里用 Vue 页面登记 + `/api/page` 片段回退，
+ * 未以 Vue 编写的模块视图不会硬塞进 Vue 渲染器。
  */
-import { RESERVED_REASON } from '../../renderers/vue/renderer.ts';
+import { mountVueApp, mountVueShellClient } from './app.ts';
+import { VUE_CONSOLE_PAGES } from './pages.ts';
 
-export const mountVueConsoleClient = (): never => {
-  throw new Error(RESERVED_REASON);
-};
+export { mountVueApp, mountVueShellClient } from './app.ts';
 
-export const mountVueShellClient = (): never => {
-  throw new Error(RESERVED_REASON);
-};
+export function mountVueConsoleClient(): void {
+  mountVueApp({ pages: VUE_CONSOLE_PAGES, overlays: {}, htmlFallback: true });
+}
 
-export const mountVuePreviewClient = (): never => {
-  throw new Error(RESERVED_REASON);
-};
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  mountVueConsoleClient();
+}
