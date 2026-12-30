@@ -2,7 +2,7 @@
   "schema": "kaiwu.shell-slots/1",
   "layout": "topnav",
   "version": "0.1.0",
-  "title": "顶栏 + 内容区布局",
+  "title": "顶栏导航外壳",
   "description": "轻量顶栏应用外壳：主导航、项目切换、全局动作与账号入口同处顶栏，下方为通栏内容区；窄屏主导航收进抽屉，详情与顶层容器走右浮层。",
   "adapter": "native",
   "regions": [

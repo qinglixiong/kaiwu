@@ -238,11 +238,11 @@ function renderShellInspector(shell: ShellProjection, placements: readonly Overv
       h('strong', null, region.label), h('em', null, `${counts.get(region.id) ?? 0} 个槽位`))));
   const regionSlots = selectedRegion === '' ? [] : placements.filter((slot) => slot.regionId === selectedRegion);
   const selectedRegionLabel = shell.regions.find((region) => region.id === selectedRegion)?.label ?? '';
-  return inspector('布局与区域', h(React.Fragment, null,
+  return inspector('区域与槽位', h(React.Fragment, null,
     h('header', { className: 'aw-ov-insp-head' },
       h('div', null,
         h('strong', null, shell.title),
-        h('span', { className: 'aw-ov-insp-sub' }, `${shell.regions.length} 个布局区域 · ${placements.length} 个槽位`)),
+        h('span', { className: 'aw-ov-insp-sub' }, `${shell.regions.length} 个区域 · ${placements.length} 个槽位`)),
       h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
     selectedRegion === '' ? null : h('div', { className: 'aw-ov-region-focus' },
       h('div', { className: 'aw-ov-region-focus-head' },
@@ -467,7 +467,8 @@ export function renderOverview(
   const controls = h('div', { className: 'aw-ov-controls', 'data-aw-ov-controls': '' },
     h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '0' },
       h(ReactTabs, {
-        tabsKey: 'ov-top', items: TOP_FACETS.map((item) => ({ id: item.id, label: item.label })),
+          level: 'secondary',
+                  tabsKey: 'ov-top', items: TOP_FACETS.map((item) => ({ id: item.id, label: item.label })),
         value: activeTop.id, ariaLabel: '资产一级分类', inline: true, disablePicker: true,
         onChange: (value: string): void => {
           if (typeof document === 'undefined') return;
@@ -478,17 +479,30 @@ export function renderOverview(
           document.dispatchEvent(new CustomEvent('kw:ov-toggle-sub'));
         },
       })),
-    h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '' },
-      h(ReactTabs, {
-        tabsKey: activeTop.subTabsKey, items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
-        inline: true, disablePicker: true,
-        onChange: (value: string): void => {
-          if (typeof document === 'undefined') return;
-          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: activeTop.subTabsKey, value } }));
-        },
-      }),
+    h('div', { className: 'aw-ov-subgroup', 'data-ov-sub-row': '' },
+      h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1' },
+        h(ReactTabs, {
+          level: 'secondary',
+                    tabsKey: activeTop.subTabsKey, items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
+          inline: true, disablePicker: true,
+          onChange: (value: string): void => {
+            if (typeof document === 'undefined') return;
+            document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: activeTop.subTabsKey, value } }));
+          },
+        })),
       activeTop.id === 'layout'
-        ? h('span', { className: 'aw-ov-context' }, `共 ${projection.shells.length} 套外壳 · ${shell.regions.length} 个区域`)
+        ? h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1' },
+            h(ReactTabs, {
+          level: 'secondary',
+                        tabsKey: 'ov-region-tab',
+              items: [{ id: '__all', label: '全部区域' }, ...shell.regions.map((region) => ({ id: region.id, label: region.label }))],
+              value: selectedRegionParam || '__all', ariaLabel: '区域选择',
+              inline: true, disablePicker: true,
+              onChange: (value: string): void => {
+                if (typeof document === 'undefined') return;
+                document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-region-tab', value } }));
+              },
+            }))
         : null));
 
   const endItems = ends.map((entry) => ({ id: entry.id, label: entry.label }));
@@ -500,7 +514,8 @@ export function renderOverview(
     h('div', { className: 'aw-ov-endbar' },
       h('span', { className: 'aw-ov-rowkey' }, '主题'),
       h(ReactTabs, {
-        tabsKey: 'ov-theme', items: themeItems, value: theme, ariaLabel: '主题皮肤', inline: true, disablePicker: true,
+          level: 'secondary',
+                  tabsKey: 'ov-theme', items: themeItems, value: theme, ariaLabel: '主题皮肤', inline: true, disablePicker: true,
         onChange: (value: string): void => {
           if (typeof document === 'undefined') return;
           document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-theme', value } }));
@@ -509,7 +524,8 @@ export function renderOverview(
       endItems.length > 0 ? h('span', { className: 'aw-ov-rowkey' }, '端') : null,
       endItems.length > 0
         ? h(ReactTabs, {
-            tabsKey: 'ov-end', items: endItems, value: initialEnd?.id ?? '', ariaLabel: '预览端', inline: true, disablePicker: true,
+          level: 'secondary',
+                      tabsKey: 'ov-end', items: endItems, value: initialEnd?.id ?? '', ariaLabel: '预览端', inline: true, disablePicker: true,
             onChange: (value: string): void => {
               if (typeof document === 'undefined') return;
               document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-end', value } }));

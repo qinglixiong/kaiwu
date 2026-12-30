@@ -57,10 +57,10 @@ const scoped = (scope: StylesheetScope): readonly string[] => Object.freeze(
   STYLESHEETS.filter((entry) => entry.scope === undefined || entry.scope === scope).map((entry) => entry.url),
 );
 
-/** Console 五区布局样式栈（保留 /assets/shell.css 兼容既有预览与测试）。 */
+/** 侧边导航外壳样式栈（保留 /assets/shell.css 兼容既有预览与测试）。 */
 export const ASSET_STYLESHEETS: readonly string[] = scoped('console');
 
-/** 顶栏 + 内容区布局样式栈。 */
+/** 顶栏导航外壳样式栈。 */
 export const TOPNAV_ASSET_STYLESHEETS: readonly string[] = scoped('topnav');
 
 /** 布局 id → 壳样式栈；新增布局在组合根登记样式入口。 */

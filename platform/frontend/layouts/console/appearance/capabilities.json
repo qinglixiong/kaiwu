@@ -2,8 +2,8 @@
   "schema": "kaiwu.shell-slots/1",
   "layout": "console",
   "version": "0.8.0",
-  "title": "Console 五区布局",
-  "description": "五区驾驶舱应用外壳：左侧边分区通高，右侧内容列依次为顶栏带、标签带、内容区、底栏带；右浮层与移动抽屉各自独立为物理区域。语义槽位通过 binding 落到这些区域。",
+  "title": "侧边导航外壳",
+  "description": "侧边导航应用外壳：左侧边分区通高，右侧内容列依次为顶栏带、标签带、内容区、底栏带；右浮层与移动抽屉各自独立为物理区域。语义槽位通过 binding 落到这些区域。",
   "adapter": "native",
   "regions": [
     {

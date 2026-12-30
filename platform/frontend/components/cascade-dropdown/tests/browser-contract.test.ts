@@ -14,10 +14,11 @@ const OVERVIEW = fs.readFileSync(path.join(PLATFORM, 'app/showcase/react/overvie
 const PREVIEWS = fs.readFileSync(path.join(PLATFORM, 'app/clients/react/previews.ts'), 'utf8');
 const LOOK = fs.readFileSync(path.join(PLATFORM, 'frontend/components/cascade-dropdown/appearance/look.css'), 'utf8');
 
-test('宿主：级联选择只改 URL，舞台定位上下文与样式栈消费不变', () => {
-  assert.match(OVERVIEW, /h\(ReactCascadeDropdown, \{/);
-  assert.match(OVERVIEW, /kw:cascade-change/);
-  assert.match(PREVIEWS, /kw:cascade-change/);
+test('宿主：总览一级胶囊只改 URL，舞台定位上下文与样式栈消费不变', () => {
+  assert.doesNotMatch(OVERVIEW, /ReactCascadeDropdown/, '总览已切换为标准 ReactTabs 胶囊，不再消费级联下拉');
+  assert.match(OVERVIEW, /level: 'secondary'/);
+  assert.doesNotMatch(RENDER, /kw-tabs__/, '宿主不得覆盖 Tabs 资产内部选择器');
+  assert.match(OVERVIEW, /kw:tabs-change/);
   assert.match(PREVIEWS, /navigateOverview/);
   assert.match(RENDER, /\.aw-ov-stage\{position:relative/);
   assert.doesNotMatch(RENDER, /KwCascadeDropdown|CASCADE_DROPDOWN_RUNTIME/, '宿主不得再注入页面级全局运行时');
