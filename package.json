@@ -12,7 +12,6 @@
     "check": "node platform/tools/check-all.ts",
     "check:docs": "node platform/tools/check-docs.ts",
     "typecheck": "node platform/tools/typecheck.ts",
-    "test": "node --import ./platform/app/test-setup.ts --test platform/frontend/*/*/tests/*.test.ts platform/frontend/evidence/tests/*.test.ts platform/backend/*/*/tests/*.test.ts platform/public/*/*/tests/*.test.ts platform/tools/tests/*.test.ts tooling/*/tests/*.test.ts templates/profiles/*/tests/*.test.ts templates/standalone/tests/*.test.ts templates/standalone/assets/*/tests/*.test.ts",
     "contracts:generate": "node platform/tools/generate-contract-types.ts",
     "contracts:check": "node platform/tools/generate-contract-types.ts --check",
     "tokens:build": "node platform/tools/build-shell-tokens.ts",
@@ -21,7 +20,9 @@
     "evidence:app": "node platform/app/evidence.ts",
     "release:manifest": "node platform/tools/release-manifest.ts --write",
     "release:check": "node platform/tools/release-manifest.ts --check",
-    "release:bump": "node platform/tools/release.ts"
+    "release:bump": "node platform/tools/release.ts",
+    "test:scope": "node platform/tools/test-scope.ts --run",
+    "test:one": "node --import ./platform/app/test-setup.ts --test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",

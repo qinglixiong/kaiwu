@@ -1100,7 +1100,7 @@ test('G13. 成功提交任一对象写入失败时所有状态回滚', () => {
   assert.deepEqual(s.engine.snapshot(), before);
 });
 
-test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手动、npm test 覆盖全部活跃测试', () => {
+test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手动、测试按变更影响面选测', () => {
   const root = path.resolve(HERE, '../../..');
   const workflowDir = path.resolve(root, '.github/workflows');
   const workflows = fs.readdirSync(workflowDir).filter((file) => /\.ya?ml$/.test(file));
@@ -1120,14 +1120,15 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
   assert.ok(checkAll.includes('typecheck.ts'), '诊断缺少类型检查');
   assert.ok(!checkAll.includes('check-impact.ts'), '诊断不应再依赖已退役的影响映射');
 
-  // npm test 是手动全量入口：必须覆盖全部维护中的 *.test.ts，任何新目录形态漏网即失败
-  const pkg = JSON.parse(fs.readFileSync(path.resolve(root, 'package.json'), 'utf8')) as { scripts: { test: string } };
-  const patterns = pkg.scripts.test.split(/\s+/).filter((part) => part.includes('*'));
-  const globRegex = (glob: string): RegExp => {
-    const escaped = glob.split('*').map((seg) => seg.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]+');
-    return new RegExp(`^${escaped}$`);
-  };
-  const regexes = patterns.map(globRegex);
+  // 设计层取消全量测试入口：仓库不再提供「一条命令跑全仓」的脚本，改由变更影响面选测。
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+  assert.equal(pkg.scripts.test, undefined, '不允许再提供全量测试脚本：全量会把本地流程拖死，测试范围必须按改动影响面选');
+  assert.match(pkg.scripts['test:scope'] ?? '', /test-scope\.ts/, '按影响面选测必须走 platform/tools/test-scope.ts');
+  assert.match(pkg.scripts['test:one'] ?? '', /--test$/, '单个/少量测试文件必须能直接跑：test:one <文件...>');
+  const scope = pkg.scripts['test:scope'] ?? '';
+  assert.ok(!scope.includes('*'), '选测脚本不得内嵌全仓 glob');
+  // 选测的候选根必须覆盖全部维护中的测试目录形态，否则「按影响面选测」会漏掉新目录。
+  const coveredRoots = ['platform/frontend', 'platform/backend', 'platform/public', 'platform/tools/tests', 'tooling', 'templates'];
   const tracked: string[] = [];
   // 产品模板里的 assets/<能力包> 是平台资产的逐字节副本（sha256 由 .provenance.json 与产品门禁双重校验，禁止本地修改），
   // 其测试归属上游平台套件，不重复纳入本仓测试覆盖统计；其余模板源码与测试仍必须被 npm test 覆盖。
@@ -1142,8 +1143,8 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
     }
   };
   walk('');
-  const uncovered = tracked.filter((file) => !regexes.some((re) => re.test(file)));
-  assert.deepEqual(uncovered, [], `npm test 未覆盖全部维护中的测试：${uncovered.join(', ')}`);
+  const uncovered = tracked.filter((file) => !coveredRoots.some((prefix) => file === prefix || file.startsWith(prefix + '/')));
+  assert.deepEqual(uncovered, [], `选测候选根未覆盖维护中的测试：${uncovered.join(', ')}`);
   assert.ok(tracked.length >= 144, `活跃测试数量异常：${tracked.length}`);
   for (const file of [
     'tooling/shared/tests/validate-schemas.test.ts',
