@@ -12,7 +12,7 @@ import { DEFAULT_CLIENT_RUNTIME } from '../app/clients/index.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-export const APP_CLIENT_ENTRY = DEFAULT_CLIENT_RUNTIME.appEntry;
+export const APP_CLIENT_ENTRY = DEFAULT_CLIENT_RUNTIME.consoleEntry;
 export const APP_CLIENT_OUTPUT = 'platform/app/generated/client.js';
 
 /** 资产预览客户端：与统一应用同一套绑定，单独打包一个入口，预览页只引它。 */

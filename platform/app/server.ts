@@ -212,7 +212,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       }
 
       if (method === 'GET' && pathname === APP_CLIENT_ROUTE) {
-        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: DEFAULT_CLIENT_RUNTIME.appEntry });
+        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: DEFAULT_CLIENT_RUNTIME.consoleEntry });
         return;
       }
       if (method === 'GET' && pathname === PREVIEW_CLIENT_ROUTE) {
