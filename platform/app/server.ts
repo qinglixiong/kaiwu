@@ -390,7 +390,9 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'GET' && pathname === '/api/overlay') {
         const kind = url.searchParams.get('kind') ?? 'inspector';
         const resourceId = url.searchParams.get('resourceId') ?? '';
-        const overlay = loadOverlay(ctx, kind, resourceId);
+        // 命名空间：多模块同名浮层时用 `namespace=<模块 id>` 定向，不用改调用顺序。
+        const namespace = url.searchParams.get('namespace') ?? undefined;
+        const overlay = loadOverlay(ctx, kind, resourceId, namespace);
         if (overlay === null) { sendJson(res, 404, { error: `没有找到资源 ${resourceId} 的 ${kind} 内容。` }); return; }
         sendJson(res, 200, { kind, resourceId, title: overlay.title, data: overlay.data });
         return;

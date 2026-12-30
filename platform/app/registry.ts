@@ -167,9 +167,13 @@ export function hasPage(routeId: string): boolean {
   return moduleForRoute(routeId)?.pages[routeId] !== undefined;
 }
 
-/** 浮层数据（`/api/overlay` 与客户端导航共用）：命中模块即返回可序列化数据。 */
-export function loadOverlay(ctx: AppContext, kind: string, resourceId: string): { title: string; data: unknown } | null {
+/**
+ * 浮层数据（`/api/overlay` 与客户端导航共用）：命中模块即返回可序列化数据。
+ * `namespace` 给了就只在该模块里找，避免两个模块声明同一个 `kind` 时互相遮蔽。
+ */
+export function loadOverlay(ctx: AppContext, kind: string, resourceId: string, namespace?: string): { title: string; data: unknown } | null {
   for (const mod of activeModules) {
+    if (namespace !== undefined && mod.registration.id !== namespace) continue;
     const overlay = mod.overlay;
     if (overlay === undefined) continue;
     const data = overlay.load(ctx, kind, resourceId);
@@ -180,8 +184,9 @@ export function loadOverlay(ctx: AppContext, kind: string, resourceId: string): 
 }
 
 /** 浮层节点：与 `loadOverlay` 同一份求值，只是把视图节点直接产出。 */
-export function renderOverlay(ctx: AppContext, kind: string, resourceId: string): ModulePageResult {
+export function renderOverlay(ctx: AppContext, kind: string, resourceId: string, namespace?: string): ModulePageResult {
   for (const mod of activeModules) {
+    if (namespace !== undefined && mod.registration.id !== namespace) continue;
     const overlay = mod.overlay;
     if (overlay === undefined) continue;
     const data = overlay.load(ctx, kind, resourceId);

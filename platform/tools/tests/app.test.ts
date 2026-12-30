@@ -499,3 +499,11 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
   });
 });
 
+
+test('浮层命名空间：给定模块 id 才在该模块里找，错命名空间不得串到别的模块', () => {
+  const ctx = { mode: 'local' } as Parameters<typeof renderRoute>[0];
+  const fallback = modulePageHtml(renderOverlay(ctx, 'inspector', 'project:missing'));
+  assert.equal(fallback.includes('没有找到'), true, '未知资源必须给出明确提示');
+  const wrongNamespace = modulePageHtml(renderOverlay(ctx, 'inspector', 'project:missing', 'no-such-module'));
+  assert.equal(wrongNamespace.includes('没有找到'), true, '命名空间未命中时不能回落去别的模块抓同名浮层');
+});
