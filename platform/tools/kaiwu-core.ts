@@ -29,7 +29,6 @@ import type { AssetCatalog } from './asset-catalog.ts';
 import { loadConfig, repoPath } from '../../tooling/workspace/workspace.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const TEMPLATE_DIR = path.join(HERE, '../../templates/standalone');
 const ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
 
 export interface RunResult {
@@ -50,37 +49,12 @@ export function spawnRun(command: string, args: string[], options: RunOptions = 
   return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
-function listFiles(dir: string, base: string = dir): string[] {
-  const out: string[] = [];
-  for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-    const abs = path.join(dir, item.name);
-    if (item.isDirectory()) out.push(...listFiles(abs, base));
-    else if (item.isFile()) out.push(path.relative(base, abs).split(path.sep).join('/'));
-  }
-  return out.sort();
-}
-
 function readJson<T = Record<string, unknown>>(file: string): T | null {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
   } catch {
     return null;
   }
-}
-
-export interface CreateProjectInput {
-  id?: string | undefined;
-  title?: string | undefined;
-  description?: string | undefined;
-  root?: string | undefined;
-}
-
-export interface CreatedProject {
-  id: string;
-  title: string;
-  description: string;
-  dir: string;
-  files: string[];
 }
 
 export interface ProjectRunResult extends RunResult {
@@ -104,7 +78,6 @@ export function createKaiwuCore(options: CoreOptions = {}) {
   const repoRoot = path.resolve(options.repoRoot ?? REPO_ROOT);
   const run: RunFn = options.run ?? spawnRun;
   const nodeBin = options.nodeBin ?? process.execPath;
-  const templates = path.join(repoRoot, 'templates/standalone');
   const manifestPath = path.join(repoRoot, 'platform/governance/standards/资产版本清单.json');
 
   const workspaceConfigPath = (): string =>
@@ -135,68 +108,6 @@ export function createKaiwuCore(options: CoreOptions = {}) {
       throw new Error(`项目不存在或未登记：${project}（项目已独立成库：传入项目目录，或先 node tooling/workspace/workspace.ts add <id> <path> --kind product 登记）`);
     }
     return dir;
-  }
-
-  function assertTemplateReady(dir: string = templates): void {
-    if (!fs.existsSync(dir)) throw new Error(`模板目录不存在：${dir}`);
-    if (!fs.existsSync(path.join(dir, 'check.ts'))) throw new Error('模板缺少 check.ts');
-  }
-
-  function createProject({ id, title, description = '', root }: CreateProjectInput = {}): CreatedProject {
-    const projectId = String(id ?? '');
-    if (!ID_RE.test(projectId)) throw new Error(`项目 id 不合规：${JSON.stringify(id)}（小写英文开头，2-31 位，允许数字和连字符）`);
-    if (!root) throw new Error('必须指定平台仓库之外的输出目录（--out <path>）；独立产品生成请用 node kaiwu.ts product create --out <path>');
-    const cleanTitle = String(title ?? '').trim() || projectId;
-    const outRoot = path.resolve(root);
-    const target = path.join(outRoot, projectId);
-    const relToRepo = path.relative(repoRoot, target);
-    if (relToRepo && !relToRepo.startsWith('..') && !path.isAbsolute(relToRepo)) {
-      throw new Error(`输出目录必须在 Kaiwu 平台仓库之外：${target}`);
-    }
-    if (fs.existsSync(target)) throw new Error(`项目目录已存在，拒绝覆盖：${target}`);
-    assertTemplateReady(templates);
-    // 能力副本由权威资产源通过 copyAsset 安装，模板副本仅作只读参考，避免重复写入触发已存在冲突
-    const files = listFiles(templates).filter((f) => !f.startsWith('assets/project-gate/') && !f.startsWith('assets/ai-dev-control-plane/'));
-    const source = path.join(repoRoot, 'platform/public/test-suites/project-gate');
-    const gateVersion = (JSON.parse(fs.readFileSync(path.join(source, 'version.json'), 'utf8')) as { version: string }).version;
-    const controlPlaneSource = path.join(repoRoot, 'platform/public/ai-engineering/ai-dev-control-plane');
-    const controlPlaneVersion = (JSON.parse(fs.readFileSync(path.join(controlPlaneSource, 'version.json'), 'utf8')) as { version: string }).version;
-    // S03 单轨声明：模板持有 kaiwu.project.json，projectId 为 UUIDv7 身份，由生成器一次性分配
-    const declaredId = generateUuidV7();
-    fs.mkdirSync(target, { recursive: true });
-    for (const rel of files) {
-      const raw = fs.readFileSync(path.join(templates, rel), 'utf8');
-      const replaced = raw
-        .replaceAll('{{projectId}}', declaredId)
-        .replaceAll('{{id}}', projectId)
-        .replaceAll('{{title}}', cleanTitle)
-        .replaceAll('{{kind}}', 'node-service')
-        .replaceAll('{{projectGateVersion}}', gateVersion)
-        .replaceAll('{{aiDevControlPlaneVersion}}', controlPlaneVersion);
-      const outRel = rel.endsWith('.tpl') ? rel.slice(0, -4) : rel;
-      const abs = path.join(target, outRel);
-      fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, replaced);
-    }
-    copyAsset(source, { project: target, as: 'project-gate', projectSide: 'frontend', manifest: loadAssetManifest(manifestPath), sourceRoot: repoRoot });
-    copyAsset(controlPlaneSource, { project: target, as: 'ai-dev-control-plane', projectSide: 'frontend', manifest: loadAssetManifest(manifestPath), sourceRoot: repoRoot });
-    const registryTemplate = fs.readFileSync(path.join(controlPlaneSource, 'registry.template.json'), 'utf8')
-      .replaceAll('{{projectId}}', declaredId)
-      .replaceAll('{{id}}', projectId)
-      .replaceAll('{{title}}', cleanTitle.replaceAll('"', '\\"'));
-    fs.writeFileSync(path.join(target, 'authority-registry.json'), registryTemplate);
-    return {
-      id: projectId,
-      title: cleanTitle,
-      description,
-      dir: target,
-      files: [
-        ...files.map((f) => (f.endsWith('.tpl') ? f.slice(0, -4) : f)),
-        'assets/project-gate/.provenance.json',
-        'assets/ai-dev-control-plane/.provenance.json',
-        'authority-registry.json',
-      ],
-    };
   }
 
   function buildProject(project?: string): ProjectRunResult {
@@ -335,7 +246,6 @@ export function createKaiwuCore(options: CoreOptions = {}) {
   return {
     repoRoot,
     platformVersion,
-    createProject,
     buildProject,
     checkProject,
     testProject,

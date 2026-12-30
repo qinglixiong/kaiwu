@@ -14,7 +14,7 @@
 | `templateId` / `templateVersion` | 模板身份与版本，原样写入生成物的 `templateProvenance` |
 | `templateRoot` | 模板目录，仓库内相对路径（`/` 分隔），必须真实存在且含 `kaiwu.project.json.tpl` |
 | `kinds` | `--kind` 取值集合；同一 kind 全局只允许一个 Profile 声明 |
-| `includeGate` | 是否注入 `assets/project-gate` 能力副本 |
+| `includeGate` | 是否把 `project-gate` 与 `ai-dev-control-plane` 登记为 `deps/tooling` 依赖 |
 | `projectKind` | 写入 `kaiwu.project.json` 的项目 kind，限 `application/service/library/cli/other` |
 | `renderMode` | 生成物的渲染时机，限 `static/ssr/csr`；不声明按 Profile id 缺省（`static-site` → `static`、`browser-web-app` → `csr`、其余 `ssr`） |
 
