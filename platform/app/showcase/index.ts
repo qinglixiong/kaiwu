@@ -13,13 +13,11 @@ import {
   type AssetPreviewTheme,
 } from '../../public/contracts/asset-preview/src/index.ts';
 import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
-import { REACT_PREVIEW_FACTORIES } from './react/factories.ts';
+import { previewFactoriesFor, DEFAULT_PREVIEW_FRAMEWORK } from './preview-renderers.ts';
+import type { RendererFactory } from './react/factories.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../../frontend');
-
-/** 资产 id → 平台侧渲染适配器，按渲染框架登记；Vue 位见 `./vue/index.ts`（保留位）。 */
-const RENDERER_FACTORIES = REACT_PREVIEW_FACTORIES;
 
 export interface ShowcaseEndView {
   id: AssetPreviewEnd;
@@ -93,11 +91,12 @@ function frontendManifestPaths(frontendDir: string): string[] {
   return found.sort();
 }
 
-function loadCatalogs(frontendDir: string): LoadedCatalog[] {
-  return memoized(`catalogs:${frontendDir}`, () => scanCatalogs(frontendDir));
+function loadCatalogs(frontendDir: string, framework: string): LoadedCatalog[] {
+  const factories = previewFactoriesFor(framework);
+  return memoized(`catalogs:${frontendDir}:${framework}`, () => scanCatalogs(frontendDir, factories));
 }
 
-function scanCatalogs(frontendDir: string): LoadedCatalog[] {
+function scanCatalogs(frontendDir: string, factories: Readonly<Record<string, RendererFactory>>): LoadedCatalog[] {
   const loaded: LoadedCatalog[] = [];
   for (const manifestPath of frontendManifestPaths(frontendDir)) {
     let manifest: unknown;
@@ -120,7 +119,7 @@ function scanCatalogs(frontendDir: string): LoadedCatalog[] {
       ...declared,
       version: declared.version ?? String(manifest.version ?? '0.0.0'),
     };
-    const diagnostic = RENDERER_FACTORIES[catalog.asset] === undefined ? `缺少资产 ${catalog.asset} 的平台预览渲染适配器` : undefined;
+    const diagnostic = factories[catalog.asset] === undefined ? `缺少资产 ${catalog.asset} 的平台预览渲染适配器` : undefined;
     loaded.push({ catalog, storiesPath, ...(diagnostic === undefined ? {} : { diagnostic }) });
   }
   return loaded;
@@ -145,8 +144,11 @@ function resolveStoryEnds(catalog: AssetPreviewCatalog, story: AssetPreviewStory
 }
 
 /** 供 AppContext 消费的只读工作台视图：不暴露渲染器函数，可在页面与 API 中安全序列化。 */
-export function showcaseCatalogViews(frontendDir: string = DEFAULT_FRONTEND_DIR): ShowcaseCatalogView[] {
-  return loadCatalogs(frontendDir).map(({ catalog, diagnostic }) => {
+export function showcaseCatalogViews(
+  frontendDir: string = DEFAULT_FRONTEND_DIR,
+  framework: string = DEFAULT_PREVIEW_FRAMEWORK,
+): ShowcaseCatalogView[] {
+  return loadCatalogs(frontendDir, framework).map(({ catalog, diagnostic }) => {
     const renderable = diagnostic === undefined;
     const stories: ShowcaseStoryView[] = catalog.stories.map((story) => {
       const themes = (story.themes && story.themes.length > 0 ? story.themes : ['light', 'dark']) as readonly AssetPreviewTheme[];
@@ -210,8 +212,9 @@ export function renderShowcasePreview(
   assetId: string,
   query: { story?: string | null; theme?: string | null; end?: string | null },
   frontendDir: string = DEFAULT_FRONTEND_DIR,
+  framework: string = DEFAULT_PREVIEW_FRAMEWORK,
 ): ShowcasePreviewResult {
-  const loaded = loadCatalogs(frontendDir).find((entry) => entry.catalog.asset === assetId);
+  const loaded = loadCatalogs(frontendDir, framework).find((entry) => entry.catalog.asset === assetId);
   if (!loaded) return previewError('预览不存在', `没有注册资产预览：${assetId}`);
   if (loaded.diagnostic) return previewError('预览不可用', loaded.diagnostic);
   const story: AssetPreviewStory | undefined = query.story
@@ -229,7 +232,7 @@ export function renderShowcasePreview(
     return { ...previewError('预览端不支持', `资产 ${assetId} 故事 ${story.id} 不支持端：${query.end ?? ''}`), status: 400 };
   }
   const theme = (query.theme ?? fallbackTheme) as AssetPreviewTheme;
-  const factory = RENDERER_FACTORIES[assetId];
+  const factory = previewFactoriesFor(framework)[assetId];
   if (!factory) return previewError('预览不可用', `缺少资产 ${assetId} 的平台预览渲染适配器`);
   return { status: 200, html: factory(frontendDir)(story, { theme, end }) };
 }

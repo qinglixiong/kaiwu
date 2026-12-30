@@ -61,7 +61,8 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `showcase/model/facts.ts` | 事实槽：把各类资产换算成事实位，是唯一知道声明字段名的一层；事实位按资产类别分开声明（槽位/槽位卡片/外壳/组件/主题/契约各自必须带齐），构造期缺字段直接类型报错 |
 | `showcase/react/blocks.ts` | 区块与视图登记：只吃事实位渲染 12 类区块，`ASSET_VIEWS` 登记每类资产启用哪些区块；`renderAssetView` 供页面装配 |
 | `showcase/model/glossary.ts` | 展示词典：把声明里的枚举翻成人话，缺词原样回显；新枚举值只需补一条 |
-| `showcase/react/factories.ts` | 资产 id → 平台侧预览渲染适配器（React 一家）；换框架＝新增同形状工厂表并在预览宿主按渲染框架登记，资产声明不改 |
+| `showcase/preview-renderers.ts` | 预览渲染框架登记：`PREVIEW_RENDERERS` 按框架登记工厂表（`react` 可用、`vue` 保留位），`previewFactoriesFor(framework)` 按名取、保留位与未登记名字即抛错；`showcaseCatalogViews` / `renderShowcasePreview` 的框架参数由此解析，换框架只加一行 |
+| `showcase/react/factories.ts` | 资产 id → 平台侧预览渲染适配器（React 一家）；换框架＝在 `showcase/<framework>/` 补同形状工厂表并在 `preview-renderers.ts` 登记一行，资产声明不改 |
 | `showcase/vue/index.ts` | Vue 预览渲染适配器保留位：`createVuePreviewFactories()` 签名先定死，被调用即抛错 |
 | `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/model/preview-document.ts` | 预览文档信封：样式表 + sprite + `<div id="preview-root">` 首屏标记 + 转义序列化的 `window.__KAIWU_PREVIEW__` + `/preview-client.js`，与统一应用同一套「服务端出标记、框架接管」形态 |
