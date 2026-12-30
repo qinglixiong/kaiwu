@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_ROUTES } from '../app/assets.ts';
+import { PREVIEW_CLIENT_OUTPUT } from './build-app-client.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../public/contracts/asset-preview/src/index.ts';
 import { loadAppContext } from '../app/context.ts';
 import { appRegistry, defaultRouteId, routeStates } from '../app/registry.ts';
@@ -132,12 +133,16 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
     write(preview.relative, rendered.html);
   }
   const assets = writeAssets(outDir);
+  const previewClient = path.join(REPO_ROOT, PREVIEW_CLIENT_OUTPUT);
   // 预览页与首页共用同一个预览客户端；静态站点不带服务端，只能靠这个已构建的包接管交互。
-  const previewClient = path.join(REPO_ROOT, 'platform/app/generated/preview-client.js');
-  if (fs.existsSync(previewClient)) {
-    fs.copyFileSync(previewClient, path.join(outDir, 'preview-client.js'));
-    files.push('preview-client.js');
+  // 产物是构建物、不入库：缺失时在导出这一步构建（导出本身就是构建任务），构建失败直接报错，
+  // 不静默导出一个没有交互能力的站点。
+  if (!fs.existsSync(previewClient)) {
+    const { buildAppClient, PREVIEW_CLIENT_ENTRY } = await import('./build-app-client.ts');
+    await buildAppClient({ entry: PREVIEW_CLIENT_ENTRY, outfile: previewClient });
   }
+  fs.copyFileSync(previewClient, path.join(outDir, 'preview-client.js'));
+  files.push('preview-client.js');
   return { files, assets, out: outDir };
 }
 
