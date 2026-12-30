@@ -25,7 +25,6 @@ function demoPage(): React.ReactElement {
   return React.createElement('div', { className: 'demo-stack' },
     React.createElement('section', { className: 'kw-card' },
       React.createElement('div', { className: 'demo-title' }, '概览'),
-      React.createElement('p', { className: 'demo-sub' }, '同一份令牌驱动的壳与组件：换主题只翻颜色，几何不动。'),
       React.createElement(ShellDemoActions, { actions: [
         { icon: 'plus', label: '新建' },
         { icon: 'download', label: '导出', variant: 'plain' },
