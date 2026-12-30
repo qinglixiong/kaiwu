@@ -201,7 +201,7 @@ function themeLabelOf(projection: AssetProjection, theme: AssetPreviewTheme): st
 /** 槽位在预览画布内的 DOM 定位选择器（按序尝试第一个可见节点），用于把槽位明细与真实槽位位置拉线关联。 */
 const SLOT_ANCHOR_SELECTORS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'project-switcher': ['.kw-project-switch', '.tn-project-switch', '.tn-project-title'],
-  brand: ['.kw-brand', '.kw-project-switch', '.tn-project-switch', '.tn-project-title'],
+  brand: ['.kw-project-switch .kw-project-mark', '.kw-brand', '.tn-project-mark', '.kw-project-switch', '.tn-project-switch'],
   'primary-nav': ['[data-slot="primary-nav"]', '#rail #nav-main', '#nav-main'],
   'user-menu': ['#account-trigger', '.tn-account-trigger'],
   topbar: ['#top-actions', '.tn-actions'],
@@ -247,11 +247,13 @@ function renderShellInspector(shell: ShellProjection, placements: readonly Overv
   if (activeRegionMeta !== undefined) {
     const regionSlots = placements.filter((slot) => slot.regionId === selectedRegion);
     const selectedRegionLabel = shell.regions.find((region) => region.id === selectedRegion)?.label ?? selectedRegion;
-    const cards = regionSlots.map((slot) => {
+    const cards = regionSlots.map((slot, idx) => {
       const metaText = `${slot.presentationLabel || '当前外壳无落点'}${slot.degradedToLabel ? ` · 并入 ${slot.degradedToLabel}` : ''}`;
       return h('div', { key: slot.id, className: 'aw-ov-slot-detail', 'data-ov-slot-item': slot.id },
         h('div', { className: 'aw-ov-slot-detail-head' },
-          h('strong', null, slot.label),
+          h('div', { className: 'aw-ov-slot-name' },
+            h('span', { className: 'aw-ov-slot-num' }, String(idx + 1)),
+            h('strong', null, slot.label)),
           h('span', { className: `aw-ov-chip is-${slot.tone}` }, slot.stateLabel)),
         h('div', { className: 'aw-ov-slot-detail-meta' }, metaText));
     });
@@ -577,7 +579,7 @@ export function renderOverview(
               ? renderComponentInspector(projection, showcase, catalogHref)
               : renderContractInspector(projection, catalogHref);
 
-  const slotAnchors = placements.map((slot) => ({ id: slot.id, regionId: slot.regionId, state: slot.state, selectors: SLOT_ANCHOR_SELECTORS[slot.id] ?? [] }));
+  const slotAnchors = placements.map((slot) => ({ id: slot.id, label: slot.label, regionId: slot.regionId, state: slot.state, selectors: SLOT_ANCHOR_SELECTORS[slot.id] ?? [] }));
   const data = JSON.stringify({ regions: regionMeta, item, selectedRegion: selectedRegionParam, slots: slotAnchors }).replace(/</g, '\\u003c');
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,

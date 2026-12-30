@@ -197,7 +197,7 @@ interface OverviewAtlas {
   item?: string;
   selectedRegion?: string;
   regions?: Array<{ id: string; label: string; count: number }>;
-  slots?: Array<{ id: string; regionId: string; state: string; selectors: string[] }>;
+  slots?: Array<{ id: string; label?: string; regionId: string; state: string; selectors: string[] }>;
 }
 
 /** 总览画布：桌面 1:1 / 设备画板缩放 + 骨架区域贴片（portal 渲染，组件持有节点）。 */
@@ -205,7 +205,8 @@ export function AssetOverviewHost(): React.ReactElement | null {
   const [overlayTarget, setOverlayTarget] = React.useState<HTMLElement | null>(null);
   const [regions, setRegions] = React.useState<readonly OverviewRegion[]>([]);
   const [selectedRegionUi, setSelectedRegionUi] = React.useState('');
-  const [links, setLinks] = React.useState<Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>>([]);
+  const [slotBoxes, setSlotBoxes] = React.useState<Array<{ id: string; label: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number }>>([]);
+  const [hoveredSlotId, setHoveredSlotId] = React.useState<string | null>(null);
   const rootRef = React.useRef<HTMLElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const scaleRef = React.useRef(1);
@@ -443,64 +444,97 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, []);
 
   React.useEffect(() => {
-    if (selectedRegionUi === '') { setLinks([]); return; }
-    let raf = 0;
+    if (selectedRegionUi === '') { setSlotBoxes([]); setHoveredSlotId(null); return; }
     let alive = true;
     const measure = (): void => {
       if (!alive) return;
       const iframe = iframeRef.current;
       const doc = iframe === null ? null : iframeDocument(iframe);
-      const iframeBox = iframe === null ? null : iframe.getBoundingClientRect();
-      if (doc === null || iframeBox === null || iframeBox.width < 10) { setLinks([]); raf = window.requestAnimationFrame(measure); return; }
+      const box = overlayTarget?.getBoundingClientRect();
+      if (doc === null || box === null || box === undefined || box.width < 10) { setSlotBoxes([]); return; }
       const scale = scaleRef.current || 1;
       const win = doc.defaultView;
-      const all = (metaRef.current.slots ?? []).filter((slot) => slot.regionId === selectedRegionUi && slot.state !== 'unsupported');
-      const targets = all.map((slot) => {
-        let inner: DOMRect | null = null;
+      const all = (metaRef.current.slots ?? []).filter((slot) => slot.regionId === selectedRegionUi);
+      const next = all.map((slot, idx) => {
+        if (slot.state === 'unsupported') return null;
+        let inner: { x: number; y: number; w: number; h: number } | null = null;
         for (const sel of slot.selectors) {
           const el = doc.querySelector(sel);
           if (el === null) continue;
-          const elRect = el.getBoundingClientRect();
           const st = win?.getComputedStyle(el);
-          if (elRect.width < 2 || elRect.height < 2 || st?.display === 'none' || st?.visibility === 'hidden') continue;
-          inner = elRect;
+          if (st?.display === 'none' || st?.visibility === 'hidden') continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2 || r.right <= 1 || r.bottom <= 1) continue;
+          let bottom = r.bottom;
+          // 容器尾部若含大段无子元素的空白（如撑满侧栏高度的导航容器），收到最后一个可见子元素底部，避免框叠住底部槽位
+          const kids = Array.from(el.children).filter((kid) => {
+            const ks = win?.getComputedStyle(kid);
+            return ks?.display !== 'none' && kid.getBoundingClientRect().height > 2;
+          });
+          if (kids.length > 0) {
+            const lastBottom = Math.max(...kids.map((kid) => kid.getBoundingClientRect().bottom));
+            if (bottom - lastBottom > 48) bottom = lastBottom + 4;
+          }
+          inner = { x: r.left, y: r.top, w: r.width, h: bottom - r.top };
           break;
         }
         if (inner === null) return null;
-        const card = document.querySelector(`[data-ov-slot-item="${CSS.escape(slot.id)}"]`);
-        if (card === null) return null;
-        const cr = card.getBoundingClientRect();
-        const fromLeft = (cr.left + cr.width / 2) < (iframeBox.left + iframeBox.width / 2);
-        const x1 = fromLeft ? iframeBox.left + inner.left * scale : iframeBox.left + inner.right * scale;
-        const y1 = iframeBox.top + (inner.top + inner.height / 2) * scale;
-        const x2 = fromLeft ? cr.right : cr.left;
-        const y2 = cr.top + Math.min(cr.height / 2, 18);
-        return { id: slot.id, x1, y1, x2, y2 };
-      }).filter((item): item is { id: string; x1: number; y1: number; x2: number; y2: number } => item !== null);
-
-      const fanned: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
-      let prevY = -Infinity;
-      for (const item of targets) {
-        const y1 = Math.max(item.y1, prevY + 22);
-        fanned.push({ ...item, y1 });
-        prevY = y1;
+        return { id: slot.id, label: slot.label ?? slot.id, index: idx + 1, degraded: slot.state === 'degraded', x: inner.x * scale, y: inner.y * scale, w: inner.w * scale, h: inner.h * scale };
+      }).filter((item): item is { id: string; label: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number } => item !== null);
+      for (let i = 0; i < next.length; i++) {
+        const a = next[i];
+        if (a === null || a === undefined) continue;
+        for (let j = 0; j < next.length; j++) {
+          if (i === j) continue;
+          const b = next[j];
+          if (b === null || b === undefined) continue;
+          if (a.y < b.y - 4 && a.y + a.h > b.y - 4) a.h = Math.max(16, b.y - 6 - a.y);
+        }
       }
-      setLinks((prev) => (prev.length === fanned.length && fanned.every((n, i) => {
+      setSlotBoxes((prev) => (prev.length === next.length && next.every((n, i) => {
         const p = prev[i];
-        return p !== undefined && p.id === n.id && Math.abs(p.x1 - n.x1) < 0.5 && Math.abs(p.y1 - n.y1) < 0.5 && Math.abs(p.x2 - n.x2) < 0.5 && Math.abs(p.y2 - n.y2) < 0.5;
-      }) ? prev : fanned));
-      raf = window.requestAnimationFrame(measure);
+        return p !== undefined && p.id === n.id && Math.abs(p.x - n.x) < 0.5 && Math.abs(p.y - n.y) < 0.5 && Math.abs(p.w - n.w) < 0.5 && Math.abs(p.h - n.h) < 0.5;
+      }) ? prev : next));
     };
     measure();
-    return () => { alive = false; window.cancelAnimationFrame(raf); };
-  }, [selectedRegionUi]);
+    const t1 = window.setTimeout(measure, 200);
+    const t2 = window.setTimeout(measure, 600);
+    window.addEventListener('resize', measure);
+    return () => { alive = false; window.clearTimeout(t1); window.clearTimeout(t2); window.removeEventListener('resize', measure); };
+  }, [selectedRegionUi, regions.length, overlayTarget]);
+
+  React.useEffect(() => {
+    document.querySelectorAll('[data-ov-slot-item]').forEach((el) => {
+      el.classList.toggle('is-hover', hoveredSlotId !== null && el.getAttribute('data-ov-slot-item') === hoveredSlotId);
+    });
+  }, [hoveredSlotId, slotBoxes]);
+
+  React.useEffect(() => {
+    const onOver = (event: Event): void => {
+      const target = event.target instanceof Element ? event.target : null;
+      const card = target?.closest('[data-ov-slot-item]');
+      if (card !== null && card !== undefined) setHoveredSlotId(card.getAttribute('data-ov-slot-item'));
+    };
+    const onOut = (event: Event): void => {
+      const e = event as PointerEvent;
+      const target = e.target instanceof Element ? e.target : null;
+      const card = target?.closest('[data-ov-slot-item]');
+      if (card !== null && card !== undefined) {
+        const next = e.relatedTarget instanceof Node ? card.contains(e.relatedTarget) : false;
+        if (!next) setHoveredSlotId(null);
+      }
+    };
+    document.addEventListener('pointerover', onOver);
+    document.addEventListener('pointerout', onOut);
+    return () => { document.removeEventListener('pointerover', onOver); document.removeEventListener('pointerout', onOut); };
+  }, []);
 
   const layer = layerRef.current;
   const pins = (overlayTarget !== null && regions.length > 0 && (layer === 'slot' || layer === 'shell')) ? (() => {
   return regions.map((region) => {
     if (layer === 'slot' && region.count === 0) return null;
     return React.createElement('button', {
-      key: region.id, type: 'button', className: 'aw-ov-region-hot',
+      key: region.id, type: 'button', className: selectedRegionUi !== '' && selectedRegionUi !== region.id ? 'aw-ov-region-hot is-region-dim' : 'aw-ov-region-hot',
       'data-ov-hot-region': region.id,
       'aria-pressed': selectedRegionUi === region.id ? 'true' : 'false',
       'aria-label': `${region.label}，${region.count} 个槽位`,
@@ -517,22 +551,22 @@ export function AssetOverviewHost(): React.ReactElement | null {
   if (overlayTarget !== null && pins.length > 0) {
     nodes.push(createPortal(React.createElement(React.Fragment, null, pins), overlayTarget));
   }
-  if (links.length > 0 && typeof document !== 'undefined') {
-    const wires = links.map((link, idx) => {
-      const { x1, y1, x2, y2 } = link;
-      const dir = x2 >= x1 ? 1 : -1;
-      const dx = Math.max(32, Math.abs(x2 - x1) * 0.5);
-      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dir * dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dir * dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-      return React.createElement('g', { key: link.id },
-        React.createElement('path', { className: 'aw-ov-link-draw', d, pathLength: 1, style: { animationDelay: `${idx * 0.05}s` } }),
-        React.createElement('path', { className: 'aw-ov-link-flow', d, pathLength: 1, style: { animationDelay: `${idx * 0.13}s` } }),
-        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x1, cy: y1, r: 2.5 }),
-        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x2, cy: y2, r: 3 }));
+  if (overlayTarget !== null && slotBoxes.length > 0) {
+    const focused = hoveredSlotId !== null;
+    const boxes = slotBoxes.map((item) => {
+      const cls = focused
+        ? (item.id === hoveredSlotId ? 'aw-ov-slot-box is-focus' : 'aw-ov-slot-box is-dim')
+        : (item.degraded ? 'aw-ov-slot-box is-degraded' : 'aw-ov-slot-box');
+      return React.createElement('div', {
+        key: item.id,
+        className: cls,
+        'data-ov-slot-box': item.id,
+        style: { left: `${Math.round(item.x)}px`, top: `${Math.round(item.y)}px`, width: `${Math.round(item.w)}px`, height: `${Math.round(item.h)}px`, zIndex: focused && item.id === hoveredSlotId ? 20 : 5 },
+        onMouseEnter: () => setHoveredSlotId(item.id),
+        onMouseLeave: () => setHoveredSlotId(null),
+      }, React.createElement('span', { className: 'aw-ov-slot-badge' }, String(item.index)));
     });
-    nodes.push(createPortal(
-      React.createElement('svg', { className: 'aw-ov-link-svg', 'aria-hidden': 'true', key: `wires-${selectedRegionUi}` }, wires),
-      document.body,
-    ));
+    nodes.push(createPortal(React.createElement('div', { className: 'aw-ov-slot-layer' }, boxes), overlayTarget));
   }
   return React.createElement(React.Fragment, null, nodes) as unknown as React.ReactElement;
 }
