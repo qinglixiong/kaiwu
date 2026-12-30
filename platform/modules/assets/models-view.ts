@@ -157,7 +157,7 @@ export function renderRuntimeConfigView(
     ...DIM_ROWS.map((row) => {
       const entries = catalog.filter((e) => e.slot === row.dimension);
       if (entries.length === 0) return null;
-      return group(row.dimension, row.ariaLabel.replace('方式', '').replace('目标', ''), h(ReactTabs, {
+      return group(row.dimension, ({ framework: '框架', renderMode: '渲染', storage: '存储', deployTarget: '部署' } as const)[row.dimension], h(ReactTabs, {
         tabsKey: row.tabsKey,
         items: entries.map((e) => ({ id: e.id, label: (e.status === 'reserved' ? `${COMPACT_LABELS[e.id] ?? e.id}（预留）` : (COMPACT_LABELS[e.id] ?? configOptionLabel(e.id))) })),
         value: target[row.dimension] ?? '', ariaLabel: row.ariaLabel, inline: true, disablePicker: true, level: 'secondary',
