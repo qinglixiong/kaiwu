@@ -10,6 +10,8 @@ import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/model/projection.ts';
 import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
+import { buildPlatformModelGraph } from '../model/graph.ts';
+import { projectLearningJourney } from '../model/learning-journey.ts';
 import { resolveAppShape } from './app-shapes/index.ts';
 import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
@@ -25,6 +27,7 @@ import type {
 } from './types.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '../..');
 const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
 const FRONTEND_DIR = path.resolve(HERE, '../frontend');
 
@@ -271,6 +274,8 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     catalog: readCatalog(resourcesRoot),
     showcase: showcaseCatalogViews(frontendDirOf(resourcesRoot)),
     projection: loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements()),
+    // 模型图读盘只在装配处发生一次：客户端可达的页面模块据此保持零 node 依赖。
+    learningJourney: projectLearningJourney(buildPlatformModelGraph(resourcesRoot ?? REPO_ROOT)),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,

@@ -5,9 +5,7 @@
  * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；页面不按资产手写结构。
  */
 import * as React from 'react';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { buildPlatformModelGraph, projectLearningJourney, type LearningJourney } from '../../model/index.ts';
+import type { LearningJourney } from '../../model/learning-journey.ts';
 import { renderLearningJourney } from './journey-view.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
@@ -322,7 +320,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       showcase: withPreviewLinks(ctx, ctx.showcase),
       category: page.category,
       links: routeLinks(ctx, 'assets.catalog'),
-      journey: projectLearningJourney(buildPlatformModelGraph(ctx.resourcesRoot ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'))),
+      journey: ctx.learningJourney,
     };
   },
   view(data: AssetsData): React.ReactNode {
