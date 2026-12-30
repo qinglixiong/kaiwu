@@ -101,3 +101,25 @@ test('路由级 renderMode 优先于应用形态：csr 页不出首屏标记', a
   assert.equal(app?.renderMode, 'csr');
   assert.equal(await resolver(new URL('/nope', 'https://example.com')), null, '未命中必须交给宿主 404');
 });
+
+test('平台数据接口：按路径取同一份 load 结果，未知路径 404', async () => {
+  const { createServer } = await import('node:http');
+  const { mkdtemp } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createProductAppHost } = await import('../../app/product-host.ts');
+  const distDir = await mkdtemp(join(tmpdir(), 'kw-data-'));
+  const resolver = async (url: URL) => (url.pathname === '/' ? { title: '首页', markup: '<main>ok</main>', data: { greeting: '你好', n: 1 } } : null);
+  const server = createServer(createProductAppHost({ distDir, renderPage: resolver, pageResolver: resolver }));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+  try {
+    const ok = await fetch(`http://127.0.0.1:${port}/api/data?path=/`);
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), { data: { greeting: '你好', n: 1 } });
+    const missing = await fetch(`http://127.0.0.1:${port}/api/data?path=/nope`);
+    assert.equal(missing.status, 404, '未知路径必须 404，不返回空数据充数');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

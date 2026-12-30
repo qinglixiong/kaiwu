@@ -32,7 +32,12 @@ export interface ProductAppHostOptions {
   readonly api?: Readonly<Record<string, (url: URL) => Promise<unknown> | unknown>>;
   /** 客户端入口脚本（相对站点根），缺省 `app.js`。 */
   readonly clientEntry?: string;
+  /** 页面解析器：给了就自动提供 `/api/data`，让客户端按路径取同一份 `load` 结果。 */
+  readonly pageResolver?: (url: URL) => Promise<ProductDocument | null>;
 }
+
+/** 数据接口载荷上限：超过说明页面 `load` 返回了不该塞进响应体的东西。 */
+const DATA_PAYLOAD_LIMIT = 1024 * 1024;
 
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -113,6 +118,24 @@ export function createProductAppHost(options: ProductAppHostOptions): (request: 
   return (request, response) => {
     void (async () => {
       const url = new URL(request.url ?? '/', 'http://localhost');
+      if (url.pathname === '/api/data') {
+        const target = new URL(url.searchParams.get('path') ?? '/', url.origin);
+        const document = await options.pageResolver?.(target);
+        if (!document) {
+          response.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
+          response.end(JSON.stringify({ error: 'not-found', path: target.pathname }) + '\n');
+          return;
+        }
+        const body = JSON.stringify({ data: document.data ?? null });
+        if (body.length > DATA_PAYLOAD_LIMIT) {
+          response.writeHead(500, { 'content-type': 'application/json; charset=utf-8' });
+          response.end(JSON.stringify({ error: 'payload-too-large', limit: DATA_PAYLOAD_LIMIT }) + '\n');
+          return;
+        }
+        response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+        response.end(body + '\n');
+        return;
+      }
       const handler = options.api?.[url.pathname];
       if (handler) {
         const payload = await handler(url);

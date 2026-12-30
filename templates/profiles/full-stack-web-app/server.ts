@@ -46,6 +46,7 @@ async function main(): Promise<void> {
   const handler = createProductAppHost({
     distDir: dist,
     renderPage: resolvePage,
+    pageResolver: resolvePage,
     api: {
       '/api/health': () => {
         const data = appData();
