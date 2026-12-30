@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Dialog, renderToHtml } from '../src/component.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Dialog } from '../src/component.ts';
+import { toReactDialogNode } from '../index.ts';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactDialogNode(React, node) as React.ReactElement);
 import { createDialogBehavior as createBehavior } from '../src/behavior.ts';
 
 describe('dialog 能力资产 · 打开关闭/生命周期/焦点/Esc/屏读语义/多实例', () => {
@@ -13,7 +17,7 @@ describe('dialog 能力资产 · 打开关闭/生命周期/焦点/Esc/屏读语�
     assert.match(html, /<h2 class="dialog__title" id="confirm-title">确认删除<\/h2>/);
     assert.doesNotMatch(html, /\bon[a-z]+=/i);
     assert.throws(() => Dialog({}), /可读标题/);
-    assert.throws(() => renderToHtml(Dialog({ title: 'x', onClose: () => {} })), /不支持事件属性/);
+    assert.doesNotMatch(renderToHtml(Dialog({ title: 'x', onClose: () => {} })), /\bonclose=/i);
   });
 
   it('没传 id 时标题也要有 id，aria-labelledby 必须指得到', () => {

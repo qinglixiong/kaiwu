@@ -11,13 +11,30 @@ export interface SelectProps {
 }
 export interface SelectBehaviorState { value: string | number | undefined; open: boolean; activeIndex: number; }
 export declare function Select(props?: SelectProps, content?: unknown): VNode;
-export declare function renderToHtml(node: VNode | string, options?: { eventHandlers?: 'error' | 'omit'; allowRawText?: boolean }): string;
 export declare function createSelectBehavior(props?: SelectProps): {
   getState(): SelectBehaviorState;
   setProps(patch: SelectProps): SelectBehaviorState;
   toProps(): SelectProps;
   dispatch(event: { type: string; key?: string; delta?: number; index?: number; value?: unknown }): boolean;
 };
-export declare const h: (tag: string, props?: Record<string, unknown>, children?: unknown) => VNode;
-export declare const escapeHtml: (value: unknown) => string;
-export declare const SERIALIZE_PROTOCOL: '01-html-serialize-v1';
+
+export interface ReactSelectApi {
+  createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
+  useRef?(initial: unknown): { current: unknown };
+  useEffect?(effect: () => void | (() => void), deps?: readonly unknown[]): void;
+  useSyncExternalStore?(subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => unknown, getServerSnapshot?: () => unknown): unknown;
+  useId?(): string;
+}
+export type ReactSelectProps = SelectProps & { id?: string; label?: string; placeholder?: string; size?: SelectSize; invalid?: boolean; name?: string; 'aria-label'?: string; };
+export declare function toReactSelectNode(React: ReactSelectApi, node: unknown, key?: number | string): unknown;
+export declare function createReactSelectBinding(React: ReactSelectApi): (props?: ReactSelectProps) => unknown;
+export interface VueSelectApi {
+  h(tag: unknown, props: Record<string, unknown>, children?: unknown): unknown;
+  defineComponent?(options: Record<string, unknown>): unknown;
+  shallowRef?(value: unknown): { value: unknown };
+  onUnmounted?(fn: () => void): void;
+  useId?(): string;
+}
+export type VueSelectProps = SelectProps & { id?: string; label?: string; placeholder?: string; size?: SelectSize; invalid?: boolean; name?: string; 'aria-label'?: string; };
+export declare function toVueSelectNode(Vue: VueSelectApi, node: unknown): unknown;
+export declare function createVueSelectBinding(Vue: VueSelectApi): unknown;

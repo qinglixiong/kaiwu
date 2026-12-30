@@ -1,12 +1,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Switch, renderToHtml, h } from '../index.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Switch, toReactSwitchNode } from '../index.ts';
+import { h } from '#kaiwu/view-runtime';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactSwitchNode(React, node) as React.ReactElement);
 
 describe('switch 能力资产 · 结构/语义/状态/状态文案', () => {
   it('结构：原生 checkbox 加 role=switch，轨道与滑块 aria-hidden，label 建立关联', () => {
     const html = renderToHtml(Switch({ id: 'auto', name: 'autoPublish', value: '1', label: '自动发布', checked: true }), { eventHandlers: 'omit' });
     assert.match(html, /<div class="switch" data-size="md" data-state="default" data-invalid="false">/);
-    assert.match(html, /<input class="switch__field" type="checkbox" role="switch"[^>]* id="auto"[^>]* name="autoPublish"[^>]* value="1"[^>]* checked/);
+    assert.match(html, /<input class="switch__field" type="checkbox" role="switch"[^>]* id="auto"[^>]* name="autoPublish"[^>]* checked[^>]* value="1"/);
     assert.match(html, /<label class="switch__control" for="auto">/);
     assert.match(html, /<span class="switch__track" aria-hidden="true"><span class="switch__thumb"><\/span><\/span>/);
     assert.match(html, /<span class="switch__label">自动发布/);
@@ -44,6 +48,6 @@ describe('switch 能力资产 · 结构/语义/状态/状态文案', () => {
     assert.throws(() => Switch({ unknown: true } as never), /未登记属性/);
     assert.throws(() => Switch({ size: 'xl' as never }), /不在标准取值内/);
     assert.throws(() => Switch({ disabled: 'yes' as never }), /必须是布尔值/);
-    assert.throws(() => renderToHtml(Switch({ onChange: () => {} })), /不支持事件属性/);
+    assert.doesNotMatch(renderToHtml(Switch({ onChange: () => {} })), /\bonchange=/i);
   });
 });

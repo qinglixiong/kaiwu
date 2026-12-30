@@ -159,7 +159,6 @@
         "Button(props, label): VNode",
         "createButtonController(props): Controller<ButtonState>",
         "buttonReducer / buttonActions / selectButtonBusy",
-        "h / cls / portal / fragment / text / iconVNode",
         "appearance/look.css + appearance/appearance.json"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/button --project <项目目录>",
@@ -183,17 +182,14 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/components/cascade-dropdown/contract.d.ts",
-      "summary": "index.ts 公开入口（跨包只从这里 import renderCascadeDropdown / renderCascadeDropdownTrigger 与类型，不 import 内部 src/）",
+      "summary": "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
       "dependencies": [
         "cascade-nav",
         "tabs",
         "trigger-contract"
       ],
       "publicSurface": [
-        "index.ts 公开入口（跨包只从这里 import renderCascadeDropdown / renderCascadeDropdownTrigger 与类型，不 import 内部 src/）",
         "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
-        "renderCascadeDropdownTrigger(props)：挂在每个横向标准行容器行末的触发按钮，几何对齐标准行高",
-        "renderCascadeDropdown(data)：隐藏的触发式浮层宿主与声明数据，按需从触发级展开竖列，列宽列高固定、列内滚动、逐级向右展开",
         "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
         "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
         "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
@@ -256,8 +252,6 @@
         "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
         "createReactCheckboxBinding(ReactApi) / toReactCheckboxNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Checkbox(props, content?): VNode（原生 input[type=checkbox] 承担状态、Space 与表单提交；content 支持徽标等富文本标签）",
-        "renderToHtml(node, options): string",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/checkbox.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -288,9 +282,7 @@
         "index.ts 公开入口（跨包只从这里 import Dialog、React 绑定与类型，不 import 内部 src/）",
         "createReactDialogBinding(ReactApi) / toReactDialogNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Dialog(props, content?): VNode",
-        "renderToHtml(node, options): string",
         "createDialogBehavior(props, options): Behavior（可选轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/dialog.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -321,9 +313,7 @@
         "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
         "createReactInputBinding(ReactApi) / toReactInputNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Input(props, content?): VNode（multiline=true 输出多行文本域 textarea，共用标签/提示/校验语义）",
-        "renderToHtml(node, options): string",
         "createInputBehavior(props, options): Behavior（可选轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -354,15 +344,13 @@
       ],
       "publicSurface": [
         "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
-        "Select(props, content?): VNode（兼容入口）",
-        "renderToHtml(node, options): string",
+        "Select(props, content?): 声明式核心入口（仅供官方绑定内部翻译，不再作为公开消费形态）",
         "renderSelectView(model, state, dispatch, options): VNode（S07 声明式视图）",
         "createSelectModel / initialSelectState / transition(state, model, action)（S05 纯状态机）",
         "createSelectController(host?)（S06 宿主无关控制器）",
         "createReactSelectBinding(ReactApi) / createVueSelectBinding(VueApi)（S06 注入式宿主绑定）",
         "SELECT_VECTORS / SELECT_HOST_SCENARIOS / runSelectCoreConformance（共享 conformance）",
         "createSelectBehavior(props): Behavior（兼容轻量适配器）",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "开合与显式关闭（点击触发、Esc、确认候选项）消费平台统一触发契约 trigger-contract 的 closed / pinned 两态与关闭白名单",
         "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）"
@@ -394,8 +382,6 @@
         "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
         "createReactSwitchBinding(ReactApi) / toReactSwitchNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Switch(props, content?): VNode（原生 input[type=checkbox][role=switch] 承担状态、Space 与表单提交；checkedLabel/uncheckedLabel 提供状态文案）",
-        "renderToHtml(node, options): string",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/switch.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],
@@ -420,14 +406,12 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/components/table/contract.d.ts",
-      "summary": "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
+      "summary": "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
       "dependencies": [],
       "publicSurface": [
-        "index.ts 公开入口（跨包只从这里 import Table 与类型，不 import 内部 src/）",
+        "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
         "createReactTableBinding(ReactApi) / toReactTableNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Table(props): VNode",
-        "renderToHtml(node, options): string (01-html-serialize-v1)",
-        "h / cls / fragment / text / iconVNode / escapeHtml",
         "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
         "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
@@ -454,14 +438,12 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/components/tabs/contract.d.ts",
-      "summary": "index.ts 公开入口（跨包只从这里 import renderTabs 与类型，不 import 内部 src/）",
+      "summary": "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
       "dependencies": [
         "trigger-contract"
       ],
       "publicSurface": [
-        "index.ts 公开入口（跨包只从这里 import renderTabs 与类型，不 import 内部 src/）",
         "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
-        "renderTabs(props): string（WAI-ARIA Tabs 标准行容器页签，disablePicker 可关闭网格快选浮层）",
         "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
         "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）"
@@ -670,7 +652,7 @@
     },
     {
       "asset": "view-runtime",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/frontend/runtime/view-runtime",
       "sourceExists": true,
       "legacySource": false,
@@ -678,11 +660,14 @@
       "kind": "runtime",
       "side": "frontend",
       "contractSurface": true,
-      "removable": false,
+      "removable": true,
       "contract": "platform/frontend/runtime/view-runtime/contract.d.ts",
-      "summary": "",
+      "summary": "VNode 协议（01-vnode-v1）与 h / fragment / portal / text / iconVNode / cls",
       "dependencies": [],
-      "publicSurface": [],
+      "publicSurface": [
+        "VNode 协议（01-vnode-v1）与 h / fragment / portal / text / iconVNode / cls",
+        "声明式属性校验 assertProps / pickEnum / pickBool / pickFn / pickDataAriaProps"
+      ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/runtime/view-runtime --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> view-runtime",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> view-runtime",
@@ -710,8 +695,6 @@
         "index.ts 公开入口（跨包只从这里 import ListTemplate、React 绑定与类型，不 import 内部 src/）",
         "createReactListTemplateBinding(ReactApi) / toReactListNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "ListTemplate(props): VNode（列表页骨架；header / toolbar / collection / footer 由宿主以 VNode 注入，state 驱动必备状态）",
-        "renderToHtml(node, options): string",
-        "h / cls / fragment / text / escapeHtml / assertProps",
         "appearance/look.css + appearance/appearance.json（骨架布局与多端折叠规则，只消费驾驶舱令牌）",
         "appearance/look.css 由平台应用样式栈登记为 /assets/template-list.css（与令牌/主题同栈加载，页面与预览不内联）"
       ],

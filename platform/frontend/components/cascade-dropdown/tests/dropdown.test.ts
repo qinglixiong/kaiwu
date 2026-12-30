@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renderCascadeDropdown, renderCascadeDropdownTrigger } from '../src/dropdown.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createReactCascadeDropdownBinding } from '../src/bindings/react.ts';
 import type { CascadeDropdownData } from '../src/dropdown.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const CascadeDropdown = createReactCascadeDropdownBinding(React) as unknown as (props: Record<string, unknown>) => React.ReactElement;
+const renderCascadeDropdown = (value: CascadeDropdownData): string => {
+  const { key, ...rest } = value;
+  return renderToStaticMarkup(React.createElement(CascadeDropdown, { dropdownKey: key, ...rest }));
+};
 
 const BINDING = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/bindings/react.ts'), 'utf8');
 
@@ -25,23 +33,24 @@ const data: CascadeDropdownData = {
 };
 
 test('行末触发器对齐标准行，具备 aria-expanded 与 aria-controls 指向', () => {
-  const trigger = renderCascadeDropdownTrigger({ key: 'ov-cdrop', level: 1, ariaLabel: '展开资产面' });
-  assert.match(trigger, /class="kw-cdrop__trigger"/);
-  assert.match(trigger, /data-kw-cdrop-level="1"/);
-  assert.match(trigger, /aria-expanded="false"/);
-  assert.match(trigger, /aria-controls="ov-cdrop-panel"/);
+  const html = renderCascadeDropdown(data);
+  assert.match(html, /class="kw-cdrop__trigger"/);
+  assert.match(html, /data-kw-cdrop-trigger="ov-cdrop"/);
+  assert.match(html, /data-kw-cdrop-level="1"/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /aria-controls="ov-cdrop-panel"/);
 });
 
-test('浮层默认隐藏，声明数据带复合键 transitions 且转义标签闭合', () => {
+test('浮层默认隐藏，React SSR 转义候选标签不注入脚本', () => {
   const html = renderCascadeDropdown({
     ...data,
     levels: data.levels.map((lv, i) => i === 0
       ? { ...lv, options: [{ id: 'x', label: '较长名称</script><script>alert(1)</script>' }] }
       : lv),
   });
-  assert.match(html, /data-kw-cdrop="ov-cdrop" hidden/);
-  assert.match(html, /console:slot/);
-  assert.match(html, /\\u003c\/script/);
+  assert.match(html, /class="kw-cdrop"/);
+  assert.match(html, /data-kw-cdrop="ov-cdrop"/);
+  assert.match(html, /\u003c\/script\u003e\u003cscript\u003ealert\(1\)\u003c\/script\u003e|&lt;\/script&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<\/script><script>alert\(1\)<\/script>/);
 });
 

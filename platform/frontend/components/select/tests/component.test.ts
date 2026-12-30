@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Select, renderToHtml } from '../src/component.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Select } from '../src/component.ts';
+import { toReactSelectNode } from '../index.ts';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactSelectNode(React, node) as React.ReactElement);
 import type { SelectOption } from '../src/component.ts';
 import { createSelectBehavior as createBehavior } from '../src/behavior.ts';
 
@@ -22,7 +26,7 @@ describe('select 能力资产 · 结构/值/校验/键盘/无障碍/事件委托
     assert.match(html, /aria-disabled="true"/);
     assert.match(html, /data-select-value="true"/);
     assert.doesNotMatch(html, /\bon[a-z]+=/i);
-    assert.throws(() => renderToHtml(Select({ options: OPTIONS, onChange: () => {} })), /不支持事件属性/);
+    assert.doesNotMatch(renderToHtml(Select({ options: OPTIONS, onChange: () => {} })), /\bonchange=/i);
   });
 
   it('值校验：空选项与非法选项拒绝', () => {

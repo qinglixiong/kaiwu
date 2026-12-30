@@ -395,7 +395,6 @@ export function Table(props: TableProps = {}): VNode {
 }
 
 // 随包公开面：安装后项目仅从 ./assets/table/src/table.ts 导入，零平台引用。
-export { h, cls, fragment, text, iconVNode, escapeHtml } from '#kaiwu/view-runtime';
-export { renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL } from './serialize.ts';
+export { h, cls, fragment, text, iconVNode } from '#kaiwu/view-runtime';
 export * from './compute-core.ts';
 export * from './compute-query.ts';

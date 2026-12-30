@@ -35,6 +35,7 @@ export function toReactListNode(React: ReactListNodeApi, node: unknown, key?: st
   }
   if (key !== undefined) translatedProps['key'] = key;
   const translatedChildren = children.map((child, index) => toReactListNode(React, child, index)).filter((child) => child !== null);
+  if (node['tag'] === '#fragment' || node['tag'] === '#portal') return translatedChildren;
   return React.createElement(node['tag'], translatedProps, ...translatedChildren);
 }
 

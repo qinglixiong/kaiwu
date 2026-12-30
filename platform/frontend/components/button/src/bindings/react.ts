@@ -65,6 +65,7 @@ export function toReactButtonNode(React: ReactButtonApi, node: unknown, key?: st
   const translatedChildren = children
     .map((child, index) => toReactButtonNode(React, child, index))
     .filter((child) => child !== null);
+  if (node['tag'] === '#fragment' || node['tag'] === '#portal') return translatedChildren;
   return React.createElement(node['tag'], translatedProps, ...translatedChildren);
 }
 

@@ -9,7 +9,11 @@ import {
   normalizeOptions,
   transition,
 } from '../src/core.ts';
-import { Select, renderToHtml } from '../src/component.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Select } from '../src/component.ts';
+import { toReactSelectNode } from '../index.ts';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactSelectNode(React, node) as React.ReactElement);
 import { createSelectBehavior } from '../src/behavior.ts';
 import { createSelectController } from '../src/bindings/controller.ts';
 import {
@@ -175,6 +179,6 @@ describe('select 声明式兼容层与无障碍语义', () => {
     assert.match(html, /aria-activedescendant="pick-option-2"/);
     assert.match(html, /id="pick-option-2"/);
     assert.match(html, /data-active="true"/);
-    assert.match(html, /<input type="hidden" name="tenant" value="c" data-select-value="true"/);
+    assert.match(html, /<input type="hidden" data-select-value="true" name="tenant" value="c"\/>/);
   });
 });

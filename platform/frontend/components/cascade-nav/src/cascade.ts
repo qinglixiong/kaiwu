@@ -9,7 +9,7 @@
  * - 诚实高亮：浏览路径与打开路径在本级之前分叉时，本级不高亮为打开态。
  *
  * 本包不渲染 DOM、不依赖任何框架或具体组件；宿主把每行结果喂给自己的标准行容器
- * （平台里即 renderTabs，挂在 .kw-row 上），宿主差异留在 binding。
+ * （平台里即 tabs 的 React 绑定，挂在 .kw-row 上），宿主差异留在 binding。
  */
 
 export interface CascadeOption {

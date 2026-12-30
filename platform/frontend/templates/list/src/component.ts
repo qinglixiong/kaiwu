@@ -86,4 +86,4 @@ export function ListTemplate(props: ListTemplateProps = {}): VNode {
   ]);
 }
 
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertProps, pickEnum, pickDataAriaProps, SERIALIZE_PROTOCOL } from '#kaiwu/view-runtime';
+export { h, cls, fragment, text, assertProps, pickEnum, pickDataAriaProps } from '#kaiwu/view-runtime';

@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { toReactTableNode } from '../index.ts';
 import {
-  Table, renderToHtml, h, escapeHtml, assertSafeUrl, SERIALIZE_PROTOCOL,
+  Table, h,
   normalizeColumns, applyTableQuery, toggleSort, sortRows, paginateRows,
   toggleRowSelection, toggleAllPageSelection, selectionSummary,
 } from '../src/table.ts';
+const renderToHtml = (node: unknown, _options?: unknown): string => renderToStaticMarkup(toReactTableNode(React, node) as React.ReactElement);
 import type { TableColumn, TableProps } from '../src/table.ts';
-/* A01 Table 竖切等价的冻结快照（采集自 A01View Table + 01-html-serialize-v1，eventHandlers: omit）。
+/* 冻结快照：Table 声明式结构经官方 React 绑定 SSR 输出。
    冻结后本资产可在项目内独立测试，不依赖平台源码路径。 */
-const A01_TABLE_SNAPSHOT = '<div class="table-shell" data-variant="default" data-density="standard" data-mode="client" data-state="default"><div class="table__scroll" role="region" aria-label="价目表" tabindex="0"><table class="table" data-density="standard" data-variant="default" data-state="default"><caption class="table__caption">价目表</caption><colgroup><col class="table__select-col"><col data-col="name"><col data-col="amount"></colgroup><thead class="table__head"><tr><th scope="col" class="table__select-cell"><input type="checkbox" class="table__checkbox" data-select-all="page" aria-label="全选当前页" aria-checked="false"></th><th scope="col" class="table__head-cell is-align-start" data-col-key="name"><span class="table__head-inner"><button type="button" class="table__sort" data-sort-field="name" data-sort-dir="none" aria-label="商品，未排序" title="点击排序；Shift+点击追加多键排序"><span class="table__sort-label">商品</span><span class="table__sort-indicator" aria-hidden="true">↕</span></button><span class="table__resizer" role="separator" aria-orientation="vertical" aria-label="调整列宽：商品" aria-valuemin="48" aria-valuemax="1200" aria-valuenow="48" tabindex="0" data-resize-field="name"></span></span></th><th scope="col" class="table__head-cell is-align-end" data-col-key="amount" aria-sort="ascending"><span class="table__head-inner"><button type="button" class="table__sort" data-sort-field="amount" data-sort-dir="asc" aria-label="金额，升序" title="点击排序；Shift+点击追加多键排序"><span class="table__sort-label">金额</span><span class="table__sort-indicator" aria-hidden="true">▲</span></button><span class="table__resizer" role="separator" aria-orientation="vertical" aria-label="调整列宽：金额" aria-valuemin="48" aria-valuemax="1200" aria-valuenow="48" tabindex="0" data-resize-field="amount"></span></span></th></tr></thead><tbody class="table__body"><tr class="table__row" data-row-key="e"><td class="table__select-cell"><input type="checkbox" class="table__checkbox" data-row-select="e" aria-label="选择行 e"></td><td class="table__cell is-align-start" data-field="name"><span class="table__cell-text">西瓜</span></td><td class="table__cell is-align-end" data-field="amount"><span class="table__cell-text">3</span></td></tr><tr class="table__row" data-row-key="b"><td class="table__select-cell"><input type="checkbox" class="table__checkbox" data-row-select="b" aria-label="选择行 b"></td><td class="table__cell is-align-start" data-field="name"><span class="table__cell-text">香蕉</span></td><td class="table__cell is-align-end" data-field="amount"><span class="table__cell-text">5</span></td></tr></tbody></table></div><div class="table__pagination" role="navigation" aria-label="分页"><span class="table__pagination-summary" data-page-summary="">共 5 条 · 第 1 / 3 页</span><span class="table__pagination-controls"><button type="button" class="table__page-btn" data-page-action="prev" disabled>上一页</button><button type="button" class="table__page-btn" data-page-action="next">下一页</button></span></div></div>';
+const A01_TABLE_SNAPSHOT = '<div class="table-shell" data-variant="default" data-density="standard" data-mode="client" data-state="default"><div class="table__scroll" role="region" aria-label="价目表" tabindex="0"><table class="table" data-density="standard" data-variant="default" data-state="default"><caption class="table__caption">价目表</caption><colgroup><col class="table__select-col"/><col data-col="name"/><col data-col="amount"/></colgroup><thead class="table__head"><tr><th scope="col" class="table__select-cell"><input type="checkbox" class="table__checkbox" data-select-all="page" aria-label="全选当前页" aria-checked="false"/></th><th scope="col" class="table__head-cell is-align-start" data-col-key="name"><span class="table__head-inner"><button type="button" class="table__sort" data-sort-field="name" data-sort-dir="none" aria-label="商品，未排序" title="点击排序；Shift+点击追加多键排序"><span class="table__sort-label">商品</span><span class="table__sort-indicator" aria-hidden="true">↕</span></button><span class="table__resizer" role="separator" aria-orientation="vertical" aria-label="调整列宽：商品" aria-valuemin="48" aria-valuemax="1200" aria-valuenow="48" tabindex="0" data-resize-field="name"></span></span></th><th scope="col" class="table__head-cell is-align-end" data-col-key="amount" aria-sort="ascending"><span class="table__head-inner"><button type="button" class="table__sort" data-sort-field="amount" data-sort-dir="asc" aria-label="金额，升序" title="点击排序；Shift+点击追加多键排序"><span class="table__sort-label">金额</span><span class="table__sort-indicator" aria-hidden="true">▲</span></button><span class="table__resizer" role="separator" aria-orientation="vertical" aria-label="调整列宽：金额" aria-valuemin="48" aria-valuemax="1200" aria-valuenow="48" tabindex="0" data-resize-field="amount"></span></span></th></tr></thead><tbody class="table__body"><tr class="table__row" data-row-key="e"><td class="table__select-cell"><input type="checkbox" class="table__checkbox" data-row-select="e" aria-label="选择行 e"/></td><td class="table__cell is-align-start" data-field="name"><span class="table__cell-text">西瓜</span></td><td class="table__cell is-align-end" data-field="amount"><span class="table__cell-text">3</span></td></tr><tr class="table__row" data-row-key="b"><td class="table__select-cell"><input type="checkbox" class="table__checkbox" data-row-select="b" aria-label="选择行 b"/></td><td class="table__cell is-align-start" data-field="name"><span class="table__cell-text">香蕉</span></td><td class="table__cell is-align-end" data-field="amount"><span class="table__cell-text">5</span></td></tr></tbody></table></div><div class="table__pagination" role="navigation" aria-label="分页"><span class="table__pagination-summary" data-page-summary="">共 5 条 · 第 1 / 3 页</span><span class="table__pagination-controls"><button type="button" class="table__page-btn" data-page-action="prev" disabled="">上一页</button><button type="button" class="table__page-btn" data-page-action="next">下一页</button></span></div></div>';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../../..');
@@ -72,19 +76,13 @@ describe('table 能力资产 · 完整依赖闭包与行为', () => {
     assert.equal(selectionSummary(ROWS, 'id', all.selectedKeys).someSelected, true);
   });
 
-  it('序列化安全：事件拒绝 / omit 接管 / 危险 URL / 属性名 / 原始文本边界', () => {
-    assert.equal(SERIALIZE_PROTOCOL, '01-html-serialize-v1');
-    assert.throws(() => renderToHtml(h('button', { onClick: () => {} }, '点')), /不支持事件属性/);
-    assert.equal(renderToHtml(h('button', { onClick: () => {} }, '点'), { eventHandlers: 'omit' }), '<button>点</button>');
-    assert.throws(() => renderToHtml(h('a', { href: 'javascript:alert(1)' }, 'x')), /危险 URL/);
-    assert.throws(() => renderToHtml(h('a', { href: 'java\nscript:alert(1)' }, 'x')), /危险 URL/);
-    assert.equal(assertSafeUrl('href', '#icon-home'), '#icon-home');
-    assert.throws(() => renderToHtml(h('div', { 'x"onerror': '1' })), /非法属性名/);
-    assert.throws(() => renderToHtml(h('script', {}, 'alert(1)')), /原始文本/);
-    assert.equal(renderToHtml(h('script', {}, 'alert(1)'), { allowRawText: true }), '<script>alert(1)</script>');
+  it('React 渲染安全：事件不落到 DOM / 文本与属性转义 / void 元素', () => {
+    const click = renderToHtml(h('button', { onClick: () => {} }, '点'));
+    assert.equal(click, '<button>点</button>');
+    assert.doesNotMatch(click, /onclick/i);
     assert.equal(renderToHtml(h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('use', { href: '#icon-home' }))), '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-home"></use></svg>');
-    assert.equal(renderToHtml(h('img', { alt: 'A&B', src: 'a.png' })), '<img alt="A&amp;B" src="a.png">');
-    assert.equal(escapeHtml('<"&\'>'), '&lt;&quot;&amp;&#39;&gt;');
+    assert.equal(renderToHtml(h('div', { title: '<x>' }, 'x')), '<div title="&lt;x&gt;">x</div>');
+    assert.equal(renderToHtml(h('div', {}, '<script>alert(1)</script>')), '<div>&lt;script&gt;alert(1)&lt;/script&gt;</div>');
   });
 
   it('输出稳定性：同输入同输出、HTML 转义不破坏结构', () => {
@@ -103,10 +101,10 @@ describe('table 能力资产 · 完整依赖闭包与行为', () => {
   });
 
   it('零平台引用：源码仅做相对导入', () => {
-    for (const name of ['table.ts', 'runtime.ts', 'serialize.ts', 'compute-core.ts', 'compute-query.ts']) {
+    for (const name of ['table.ts', 'compute-core.ts', 'compute-query.ts']) {
       const code = fs.readFileSync(path.join(HERE, '..', 'src', name), 'utf8');
       const specs = [...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '');
-      for (const spec of specs) assert.match(spec, /^\.\//, `${name} 非相对导入：${spec}`);
+      for (const spec of specs) assert.match(spec, /^(?:\.\/|#kaiwu\/view-runtime$)/, `${name} 非相对/公共运行时导入：${spec}`);
     }
     void ROOT;
   });

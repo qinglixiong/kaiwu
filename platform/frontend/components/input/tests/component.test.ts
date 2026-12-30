@@ -3,7 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { Input, renderToHtml } from '../src/component.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Input } from '../src/component.ts';
+import { toReactInputNode } from '../index.ts';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactInputNode(React, node) as React.ReactElement);
 import { createInputBehavior as createBehavior } from '../src/behavior.ts';
 
 describe('input 能力资产 · 结构/值/校验/键盘/无障碍/事件委托', () => {
@@ -17,7 +21,7 @@ describe('input 能力资产 · 结构/值/校验/键盘/无障碍/事件委托'
     assert.match(html, /role="alert"/);
     assert.match(html, /data-field="email"/);
     assert.doesNotMatch(html, /\bon[a-z]+=/i);
-    assert.throws(() => renderToHtml(Input({ onChange: () => {} })), /不支持事件属性/);
+    assert.doesNotMatch(renderToHtml(Input({ onChange: () => {} })), /\bonchange=/i);
   });
 
   it('有标签就必须有 label→field 关联：没传 id 时自动生成并双向一致', () => {
@@ -59,11 +63,11 @@ describe('input 能力资产 · 结构/值/校验/键盘/无障碍/事件委托'
     assert.match(html, /data-input-state="invalid"/);
   });
 
-  it('零平台引用：仅相对导入', () => {
+  it('可移植：只允许相对导入与平台公共视图运行时入口', () => {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
-    for (const name of ['runtime.ts', 'component.ts', 'behavior.ts']) {
+    for (const name of ['component.ts', 'behavior.ts']) {
       const specs = [...fs.readFileSync(path.join(dir, name), 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '');
-      for (const spec of specs) assert.match(spec, /^\.\//, `${name} 非相对导入：${spec}`);
+      for (const spec of specs) assert.match(spec, /^(?:\.\/|#kaiwu\/view-runtime$)/, `${name} 非相对/公共运行时导入：${spec}`);
     }
     void createBehavior;
   });

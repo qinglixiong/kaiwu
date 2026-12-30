@@ -10,10 +10,6 @@ export interface SwitchProps {
   [dataOrAria: `data-${string}` | `aria-${string}`]: unknown;
 }
 export declare function Switch(props?: SwitchProps, content?: SwitchContent): VNode;
-export declare function renderToHtml(node: VNode | string, options?: { eventHandlers?: 'error' | 'omit'; allowRawText?: boolean }): string;
-export declare const h: (tag: string, props?: Record<string, unknown>, children?: unknown) => VNode;
-export declare const escapeHtml: (value: unknown) => string;
-export declare const SERIALIZE_PROTOCOL: '01-html-serialize-v1';
 
 export interface ReactReactSwitchApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
