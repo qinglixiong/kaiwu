@@ -197,6 +197,7 @@ interface OverviewAtlas {
   item?: string;
   selectedRegion?: string;
   regions?: Array<{ id: string; label: string; count: number }>;
+  slots?: Array<{ id: string; regionId: string; state: string; selectors: string[] }>;
 }
 
 /** 总览画布：桌面 1:1 / 设备画板缩放 + 骨架区域贴片（portal 渲染，组件持有节点）。 */
@@ -204,7 +205,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
   const [overlayTarget, setOverlayTarget] = React.useState<HTMLElement | null>(null);
   const [regions, setRegions] = React.useState<readonly OverviewRegion[]>([]);
   const [selectedRegionUi, setSelectedRegionUi] = React.useState('');
-  const [linkPoints, setLinkPoints] = React.useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const [links, setLinks] = React.useState<Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>>([]);
   const rootRef = React.useRef<HTMLElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const scaleRef = React.useRef(1);
@@ -442,27 +443,52 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, []);
 
   React.useEffect(() => {
-    if (selectedRegionUi === '') { setLinkPoints(null); return; }
+    if (selectedRegionUi === '') { setLinks([]); return; }
     let raf = 0;
     let alive = true;
     const measure = (): void => {
       if (!alive) return;
-      const fromEl = document.querySelector(`[data-ov-hot-region="${CSS.escape(selectedRegionUi)}"]`);
-      const toEl = document.querySelector(`[data-ov-pick-region="${CSS.escape(selectedRegionUi)}"]`);
-      if (fromEl === null || toEl === null) {
-        setLinkPoints(null);
-      } else {
-        const fr = fromEl.getBoundingClientRect();
-        const tr = toEl.getBoundingClientRect();
-        const fromLeft = (tr.left + tr.width / 2) < (fr.left + fr.width / 2);
-        const x1 = fromLeft ? fr.left : fr.right;
-        const y1 = fr.top + fr.height / 2;
-        const x2 = fromLeft ? tr.right : tr.left;
-        const y2 = tr.top + Math.min(tr.height / 2, 16);
-        setLinkPoints((prev) => (prev !== null && Math.abs(prev.x1 - x1) < 0.5 && Math.abs(prev.y1 - y1) < 0.5 && Math.abs(prev.x2 - x2) < 0.5 && Math.abs(prev.y2 - y2) < 0.5)
-          ? prev
-          : { x1, y1, x2, y2 });
+      const iframe = iframeRef.current;
+      const doc = iframe === null ? null : iframeDocument(iframe);
+      const iframeBox = iframe === null ? null : iframe.getBoundingClientRect();
+      if (doc === null || iframeBox === null || iframeBox.width < 10) { setLinks([]); raf = window.requestAnimationFrame(measure); return; }
+      const scale = scaleRef.current || 1;
+      const win = doc.defaultView;
+      const all = (metaRef.current.slots ?? []).filter((slot) => slot.regionId === selectedRegionUi && slot.state !== 'unsupported');
+      const targets = all.map((slot) => {
+        let inner: DOMRect | null = null;
+        for (const sel of slot.selectors) {
+          const el = doc.querySelector(sel);
+          if (el === null) continue;
+          const elRect = el.getBoundingClientRect();
+          const st = win?.getComputedStyle(el);
+          if (elRect.width < 2 || elRect.height < 2 || st?.display === 'none' || st?.visibility === 'hidden') continue;
+          inner = elRect;
+          break;
+        }
+        if (inner === null) return null;
+        const card = document.querySelector(`[data-ov-slot-item="${CSS.escape(slot.id)}"]`);
+        if (card === null) return null;
+        const cr = card.getBoundingClientRect();
+        const fromLeft = (cr.left + cr.width / 2) < (iframeBox.left + iframeBox.width / 2);
+        const x1 = fromLeft ? iframeBox.left + inner.left * scale : iframeBox.left + inner.right * scale;
+        const y1 = iframeBox.top + (inner.top + inner.height / 2) * scale;
+        const x2 = fromLeft ? cr.right : cr.left;
+        const y2 = cr.top + Math.min(cr.height / 2, 18);
+        return { id: slot.id, x1, y1, x2, y2 };
+      }).filter((item): item is { id: string; x1: number; y1: number; x2: number; y2: number } => item !== null);
+
+      const fanned: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
+      let prevY = -Infinity;
+      for (const item of targets) {
+        const y1 = Math.max(item.y1, prevY + 22);
+        fanned.push({ ...item, y1 });
+        prevY = y1;
       }
+      setLinks((prev) => (prev.length === fanned.length && fanned.every((n, i) => {
+        const p = prev[i];
+        return p !== undefined && p.id === n.id && Math.abs(p.x1 - n.x1) < 0.5 && Math.abs(p.y1 - n.y1) < 0.5 && Math.abs(p.x2 - n.x2) < 0.5 && Math.abs(p.y2 - n.y2) < 0.5;
+      }) ? prev : fanned));
       raf = window.requestAnimationFrame(measure);
     };
     measure();
@@ -491,17 +517,20 @@ export function AssetOverviewHost(): React.ReactElement | null {
   if (overlayTarget !== null && pins.length > 0) {
     nodes.push(createPortal(React.createElement(React.Fragment, null, pins), overlayTarget));
   }
-  if (linkPoints !== null && typeof document !== 'undefined') {
-    const { x1, y1, x2, y2 } = linkPoints;
-    const dir = x2 >= x1 ? 1 : -1;
-    const dx = Math.max(48, Math.abs(x2 - x1) * 0.45);
-    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dir * dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dir * dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  if (links.length > 0 && typeof document !== 'undefined') {
+    const wires = links.map((link, idx) => {
+      const { x1, y1, x2, y2 } = link;
+      const dir = x2 >= x1 ? 1 : -1;
+      const dx = Math.max(32, Math.abs(x2 - x1) * 0.5);
+      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dir * dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dir * dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      return React.createElement('g', { key: link.id },
+        React.createElement('path', { className: 'aw-ov-link-draw', d, pathLength: 1, style: { animationDelay: `${idx * 0.05}s` } }),
+        React.createElement('path', { className: 'aw-ov-link-flow', d, pathLength: 1, style: { animationDelay: `${idx * 0.13}s` } }),
+        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x1, cy: y1, r: 2.5 }),
+        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x2, cy: y2, r: 3 }));
+    });
     nodes.push(createPortal(
-      React.createElement('svg', { className: 'aw-ov-link-svg', 'aria-hidden': 'true', key: `link-${selectedRegionUi}` },
-        React.createElement('path', { className: 'aw-ov-link-draw', d, pathLength: 1 }),
-        React.createElement('path', { className: 'aw-ov-link-flow', d }),
-        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x1, cy: y1, r: 3 }),
-        React.createElement('circle', { className: 'aw-ov-link-dot', cx: x2, cy: y2, r: 3.5 })),
+      React.createElement('svg', { className: 'aw-ov-link-svg', 'aria-hidden': 'true', key: `wires-${selectedRegionUi}` }, wires),
       document.body,
     ));
   }

@@ -220,17 +220,22 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-region-item-head em{font-style:normal;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
 .aw-ov-region-pick{border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;box-sizing:border-box}
 .aw-ov-insp-head>.aw-ov-insp-actions{display:flex;flex-direction:row;align-items:center;gap:var(--kw-s-space-field);flex:none;white-space:nowrap;min-width:auto}
-.aw-ov-region-group{display:flex;flex-direction:column;gap:var(--kw-s-space-half);padding:var(--kw-s-space-half) var(--kw-s-space-field);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);box-shadow:inset 0 0 0 var(--kw-s-border-hairline) transparent;transition:opacity .18s ease}
+.aw-ov-region-group{display:flex;flex-direction:column;gap:var(--kw-s-space-half);padding:var(--kw-s-space-half) var(--kw-s-space-field);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);box-shadow:inset 0 0 0 var(--kw-s-border-hairline) transparent;transition:opacity .18s ease, background .15s ease;cursor:pointer}
 .aw-ov-region-group.is-active{background:var(--kw-s-color-brand-soft);box-shadow:inset 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-brand)}
 .aw-ov-region-group.is-dimmed{opacity:.52}
-.aw-ov-region-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field);width:100%;padding:0;border:none;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:var(--kw-s-radius-small)}
+.aw-ov-region-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--kw-s-space-field);width:100%}
 .aw-ov-region-group-head:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
 .aw-ov-region-group-head strong{font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
 .aw-ov-region-group-head em{font-style:normal;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);white-space:nowrap}
 .aw-ov-region-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--kw-s-space-half)}
+.aw-ov-slot-detail-list{display:flex;flex-direction:column;gap:var(--kw-s-space-half)}
+.aw-ov-slot-detail{display:flex;flex-direction:column;gap:var(--kw-s-space-half);padding:var(--kw-s-space-half) var(--kw-s-space-field);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-sunken);box-shadow:inset 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-l1)}
+.aw-ov-slot-detail-head{display:flex;align-items:center;justify-content:space-between;gap:var(--kw-s-space-half)}
+.aw-ov-slot-detail-head strong{font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);color:var(--kw-s-color-label-primary)}
+.aw-ov-slot-detail-meta{font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-caption);color:var(--kw-s-color-label-tertiary)}
 .aw-ov-link-svg{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:60;overflow:visible}
-.aw-ov-link-draw{fill:none;stroke:var(--kw-s-color-brand-fill);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;animation:aw-ov-link-draw .45s cubic-bezier(.22,1,.36,1) forwards}
-.aw-ov-link-flow{fill:none;stroke:var(--kw-s-color-label-on-brand);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.1 23.9;animation:aw-ov-link-flow 1s linear infinite}
+.aw-ov-link-draw{fill:none;stroke:var(--kw-s-color-brand-fill);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;animation:aw-ov-link-draw .45s cubic-bezier(.22,1,.36,1) both}
+.aw-ov-link-flow{fill:none;stroke:#ffffff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.045 .955;animation:aw-ov-link-flow 1.4s linear infinite}
 .aw-ov-link-dot{fill:var(--kw-s-color-brand-fill);stroke:var(--kw-s-color-label-on-brand);stroke-width:1.5}
 @keyframes aw-ov-link-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes aw-ov-link-flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-24}}
