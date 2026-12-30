@@ -22,3 +22,6 @@ export const RENDER_MODES: Readonly<Record<RenderMode, RenderModeStrategy>> = {
   static: staticMode,
   csr: csrMode,
 };
+
+/** 默认形态：没声明时按服务端渲染装配（产品模板与平台自身的有状态页面需要首屏标记）。 */
+export const DEFAULT_RENDER_MODE: RenderMode = 'ssr';
