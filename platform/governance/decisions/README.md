@@ -36,6 +36,7 @@ ADR 记录对架构、兼容性、安全、数据、依赖方向或长期技术�
 | [ADR-0068](./adr/ADR-0068-工程治理分层纠偏与默认局部验证.md) | accepted，受 ADR-0074 收窄 | 保留按影响范围验证原则；旧层码映射不再作为现行规则 |
 | [ADR-0070](./adr/ADR-0070-TypeScript-First与ESM-First语言决策.md) | accepted，源码政策由 ADR-0073 进一步明确 | TypeScript-first、ESM-first 原则 |
 | [ADR-0072](./adr/ADR-0072-Node26与TypeScript71工程基线.md) | accepted，Node 生产运行时部分由 ADR-0079 修正 | Node 工具链和 Node 产品适用基线，不是所有产品的生产运行时要求 |
+| [ADR-20261229-资产预览与体验中心](./adr/ADR-20261229-资产预览与体验中心.md) | accepted | 资产预览契约、应用内体验中心与活样例多端预览口径 |
 
 注：原 ADR-0073 重号已由技术主控裁决：源码政策保留 ADR-0073，运行时政策更正为 ADR-0079；编号不复用，新 ADR 使用 `ADR-YYYYMMDD-<slug>`。
 
