@@ -108,10 +108,11 @@ function renderCascadeControls(
       ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '5px', alignItems: 'center', padding: '9px 14px', borderTop: '1px solid var(--kw-s-color-border-l1)' } },
           labelCell('② 选子类'),
           h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', flex: 1 } },
+            chipLink(hrefWith({ mKind: undefined, mSpec: undefined, mNode: undefined, mRole: undefined }), '全部', selection.kindGroup === null, { 'data-model-kind-group': 'all' }),
             ...selection.layer.kindGroups.map((g) => chipLink(
               hrefWith({ mKind: g.id, mSpec: undefined, mNode: undefined, mRole: undefined }),
               g.label,
-              g.id === selection.kindGroup.id,
+              g.id === selection.kindGroup?.id,
               { 'data-model-kind-group': g.id },
             ))))
       : null,
@@ -120,7 +121,7 @@ function renderCascadeControls(
       h('div', { style: { flex: 1, minWidth: 0, display: 'grid', gap: '8px' } },
         h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } },
           ...selection.visibleCards.map((card) => chipLink(
-            hrefWith({ mLayer: selection.layer.id, mKind: selection.kindGroup.id, mSpec: modelSpecKey(card), mNode: undefined, mRole: undefined }),
+            hrefWith({ mLayer: selection.layer.id, mKind: selection.kindGroup ? selection.kindGroup.id : undefined, mSpec: modelSpecKey(card), mNode: undefined, mRole: undefined }),
             cleanSpecLabel(card.label),
             modelSpecKey(card) === modelSpecKey(selection.selectedCard),
             {
@@ -129,7 +130,7 @@ function renderCascadeControls(
             },
           ))),
         h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '10px', fontSize: '12px', alignItems: 'center' } },
-          h('span', { className: 'kw-muted' }, `本类共 ${selection.layerAllCards.length} 个规范（落地 ${selection.layerReadyCount}）：`),
+          h('span', { className: 'kw-muted' }, `${selection.kindGroup ? '本子类' : '本层'}共 ${selection.scopeTotalCount} 个规范（落地 ${selection.scopeReadyCount}）：`),
           ...([['all', '全部'], ['ready', '只看已落地'], ['missing', '只看待落地']] as const).map(([key, label]) => chipLink(
             hrefWith({ mState: key === 'all' ? undefined : key, mSpec: undefined, mNode: undefined, mRole: undefined }),
             label, selection.stateFilter === key, { 'data-model-state-filter': key },
@@ -216,9 +217,9 @@ function renderModelInspector(
       h('div', { style: { fontSize: '12px', color: 'var(--kw-s-color-label-tertiary)', marginBottom: '6px' } }, `代码实现位（${card.realizations.length} 个挂接）`),
       card.realizations.length > 0
         ? h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '5px' } },
-            ...card.realizations.map((r) => h('li', { key: r.refKey, title: `模型实现标识：${r.refKey}`, style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '12px' } },
-              h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, r.label),
-              h('span', { className: `aw-ov-chip ${r.status === 'available' ? 'is-ok' : 'is-muted'}` }, r.status === 'available' ? '可用' : r.status === 'reserved' ? '预留' : r.status))))
+            ...card.realizations.map((r) => h('li', { key: r.refKey, title: `${r.label}\n模型实现标识：${r.refKey}`, style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '12px' } },
+              h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 } }, cleanSpecLabel(r.label)),
+              h('span', { className: `aw-ov-chip ${r.status === 'available' ? 'is-ok' : 'is-muted'}`, style: { flexShrink: 0 } }, r.status === 'available' ? '可用' : r.status === 'reserved' ? '预留' : r.status))))
         : h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '12px' } }, '实现层还没有为它建任何实现位，已列入下方差距清单。')),
 
     card.kind === 'ShellSlot'
@@ -292,7 +293,7 @@ export function renderModelExplorer(input: ModelExplorerInput): React.ReactEleme
   const switchCatalogHref: ModelOverviewHref = (nextParams) => {
     const preserved = compactParams({
       mLayer: selection.layer.id,
-      mKind: selection.kindGroup.id,
+      mKind: selection.kindGroup ? selection.kindGroup.id : undefined,
       mSpec: modelSpecKey(card),
       mState: selection.stateFilter === 'all' ? undefined : selection.stateFilter,
     });
@@ -342,7 +343,7 @@ export function renderModelExplorer(input: ModelExplorerInput): React.ReactEleme
           h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
             h('strong', { style: { fontSize: '17px', color: 'var(--kw-s-color-label-primary)' }, title: `模型标识：${card.refKey}` }, cleanSpecLabel(card.label)),
             statusBadge(card),
-            h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, `${selection.layer.label} · ${selection.kindGroup.label}`)),
+            h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, `${selection.layer.label} · ${selection.kindGroup ? selection.kindGroup.label : '全部子类'}`)),
           h('span', { 'data-tip': card.summary, style: { fontSize: '12px', color: 'var(--kw-s-color-label-tertiary)', cursor: 'help', borderBottom: '1px dotted var(--kw-s-color-border-l2)' } }, '技术摘要')),
         h('div', {
           style: {
@@ -355,7 +356,7 @@ export function renderModelExplorer(input: ModelExplorerInput): React.ReactEleme
     renderSwitchPreviewSection({
       params,
       catalogHref: switchCatalogHref,
-      focusDimensions: selection.kindGroup.switchDimensions ?? [],
+      focusDimensions: selection.kindGroup?.switchDimensions ?? [],
       ...(input.graph ? { graph: input.graph } : {}),
       ...(input.realizations ? { realizations: input.realizations } : {}),
     }),

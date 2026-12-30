@@ -8,6 +8,7 @@ import type { LiveModelPresetRow, LiveModelSpecCard } from '../../model/live-mod
 import type { ThemeToken } from '../../app/showcase/model/projection.ts';
 import type { TargetConfig } from '../../public/contracts/model-system/src/index.ts';
 import { dimensionDisplayLabel } from './models-switch-preview.ts';
+import { cleanSpecLabel } from './model-taxonomy.ts';
 
 const h = React.createElement;
 
@@ -142,7 +143,7 @@ function schemaFields(schema: unknown): Array<{ name: string; type?: string; req
   });
 }
 
-function renderUpstreamFlow(card: LiveModelSpecCard, switchTarget: TargetConfig): React.ReactElement {
+function renderUpstreamFlow(card: LiveModelSpecCard, switchTarget: TargetConfig, hasTrialOverride: boolean): React.ReactElement {
   const arrow = h('span', { 'aria-hidden': 'true', style: { color: 'var(--kw-s-color-label-tertiary)', fontSize: '16px', alignSelf: 'center' } }, '→');
   return h('div', { 'data-model-relation-flow': '' },
     h('div', { className: 'kw-muted', style: { fontSize: '12px', marginBottom: '8px' } }, '它在链路里的位置：左边谁用它，中间是哪条标准契约，右边接哪些代码实现位'),
@@ -163,10 +164,10 @@ function renderUpstreamFlow(card: LiveModelSpecCard, switchTarget: TargetConfig)
                 borderStyle: r.status === 'available' ? 'solid' : 'dashed',
                 opacity: r.status === 'available' ? 1 : 0.82,
               },
-            }, h('span', { style: { color: r.status === 'available' ? 'var(--kw-s-color-state-success)' : 'var(--kw-s-color-label-tertiary)' } }, r.status === 'available' ? '● ' : '○ '), r.label.replace(/^实现规范\s*·\s*/, ''))))
+            }, h('span', { style: { color: r.status === 'available' ? 'var(--kw-s-color-state-success)' : 'var(--kw-s-color-label-tertiary)' } }, r.status === 'available' ? '● ' : '○ '), cleanSpecLabel(r.label))))
         : h('div', { style: { ...boxStyle, flex: '1 1 200px', borderStyle: 'dashed' } }, h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, '实现位待落地（见右侧说明与下方差距清单）'))),
     h('div', { className: 'kw-muted', style: { fontSize: '12px', marginTop: '8px' } },
-      `当前配置试算目标组合：框架 ${dimensionDisplayLabel(switchTarget.framework)} · 渲染 ${dimensionDisplayLabel(switchTarget.renderMode)} · 存储 ${dimensionDisplayLabel(switchTarget.storage)} · 部署 ${dimensionDisplayLabel(switchTarget.deployTarget)}（下方试算区可实时切换）`));
+      `${hasTrialOverride ? '试算目标组合（仅页面试算，未改动项目代码）' : '页面试算起点基准（预设组合，非项目当前落盘配置）'}：框架 ${dimensionDisplayLabel(switchTarget.framework)} · 渲染 ${dimensionDisplayLabel(switchTarget.renderMode)} · 存储 ${dimensionDisplayLabel(switchTarget.storage)} · 部署 ${dimensionDisplayLabel(switchTarget.deployTarget)}（下方试算区可实时切换）`));
 }
 
 const UPSTREAM_LABEL: Readonly<Record<string, string>> = {
@@ -468,6 +469,6 @@ export function renderContractDemo(props: ContractDemoProps): React.ReactElement
   }
 
   return h('div', { 'data-contract-demo': card.kind, style: { display: 'grid', gap: '10px', width: '100%', alignContent: 'start' } },
-    renderUpstreamFlow(card, props.switchTarget),
+    renderUpstreamFlow(card, props.switchTarget, Object.keys(props.params).some((k) => k.startsWith('cfg'))),
     body);
 }

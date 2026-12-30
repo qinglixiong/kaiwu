@@ -93,18 +93,21 @@ export type ModelStateFilter = 'all' | 'ready' | 'missing';
 
 export interface ResolvedModelSelection {
   readonly layer: ModelLayerDef;
-  readonly kindGroup: ModelKindGroup;
+  /** 当前选中的子分组；null 表示「全部」（默认），展示本层全部规范。 */
+  readonly kindGroup: ModelKindGroup | null;
   readonly stateFilter: ModelStateFilter;
   /** 当前层（及子分组、状态筛选后）展示的规范卡片。 */
   readonly visibleCards: readonly LiveModelSpecCard[];
   readonly layerAllCards: readonly LiveModelSpecCard[];
   readonly selectedCard: LiveModelSpecCard;
   readonly layerReadyCount: number;
+  readonly scopeTotalCount: number;
+  readonly scopeReadyCount: number;
 }
 
 /** 剥掉「组件规范 · 」「语义令牌 · 」等重复前缀，只留面向人的核心名称。 */
 export function cleanSpecLabel(label: string): string {
-  return label.replace(/^[^·]{1,14}规范\s*·\s*/, '').replace(/^语义令牌\s*·\s*/, '').trim() || label;
+  return label.replace(/^[^·]{1,14}(?:规范|实现)\s*·\s*/, '').replace(/^语义令牌\s*·\s*/, '').trim() || label;
 }
 
 function allLayerCards(overview: LiveModelOverview, layer: ModelLayerDef): LiveModelSpecCard[] {
@@ -131,15 +134,15 @@ export function resolveModelSelection(overview: LiveModelOverview, params: Reado
   const layer = MODEL_LAYERS.find((l) => l.id === params['mLayer']) ?? MODEL_LAYERS[0]!;
   const layerAll = allLayerCards(overview, layer);
   const requestedKind = params['mKind'] ?? '';
-  const kindGroup = (requestedKind === '' ? undefined : layer.kindGroups.find((g) => g.id === requestedKind))
-    ?? layer.kindGroups.find((g) => groupCards(layerAll, g).some((c) => modelSpecKey(c) === params['mSpec']))
-    ?? layer.kindGroups[0]!;
+  const kindGroup = requestedKind === '' || requestedKind === 'all'
+    ? null
+    : layer.kindGroups.find((g) => g.id === requestedKind) ?? null;
 
   const rawFilter = params['mState'];
   const stateFilter: ModelStateFilter = rawFilter === 'ready' || rawFilter === 'missing' ? rawFilter : 'all';
-  const byGroup = groupCards(layerAll, kindGroup);
-  const visibleCards = byGroup.filter((c) => stateFilter === 'all' || (stateFilter === 'ready' ? c.state === 'ready' : c.state !== 'ready'));
-  const candidates = visibleCards.length > 0 ? visibleCards : byGroup;
+  const scoped = kindGroup ? groupCards(layerAll, kindGroup) : layerAll;
+  const filtered = scoped.filter((c) => stateFilter === 'all' || (stateFilter === 'ready' ? c.state === 'ready' : c.state !== 'ready'));
+  const candidates = filtered.length > 0 ? filtered : scoped;
   const selectedCard = candidates.find((c) => modelSpecKey(c) === params['mSpec']) ?? candidates[0]!;
   const readyInLayer = layerAll.filter((c) => c.state === 'ready').length;
 
@@ -151,6 +154,8 @@ export function resolveModelSelection(overview: LiveModelOverview, params: Reado
     layerAllCards: layerAll,
     selectedCard,
     layerReadyCount: readyInLayer,
+    scopeTotalCount: scoped.length,
+    scopeReadyCount: scoped.filter((c) => c.state === 'ready').length,
   };
 }
 
