@@ -78,10 +78,13 @@ export function definePage<Data>(definition: PageDefinition<Data>): PageEntry {
     async evaluate(url, params, options) {
       const data = await definition.load({ url, params });
       const mode = definition.renderMode ?? options.renderMode ?? 'ssr';
+      // `csr` 首屏只产空挂载点：既没有服务端标记，也不下发应用载荷（客户端自己取数与渲染）。
+      const hydrated = mode === 'csr'
+        ? {}
+        : { markup: await options.render(definition.view(data)), data };
       return {
         title: resolvePageTitle(definition, data, options.fallbackTitle ?? ''),
-        markup: mode === 'csr' ? '' : await options.render(definition.view(data)),
-        data,
+        ...hydrated,
         ...(definition.stylesheets === undefined ? {} : { stylesheets: definition.stylesheets }),
       };
     },
