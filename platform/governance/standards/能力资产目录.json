@@ -246,7 +246,7 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "source": "platform/frontend/components/checkbox",
       "sourceExists": true,
       "legacySource": false,
@@ -278,7 +278,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -311,7 +311,7 @@
     },
     {
       "asset": "input",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -383,7 +383,7 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "source": "platform/frontend/components/switch",
       "sourceExists": true,
       "legacySource": false,
@@ -415,7 +415,7 @@
     },
     {
       "asset": "table",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,

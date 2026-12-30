@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T05:51:28.155Z",
-  "templatesSha256": "1ee08aad6c9d849c7486b2a6c2f66d8cb442126e7e07a1a62f49e043d3b638ba",
+  "generatedAt": "2026-12-30T06:01:11.875Z",
+  "templatesSha256": "4d33f81fa0d8f2415f9f07e1728ffb7fc3af1fae671e93efb0a98514a40fa368",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -37,8 +37,8 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.3",
-      "sha256": "de3ebd72f5bd70df66c3550e4f2e609c8e8dd8e28915b5aa65812b7db874a002"
+      "version": "0.2.4",
+      "sha256": "7a4793a13ebc2f058792737f135466e42897968e8350d37ae9009dc705122394"
     },
     {
       "asset": "cockpit-theme",
@@ -77,8 +77,8 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.3",
-      "sha256": "e6e553135e40a2f09918ec99564c47957f2dc8d5ceb533ebc39f872ce554f6ea"
+      "version": "0.5.4",
+      "sha256": "8e0a20715c244bcb119b88e4ce2b9fdcdba889efd1a6a15e3f595eaecf7c3165"
     },
     {
       "asset": "esbuild",
@@ -97,8 +97,8 @@
     },
     {
       "asset": "input",
-      "version": "0.5.3",
-      "sha256": "f98dbd850f0f99157e77ac8614d6874d83428dd76202c167a62c74dcb36ceff6"
+      "version": "0.5.4",
+      "sha256": "a7e1cdabe3b15b414b861afb67c4721fde6c0f2b2e2bf109da68f582e8640bfb"
     },
     {
       "asset": "navigation",
@@ -142,13 +142,13 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.3",
-      "sha256": "3631c82194b52330362eed4dff0d71f6940e6f294ddd740dbf5f753a42243aa9"
+      "version": "0.2.4",
+      "sha256": "ac86f89a9aa7bb0f075478bbe875aeb868880d34503e82123476687aa7567abc"
     },
     {
       "asset": "table",
-      "version": "0.5.3",
-      "sha256": "d85924ecc898d7d64ceb88dc0fb10be54d8b13f55521f7998533fb303efa828a"
+      "version": "0.5.4",
+      "sha256": "2e3aab225804a22d895c1a0104e8f87cffbc7c1e03be90f8ad30507d383838e3"
     },
     {
       "asset": "tabs",
@@ -246,5 +246,5 @@
       "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "6495a79826847daae2a69a79b27037a8e2e770bc24698a0f7ddc7d144395e19c"
+  "resourceDigest": "68762807b1ee430673634755c8205ffb235880cb54ea096ec9932fa69dc10443"
 }
