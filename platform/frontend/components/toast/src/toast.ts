@@ -2,7 +2,7 @@
 //   Toast({ tone, title, open, dismissible, icon, onClose }, '消息正文')
 // 对齐 WAI-ARIA：成功/信息用 role=status + aria-live=polite；错误/警告升为 role=alert + assertive；
 // 关闭按钮可读名称写成「关闭 + 消息标题」，同一时刻只保留一条（不堆叠）。
-import { h, type VNode } from './runtime.ts';
+import { h, type VNode } from '#kaiwu/view-runtime';
 import { assertProps, pickEnum, pickBool, pickFn } from './standard-props.ts';
 
 const PROPS = ['tone', 'title', 'open', 'dismissible', 'icon', 'id', 'onClose'];

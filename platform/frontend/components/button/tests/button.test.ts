@@ -12,7 +12,7 @@ registerHooks({
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Button } from '../src/button.ts';
-import type { VNode } from '../src/runtime.ts';
+import type { VNode } from '#kaiwu/view-runtime';
 import { createButtonController } from '../src/controller.ts';
 import { buttonActions, buttonReducer, selectButtonBusy } from '../src/state.ts';
 

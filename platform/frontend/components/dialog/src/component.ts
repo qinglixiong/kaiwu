@@ -3,9 +3,9 @@
 //   Dialog({ open, title, size, closable, footer }, bodyContent)
 // 结构对齐 WAI-ARIA APG Dialog (Modal)：role=dialog + aria-modal + aria-labelledby；
 // 焦点进入/归还、Escape 关闭等行为由 A02 控制器负责，外观在 A10 look.css。
-import { h } from './runtime.ts';
-import type { VNode } from './runtime.ts';
-import { assertProps, pickEnum, pickBool, pickFn } from './runtime.ts';
+import { h } from '#kaiwu/view-runtime';
+import type { VNode } from '#kaiwu/view-runtime';
+import { assertProps, pickEnum, pickBool, pickFn } from '#kaiwu/view-runtime';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
 
@@ -77,4 +77,4 @@ export function Dialog(props: DialogProps = {}, content?: unknown): VNode {
     ],
   );
 }
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';

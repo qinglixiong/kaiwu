@@ -2,6 +2,6 @@
 export { Checkbox } from './src/component.ts';
 export { createReactCheckboxBinding, toReactCheckboxNode } from './src/bindings/react.ts';
 export type { ReactCheckboxApi, ReactCheckboxProps } from './src/bindings/react.ts';
-export { h, cls, fragment, text, escapeHtml, renderToHtml, SERIALIZE_PROTOCOL } from './src/runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, SERIALIZE_PROTOCOL } from '#kaiwu/view-runtime';
 export type { CheckboxProps, CheckboxSize, CheckboxContent, CheckboxChangeInfo } from './src/component.ts';
-export type { VNode, VNodeChild } from './src/runtime.ts';
+export type { VNode, VNodeChild } from '#kaiwu/view-runtime';

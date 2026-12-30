@@ -1,6 +1,6 @@
 // Select 的声明式 VNode 结构（S07 界面语义），输入是 S05 规范状态 + dispatch；不持有状态、不依赖宿主。
-import { h, pickBool, pickEnum } from './runtime.ts';
-import type { VNode } from './runtime.ts';
+import { h, pickBool, pickEnum } from '#kaiwu/view-runtime';
+import type { VNode } from '#kaiwu/view-runtime';
 import type { SelectAction, SelectModel, SelectOption, SelectState, SelectValue } from './core.ts';
 
 export type { VNode };

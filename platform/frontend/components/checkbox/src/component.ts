@@ -1,8 +1,8 @@
 // checkbox 能力资产 · 声明式结构入口：只产结构 VNode；外观在 appearance/look.css。
 // 原生 input[type=checkbox] 承担勾选状态、Space 切换与表单提交；可见勾选框由相邻 .checkbox__box 绘制，
 // 组件不自建状态机、不引入运行时。
-import { h, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
-import type { VNode } from './runtime.ts';
+import { h, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
+import type { VNode } from '#kaiwu/view-runtime';
 
 export type CheckboxSize = 'sm' | 'md' | 'lg';
 export type CheckboxContent = VNode | string | number | ReadonlyArray<VNode | string | number>;
@@ -85,4 +85,4 @@ export function Checkbox(props: CheckboxProps = {}, content?: CheckboxContent): 
     ],
   );
 }
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';

@@ -1,8 +1,8 @@
 // switch 能力资产 · 声明式结构入口：只产结构 VNode；外观在 appearance/look.css。
 // 原生 input[type=checkbox][role=switch] 承担开关状态、Space 切换与表单提交；轨道与滑块由相邻 .switch__track 绘制，
 // 组件不自建状态机、不引入运行时。
-import { h, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
-import type { VNode } from './runtime.ts';
+import { h, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
+import type { VNode } from '#kaiwu/view-runtime';
 
 export type SwitchSize = 'sm' | 'md' | 'lg';
 export type SwitchContent = VNode | string | number | ReadonlyArray<VNode | string | number>;
@@ -94,4 +94,4 @@ export function Switch(props: SwitchProps = {}, content?: SwitchContent): VNode 
     ],
   );
 }
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from './runtime.ts';
+export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
