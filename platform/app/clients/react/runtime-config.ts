@@ -47,15 +47,25 @@ function measureVisibleHeight(iframe: HTMLIFrameElement, fallback: number): numb
   try {
     const doc = iframe.contentDocument;
     const rootEl = doc?.getElementById('preview-root') ?? doc?.querySelector('.demo-page');
-    if (!rootEl || (rootEl.querySelector && rootEl.querySelector('.dialog, .menu-panel, .popover, [role="dialog"]'))) return fallback;
+    if (!rootEl) return fallback;
     let bottom = 0;
     const rootTop = rootEl.getBoundingClientRect().top;
-    for (const child of Array.from(rootEl.children)) {
+    for (const child of Array.from(rootEl.querySelectorAll('*'))) {
+      const cs = doc.defaultView?.getComputedStyle(child);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.position === 'absolute' || cs.position === 'fixed') continue;
+      if (child.children.length > 0 && !(child instanceof HTMLElement && child.classList.contains('kw-row'))) {
+        // 容器自身高度若由内容撑开已由叶子节点覆盖，继续向下统计真实文本/控件底部
+      }
       const r = child.getBoundingClientRect();
-      if (r.height > 0 && r.bottom - rootTop > bottom) bottom = r.bottom - rootTop;
+      const relBottom = r.bottom - rootTop;
+      if (r.height > 0 && r.height < 600 && relBottom > bottom && relBottom <= fallback) bottom = relBottom;
     }
-    const measured = bottom > 0 ? bottom : rootEl.getBoundingClientRect().height;
-    return measured > 0 ? Math.min(fallback, Math.ceil(measured + 16)) : fallback;
+    if (bottom === 0) {
+      const h = rootEl.getBoundingClientRect().height;
+      bottom = h > 0 && h < fallback ? h : 0;
+    }
+    return bottom > 0 ? Math.min(fallback, Math.ceil(bottom + 16)) : fallback;
   } catch {
     return fallback;
   }
@@ -119,8 +129,7 @@ export function RuntimeConfigCanvasHost(): React.ReactElement | null {
         boundIframes.add(iframe);
         iframe.addEventListener('load', () => {
           layoutFrame();
-          window.setTimeout(layoutFrame, 250);
-          window.setTimeout(layoutFrame, 800);
+          for (let tick = 1; tick <= 10; tick += 1) window.setTimeout(layoutFrame, tick * 300);
         });
       }
     };
