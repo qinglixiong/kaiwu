@@ -106,9 +106,7 @@ export function loadBackendRealizationFragment(repoRoot: string): ModelFragment 
   }
 
   // 鉴权实现：检查 node-http 服务里是否有真实鉴权拦截（基于 session/authorization 拒绝未授权请求）。
-  const hostCapKeys = readJson(path.join(repoRoot, 'platform/public/contracts/host-capability/capability-keys.json'));
-  const keyList = Array.isArray(hostCapKeys) ? hostCapKeys.filter((x): x is string => typeof x === 'string') : Object.keys(hostCapKeys ?? {});
-  const hasAuthzKey = keyList.some((k) => /auth|rbac|permission|identity/i.test(k));
+  // 鉴权判据铁律：不用 capability-keys.json 键名关键词正则冒充 RBAC 引擎；仓库尚无业务级 RBAC/ABAC 策略拦截实现，如实标 reserved。
 
   const anonRef = modelRef('backend', 'AccessControl', 'local-anonymous');
   const anonModel: AccessControlRealization = { mechanism: 'loopback-no-auth', policyEngine: 'static-loopback-bypass', status: 'available' };
@@ -121,13 +119,13 @@ export function loadBackendRealizationFragment(repoRoot: string): ModelFragment 
   edges.push(implementationEdge(anonRef, modelRef('backend', 'AuthzPolicy', 'loopback-anonymous-read')));
 
   const rbacRef = modelRef('backend', 'AccessControl', 'rbac-abac-engine');
-  const rbacStatus: ModelStatus = hasAuthzKey ? 'available' : 'reserved';
+  const rbacStatus: ModelStatus = 'reserved';
   const rbacModel: AccessControlRealization = { mechanism: 'rbac-abac', policyEngine: 'policy-table', status: rbacStatus };
   nodes.push(realizationNode({
-    ref: rbacRef, label: '鉴权实现 · RBAC/ABAC 引擎', summary: rbacStatus === 'available' ? '宿主能力契约已声明鉴权能力键' : '宿主能力契约未声明鉴权能力键，实现未落地',
+    ref: rbacRef, label: '鉴权实现 · RBAC/ABAC 引擎', summary: 'node-http 宿主尚无按角色/租户判定允许或拒绝的策略拦截模块，实现位如实标为预留',
     businessMeaning: '按用户角色与团队归属判断“这个请求能不能执行”的安全引擎',
     useWhen: '开公网、多人协作或多租户 SaaS 上线前必须具备',
-    status: rbacStatus, source: { path: 'platform/public/contracts/host-capability/capability-keys.json' },
+    status: rbacStatus, source: { path: 'platform/app/hosts/node-http/server.ts' },
   }, rbacModel));
   edges.push(implementationEdge(rbacRef, modelRef('backend', 'AuthzPolicy', 'authenticated-tenant-write')));
 
