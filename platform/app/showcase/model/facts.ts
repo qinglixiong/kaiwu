@@ -4,18 +4,18 @@
  * 这是唯一知道"声明字段叫什么"的地方——字段改名、语义细化、新增一套外壳，只改这里的映射；
  * 区块（blocks.ts）只认事实位，页面（assets 模块）只认"资产类型 → 区块清单"，都不认声明字段名。
  */
-import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRole } from '../../public/contracts/shell-slots/src/index.ts';
-import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from './projection.ts';
-import { phrase } from './glossary.ts';
-import { linksHref, routePath, type RouteLinks } from '../links.ts';
-import type { CatalogHref } from './overview.ts';
+import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRole } from '../../../public/contracts/shell-slots/src/index.ts';
+import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from '../model/projection.ts';
+import { phrase } from '../model/glossary.ts';
+import { linksHref, routePath, type RouteLinks } from '../../links.ts';
+import type { CatalogHref } from './catalog-href.ts';
 
 /** 默认链接出口：单独换算事实时回落到资产目录路由，页面渲染时注入真实出口。 */
 const DEFAULT_CATALOG_HREF: CatalogHref = (params) => linksHref({ base: routePath('assets.catalog'), states: {} } satisfies RouteLinks, params);
 import type {
   ChainFact, ComponentFacts, ContractFacts, DistributionFact, FactBadge, FactCell, PlacementFact, PlacementStep, ShellFacts,
   SketchRegion, SlotCardFacts, SlotFacts, ThemeFacts, UsageFact,
-} from './blocks.ts';
+} from './fact-types.ts';
 
 /** 事实单元格构造器：等宽代码值、同行片段、多行堆叠。 */
 const code = (value: string): FactCell => ({ code: value });

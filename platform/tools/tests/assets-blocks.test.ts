@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { renderModulePage } from '../../app/registry.ts';
-import { modulePageHtml } from '../../app/react-page.ts';
+import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
-import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/blocks.ts';
+import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/react/blocks.ts';
 import { SHELL_REGION_ROLE_PLACEMENT, SHELL_REGION_ROLES } from '../../public/contracts/shell-slots/src/index.ts';
-import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/glossary.ts';
+import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/model/glossary.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const appDir = path.join(here, '../../app');
@@ -25,7 +25,7 @@ test('资产区块：每类资产都登记了视图，且登记区块都有渲�
 });
 
 test('资产区块：区块层只认事实，不读声明字段、不碰文件系统', () => {
-  const blocks = read('showcase/blocks.ts');
+  const blocks = read('showcase/react/blocks.ts');
   for (const forbidden of ['from \'node:fs\'', 'from \'./projection', 'loadAssetProjection', 'resolvedBindings', 'degradedTo', 'baseline', 'capabilities.json']) {
     assert.equal(blocks.includes(forbidden), false, `区块只吃事实位，不应出现声明细节：${forbidden}`);
   }

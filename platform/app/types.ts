@@ -2,8 +2,8 @@
 import type { ReactNode } from 'react';
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
-import type { AssetProjection } from './showcase/projection.ts';
-import type { CategoryCatalog } from './showcase/category-model.ts';
+import type { AssetProjection } from './showcase/model/projection.ts';
+import type { CategoryCatalog } from './showcase/model/category-model.ts';
 
 export type ShellMode = NavigationMode;
 

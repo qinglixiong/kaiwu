@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadAppContext } from '../../app/context.ts';
-import { modulePageHtml } from '../../app/react-page.ts';
+import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { navigationRegistry, renderModulePage } from '../../app/registry.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 

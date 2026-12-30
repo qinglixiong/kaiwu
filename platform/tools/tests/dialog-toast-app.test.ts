@@ -9,7 +9,7 @@ import { loadAppContext } from '../../app/context.ts';
 import { renderShellDocument } from '../../app/render.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactButton, ReactDialog, ReactToast } from '../../app/react-ui.ts';
+import { ReactButton, ReactDialog, ReactToast } from '../../app/renderers/react/ui.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 

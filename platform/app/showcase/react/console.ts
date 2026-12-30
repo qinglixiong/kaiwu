@@ -1,13 +1,13 @@
 /** Console 布局的平台预览渲染适配器：经 console React 官方绑定与组件 React 绑定渲染，不含第二套壳结构或样式。 */
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ASSET_STYLESHEETS } from '../assets.ts';
-import { renderIconSprite, resolveAppIconName } from '../icons.ts';
-import { createConsoleShellBinding, type ConsoleShellReactModel } from '../../frontend/layouts/console/src/bindings/react.ts';
-import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from '../../frontend/layouts/console/src/assembly.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
+import { ASSET_STYLESHEETS } from '../../assets.ts';
+import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
+import { createConsoleShellBinding, type ConsoleShellReactModel } from '../../../frontend/layouts/console/src/bindings/react.ts';
+import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from '../../../frontend/layouts/console/src/assembly.ts';
+import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
 import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
-import { previewDocumentHtml } from './preview-document.ts';
+import { previewDocumentHtml } from '../model/preview-document.ts';
 
 const { ConsoleShell } = createConsoleShellBinding(React);
 

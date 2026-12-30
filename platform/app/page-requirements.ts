@@ -5,7 +5,7 @@
 import { appModules } from './registry.ts';
 import { buildShellProfile } from './shell.ts';
 import type { NavigationNodeDef, NavigationSectionDef } from '../public/contracts/navigation/src/index.ts';
-import type { PageRequirementView } from './showcase/projection.ts';
+import type { PageRequirementView } from './showcase/model/projection.ts';
 
 /** 路由到人话标题：模块注册里导航节点挂的 label 就是用户看到的那个名字。 */
 function routeLabels(): Map<string, string> {

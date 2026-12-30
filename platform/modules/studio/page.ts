@@ -5,7 +5,7 @@
  */
 import * as React from 'react';
 import { appHref } from '../../app/links.ts';
-import { RBadge, RButton, REmptyState, RPageHead, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactTable, type ReactBadgeTone } from '../../app/react-ui.ts';
+import { RBadge, RButton, REmptyState, RPageHead, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactTable, type ReactBadgeTone } from '../../app/renderers/react/ui.ts';
 import { staticColumn } from '../../app/ui.ts';
 import type { StudioMilestoneProgress, StudioPlan } from '../../studio/core.ts';
 import type { ModuleRouteView } from '../../app/types.ts';

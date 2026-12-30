@@ -1,19 +1,19 @@
 /**
  * 资产中心页面（route module）：`load` 选资产并算好标题，`view` 只按数据装配。
  *
- * 展示层只做两件事：选资产（这里）→ 由区块装配出来（showcase/blocks.ts）。
+ * 展示层只做两件事：选资产（这里）→ 由区块装配出来（showcase/react/blocks.ts）。
  * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；页面不按资产手写结构。
  */
 import * as React from 'react';
-import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/react-ui.ts';
+import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
-import type { AssetProjection } from '../../app/showcase/projection.ts';
-import { findCategory, type CategoryDef } from '../../app/showcase/category-model.ts';
-import { renderAssetView } from '../../app/showcase/blocks.ts';
-import { renderCategoryPage } from '../../app/showcase/category-view.ts';
-import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/facts.ts';
-import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/overview.ts';
-import { phrase } from '../../app/showcase/glossary.ts';
+import type { AssetProjection } from '../../app/showcase/model/projection.ts';
+import { findCategory, type CategoryDef } from '../../app/showcase/model/category-model.ts';
+import { renderAssetView } from '../../app/showcase/react/blocks.ts';
+import { renderCategoryPage } from '../../app/showcase/react/category-view.ts';
+import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/model/facts.ts';
+import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/react/overview.ts';
+import { phrase } from '../../app/showcase/model/glossary.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
 import { linksHref, previewHref, routeLinks, type RouteLinks } from '../../app/links.ts';
 import type { AppContext, ModuleRoutePage, RouteViewState } from '../../app/types.ts';
