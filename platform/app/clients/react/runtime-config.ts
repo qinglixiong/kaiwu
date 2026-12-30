@@ -89,12 +89,22 @@ export function RuntimeConfigCanvasHost(): React.ReactElement | null {
       if (availW <= 0 || availH <= 0) return;
       const w = Number(iframe.getAttribute('data-aw-w') || 1440);
       const rawH = Number(iframe.getAttribute('data-aw-h') || 900);
-      const scale = Math.min(availW / w, availH / rawH, 1);
-      viewport.style.width = `${Math.max(1, Math.round(w * scale))}px`;
-      viewport.style.height = `${Math.max(1, Math.round(rawH * scale))}px`;
-      iframe.style.width = `${w}px`;
-      iframe.style.height = `${rawH}px`;
-      iframe.style.transform = `scale(${scale})`;
+      const endId = iframe.getAttribute('data-rcfg-end') || 'desktop';
+      if (endId === 'desktop') {
+        // 桌面预览即画布里的一块真实浏览器窗口：按可用区像素 1:1 铺满，不缩放、不留灰边。
+        viewport.style.width = `${Math.max(1, Math.round(availW))}px`;
+        viewport.style.height = `${Math.max(1, Math.round(availH))}px`;
+        iframe.style.width = `${Math.max(1, Math.round(availW))}px`;
+        iframe.style.height = `${Math.max(1, Math.round(availH))}px`;
+        iframe.style.transform = 'none';
+      } else {
+        const scale = Math.min(availW / w, availH / rawH, 1);
+        viewport.style.width = `${Math.max(1, Math.round(w * scale))}px`;
+        viewport.style.height = `${Math.max(1, Math.round(rawH * scale))}px`;
+        iframe.style.width = `${w}px`;
+        iframe.style.height = `${rawH}px`;
+        iframe.style.transform = `scale(${scale})`;
+      }
 
       if (!boundIframes.has(iframe)) {
         boundIframes.add(iframe);

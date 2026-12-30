@@ -75,6 +75,7 @@ test('运行与配置画布：URL 驱动真实活样例预览（形态、框架�
     assert.ok(tabButtonTag(html, 'vue').includes('aria-selected="true"'));
     assert.ok(tabButtonTag(html, 'dark').includes('aria-selected="true"'));
     assert.ok(html.includes('data-aw-w="') && html.includes('data-aw-h="'));
+    assert.ok(html.includes('data-rcfg-end="mobile"'), '移动端预览携带端标识供画布按比例画板展示');
 
     const listCanvas = resolveRuntimeConfigSelection(ctx.showcase, ctx.modelRealizations ?? [], { mShell: 'template-list' });
     assert.ok(listCanvas && listCanvas.shellId === 'template-list');
