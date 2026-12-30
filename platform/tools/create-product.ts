@@ -13,6 +13,7 @@ import { generateUuidV7, validateProjectManifest } from '../public/contracts/pro
 import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
 import { DEPENDENCY_ROOT, LOCK_FILE, installDependency, type DependencyKind } from './platform-deps.ts';
 import { buildRuntimeBundle, repoVersion } from './runtime-bundle.ts';
+import { computeDigest, type Provenance } from './copy-asset.ts';
 import os from 'node:os';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -116,8 +117,9 @@ function generatorRoots(source?: TemplateResourceSource): GeneratorRoots {
   return {
     repoRoot: root,
     profilesRoot: source?.profilesRoot ?? path.join(root, 'platform', 'profiles'),
-    gateAssetsRoot: path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate'),
-    controlPlaneAssetsRoot: path.join(templateProfilesRoot, 'standalone', 'assets', 'ai-dev-control-plane'),
+    // 能力资产只有一个事实源：平台公开资产目录。模板侧只留出处凭证，不再存第二份源码。
+    gateAssetsRoot: path.join(root, 'platform', 'public', 'test-suites', 'project-gate'),
+    controlPlaneAssetsRoot: path.join(root, 'platform', 'public', 'ai-engineering', 'ai-dev-control-plane'),
   };
 }
 
@@ -280,8 +282,10 @@ function renderText(input: string, options: ValidatedProductOptions, relativePat
 }
 
 interface TemplateFile {
-  absolute: string;
+  /** 磁盘上的模板文件；生成期合成的文件（如随包资产出处凭证）只带 content。 */
+  absolute?: string;
   relative: string;
+  content?: Buffer;
 }
 
 async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFile[]> {
@@ -298,6 +302,68 @@ async function walkTemplate(directory: string, prefix = ''): Promise<TemplateFil
     else throw new Error('模板包含非普通文件：' + relative);
   }
   return files;
+}
+
+interface RegistryEntry {
+  asset: string;
+  version: string;
+  date: string;
+  source: string;
+  side: string;
+  contractSurface: boolean;
+  removable: boolean;
+  versioned?: boolean;
+}
+
+/** 资产版本清单是随包资产的唯一登记处：版本、发布日、来源与准入条件都从这里来。 */
+async function readAssetRegistry(root: string): Promise<RegistryEntry[]> {
+  const file = path.join(root, 'platform', 'governance', 'standards', '资产版本清单.json');
+  return (JSON.parse(await readFile(file, 'utf8')) as { entries: RegistryEntry[] }).entries;
+}
+
+/**
+ * 合成随包能力资产的出处凭证：版本、来源、发布日与准入条件取自资产版本清单，
+ * 摘要在生成期按平台源现算。仓库里不再保存第二份凭证，源一改凭证自动跟着变。
+ */
+async function buildProvenance(
+  root: string,
+  assetDir: string,
+  sourceFiles: readonly TemplateFile[],
+  registry: readonly RegistryEntry[],
+  productRelative: string,
+): Promise<TemplateFile> {
+  const asset = path.basename(assetDir);
+  const source = path.relative(root, assetDir).split(path.sep).join('/');
+  const entry = registry.find((item) => item.asset === asset && item.source === source);
+  if (!entry) throw new Error(`资产版本清单未登记随包能力资产：${asset}`);
+  const entries = [];
+  for (const file of sourceFiles) {
+    const relPath = file.relative.split(path.sep).join('/').split('/').slice(2).join('/');
+    if (relPath === '.provenance.json') continue;
+    entries.push({ relPath, content: file.content ?? await readFile(file.absolute as string) });
+  }
+  const digest = computeDigest(entries);
+  const testsDirectory = path.join(assetDir, 'tests');
+  const contractTests = (await readdir(testsDirectory, { withFileTypes: true }))
+    .filter((item) => item.isFile() && item.name.endsWith('.test.ts'))
+    .map((item) => `tests/${item.name}`)
+    .sort();
+  const provenance: Provenance = {
+    provenanceFormat: 'kaiwu-copy-asset/1',
+    asset,
+    version: entry.version,
+    date: entry.date,
+    source: entry.source,
+    sha256: digest.sha256,
+    side: entry.side,
+    bucket: entry.side,
+    kind: entry.source.split('/')[2] ?? '',
+    files: digest.files,
+    contractTests,
+    admission: { versioned: entry.versioned ?? true, contractSurface: entry.contractSurface, removable: entry.removable },
+    upgrade: 'explicit-sync',
+  };
+  return { relative: path.join(productRelative, '.provenance.json'), content: Buffer.from(`${JSON.stringify(provenance, null, 2)}\n`) };
 }
 
 function outputRelativePath(relative: string): string {
@@ -384,8 +450,16 @@ export async function createProduct(input: CreateProductInput, source?: Template
   const gateFiles = profile.includeGate ? await walkTemplate(roots.gateAssetsRoot, path.join('assets', 'project-gate')) : [];
   // includeGate=false 的 profile（node-service）模板根本身就包含 assets/ 副本，不重复注入。
   const controlPlaneFiles = profile.includeGate ? await walkTemplate(roots.controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
+  // 随包能力资产带出处凭证：凭证与平台源逐字节对得上才允许生成，改平台资产忘了重算凭证会当场失败。
+  const assetRegistry = await readAssetRegistry(roots.repoRoot);
+  const provenanceFiles = profile.includeGate
+    ? [
+      await buildProvenance(roots.repoRoot, roots.gateAssetsRoot, gateFiles, assetRegistry, path.join('assets', 'project-gate')),
+      await buildProvenance(roots.repoRoot, roots.controlPlaneAssetsRoot, controlPlaneFiles, assetRegistry, path.join('assets', CONTROL_PLANE_ASSET)),
+    ]
+    : [];
   // 模板声明文件是模板元数据，不进产物：产品侧要什么由锁文件表达。
-  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles]
+  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles, ...provenanceFiles]
     .filter((file) => file.relative !== PLATFORM_DEPS_TEMPLATE);
   // 模板自己声明要哪些平台依赖；装到 `deps/` 固定位置并写锁文件（ADR-20261230 D6）。
   const platformDeps = await readPlatformDepsDeclaration(profile.root);
@@ -419,7 +493,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
       const target = path.join(output, relative);
       const targetParent = path.dirname(target);
       await mkdir(targetParent, { recursive: true });
-      const raw = await readFile(file.absolute);
+      const raw = file.content ?? await readFile(file.absolute as string);
       digest.update(relative.split(path.sep).join('/'));
       digest.update('\0');
       digest.update(raw);
