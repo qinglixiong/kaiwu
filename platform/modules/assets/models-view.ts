@@ -198,7 +198,7 @@ export function renderRuntimeConfigView(
           h('div', { className: 'aw-ov-frame' },
             h('div', { className: 'aw-ov-viewport', 'data-rcfg-viewport': '' },
               h('iframe', {
-                'data-rcfg-iframe': '', 'data-aw-ov-iframe': '', 'data-aw-w': end.width, 'data-aw-h': end.height,
+                'data-rcfg-iframe': '', 'data-aw-ov-iframe': '', 'data-rcfg-end': end.id, 'data-aw-w': end.width, 'data-aw-h': end.height,
                 src: frameSrc, width: end.width, height: end.height,
                 title: `${selection.shellTitle}活预览`, loading: 'eager',
               })))))),
