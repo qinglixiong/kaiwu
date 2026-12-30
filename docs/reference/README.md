@@ -35,7 +35,7 @@ node kaiwu.ts --help         # 在平台仓库 checkout 内直接运行（开发
 | 路径 | 职责 |
 |---|---|
 | `docs/` | 使用者文档入口（overview / getting-started / reference） |
-| `platform/governance/` | 唯一正式治理入口：architecture / standards / decisions/adr / workflows / skills |
+| `platform/governance/`、`platform/method/` | 正式治理入口（architecture / standards / decisions/adr / workflows）与方法层入口（kaiwu-mode、原样引入的 pstack、kaiwu 专项 Skills） |
 | `platform/frontend\|backend\|public/` | 可交付能力资产桶：一能力一包，带 manifest、契约、版本、provenance 与测试 |
 | `platform/tools/` | 平台工程工具：产品生成、能力安装、资产目录、项目检查、手动诊断（check-all） |
 | `templates/` | 创建独立产品使用的项目模板 |
