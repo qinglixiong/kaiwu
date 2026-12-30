@@ -62,7 +62,8 @@ test('约束求解引擎：多人协作暴露事务存储实现差距；开公�
     assert.equal(team.selection.renderPipelineId, 'server-render-per-request');
     assert.equal(team.selection.storagePortId, 'transactional-store');
   }
-  assert.ok(team.implementationGaps.some((g) => g.kind === 'storage-capability' && g.targetId === 'transactional-store'));
+  assert.ok(team.plan.some((g) => g.actionKind === 'implement-realization' && g.targetRef.kind === 'StoragePort' && g.targetRef.name === 'transactional-store' && g.priority === 'P1'));
+  assert.ok(!('implementationGaps' in team), '旧 implementationGaps 字段必须删除不留兼容壳');
 
   const selfHost = solveComposition({
     ...baseIntent, deliveryForm: 'fullstack-web', publicAccess: true, hostingPreference: 'self-hosted-server',
@@ -75,7 +76,7 @@ test('约束求解引擎：多人协作暴露事务存储实现差距；开公�
   const netNode = graph.nodes.find((n) => n.meta.ref.name === 'public-on-self-hosted')!.model as { reachability: string; hostingLocation: string };
   assert.equal(netNode.reachability, 'public-internet');
   assert.equal(netNode.hostingLocation, 'self-hosted-server');
-  assert.ok(selfHost.implementationGaps.some((g) => g.kind === 'deployment-target' && g.targetId === 'node-host'));
+  assert.ok(selfHost.plan.some((g) => g.actionKind === 'implement-realization' && g.targetRef.kind === 'RuntimeTopology' && g.relatedRefs.some((r) => r.kind === 'DeploymentTarget')));
 
   // 冲突约束：开公网却指定跑在个人设备上 → 明确拒绝并解释。
   const bad = solveComposition({ ...baseIntent, publicAccess: true, hostingPreference: 'user-device' }, graph);
@@ -146,4 +147,49 @@ test('Codegen 引擎：生成的 Schema 类型、Port 接口与契约测试骨�
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('批次 A 治误报与全覆盖：代码已有的槽位/语义令牌/外壳均有 available 实现挂接，所有 0 可用规范都进入统一 Plan 且结果确定性稳定', async () => {
+  const { projectLearningJourney } = await import('../../learning-journey.ts');
+  const { implementationsOf, modelRefKey } = await import('../../shared/index.ts');
+  const graph = buildPlatformModelGraph(repoRoot);
+
+  for (const kind of ['ShellSlot', 'DesignToken', 'Shell']) {
+    const specs = graph.nodes.filter((n) => n.meta.layer === 'specification' && n.meta.ref.kind === kind);
+    assert.ok(specs.length > 0);
+    for (const spec of specs) {
+      const avail = implementationsOf(graph, spec.meta.ref).filter((i) => i.meta.status === 'available');
+      assert.ok(avail.length >= 1, `${kind}/${spec.meta.ref.name} 在代码中已存在，应有 available 实现挂接`);
+    }
+  }
+
+  const journey = projectLearningJourney(graph);
+  const slotItems = journey.stages.flatMap((st) => st.items).filter((it) => it.kind === 'ShellSlot');
+  assert.equal(slotItems.length, 12);
+  assert.ok(slotItems.every((it) => !it.implementationNote.includes('暂无实现')));
+  const themeItem = journey.stages.flatMap((st) => st.items).find((it) => it.kind === 'Theme');
+  assert.equal(themeItem?.themeId, 'cockpit-theme');
+
+  const report = evaluateConformance(graph);
+  const zeroAvailSpecs = graph.nodes.filter((n) =>
+    n.meta.layer === 'specification' && implementationsOf(graph, n.meta.ref).every((i) => i.meta.status !== 'available'),
+  );
+  assert.equal(report.summary.specsWithoutAvailableRealization, zeroAvailSpecs.length);
+  for (const spec of zeroAvailSpecs) {
+    assert.ok(report.plan.some((p) => modelRefKey(p.targetRef) === modelRefKey(spec.meta.ref)),
+      `零可用实现的规范 ${modelRefKey(spec.meta.ref)} 必须进入整改 Plan`);
+  }
+
+  const report2 = evaluateConformance(graph);
+  assert.deepEqual(report2.plan, report.plan, '两次运行 Plan 必须字节级确定一致');
+
+  // 仅把某个组件 Vue 绑定改成 reserved 的图：Component 规则必须识别 available 缺失，不能被 reserved 绑定蒙蔽。
+  const mutatedNodes = graph.nodes.map((n) => {
+    if (n.meta.ref.group === 'frontend' && n.meta.ref.kind === 'ComponentBinding' && (n.model as { framework?: string }).framework === 'vue') {
+      return { ...n, meta: { ...n.meta, status: 'reserved' as const } };
+    }
+    return n;
+  });
+  const mutatedReport = evaluateConformance({ nodes: mutatedNodes, edges: graph.edges });
+  assert.ok(mutatedReport.issues.some((i) => i.code === 'COMPONENT_FRAMEWORK_BINDING_MISSING'), '全为 reserved 的绑定不能被当作 available 满足规范');
 });
