@@ -157,7 +157,9 @@ html,body,#kaiwu-root{height:100%}
 @keyframes aw-token-slide{from{transform:translateX(-22px)}to{transform:translateX(22px)}}
 
 /* 资产总览：横向标准行容器导航 + 触发式竖列级联下拉 + 真实外壳骨架画布；几何与颜色全部消费语义令牌。 */
-.aw-ov{position:relative;display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-height:0;min-width:0}
+.aw-ov{position:relative;display:flex;flex-direction:column;gap:var(--kw-s-space-field);min-height:0;min-width:0;font-size:var(--kw-s-font-caption)}
+.aw-ov .kw-tabs .kw-tabs__tab{font-size:var(--kw-s-font-caption)}
+.aw-ov-row>.kw-btn{flex:none;margin-left:auto}
 .aw-ov-controls{display:flex;flex-direction:column;gap:0;flex:none;min-width:0}
 .aw-ov-row{display:flex;align-items:center;gap:1px;min-width:0}
 .aw-ov-row+.aw-ov-row{border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}

@@ -260,12 +260,15 @@ export function AssetOverviewHost(): React.ReactElement | null {
     if (availW <= 0 || availH <= 0) return;
     const w = Number(iframe.getAttribute('data-aw-w') ?? 1440);
     const h = Number(iframe.getAttribute('data-aw-h') ?? 900);
-    const scale = Math.min(availW / w, availH / h, 1);
-    viewport.style.width = `${Math.max(1, Math.round(w * scale))}px`;
-    viewport.style.height = `${Math.max(1, Math.round(h * scale))}px`;
-    iframe.style.width = `${w}px`;
-    iframe.style.height = `${h}px`;
-    iframe.style.transform = `scale(${scale})`;
+    const endId = iframe.getAttribute('data-aw-end') || 'desktop';
+    const scale = endId === 'desktop' ? 1 : Math.min(availW / w, availH / h, 1);
+    const vpW = endId === 'desktop' ? availW : w * scale;
+    const vpH = endId === 'desktop' ? availH : h * scale;
+    viewport.style.width = `${Math.max(1, Math.round(vpW))}px`;
+    viewport.style.height = `${Math.max(1, Math.round(vpH))}px`;
+    iframe.style.width = `${endId === 'desktop' ? Math.round(availW) : w}px`;
+    iframe.style.height = `${endId === 'desktop' ? Math.round(availH) : h}px`;
+    iframe.style.transform = endId === 'desktop' ? 'none' : `scale(${scale})`;
     scaleRef.current = scale;
     draw();
   }, [draw]);
@@ -325,6 +328,38 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, [layoutFrame]);
 
   React.useEffect(() => {
+    let visibleRows = (() => {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-aw-ov-root] [data-aw-ov-row]'));
+      const shown = rows.filter((el) => !el.hidden).length;
+      return Math.max(1, shown || 1);
+    })();
+
+    const applyRows = (next: number): void => {
+      visibleRows = Math.min(3, Math.max(1, next));
+      document.querySelectorAll<HTMLElement>('[data-aw-ov-root] [data-aw-ov-row]').forEach((row) => {
+        const idx = Number(row.getAttribute('data-aw-ov-row') ?? 0);
+        row.hidden = idx >= visibleRows;
+      });
+    };
+
+    const onToggleRow = (event: Event): void => {
+      const row = (event as CustomEvent<{ row?: number }>).detail?.row ?? 0;
+      const targetDepth = row + 2;
+      applyRows(visibleRows >= targetDepth ? row + 1 : targetDepth);
+    };
+    const onToggleAll = (): void => applyRows(visibleRows === 1 ? 2 : 1);
+
+    // 页面经 /api/data 重渲染后按当前展开深度与 URL 深链参数恢复行显隐。
+    const domObs = new MutationObserver(() => {
+      const params = new URLSearchParams(window.location.search);
+      const depth = params.get('item') ? 3 : (params.get('facet') || params.get('layer')) ? Math.max(2, visibleRows) : visibleRows;
+      applyRows(depth);
+    });
+    domObs.observe(document.body, { childList: true, subtree: true });
+
+    document.addEventListener('kw:ov-toggle-row', onToggleRow);
+    document.addEventListener('kw:ov-toggle-all', onToggleAll);
+
     const navigateOverview = (key: string, value: string): void => {
       if (key === 'facet') {
         patchRouteParams({ view: 'overview', facet: value, item: '', layer: '', theme: '' });
@@ -345,6 +380,9 @@ export function AssetOverviewHost(): React.ReactElement | null {
       const map: Record<string, string> = { 'ov-shell': 'shell', 'ov-facet': 'facet', 'ov-item': 'item', 'ov-end': 'end' };
       const key = detail.key === undefined ? undefined : map[detail.key];
       if (key === undefined || detail.value === undefined) return;
+      if (key === 'shell') applyRows(2);
+      else if (key === 'facet') applyRows(3);
+      else if (key === 'item' && visibleRows < 3) applyRows(3);
       navigateOverview(key, detail.value);
     };
     const onCascadeChange = (event: Event): void => {
@@ -377,6 +415,9 @@ export function AssetOverviewHost(): React.ReactElement | null {
     };
     document.addEventListener('kw:ov-region', onSelect);
     return () => {
+      domObs.disconnect();
+      document.removeEventListener('kw:ov-toggle-row', onToggleRow);
+      document.removeEventListener('kw:ov-toggle-all', onToggleAll);
       document.removeEventListener('kw:tabs-change', onTabsChange);
       document.removeEventListener('kw:cascade-change', onCascadeChange);
       document.removeEventListener('kw:ov-region', onRegion);

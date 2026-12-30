@@ -5,9 +5,8 @@
  * 也不画与真实前端无关的示意图。外壳、主题与查看层变化后，页面只重新投影当前组合。
  */
 import * as React from 'react';
-import { ReactCascadeDropdown, ReactTabs } from '../../renderers/react/ui.ts';
+import { ReactButton, ReactTabs } from '../../renderers/react/ui.ts';
 import { initialCascadeState, resolveCascade, type CascadeLevelDef, type CascadeOption } from '../../../frontend/components/cascade-nav/index.ts';
-import type { CascadeDropdownData } from '../../../frontend/components/cascade-dropdown/index.ts';
 import type { AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding } from '../model/projection.ts';
@@ -425,7 +424,7 @@ function facetItems(
   }
 }
 
-/** 资产总览：三行标准行容器级联导航 + 真实外壳骨架画布。 */
+/** 资产总览：逐级胶囊收拢导航（第 1 行展开第 2 行、第 2 行展开第 3 行）+ 真实外壳骨架画布。 */
 export function renderOverview(
   projection: AssetProjection,
   showcase: readonly ShowcaseCatalogView[],
@@ -482,48 +481,36 @@ export function renderOverview(
   }));
 
   const endId = initialEnd?.id ?? 'desktop';
-  const transitions: Record<string, CascadeOption[]> = {};
-  for (const shellOption of projection.shells) {
-    for (const facet of OVERVIEW_FACETS) {
-      transitions[`${shellOption.id}:${facet.id}`] = facetItems(facet.id, projection, shellOption, themes, endId);
-    }
-  }
-  const dropdownData: CascadeDropdownData = {
-    key: 'ov-cdrop',
-    ariaLabel: '资产总览导航',
-    levels: [
-      { id: 'ov-shell', ariaLabel: '外壳', options: cascade.levels[0]!.options },
-      { id: 'ov-facet', ariaLabel: '资产面', options: cascade.levels[1]!.options },
-      { id: 'ov-item', ariaLabel: '下一级', options: cascade.levels[2]!.options, transitions },
-    ],
-    browse: cascade.state.browse,
-    open: cascade.openPath,
-  };
   const rowKeys = ['ov-shell', 'ov-facet', 'ov-item'] as const;
+  // 默认只摊开第 1 行主胶囊（布局/外壳），点当前胶囊或行尾按钮再展开下一行；显式深链参数则直接展开对应层。
+  const initialVisibleRows = params['item'] ? 3 : (params['facet'] || params['layer']) ? 2 : 1;
+  const toggleRow = (row: number): void => {
+    if (typeof document === 'undefined') return;
+    document.dispatchEvent(new CustomEvent('kw:ov-toggle-row', { detail: { row } }));
+  };
   const controls = h('div', { className: 'aw-ov-controls', 'data-aw-ov-controls': '' },
     cascade.levels.map((levelView, index) => h('div', {
       key: rowKeys[index], className: 'aw-ov-row', 'data-aw-ov-row': String(index),
+      ...(index >= initialVisibleRows ? { hidden: true } : {}),
     },
       h(ReactTabs, {
         tabsKey: rowKeys[index], items: levelView.options.map((option) => ({ id: option.id, label: option.label })),
-        value: levelView.selected, ariaLabel: levelView.ariaLabel, disablePicker: true,
+        value: levelView.selected, ariaLabel: levelView.ariaLabel, inline: true, disablePicker: true,
         onChange: (value: string): void => {
           if (typeof document === 'undefined') return;
           document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: rowKeys[index], value } }));
         },
+        ...(index < 2 ? { onReselect: (): void => toggleRow(index) } : {}),
       }),
-      h(ReactCascadeDropdown, {
-        dropdownKey: `${dropdownData.key}-${index}`,
-        ariaLabel: `展开${levelView.ariaLabel}下拉`,
-        levels: dropdownData.levels,
-        browse: dropdownData.browse,
-        open: dropdownData.open,
-        level: index,
-        onSelect: (level: number, value: string): void => {
-          // 级联选择只改 URL，页面按数据重新渲染，组件不持有第二份选中状态。
-          document.dispatchEvent(new CustomEvent('kw:cascade-change', { detail: { level, value, key: dropdownData.key } }));
-        },
-      }))));
+      index === 0
+        ? ReactButton({
+            variant: 'text', tone: 'brand', size: 'sm', 'data-ov-toggle-all': '',
+            onClick: (): void => {
+              if (typeof document === 'undefined') return;
+              document.dispatchEvent(new CustomEvent('kw:ov-toggle-all'));
+            },
+          }, '展开 / 收起') as React.ReactElement
+        : null)));
 
   const endItems = ends.map((entry) => ({ id: entry.id, label: entry.label }));
   const stagebar = h('div', { className: 'aw-ov-stagebar' },
@@ -556,7 +543,7 @@ export function renderOverview(
         h('div', { className: 'aw-ov-frame', 'data-aw-ov-frame': '' },
           h('div', { className: 'aw-ov-viewport', 'data-aw-ov-viewport': '' },
             h('iframe', {
-              'data-aw-ov-iframe': '', 'data-aw-w': initialEnd.width, 'data-aw-h': initialEnd.height,
+              'data-aw-ov-iframe': '', 'data-aw-end': initialEnd.id, 'data-aw-w': initialEnd.width, 'data-aw-h': initialEnd.height,
               src: frameSrc, width: initialEnd.width, height: initialEnd.height,
               title: `${shell.title} · ${initialEnd.label}`, loading: 'eager',
             }),
@@ -587,7 +574,9 @@ export function renderOverview(
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
       stagebar,
       h('div', { className: `aw-ov-body${hasInspector ? ' has-inspector' : ''}` }, canvas, extras)),
-    renderChain(projection, shell, summary, themeTitle, themeLabel, catalogHref),
+    h('details', { className: 'aw-ov-directory', 'data-ov-chain-details': '' },
+      h('summary', null, `资产链摘要 · ${summary.provided} 提供 / ${summary.degraded} 降级`),
+      renderChain(projection, shell, summary, themeTitle, themeLabel, catalogHref)),
     renderSlotDirectory(projection, catalogHref),
     h('script', { type: 'application/json', 'data-aw-ov-data': '', dangerouslySetInnerHTML: { __html: data } }));
 }
