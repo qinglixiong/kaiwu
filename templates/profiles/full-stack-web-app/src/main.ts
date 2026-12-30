@@ -4,9 +4,9 @@ import { hydrateRoot } from 'react-dom/client';
 import { App, type AppData } from './app.ts';
 
 declare global {
-  interface Window { __APP_DATA__?: AppData }
+  interface Window { __KAIWU_PRODUCT__?: AppData }
 }
 
 const outlet = document.getElementById('app');
-const data = window.__APP_DATA__;
+const data = window.__KAIWU_PRODUCT__;
 if (outlet && data) hydrateRoot(outlet, React.createElement(App, data));

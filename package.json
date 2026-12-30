@@ -38,5 +38,8 @@
     "react-dom": "19.3.1",
     "typescript": "7.1.2",
     "vue": "3.5.48"
+  },
+  "imports": {
+    "#kaiwu/app-host": "./platform/app/product-host.ts"
   }
 }

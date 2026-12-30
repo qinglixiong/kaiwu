@@ -1,75 +1,55 @@
 /**
- * 全栈入口：服务端用框架渲染页面标记并注入同一份数据，静态资源直接读 dist。
- * 渲染与 hydration 使用同一份组件，客户端脚本由构建期打包，运行时零第三方依赖。
+ * 全栈入口：文档由平台宿主生成，页面标记用 React 渲染后交给同一份宿主；
+ * 静态资源、404 与业务接口都由 `#kaiwu/app-host` 处理，模板只写自己的数据和路由。
  */
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createProductAppHost, renderProductDocument, type ProductDocument } from '#kaiwu/app-host';
 import { build } from './build.ts';
 import { App, type AppData } from './src/app.ts';
 import { formatGreeting } from './src/shared.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
-const OUTLET = '<!--ssr-outlet-->';
-const DATA_SLOT = '/*app-data*/null';
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 /** 页面数据：服务端唯一来源，序列化后与首屏标记一起下发，客户端用同一份数据 hydration。 */
 export function appData(): AppData {
   return { title: '{{title}}', greeting: formatGreeting('{{title}}'), serviceOk: true };
 }
 
-/** 把 dist 页面模板替换为完整文档：预渲染出口与数据槽位都必须命中，避免出现半渲染页面。 */
+/** 一页文档：标题、首屏标记、同源数据与样式表；内容由产品决定，文档骨架由平台决定。 */
+export function pageDocument(data: AppData = appData()): ProductDocument {
+  return {
+    title: data.title,
+    markup: renderToStaticMarkup(React.createElement(App, data)),
+    data,
+    stylesheets: ['/components.css', '/styles.css'],
+  };
+}
+
+/** 渲染完整文档：不读占位模板，也不做字符串替换。 */
 export async function renderDocument(data: AppData = appData()): Promise<string> {
-  const template = await readFile(join(dist, 'index.html'), 'utf8');
-  if (!template.includes(OUTLET)) throw new Error('页面模板缺少预渲染出口：' + OUTLET);
-  if (!template.includes(DATA_SLOT)) throw new Error('页面模板缺少数据槽位：' + DATA_SLOT);
-  const markup = renderToStaticMarkup(React.createElement(App, data));
-  const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  return template.replace(OUTLET, markup).replace(DATA_SLOT, json);
+  return renderProductDocument(pageDocument(data));
 }
 
 async function main(): Promise<void> {
   await build();
   const port = Number(process.env.PORT || 3000);
   const host = process.env.HOST || '127.0.0.1';
-  const server = createServer((req, res) => {
-    void (async () => {
-      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
-      if (pathname === '/api/health') {
+  const handler = createProductAppHost({
+    distDir: dist,
+    renderPage: async (url) => (url.pathname === '/' ? pageDocument() : null),
+    api: {
+      '/api/health': () => {
         const data = appData();
-        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ ok: data.serviceOk, name: '{{id}}', greeting: data.greeting }) + '\n');
-        return;
-      }
-      if (pathname === '/') {
-        const html = await renderDocument();
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        res.end(html);
-        return;
-      }
-      const file = resolve(dist, decodeURIComponent(pathname.slice(1)));
-      if (file !== dist && !file.startsWith(dist + sep)) {
-        res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
-        res.end('Forbidden\n');
-        return;
-      }
-      try {
-        const body = await readFile(file);
-        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
-        res.end(body);
-      } catch {
-        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-        res.end('Not Found\n');
-      }
-    })().catch(() => {
-      if (!res.headersSent) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Internal Server Error\n'); }
-    });
+        return { ok: data.serviceOk, name: '{{id}}', greeting: data.greeting };
+      },
+    },
   });
+  const server = createServer(handler);
   server.listen(port, host, () => console.log(`[{{id}}] 已启动：http://${host}:${port}/`));
   const shutdown = (): void => { server.close(() => process.exit(0)); };
   process.on('SIGINT', shutdown);
