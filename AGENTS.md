@@ -29,7 +29,7 @@ Kaiwu 让不懂代码的用户用自然语言与 AI 创建、开发、部署、�
 - 第一方手写源码统一 TypeScript + ESM，不新增手写 JS/MJS；生成物与第三方资产例外。
 - 长期主干 `main` 不设自动必过检查；禁强推、禁误删、经 PR 合并。
 - 不提交密钥、令牌、生产凭证；不同产品的数据与秘密必须隔离。
-- 默认一个实现，实现只接线真实消费者；但**允许多套的位必须把位置留全**：并列目录 + 登记一行 + 实现状态（`available` 可用 / `reserved` 保留位）。加载器、渲染框架 `platform/app/renderers`、渲染形态 `platform/app/render-modes`、客户端运行时 `platform/app/clients`、宿主运行时 `platform/app/hosts`、外壳适配器 `platform/app/shell-adapters`、部署适配器 `platform/public/deploy-adapters`、构建预设 `platform/public/build-presets`、组件框架绑定 `<包>/src/bindings/<framework>.ts` 都属于这类位；加一套＝加目录加登记，`reserved` 被选中即抛错、不静默降级。
+- 默认一个实现，实现只接线真实消费者；但**允许多套的位必须把位置留全**：并列目录 + 登记一行 + 实现状态（`available` 可用 / `reserved` 保留位）。加载器、渲染框架 `platform/app/renderers`、渲染形态 `platform/app/render-modes`、客户端运行时 `platform/app/clients`、宿主运行时 `platform/app/hosts`、外壳适配器 `platform/app/shell-adapters`、部署适配器 `platform/public/deploy-adapters`、构建预设 `platform/public/build-presets`、组件框架绑定 `<包>/src/bindings/<framework>.ts` 都属于这类位；加一套＝加目录加登记，`reserved` 被选中即抛错、不静默降级。四个维度能否一起用由 `platform/app/app-shapes` 的组合表表达（渲染形态 × 宿主 × 客户端 × 渲染框架），新形态必须同时补组合行，组合不成立即装配失败。
 
 ## 工作区
 

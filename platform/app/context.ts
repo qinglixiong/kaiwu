@@ -10,6 +10,8 @@ import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/model/projection.ts';
 import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
+import { resolveAppShape } from './app-shapes/index.ts';
+import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
   AppCatalogEntry,
   AppContext,
@@ -225,6 +227,8 @@ export interface LoadAppContextOptions {
 
 /** 装配一次页面/接口请求所需的全部真实上下文；无工作区时仍返回可渲染的空上下文。 */
 export async function loadAppContext(options: LoadAppContextOptions = {}): Promise<AppContext> {
+  // 形态与宿主、客户端与渲染框架的组合在这里一次校验，不成立即抛错，不带着错配装配页面。
+  const appShape = resolveAppShape(options.renderMode ?? DEFAULT_RENDER_MODE);
   const root = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
@@ -242,7 +246,7 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
   return {
     generatedAt: options.now ?? new Date().toISOString(),
     mode: 'local',
-    renderMode: options.renderMode ?? 'ssr',
+    renderMode: appShape.renderMode,
     workspace,
     ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
     profiles: readProfiles(options.resourcesRoot),
