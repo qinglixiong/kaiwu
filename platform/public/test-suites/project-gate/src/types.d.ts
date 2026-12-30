@@ -40,7 +40,7 @@ export interface CheckProjectDirOptions {
 export interface CapabilityDecl {
   id: string;
   version: string;
-  deliveryMode: 'vendored-copy' | 'remote-adapter';
+  deliveryMode: 'vendored-copy' | 'dependency' | 'remote-adapter';
   contractVersion: string;
 }
 

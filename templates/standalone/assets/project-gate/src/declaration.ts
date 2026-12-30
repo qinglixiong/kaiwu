@@ -24,7 +24,7 @@ const PRODUCT_METADATA_KEYS = new Set(['maturity', 'role', 'verificationTargets'
 /** `deliveryKind`（S03 assetReference）→ gate 既有 `deliveryMode` 词表。 */
 const DELIVERY_KIND_MAP: Record<string, string> = {
   'vendored-source': 'vendored-copy',
-  'package': 'remote-adapter',
+  'package': 'dependency',
   'remote-service': 'remote-adapter',
   'reference-only': 'reference-only',
 };
