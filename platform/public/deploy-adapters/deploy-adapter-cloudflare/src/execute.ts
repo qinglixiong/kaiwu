@@ -2,6 +2,7 @@ import {
   getCredentialNamesForPermission,
   getPermissionDefinition,
 } from './catalog.ts';
+import { isRecord, isResourceName, nonEmptyString, parseResourceId } from './guards.ts';
 import type {
   AdapterPlanStep,
   CloudflareHostCallOptions,
@@ -13,41 +14,12 @@ import type {
   StepExecutionResult,
 } from './types.ts';
 
-const RESOURCE_NAME_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const RESOURCE_ID_RE = /^(pages|worker|route):(.+)$/;
-const RESOURCE_KINDS: readonly ResourceKind[] = ['pages', 'worker', 'route'];
 const HOST_STATUSES = ['succeeded', 'failed', 'cancelled', 'timed-out', 'unknown'] as const;
 
 interface ResolvedOperation {
   readonly operation: CloudflareHostOperation;
   readonly createdResource?: PlannedResource & { readonly deploymentIdLabel: string };
   readonly removedResourceId?: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function nonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isResourceKind(value: unknown): value is ResourceKind {
-  return typeof value === 'string' && (RESOURCE_KINDS as readonly string[]).includes(value);
-}
-
-function parseResourceId(resourceId: string): { kind: ResourceKind; name: string } | undefined {
-  const match = RESOURCE_ID_RE.exec(resourceId);
-  if (match === null) return undefined;
-  const rawKind = match[1];
-  const name = match[2];
-  if (!isResourceKind(rawKind) || name === undefined || name.length === 0) return undefined;
-  if (rawKind === 'route') {
-    if (!/^\S+$/.test(name)) return undefined;
-  } else if (!RESOURCE_NAME_RE.test(name)) {
-    return undefined;
-  }
-  return { kind: rawKind, name };
 }
 
 function isAborted(signal: AbortSignal | undefined): boolean {
@@ -103,7 +75,7 @@ function resolveOperation(
   if (op === 'cf.pages.deploy') {
     const directory = paths.staticBundle;
     const projectName = projects.pagesProject;
-    if (!nonEmptyString(directory) || typeof projectName !== 'string' || !RESOURCE_NAME_RE.test(projectName)) {
+    if (!nonEmptyString(directory) || typeof projectName !== 'string' || !isResourceName(projectName)) {
       return baseFailure(stepId, op, 'ADAPTER_ENV_CONFIG_INVALID', 'pages 部署需要 envConfig.paths.staticBundle 与合法的 projects.pagesProject。');
     }
     const resourceId = `pages:${projectName}`;
@@ -119,7 +91,7 @@ function resolveOperation(
   if (op === 'cf.worker.deploy') {
     const entryPath = paths.workerBundle;
     const workerName = projects.workerName;
-    if (!nonEmptyString(entryPath) || typeof workerName !== 'string' || !RESOURCE_NAME_RE.test(workerName)) {
+    if (!nonEmptyString(entryPath) || typeof workerName !== 'string' || !isResourceName(workerName)) {
       return baseFailure(stepId, op, 'ADAPTER_ENV_CONFIG_INVALID', 'worker 部署需要 envConfig.paths.workerBundle 与合法的 projects.workerName。');
     }
     const resourceId = `worker:${workerName}`;
@@ -135,7 +107,7 @@ function resolveOperation(
   if (op === 'cf.route.write') {
     const workerName = projects.workerName;
     const routes = envConfig?.routes;
-    if (typeof workerName !== 'string' || !RESOURCE_NAME_RE.test(workerName) || !Array.isArray(routes)) {
+    if (typeof workerName !== 'string' || !isResourceName(workerName) || !Array.isArray(routes)) {
       return baseFailure(stepId, op, 'ADAPTER_ENV_CONFIG_INVALID', 'route.write 需要合法的 envConfig.projects.workerName 与 routes 列表。');
     }
     if (!nonEmptyString(step.resourceId)) {
@@ -181,7 +153,7 @@ function resolveOperation(
       };
     }
     const workerName = projects.workerName;
-    if (typeof workerName !== 'string' || !RESOURCE_NAME_RE.test(workerName)) {
+    if (typeof workerName !== 'string' || !isResourceName(workerName)) {
       return baseFailure(stepId, op, 'ADAPTER_ENV_CONFIG_INVALID', '删除 route 需要 envConfig.projects.workerName 以定位所属 Worker。');
     }
     return {

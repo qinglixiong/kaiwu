@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T14:43:56.944Z",
+  "generatedAt": "2026-12-30T14:46:56.692Z",
   "templatesSha256": "c9bdc71bdfb7787f6f4d6781539023ef7e740b27e01c980a52d80f0e9f1b21e8",
   "assets": [
     {
@@ -63,7 +63,7 @@
     {
       "asset": "deploy-adapter-cloudflare",
       "version": "0.1.0",
-      "sha256": "909828e6b7f2d3928b9099ff59d76fcc2785cdf1329d1c5a75710235a49b5942"
+      "sha256": "8401cffe19e720375ab1d02ae97493d22b0b05b27f612475ef22481a4daa4b59"
     },
     {
       "asset": "deploy-adapter-node-host",
@@ -246,5 +246,5 @@
       "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "61d7668857c728e9984f0a631ecedd7e294b977685c8edfa07232ea6796dd32f"
+  "resourceDigest": "b799bc5f90ea360ab94dba99f1682b4ee332ac5237c17e6deb140206989d00d5"
 }
