@@ -36,6 +36,7 @@ const PACKAGE_EXPORTS: Readonly<Record<string, string>> = {
 
 /** 包内源码自引用：运行时闭包内部消费的平台入口，必须写进包自己的 imports，否则产品侧解析不到。 */
 const PACKAGE_IMPORTS: Readonly<Record<string, string>> = {
+  '#kaiwu/view-bindings': './platform/frontend/bindings/view-bindings/index.ts',
   '#kaiwu/view-runtime': './platform/frontend/runtime/view-runtime/index.ts',
 };
 

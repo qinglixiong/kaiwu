@@ -44,6 +44,7 @@
     "#kaiwu/page-definition": "./platform/app/page-definition.ts",
     "#kaiwu/product-host": "./platform/app/product-host.ts",
     "#kaiwu/renderers": "./platform/app/renderers/index.ts",
+    "#kaiwu/view-bindings": "./platform/frontend/bindings/view-bindings/index.ts",
     "#kaiwu/view-runtime": "./platform/frontend/runtime/view-runtime/index.ts"
   }
 }

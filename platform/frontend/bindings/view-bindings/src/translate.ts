@@ -26,7 +26,7 @@ const REACT_EVENT: Readonly<Record<string, string>> = {
   click: 'onClick', dblclick: 'onDoubleClick', keydown: 'onKeyDown', keyup: 'onKeyUp', keypress: 'onKeyPress',
   input: 'onInput', change: 'onChange', focus: 'onFocus', blur: 'onBlur', submit: 'onSubmit', scroll: 'onScroll',
   pointerdown: 'onPointerDown', pointerup: 'onPointerUp', pointermove: 'onPointerMove', pointerenter: 'onPointerEnter',
-  pointerleave: 'onPointerLeave', mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter',
+  pointerleave: 'onPointerLeave', pointerover: 'onPointerOver', pointerout: 'onPointerOut', mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter',
   mouseleave: 'onMouseLeave', contextmenu: 'onContextMenu',
 };
 const ATTR_ALIAS: Readonly<Record<string, string>> = {
@@ -97,6 +97,8 @@ export function toReact(React: ReactApi, vnode: unknown, opts: Record<string, un
   if ((tag === 'input' || tag === 'textarea') && 'value' in rp && typeof rp['onChange'] !== 'function') {
     rp['onChange'] = typeof rp['onInput'] === 'function' ? rp['onInput'] : () => {};
   }
+  const rootKey = opts['key'];
+  if (rootKey !== undefined && rootKey !== null) rp['key'] = rootKey;
   return React.createElement(tag, rp, ...kids);
 }
 
