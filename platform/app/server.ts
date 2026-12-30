@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from './registry.ts';
+import { DEFAULT_CLIENT_RUNTIME } from './clients/index.ts';
 import { createAppDocumentHost } from './host.ts';
 import { installConsoleModules } from './platform-modules.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
@@ -211,11 +212,11 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       }
 
       if (method === 'GET' && pathname === APP_CLIENT_ROUTE) {
-        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: 'platform/app/client/index.ts' });
+        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: DEFAULT_CLIENT_RUNTIME.appEntry });
         return;
       }
       if (method === 'GET' && pathname === PREVIEW_CLIENT_ROUTE) {
-        await sendClientBundle(req, res, options, { resources: 'app/preview-client.js', fallback: 'generated/preview-client.js', entry: 'platform/app/client/preview.ts' });
+        await sendClientBundle(req, res, options, { resources: 'app/preview-client.js', fallback: 'generated/preview-client.js', entry: DEFAULT_CLIENT_RUNTIME.previewEntry });
         return;
       }
 

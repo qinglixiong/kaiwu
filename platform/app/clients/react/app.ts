@@ -9,9 +9,9 @@
  */
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import { createConsoleShellBinding } from '../../frontend/layouts/console/src/bindings/react.ts';
-import { createTopnavShellBinding } from '../../frontend/layouts/topnav/src/bindings/react.ts';
-import { resolveRoutePath, specHref } from '../links.ts';
+import { createConsoleShellBinding } from '../../../frontend/layouts/console/src/bindings/react.ts'
+import { createTopnavShellBinding } from '../../../frontend/layouts/topnav/src/bindings/react.ts'
+import { resolveRoutePath, specHref } from '../../links.ts'
 
 // 绑定工厂只创建一次：工厂返回的 Shell 是组件函数，每次渲染重建类型会让 React 卸载重挂，外壳状态随之丢失。
 const consoleShellBinding = createConsoleShellBinding(React);
