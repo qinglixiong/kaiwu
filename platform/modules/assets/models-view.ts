@@ -141,7 +141,7 @@ export function renderRuntimeConfigView(
 
   const COMPACT_LABELS: Readonly<Record<string, string>> = {
     ssr: '服务端', csr: '纯前端', static: '静态',
-    'file-store': '文件', 'web-store': 'Web', cloudflare: 'Cloudflare', 'node-host': 'Node（预留）',
+    'file-store': '文件', 'web-store': 'Web', cloudflare: 'Cloudflare', 'node-host': 'Node',
   };
   const group = (key: string, label: string, tabs: React.ReactElement): React.ReactElement =>
     h('span', { key, className: 'kw-inline', 'data-rcfg-row': key },
