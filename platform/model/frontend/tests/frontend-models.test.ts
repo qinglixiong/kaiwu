@@ -41,14 +41,14 @@ test('D2 结构位覆盖：槽位 12、外壳适配器 3（2 保留）、渲染�
   assert.equal(byKind('Shell').length, 2);
 });
 
-test('D2 绑定状态由真实源文件导出决定，不手抄：当前 select-vue 可用、button-vue 保留，且绑定边齐全', () => {
+test('D2 绑定状态由真实源文件导出决定，不手抄：D7b 后 11 个组件 React/Vue 绑定均可用，且绑定边齐全', () => {
   const fragment = loadFrontendModelFragment(repoRoot);
   const graph = { nodes: fragment.nodes, edges: fragment.edges };
   const bindings = fragment.nodes.filter((n) => n.meta.ref.kind === 'ComponentBinding');
   assert.equal(bindings.length, 22); // 11 组件 × react/vue
 
   assert.equal(bindings.find((b) => b.meta.ref.name === 'select-vue')?.meta.status, 'available');
-  assert.equal(bindings.find((b) => b.meta.ref.name === 'button-vue')?.meta.status, 'reserved');
+  assert.equal(bindings.filter((b) => b.meta.status === 'reserved').length, 0);
   assert.equal(bindings.find((b) => b.meta.ref.name === 'button-react')?.meta.status, 'available');
 
   const buttonRef = modelRef('frontend', 'Component', 'button');
@@ -56,7 +56,7 @@ test('D2 绑定状态由真实源文件导出决定，不手抄：当前 select-
   assert.deepEqual(targets, ['button-react', 'button-vue']);
   const comp = fragment.nodes.find((n) => modelRefKey(n.meta.ref) === modelRefKey(buttonRef));
   const model = comp?.model as ComponentModel;
-  assert.equal(model.bindings.find((b) => b.framework === 'vue')?.status, 'reserved');
+  assert.equal(model.bindings.find((b) => b.framework === 'vue')?.status, 'available');
 });
 
 test('D2 组合与依赖关系：页面模板组合已存在的槽位、外壳绑定外壳适配器、包依赖 requires 指向真实包节点', () => {
