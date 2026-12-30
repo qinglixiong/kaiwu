@@ -1,0 +1,77 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "cascade-dropdown",
+  "recipe": "default",
+  "anatomy": [
+    "trigger",
+    "shield",
+    "popover",
+    "column",
+    "column-header",
+    "item",
+    "item-text",
+    "chevron",
+    "mobile-bar",
+    "mobile-back",
+    "mobile-crumb"
+  ],
+  "states": {
+    "default": {
+      "trigger.fg": "var(--kw-s-color-label-tertiary)",
+      "trigger.bg": "var(--kw-s-color-surface-panel)",
+      "trigger.border": "var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)",
+      "popover.bg": "var(--kw-s-color-surface-popover-solid)",
+      "popover.border": "var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2)",
+      "item.fg": "var(--kw-s-color-label-secondary)"
+    },
+    "hover": {
+      "trigger.fg": "var(--kw-s-color-label-brand)",
+      "trigger.bg": "var(--kw-s-color-brand-soft)",
+      "item.bg": "var(--kw-s-color-bg-hover)",
+      "item.fg": "var(--kw-s-color-label-primary)"
+    },
+    "active": "not-applicable",
+    "focus-visible": {
+      "item.ring": "var(--kw-s-color-focus-ring)"
+    },
+    "disabled": "not-applicable",
+    "selected": {
+      "item.bg": "var(--kw-s-color-brand-soft)",
+      "item.fg": "var(--kw-s-color-label-brand)",
+      "item.border": "var(--kw-s-color-brand-fill)"
+    },
+    "invalid": "not-applicable",
+    "loading": "not-applicable"
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": "not-applicable",
+    "md": {
+      "item.height": "var(--kw-s-size-control-md)",
+      "column.width": "var(--kw-c-cdrop-col-width)",
+      "column.max-height": "var(--kw-c-cdrop-col-height)"
+    },
+    "lg": {
+      "item.max-height": "calc(var(--kw-s-size-control-lg) * 10)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--kw-s-color-brand-soft)",
+      "fg": "var(--kw-s-color-label-brand)"
+    }
+  },
+  "tokens": [
+    "--kw-cdrop-trigger-size",
+    "--kw-cdrop-col-width",
+    "--kw-cdrop-col-height"
+  ],
+  "layout": {
+    "display": "flex",
+    "elevation": "var(--kw-c-shell-elevation-1)",
+    "radius": "var(--kw-s-radius-control)",
+    "font": "var(--kw-s-font-caption)",
+    "rowheight": "var(--kw-c-shell-row-height)"
+  }
+}
