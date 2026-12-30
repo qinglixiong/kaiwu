@@ -13,6 +13,7 @@ import type {
   StepRef,
 } from '../../../contracts/deployment/src/index.ts';
 import type { HostCapabilityProfile } from '../../../contracts/host-capability/src/index.ts';
+import { ADAPTER_VERSION } from '../src/catalog.ts';
 import { executeStep } from '../src/execute.ts';
 import type {
   AdapterEnvConfig,
@@ -92,7 +93,7 @@ export function makeManifest(options: {
     pools: [],
     adapter: {
       assetId: options.adapterId ?? 'deploy-adapter-cloudflare',
-      version: options.adapterVersion ?? '0.1.0',
+      version: options.adapterVersion ?? ADAPTER_VERSION,
       hostCapabilityProfileDigest: options.profileDigest ?? profile.profileDigest,
     },
     secretRefs: [{ name: 'CLOUDFLARE_API_TOKEN', purpose: 'adapter-execution' }],
