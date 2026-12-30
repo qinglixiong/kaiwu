@@ -37,7 +37,11 @@ async function main(): Promise<number> {
   try {
     buildRuntimeBundle({ out: staging, repoRoot });
     for (const dependency of dependencies) {
-      const sourceDir = dependency.kind === 'app-runtime' ? staging : assetSource(dependency.name);
+      const sourceDir = dependency.kind === 'app-runtime'
+        ? staging
+        : dependency.kind === 'tooling'
+          ? path.join(repoRoot, 'templates', 'standalone', 'assets', dependency.name)
+          : assetSource(dependency.name);
       installDependency({
         projectDir,
         name: dependency.name,

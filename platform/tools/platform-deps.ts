@@ -20,9 +20,9 @@ export const DEPENDENCY_ROOT = 'deps';
 export const LOCK_FILE = 'kaiwu.deps.lock.json';
 export const LOCK_SCHEMA = 'kaiwu.platform-deps/1';
 
-export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters';
+export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters' | 'tooling';
 
-export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters'];
+export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters', 'tooling'];
 
 export interface LockedFile {
   readonly path: string;
@@ -66,6 +66,8 @@ export function dependencyPath(kind: DependencyKind, name: string, version: stri
       return `${DEPENDENCY_ROOT}/assets/${name}/${version}`;
     case 'adapters':
       return `${DEPENDENCY_ROOT}/adapters/${name}/${version}`;
+    case 'tooling':
+      return `${DEPENDENCY_ROOT}/tooling/${name}/${version}`;
     default: {
       const never: never = kind;
       throw new Error('未知依赖类别：' + String(never));

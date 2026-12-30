@@ -324,11 +324,15 @@ export async function createProduct(input: CreateProductInput, source?: Template
     if (!hasErrorCode(error, 'ENOENT')) throw error;
   }
   const templateFiles = (await walkTemplate(profile.root)).filter((file) => path.basename(file.relative) !== PROJECT_MANIFEST_TEMPLATE);
-  const gateFiles = profile.includeGate ? await walkTemplate(roots.gateAssetsRoot, path.join('assets', 'project-gate')) : [];
-  // includeGate=false 的 profile（node-service）模板根本身就包含 assets/ 副本，不重复注入。
-  const controlPlaneFiles = profile.includeGate ? await walkTemplate(roots.controlPlaneAssetsRoot, path.join('assets', CONTROL_PLANE_ASSET)) : [];
+  // 门禁与控制面工具按 `deps/tooling/<name>/<version>` 投放（与运行时、资产同一个依赖根），不在产品里留平台副本。
+  const toolingDeps = profile.includeGate
+    ? [
+        { name: 'project-gate', sourceDir: roots.gateAssetsRoot, version: gateVersion },
+        { name: CONTROL_PLANE_ASSET, sourceDir: roots.controlPlaneAssetsRoot, version: controlPlaneVersion },
+      ]
+    : [];
   // 模板声明文件是模板元数据，不进产物：产品侧要什么由锁文件表达。
-  const sourceFiles = [...templateFiles, ...gateFiles, ...controlPlaneFiles]
+  const sourceFiles = [...templateFiles]
     .filter((file) => file.relative !== PLATFORM_DEPS_TEMPLATE);
   // 模板自己声明要哪些平台依赖；装到 `deps/` 固定位置并写锁文件（ADR-20261230 D6）。
   const platformDeps = await readPlatformDepsDeclaration(profile.root);
@@ -336,7 +340,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
     ...sourceFiles.map((file) => outputRelativePath(file.relative)),
     PROJECT_MANIFEST_FILE,
     CONTROL_PLANE_REGISTRY_FILE,
-    ...(platformDeps ? [LOCK_FILE, 'deps/'] : []),
+    ...(platformDeps || toolingDeps.length > 0 ? [LOCK_FILE, 'deps/'] : []),
   ];
   const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);
   if (options.dryRun) {
@@ -401,6 +405,9 @@ export async function createProduct(input: CreateProductInput, source?: Template
       } finally {
         await rm(staging, { recursive: true, force: true });
       }
+    }
+    for (const tooling of toolingDeps) {
+      installDependency({ projectDir: output, name: tooling.name, kind: 'tooling', version: tooling.version, sourceDir: tooling.sourceDir });
     }
     if (options.gitInit) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });
