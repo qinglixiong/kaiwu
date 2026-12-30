@@ -46,7 +46,8 @@ function readPageData(): { target: TargetConfig; catalog: readonly ModelRealizat
 function measureVisibleHeight(iframe: HTMLIFrameElement, fallback: number): number {
   try {
     const doc = iframe.contentDocument;
-    const rootEl = doc?.getElementById('preview-root') ?? doc?.querySelector('.demo-page');
+    if (!doc) return fallback;
+    const rootEl = doc.getElementById('preview-root') ?? doc.querySelector('.demo-page');
     if (!rootEl) return fallback;
     let bottom = 0;
     const rootTop = rootEl.getBoundingClientRect().top;
@@ -54,9 +55,6 @@ function measureVisibleHeight(iframe: HTMLIFrameElement, fallback: number): numb
       const cs = doc.defaultView?.getComputedStyle(child);
       if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
       if (cs.position === 'absolute' || cs.position === 'fixed') continue;
-      if (child.children.length > 0 && !(child instanceof HTMLElement && child.classList.contains('kw-row'))) {
-        // 容器自身高度若由内容撑开已由叶子节点覆盖，继续向下统计真实文本/控件底部
-      }
       const r = child.getBoundingClientRect();
       const relBottom = r.bottom - rootTop;
       if (r.height > 0 && r.height < 600 && relBottom > bottom && relBottom <= fallback) bottom = relBottom;
