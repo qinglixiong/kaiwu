@@ -33,3 +33,7 @@ npm run test:one -- platform/model/shared/tests/meta-model.test.ts platform/mode
 ## 上层消费：教学主线投影（D7a）
 
 `learning-journey.ts` 的 `projectLearningJourney(graph)` 从 `PlatformModelGraph` 纯函数推出面向小白的 6 步开发主线（界面外观 → 页面骨架 → 交互与前端框架 → 数据与后端 → 运行位置与云端 → 打包发布），条目、可用/预留位计数与讲解文案全部来自图节点实时状态，不维护第二份手写资产事实。资产中心通过 `/assets?view=journey`（模块 `platform/modules/assets/journey-view.ts`）消费该投影，默认总览路由与原有 URL 参数保持不变。
+
+## 组件双框架绑定消费模型（D7b）
+
+11 个基础组件均具备 `src/bindings/react.ts` 与 `src/bindings/vue.ts` 真实薄绑定：核心状态机/视图函数只写一份，宿主文件只做 props/事件映射并分别通过共享 `toReact` / `toVue` 机械翻译为框架节点（不机械转写 TS 源码）。`ComponentBinding` 模型直接扫描 `src/bindings/*.ts` 的真实导出判定 `available`/`reserved`，代码补齐后模型与教学主线视图自动同步，无需手改模型文件。

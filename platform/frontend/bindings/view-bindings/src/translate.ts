@@ -145,3 +145,12 @@ export function toVue(VueApi: VueApi, vnode: unknown, opts: Record<string, unkno
   }
   return h(tag, vp, kids);
 }
+
+/** 纯函数：在 VNode 树（或根节点）上映射 props，供 toVue 之前改写事件载荷/合并根属性，不修改原节点。 */
+export function mapVNode(node: unknown, mapProps: (tag: string, props: Record<string, unknown>) => Record<string, unknown>, rootOnly = false): unknown {
+  if (!isRecord(node) || typeof node['tag'] !== 'string') return node;
+  const children = Array.isArray(node['children']) ? node['children'] : [];
+  const nextChildren = rootOnly ? children : children.map((c) => mapVNode(c, mapProps, false));
+  const props = isRecord(node['props']) ? node['props'] : {};
+  return { ...node, props: mapProps(node['tag'], props), children: nextChildren };
+}
