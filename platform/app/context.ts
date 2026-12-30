@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
-import { memoized, memoizedAsync, trackPath, trackReadText } from './fs-track.ts';
+import { memoized, memoizedAsync, trackPath, trackReadDir, trackReadText } from './fs-track.ts';
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
@@ -85,13 +85,23 @@ function readCatalogFile(file: string): AppCatalogEntry[] {
 }
 
 function readProfiles(resourcesRoot?: string): AppProfile[] {
-  return listProductProfiles(sourceOf(resourcesRoot)).map((profile) => ({
-    kind: profile.kind,
-    templateId: profile.templateId,
-    templateVersion: profile.templateVersion,
-    projectKind: profile.projectKind,
-    renderMode: profile.renderMode,
-  }));
+  const profilesRoot = resourcesRoot === undefined ? path.resolve(HERE, '../profiles') : path.join(resourcesRoot, 'platform', 'profiles');
+  // listProductProfiles 内部用普通 fs 读盘且默认路径有进程级缓存；这里显式登记目录与每个 profile.json 签名，
+  // 使 profiles 数组引用稳定（下游摘要 WeakMap 可命中）且文件改动经 fs-track 立即使上层上下文失效。
+  return memoized(`app-profiles:${profilesRoot}`, () => {
+    let entries: fs.Dirent[] = [];
+    try { entries = trackReadDir(profilesRoot); } catch { trackPath(profilesRoot); }
+    for (const entry of entries) {
+      if (entry.isDirectory()) trackPath(path.join(profilesRoot, entry.name, 'profile.json'));
+    }
+    return listProductProfiles(sourceOf(resourcesRoot)).map((profile) => ({
+      kind: profile.kind,
+      templateId: profile.templateId,
+      templateVersion: profile.templateVersion,
+      projectKind: profile.projectKind,
+      renderMode: profile.renderMode,
+    }));
+  });
 }
 
 function mtime(file: string): string | undefined {
@@ -230,12 +240,20 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
   // 形态与宿主、客户端与渲染框架的组合在这里一次校验，不成立即抛错，不带着错配装配页面。
   const appShape = resolveAppShape(options.renderMode ?? DEFAULT_RENDER_MODE);
   const root = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
+  const renderMode = appShape.renderMode;
+  // 整体作为一个 fs-track 派生：内层各子派生命中时把依赖上抛，这里一次 fresh 核对去重后的全部依赖并复用同一个 ctx 实例；
+  // 任一底层文件签名变化即产生新 ctx，下游按实例复用的派生（导航、页面、文档、JSON）随之自动全部换新，无需第二套失效机制。
+  return memoizedAsync(`app-context:${root ?? ''}:${renderMode}:${options.resourcesRoot ?? ''}:${options.now ?? ''}`, () =>
+    assembleAppContext(root, renderMode, options.resourcesRoot, options.now));
+}
+
+async function assembleAppContext(root: string | undefined, renderMode: RenderMode, resourcesRoot: string | undefined, now: string | undefined): Promise<AppContext> {
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
   let pendingStudioDrafts: AppPendingStudioDraft[] = [];
   if (root) {
     try {
-      const view = await loadWorkspaceView(root, options.resourcesRoot);
+      const view = await loadWorkspaceView(root, resourcesRoot);
       workspace = view.workspace;
       studioDrafts = view.studioDrafts;
       pendingStudioDrafts = view.pendingStudioDrafts;
@@ -244,16 +262,16 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
     }
   }
   return {
-    generatedAt: options.now ?? new Date().toISOString(),
+    generatedAt: now ?? new Date().toISOString(),
     mode: 'local',
-    renderMode: appShape.renderMode,
+    renderMode,
     workspace,
-    ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
-    profiles: readProfiles(options.resourcesRoot),
-    catalog: readCatalog(options.resourcesRoot),
-    showcase: showcaseCatalogViews(frontendDirOf(options.resourcesRoot)),
-    projection: loadAssetProjection(frontendDirOf(options.resourcesRoot), options.resourcesRoot, currentPageRequirements()),
-    categoryCatalog: loadCategoryCatalog(categoryCatalogPath(options.resourcesRoot)),
+    ...(resourcesRoot === undefined ? {} : { resourcesRoot }),
+    profiles: readProfiles(resourcesRoot),
+    catalog: readCatalog(resourcesRoot),
+    showcase: showcaseCatalogViews(frontendDirOf(resourcesRoot)),
+    projection: loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements()),
+    categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

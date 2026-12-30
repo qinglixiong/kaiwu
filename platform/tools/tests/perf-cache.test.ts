@@ -116,3 +116,36 @@ test('异步记忆：工作区视图复用结果，草稿与项目变化立即�
     fs.rmSync(path.dirname(file), { recursive: true, force: true });
   }
 });
+
+test('嵌套记忆：外层异步包裹内层同步时，内层独立持有依赖并在父层命中时正常传递', async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-track-nested-')));
+  try {
+    const file = path.join(root, 'inner.json');
+    fs.writeFileSync(file, 'A');
+    let innerCalls = 0;
+    const inner = (): string => memoized('test:nested-inner-' + root, () => { innerCalls += 1; return trackReadText(file); });
+    let outerCalls = 0;
+    const outer = (): Promise<string> => memoizedAsync('test:nested-outer-' + root, async () => {
+      outerCalls += 1;
+      return 'outer:' + inner() + trackReadText(file);
+    });
+
+    assert.equal(await outer(), 'outer:AA');
+    assert.equal(await outer(), 'outer:AA');
+    assert.equal(outerCalls, 1, '外层未变时应复用');
+    assert.equal(inner(), 'A');
+    assert.equal(innerCalls, 1, '内层命中不能被外层吞掉依赖而永久假命中，也不应多算');
+
+    fs.writeFileSync(file, 'B-longer');
+    assert.equal(inner(), 'B-longer', '经外层嵌套调用过的内层，单独调用时文件修改也必须立刻失效');
+    assert.equal(innerCalls, 2);
+    assert.equal(await outer(), 'outer:B-longerB-longer', '内层依赖变化必须使外层同时失效');
+
+    // 内层 HIT 路径也要把依赖交给外层：外层 Miss 时若内层已热，外层仍须感知后续文件修改
+    assert.equal(await outer(), 'outer:B-longerB-longer');
+    fs.writeFileSync(file, 'C');
+    assert.equal(await outer(), 'outer:CC', '外层重算命中热内层时仍须拿到内层依赖');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

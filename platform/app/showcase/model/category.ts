@@ -2,9 +2,9 @@
  *
  * 数据源唯一：`platform/governance/standards/品类目录.json`（kaiwu.category-catalog/1）。
  */
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { memoized, trackReadText } from '../../fs-track.ts';
 import { parseCategory, type CategoryCatalog, type CategoryDef } from '../model/category-model.ts';
 
 export type { CategoryClosedItem, CategoryCatalog, CategoryDef, CategoryGate, CategoryVariant } from '../model/category-model.ts';
@@ -20,10 +20,12 @@ export function categoryCatalogPath(resourcesRoot?: string): string {
 
 /** 读取并校验品类目录；结构不合法直接抛错，不静默降级。 */
 export function loadCategoryCatalog(file: string = CATALOG_PATH): CategoryCatalog {
-  const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
-  if (typeof raw !== 'object' || raw === null || (raw as Record<string, unknown>)['schema'] !== 'kaiwu.category-catalog/1' || !Array.isArray((raw as Record<string, unknown>)['categories'])) {
-    throw new Error('品类目录 schema 必须是 kaiwu.category-catalog/1 且含 categories 数组');
-  }
-  const record = raw as Record<string, unknown>;
-  return { schema: String(record['schema']), categories: (record['categories'] as unknown[]).map(parseCategory) };
+  return memoized(`category-catalog:${file}`, () => {
+    const raw = JSON.parse(trackReadText(file)) as unknown;
+    if (typeof raw !== 'object' || raw === null || (raw as Record<string, unknown>)['schema'] !== 'kaiwu.category-catalog/1' || !Array.isArray((raw as Record<string, unknown>)['categories'])) {
+      throw new Error('品类目录 schema 必须是 kaiwu.category-catalog/1 且含 categories 数组');
+    }
+    const record = raw as Record<string, unknown>;
+    return { schema: String(record['schema']), categories: (record['categories'] as unknown[]).map(parseCategory) };
+  });
 }

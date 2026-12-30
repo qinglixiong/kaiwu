@@ -8,7 +8,7 @@ import { esc } from './html.ts';
 import { memoized } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIcon, renderIconSprite, resolveAppIconName } from './icons.ts';
-import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, moduleForRoute, renderModulePageData, renderRoute, renderRouteTitle } from './registry.ts';
+import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
 import {
   type ConsoleAccountMenuItem,
@@ -471,11 +471,18 @@ function collectNavIconIds(sections: readonly ResolvedNavigationSection[]): stri
   return ids;
 }
 
+const navPreflightCache = new WeakMap<object, WeakSet<object>>();
+
 function assertNavigationReady(layoutId: string, frontendDir: string, view: NavigationResolution): void {
+  // loadNavigationCapabilities 走 fs-track，调用它本身即把 capabilities.json 依赖上抛给外层派生。
   const capabilities = loadNavigationCapabilities(layoutId, frontendDir);
   if (!capabilities) throw new Error(`布局 ${layoutId} 缺少有效的 appearance/navigation.json（kaiwu.navigation-layout/1）`);
+  if (navPreflightCache.get(capabilities)?.has(view)) return;
   const preflight = preflightNavigation(capabilities, view);
   if (!preflight.ok) throw new Error(`布局 ${layoutId} 无法承载当前导航：${preflight.diagnostics.map((item) => item.message).join('；')}`);
+  let okViews = navPreflightCache.get(capabilities);
+  if (!okViews) { okViews = new WeakSet(); navPreflightCache.set(capabilities, okViews); }
+  okViews.add(view);
 }
 
 /** 按当前路由与参数解析导航，并生成目标布局的导航 DOM 片段（首屏与客户端切换共用）。 */
@@ -672,12 +679,12 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
   const navContext = toNavContext(navView, navHref);
   // 渲染时机由应用形态声明：csr 时首屏不出页面内容，由客户端拉数据后渲染；ssr/static 出完整首屏。
   const clientOnly = !RENDER_MODES[ctx.renderMode].emitsPageMarkup;
-  const page = clientOnly
+  const resolved = clientOnly ? null : renderRouteWithData(ctx, routeId, options.params);
+  const page = resolved === null
     ? { title: renderRouteTitle(ctx, routeId, options.params), view: null }
-    : renderRoute(ctx, routeId, options.params);
-  // 页面已数据化时，把装载结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
-  const pageEntry = moduleForRoute(routeId)?.pages[routeId];
-  const pageLoaded = clientOnly || pageEntry === undefined ? null : renderModulePageData(pageEntry, ctx, options.params);
+    : resolved.page;
+  // 页面已数据化时，把同一次装载的结果一并交给客户端，客户端用同一份视图渲染，hydration 才与首屏一致。
+  const pageLoaded = resolved?.loaded ?? null;
   const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, route: routeId, title: pageLoaded.title, data: pageLoaded.data };
 
   const workspaceName = ctx.workspace?.name ?? '未打开工作区';
@@ -846,14 +853,20 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
  * 上下文指纹：除装配时刻外每个字段都参与，工作区、资产投影、能力目录任一变化都会换键。
  * 渲染期读到的资源文件（图标、布局声明）不在这里，由 fs-track 的签名负责失效。
  */
+const fingerprintCache = new WeakMap<AppContext, string>();
+
 export function contextFingerprint(ctx: AppContext): string {
+  const cached = fingerprintCache.get(ctx);
+  if (cached !== undefined) return cached;
   const parts: string[] = [];
   const fields = ctx as unknown as Record<string, unknown>;
   for (const key of Object.keys(fields).sort()) {
     if (key === 'generatedAt') continue;
     parts.push(key, digestOf(fields[key]));
   }
-  return createHash('sha1').update(parts.join('\u0000')).digest('hex');
+  const fingerprint = createHash('sha1').update(parts.join('\u0000')).digest('hex');
+  fingerprintCache.set(ctx, fingerprint);
+  return fingerprint;
 }
 
 /**
