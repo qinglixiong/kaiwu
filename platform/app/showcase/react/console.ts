@@ -32,7 +32,13 @@ function demoPage(): React.ReactElement {
         { icon: 'filter', label: '筛选', variant: 'text' },
         { icon: 'trash-2', label: '删除', variant: 'plain', tone: 'danger' },
       ] })),
-    React.createElement(ShellDemoTable, { rows: [{ name: '产品迭代看板', state: '正常', updated: '今天 09:12' }] }));
+    React.createElement(ShellDemoTable, { rows: [
+      { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
+      { name: '客户交付门户', state: '正常', updated: '今天 08:46' },
+      { name: '官网视觉改版', state: '进行中', updated: '昨天 18:20' },
+      { name: '供应链价格台账', state: '正常', updated: '昨天 16:05' },
+      { name: '移动端工作台', state: '正常', updated: '12 月 28 日' },
+    ] }));
 }
 
 const SHELL_ICON_IDS: readonly string[] = [

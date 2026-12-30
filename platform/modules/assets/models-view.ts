@@ -139,22 +139,30 @@ export function renderRuntimeConfigView(
 
   const { target, catalog, theme, end, story, frameSrc } = selection;
 
-  const controlRows = h('div', { className: 'aw-ov-controls', 'data-rcfg-controls': '' },
-    h('div', { className: 'aw-ov-row' },
-      h(ReactTabs, {
-        tabsKey: 'rcfg-shell', items: SHELL_OPTIONS.map((s) => ({ id: s.id, label: s.label })),
-        value: selection.shellId, ariaLabel: '预览界面形态', inline: true, disablePicker: true, level: 'primary',
-        onChange: (value: string): void => requestTabsChange('rcfg-shell', value),
-      })),
+  const COMPACT_LABELS: Readonly<Record<string, string>> = {
+    ssr: '服务端', csr: '纯前端', static: '静态',
+    'file-store': '文件', 'web-store': 'Web', cloudflare: 'Cloudflare', 'node-host': 'Node（预留）',
+  };
+  const group = (key: string, label: string, tabs: React.ReactElement): React.ReactElement =>
+    h('span', { key, className: 'kw-inline', 'data-rcfg-row': key },
+      h('span', { className: 'aw-ov-context' }, label),
+      tabs);
+
+  const controlRows = h('div', { className: 'kw-inline', 'data-rcfg-controls': '' },
+    group('shell', '界面', h(ReactTabs, {
+      tabsKey: 'rcfg-shell', items: [{ id: 'console', label: '控制台' }, { id: 'topnav', label: '顶栏' }, { id: 'template-list', label: '列表' }],
+      value: selection.shellId, ariaLabel: '预览界面形态', inline: true, disablePicker: true,
+      onChange: (value: string): void => requestTabsChange('rcfg-shell', value),
+    })),
     ...DIM_ROWS.map((row) => {
       const entries = catalog.filter((e) => e.slot === row.dimension);
       if (entries.length === 0) return null;
-      return h('div', { key: row.tabsKey, className: 'aw-ov-row', 'data-rcfg-row': row.dimension },
-        h(ReactTabs, {
-          tabsKey: row.tabsKey, items: entries.map((e) => ({ id: e.id, label: configOptionLabel(e.id, e.status) })),
-          value: target[row.dimension] ?? '', ariaLabel: row.ariaLabel, inline: true, disablePicker: true, level: 'secondary',
-          onChange: (value: string): void => requestTabsChange(row.tabsKey, value),
-        }));
+      return group(row.dimension, row.ariaLabel.replace('方式', '').replace('目标', ''), h(ReactTabs, {
+        tabsKey: row.tabsKey,
+        items: entries.map((e) => ({ id: e.id, label: (e.status === 'reserved' ? `${COMPACT_LABELS[e.id] ?? e.id}（预留）` : (COMPACT_LABELS[e.id] ?? configOptionLabel(e.id))) })),
+        value: target[row.dimension] ?? '', ariaLabel: row.ariaLabel, inline: true, disablePicker: true, level: 'secondary',
+        onChange: (value: string): void => requestTabsChange(row.tabsKey, value),
+      }));
     }));
 
   const stagebar = h('div', { className: 'aw-ov-stagebar' },

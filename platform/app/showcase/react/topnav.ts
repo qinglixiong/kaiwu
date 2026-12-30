@@ -52,6 +52,8 @@ function demoPage(): React.ReactElement {
     React.createElement(ShellDemoTable, { rows: [
       { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
       { name: '客户交付门户', state: '正常', updated: '昨天 18:40' },
+      { name: '官网视觉改版', state: '进行中', updated: '昨天 17:12' },
+      { name: '供应链价格台账', state: '正常', updated: '昨天 15:30' },
     ] }));
 }
 
