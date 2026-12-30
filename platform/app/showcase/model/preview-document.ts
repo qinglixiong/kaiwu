@@ -31,7 +31,8 @@ export function previewDocumentHtml(input: PreviewDocumentInput): string {
 <meta name="application-name" content="开物 Kaiwu">
 <title>${input.title}</title>
 ${stylesheets}
-<style>${input.css}</style>
+<style>html, body, #preview-root { height: 100%; margin: 0; }
+${input.css}</style>
 </head>
 <body>
 ${input.spriteHtml}
