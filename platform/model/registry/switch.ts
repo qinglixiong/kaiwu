@@ -149,7 +149,7 @@ export function createControlledManifest(
   return {
     schema: MODEL_CONTROLLED_MANIFEST_SCHEMA,
     targetConfig,
-    files: [...files].sort((a, b) => a.path.localeCompare(b.path)),
+    files: [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
   };
 }
 

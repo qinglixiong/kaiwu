@@ -102,6 +102,45 @@ function toPosix(p: string): string {
   return p.replace(/\\/g, '/');
 }
 
+/**
+ * 检查受控目录链路上是否有符号链接（含悬空符号链接），以及计划写入的文件是否已被人为替换成「无受控标记」的普通文件。
+ * 任一命中即抛 CONTROLLED_PATH_FORBIDDEN，绝不顺着符号链接写进业务目录或覆盖人工文件。
+ */
+export function assertControlledTreeSafe(projectDir: string, writeRelPaths: readonly string[]): void {
+  const fail = (rel: string, reason: string): never => {
+    throw new TargetSwitchError('CONTROLLED_PATH_FORBIDDEN', [{ code: 'CONTROLLED_PATH_FORBIDDEN', message: `Unsafe controlled target "${rel}": ${reason}` }]);
+  };
+  const lstatOrNull = (abs: string): fs.Stats | null => {
+    try {
+      return fs.lstatSync(abs);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw err;
+    }
+  };
+  const checkPath = (rel: string, mustBeControlledFile: boolean): void => {
+    const parts = rel.split('/').filter(Boolean);
+    let current = projectDir;
+    for (let i = 0; i < parts.length; i++) {
+      current = path.join(current, parts[i]!);
+      const st = lstatOrNull(current);
+      if (!st) continue;
+      if (st.isSymbolicLink()) fail(rel, `symbolic link segment is forbidden: ${parts.slice(0, i + 1).join('/')}`);
+      if (i < parts.length - 1 && !st.isDirectory()) fail(rel, `path segment is not a directory: ${parts.slice(0, i + 1).join('/')}`);
+      if (i === parts.length - 1 && !st.isFile()) fail(rel, 'existing target is not a regular file');
+    }
+    const abs = path.join(projectDir, rel);
+    if (mustBeControlledFile && lstatOrNull(abs)) {
+      const content = fs.readFileSync(abs, 'utf8');
+      if (!content.startsWith(`${CONTROLLED_FILE_MARKER}\n`)) {
+        fail(rel, 'existing file lacks controlled marker on line 1 (refusing to overwrite hand-written file)');
+      }
+    }
+  };
+  checkPath(CONTROLLED_MANIFEST_REL_PATH, false);
+  for (const rel of writeRelPaths) checkPath(rel, true);
+}
+
 /** 纯内存预检 + 受控落盘。预检任何失败都发生在第一次写盘之前。 */
 export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTargetSwitchResult {
   const projectDir = path.resolve(options.projectDir);
@@ -135,9 +174,12 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
   for (const f of plan.files) assertSafeControlledPath(f.path, protectedPaths);
   for (const p of plan.deletePaths) assertSafeControlledPath(p, protectedPaths);
 
+  // —— 文件系统安全预检（同样在任何写盘之前完成，失败零写入）——
+  assertControlledTreeSafe(projectDir, plan.files.map((f) => f.path));
+
   const manifestFiles: ModelControlledManifestFile[] = plan.files
     .map((f) => ({ path: f.path, sha256: sha256Text(f.content) }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const manifest = createControlledManifest(plan.targetConfig, manifestFiles);
 
   // —— 预检通过后才开始文件系统差异计算与落盘 ——
@@ -174,7 +216,14 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
       if (unchangedPaths.includes(f.path)) continue;
       const abs = path.join(projectDir, f.path);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
-      fs.writeFileSync(abs, f.content, 'utf8');
+      // 同目录临时文件 + rename：进程中途退出也不会在受控路径留下半截文件
+      const tmpAbs = `${abs}.${process.pid}.${Date.now()}.tmp`;
+      try {
+        fs.writeFileSync(tmpAbs, f.content, 'utf8');
+        fs.renameSync(tmpAbs, abs);
+      } finally {
+        if (fs.existsSync(tmpAbs)) fs.rmSync(tmpAbs, { force: true });
+      }
     }
     for (const rel of deletedPaths) {
       const abs = path.join(projectDir, rel);

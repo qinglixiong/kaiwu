@@ -7,6 +7,8 @@
 import * as React from 'react';
 import type { LearningJourney } from '../../model/learning-journey.ts';
 import type { LiveModelOverview } from '../../model/live-model-overview.ts';
+import type { ModelGraph } from '../../model/shared/index.ts';
+import type { ModelRealizationEntry } from '../../public/contracts/model-system/src/index.ts';
 import { renderLiveModelOverview } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
@@ -55,6 +57,8 @@ export interface AssetsData {
   links: RouteLinks;
   journey: LearningJourney;
   liveModelOverview: LiveModelOverview;
+  modelGraph?: ModelGraph;
+  modelRealizations?: readonly ModelRealizationEntry[];
 }
 
 interface Selection {
@@ -327,6 +331,8 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       links: routeLinks(ctx, 'assets.catalog'),
       journey: ctx.learningJourney,
       liveModelOverview: ctx.liveModelOverview,
+      ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
+      ...(ctx.modelRealizations ? { modelRealizations: ctx.modelRealizations } : {}),
     };
   },
   view(data: AssetsData): React.ReactNode {
@@ -357,7 +363,11 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
         : renderCategoryPage(data.category, data.showcase, catalogHref);
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
-      case 'models': return renderLiveModelOverview(data.liveModelOverview, catalogHref, params);
+      case 'models':
+        return renderLiveModelOverview(data.liveModelOverview, catalogHref, params, {
+          ...(data.modelGraph ? { graph: data.modelGraph } : {}),
+          ...(data.modelRealizations ? { realizations: data.modelRealizations } : {}),
+        });
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
       default: return renderOverview(projection, data.showcase, params, catalogHref);
