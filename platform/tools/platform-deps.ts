@@ -3,7 +3,7 @@
  *
  * 平台依赖在项目里占一个独立目录 `deps/`（`.kaiwu/` 已被工作区本地状态占用，不复用这个叫法），与项目自身依赖分开，按层落盘：
  *   deps/app-runtime/<version>/     宿主、渲染层、布局与外观、状态声明
- *   deps/contracts/<version>/       公开契约与类型
+ *   deps/contracts/<name>/<version>/ 公开契约与类型（按契约名分目录，多契约同版本互不覆盖）
  *   deps/assets/<asset-id>/<version>/  外壳、组件、主题、令牌、图标
  *   deps/adapters/<asset-id>/<version>/ 部署适配器（如 deploy-adapter-cloudflare），一家一套
  *   deps/tooling/<name>/<version>/     随项目走的平台工具（门禁、控制面），产品里不留源码副本
@@ -62,7 +62,7 @@ export function dependencyPath(kind: DependencyKind, name: string, version: stri
     case 'app-runtime':
       return `${DEPENDENCY_ROOT}/app-runtime/${version}`;
     case 'contracts':
-      return `${DEPENDENCY_ROOT}/contracts/${version}`;
+      return `${DEPENDENCY_ROOT}/contracts/${name}/${version}`;
     case 'assets':
       return `${DEPENDENCY_ROOT}/assets/${name}/${version}`;
     case 'adapters':
@@ -118,6 +118,10 @@ export function installDependency(input: InstallInput): LockedDependency {
   }
   const relative = dependencyPath(input.kind, input.name, input.version);
   const target = path.join(projectDir, relative);
+  if (input.kind === 'contracts') {
+    // 契约稳定入口镜像放在版本目录同级，重装同名契约时先清旧镜像与旧版本目录，避免残留。
+    fs.rmSync(path.dirname(target), { recursive: true, force: true });
+  }
   fs.rmSync(target, { recursive: true, force: true });
   const files: LockedFile[] = [];
   for (const file of walkFiles(source)) {
@@ -153,6 +157,25 @@ export function installDependency(input: InstallInput): LockedDependency {
     );
     if (files.some((file) => file.path === 'index.ts')) {
       fs.writeFileSync(path.join(assetRoot, 'index.ts'), `export * from './${input.version}/index.ts';\n`);
+    }
+  }
+  // 契约按 src/ 下的子路径生成稳定入口镜像：产品用 `#kaiwu/<name>` 与 `#kaiwu/<name>/<subpath>` 消费，
+  // 升级契约版本只换镜像指向，不改适配器与契约消费方代码。
+  if (input.kind === 'contracts') {
+    const contractRoot = path.join(projectDir, DEPENDENCY_ROOT, 'contracts', input.name);
+    const srcDir = path.join(target, 'src');
+    fs.mkdirSync(contractRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(contractRoot, 'entry.json'),
+      JSON.stringify({ schema: 'kaiwu.contract-entry/1', name: input.name, version: input.version }, null, 2) + '\n',
+    );
+    if (fs.existsSync(srcDir) && fs.statSync(srcDir).isDirectory()) {
+      for (const rel of walkFiles(srcDir)) {
+        if (!rel.endsWith('.ts')) continue;
+        const mirrorFile = path.join(contractRoot, rel);
+        fs.mkdirSync(path.dirname(mirrorFile), { recursive: true });
+        fs.writeFileSync(mirrorFile, `export * from './${input.version}/src/${rel}';\n`);
+      }
     }
   }
   const entry: LockedDependency = { name: input.name, kind: input.kind, version: input.version, path: relative, files };

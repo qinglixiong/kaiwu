@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DEPENDENCY_ROOT,
   LOCK_FILE,
@@ -77,5 +79,42 @@ test('资产依赖按资产 id 分层，篡改与夹带都被指出来', () => {
   } finally {
     fs.rmSync(project, { recursive: true, force: true });
     fs.rmSync(source, { recursive: true, force: true });
+  }
+});
+
+test('契约依赖按名称分目录互不覆盖，子路径稳定镜像在产品 imports 下可被 Node 直接解析', () => {
+  const project = workspace();
+  const storageSrc = path.resolve(fileURLToPath(new URL('../../../platform/public/contracts/storage-port', import.meta.url)));
+  try {
+    const first = installDependency({ projectDir: project, name: 'storage-port', kind: 'contracts', version: '1.0.0', sourceDir: storageSrc });
+    const second = installDependency({ projectDir: project, name: 'storage-port-alt', kind: 'contracts', version: '1.0.0', sourceDir: storageSrc });
+    assert.equal(first.path, `${DEPENDENCY_ROOT}/contracts/storage-port/1.0.0`);
+    assert.equal(second.path, `${DEPENDENCY_ROOT}/contracts/storage-port-alt/1.0.0`);
+
+    const mirror = path.join(project, DEPENDENCY_ROOT, 'contracts', 'storage-port', 'records.ts');
+    assert.equal(fs.existsSync(mirror), true);
+    assert.ok(fs.readFileSync(mirror, 'utf8').includes('./1.0.0/src/records.ts'));
+    assert.deepEqual(verifyDependencies(project), { ok: true, problems: [] });
+
+    // 装进产品的适配器源码引用 #kaiwu/storage-port/records：按产品根 package.json 的 imports 解析到 deps/contracts。
+    const consumer = path.join(project, 'consumer.ts');
+    fs.writeFileSync(consumer, `import { assertCollection } from '#kaiwu/storage-port/records';\nexport const ok = () => { assertCollection('users'); return true; };\n`);
+    fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({
+      type: 'module',
+      imports: { '#kaiwu/storage-port/*': './deps/contracts/storage-port/*.ts' },
+    }));
+    const out = execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', `const m = await import(${JSON.stringify(consumer)}); console.log(m.ok());`],
+      { cwd: project, encoding: 'utf8' },
+    );
+    assert.equal(out.trim(), 'true');
+
+    // 重装同名契约时旧版本目录被清理，不残留过期子路径。
+    installDependency({ projectDir: project, name: 'storage-port', kind: 'contracts', version: '1.0.1', sourceDir: storageSrc });
+    assert.equal(fs.existsSync(path.join(project, DEPENDENCY_ROOT, 'contracts', 'storage-port', '1.0.0')), false);
+    assert.deepEqual(verifyDependencies(project), { ok: true, problems: [] });
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
   }
 });

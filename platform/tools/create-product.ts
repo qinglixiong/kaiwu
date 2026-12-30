@@ -26,8 +26,8 @@ interface PlatformDependencyDeclaration {
 }
 /**
  * 把已安装依赖的稳定入口写成产品 `package.json` 的 imports：
- * app-runtime 按 `deps/app-runtime/entry/<name>.ts` 镜像，资产按 `deps/assets/<name>/index.ts`。
- * 入口跟着依赖走，模板不用维护映射表。
+ * app-runtime 按 `deps/app-runtime/entry/<name>.ts` 镜像，资产按 `deps/assets/<name>/index.ts`，
+ * 契约按 `deps/contracts/<name>/` 子路径镜像。入口跟着依赖走，模板不用维护映射表。
  */
 async function writeDependencyImports(
   output: string,
@@ -48,6 +48,17 @@ async function writeDependencyImports(
     }
     if (dependency.kind === 'assets') {
       imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/assets/${dependency.name}/index.ts`;
+      continue;
+    }
+    if (dependency.kind === 'contracts') {
+      const contractRoot = path.join(output, DEPENDENCY_ROOT, 'contracts', dependency.name);
+      const entries = await readdir(contractRoot).catch(() => [] as string[]);
+      if (entries.includes('index.ts')) {
+        imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/index.ts`;
+      }
+      if (entries.some((name) => name.endsWith('.ts'))) {
+        imports[`#kaiwu/${dependency.name}/*`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/*.ts`;
+      }
     }
   }
   // 共享入口（`sharedFiles` 合并到产品根的文件）同样以平台子路径导入消费，
@@ -63,13 +74,20 @@ async function writeDependencyImports(
 }
 
 /**
- * 资产之间也有平台入口引用（例如组件用 `#kaiwu/view-runtime` 的 VNode 协议）。
- * 生成时扫一遍已装资产源码，发现 imports 没覆盖就直接失败，免得断在构建期：
- * 缺哪个就在模板 `kaiwu.platform-deps.json` 里补同名资产声明。
+ * 已装资产、适配器与契约里也会引用平台入口（例如组件用 `#kaiwu/view-runtime`、适配器用 `#kaiwu/storage-port/collection`）。
+ * 生成时扫一遍已装依赖源码，发现 imports 没覆盖（精确键或通配键命中）就直接失败，免得断在构建期：
+ * 缺哪个就在模板 `kaiwu.platform-deps.json` 里补对应依赖声明。
  */
 async function assertAssetImportsCovered(output: string, imports: Record<string, string>): Promise<void> {
-  const assetsRoot = path.join(output, DEPENDENCY_ROOT, 'assets');
   const missing = new Map<string, string>();
+  const covered = (specifier: string): boolean => {
+    if (specifier in imports) return true;
+    return Object.keys(imports).some((key) => {
+      const star = key.indexOf('*');
+      if (star === -1) return false;
+      return specifier.startsWith(key.slice(0, star)) && specifier.endsWith(key.slice(star + 1));
+    });
+  };
   const walk = async (dir: string): Promise<void> => {
     let entries: Dirent[];
     try { entries = await readdir(dir, { withFileTypes: true }); } catch { return; }
@@ -78,16 +96,18 @@ async function assertAssetImportsCovered(output: string, imports: Record<string,
       if (entry.isDirectory()) { await walk(full); continue; }
       if (!entry.name.endsWith('.ts')) continue;
       const source = await readFile(full, 'utf8');
-      for (const match of source.matchAll(/from\s+'(#kaiwu\/[a-z0-9-]+)'/g)) {
+      for (const match of source.matchAll(/(?:from|import)\s*\(?\s*['"](#kaiwu\/[a-z0-9-]+(?:\/[a-z0-9._-]+)?)['"]/g)) {
         const specifier = match[1] as string;
-        if (!(specifier in imports)) missing.set(specifier, path.relative(output, full));
+        if (!covered(specifier)) missing.set(specifier, path.relative(output, full));
       }
     }
   };
-  await walk(assetsRoot);
+  for (const kind of ['assets', 'adapters', 'contracts']) {
+    await walk(path.join(output, DEPENDENCY_ROOT, kind));
+  }
   if (missing.size > 0) {
     const detail = [...missing.entries()].map(([specifier, file]) => `${specifier}（${file}）`).join('、');
-    throw new Error(`资产引用了未声明的平台入口：${detail}；在模板 kaiwu.platform-deps.json 里补对应资产声明`);
+    throw new Error(`平台依赖引用了未声明的平台入口：${detail}；在模板 kaiwu.platform-deps.json 里补对应依赖声明`);
   }
 }
 

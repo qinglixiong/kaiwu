@@ -1,18 +1,11 @@
 // SQLite 文件存储适配器（零第三方依赖）
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { assertCollection, createRecordId } from '#kaiwu/storage-port/records';
 import type { RecordStore, StoreOptions, StoredRow } from '../contract.d.ts';
 
 const require = createRequire(import.meta.url);
-const SAFE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
-
-function assertCollection(collection: string): void {
-  if (typeof collection !== 'string' || !SAFE_NAME.test(collection)) {
-    throw new Error('非法集合名：' + String(collection) + '（只允许小写字母、数字、下划线、连字符）');
-  }
-}
 
 export function createSqliteFileStore({ dir, seed = {}, now = () => new Date().toISOString() }: Partial<StoreOptions> = {}): RecordStore {
   if (typeof dir !== 'string' || !dir) throw new Error('createSqliteFileStore 需要 dir');
@@ -55,7 +48,7 @@ export function createSqliteFileStore({ dir, seed = {}, now = () => new Date().t
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('save 需要对象');
     const stamp = now();
     const next: StoredRow = { ...row };
-    if (!next.id) next.id = randomUUID();
+    if (!next.id) next.id = createRecordId();
     const old = readRow(collection, next.id);
     next.createdAt = old?.createdAt ?? next.createdAt ?? stamp;
     next.updatedAt = stamp;
