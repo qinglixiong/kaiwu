@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
@@ -23,6 +23,7 @@
     "runtime": "host-provided",
     "files": [
       "src/bindings/react.ts",
+      "src/bindings/vue.ts",
       "src/compute-core.ts",
       "src/compute-query.ts",
       "src/table.ts",

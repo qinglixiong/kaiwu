@@ -21,23 +21,23 @@
     },
     {
       "asset": "table",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/table",
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "semver": "0.5.3"
+      "semver": "0.5.4"
     },
     {
       "asset": "input",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/input",
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "semver": "0.5.3"
+      "semver": "0.5.4"
     },
     {
       "asset": "select",
@@ -51,13 +51,13 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/dialog",
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "semver": "0.5.3"
+      "semver": "0.5.4"
     },
     {
       "asset": "tabs",
@@ -111,23 +111,23 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/checkbox",
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "semver": "0.2.3"
+      "semver": "0.2.4"
     },
     {
       "asset": "switch",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "date": "2026-12-30",
       "source": "platform/frontend/components/switch",
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "semver": "0.2.3"
+      "semver": "0.2.4"
     },
     {
       "asset": "base-primitives",
