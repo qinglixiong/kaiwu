@@ -200,6 +200,21 @@ test('模型工作台纯消费预计算投影而非硬编码，越界 URL 参数
     const { data: fallbackData, html: fallbackHtml } = await renderModels(ctx, { view: 'models', mLayer: 'no-such-layer', mSpec: 'Bad/kind', mState: 'unknown' });
     assert.equal(fallbackData.kind, 'models');
     assert.ok(fallbackHtml.includes('data-model-explorer'));
+    // 子类「全部」默认项与计数口径一致
+    const allDataApi = resolveModelSelection(ctx.liveModelOverview, { mLayer: 'data-api' });
+    assert.equal(allDataApi.kindGroup, null);
+    assert.equal(allDataApi.scopeTotalCount, 31);
+    assert.equal(allDataApi.visibleCards.length, 31);
+    const apiEventOnly = resolveModelSelection(ctx.liveModelOverview, { mLayer: 'data-api', mKind: 'api-event' });
+    assert.equal(apiEventOnly.scopeTotalCount, 16);
+    const { html: subHtml } = await renderModels(ctx, { view: 'models', mLayer: 'data-api', mKind: 'api-event' });
+    assert.ok(subHtml.includes('data-model-kind-group="all"'));
+    assert.ok(subHtml.includes('本子类共 16 个规范'));
+    assert.ok(!subHtml.includes('本子类共 31 个规范'));
+    assert.ok(subHtml.includes('页面试算起点基准'));
+    const { html: trialHtml } = await renderModels(ctx, { view: 'models', mLayer: 'data-api', mSpec: 'StoragePort/record-store', cfgStore: 'web-store' });
+    assert.ok(trialHtml.includes('试算目标组合（仅页面试算，未改动项目代码）'));
+
     const sel = resolveModelSelection(ctx.liveModelOverview, { mLayer: 'data-api', mKind: 'storage', mState: 'missing' });
     assert.ok(sel.selectedCard);
     assert.ok(sel.visibleCards.every((c) => c.state !== 'ready'));
