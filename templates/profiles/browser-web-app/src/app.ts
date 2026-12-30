@@ -1,6 +1,6 @@
 /**
  * 浏览器应用根组件：业务状态仍由 `model.ts` 的纯函数维护，视图与交互由真实框架（React 19）承担。
- * 组件结构与外观只消费 `assets/components/*` 的公开入口与 React 官方薄绑定。
+ * 组件结构与外观只通过 `#kaiwu/*` 消费平台依赖的公开入口与 React 官方薄绑定。
  */
 import * as React from 'react';
 import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';

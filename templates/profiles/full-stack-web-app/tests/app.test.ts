@@ -40,7 +40,7 @@ test('服务端用框架渲染首屏并注入同一份数据，客户端入口�
   const html = await renderDocument();
   assert.match(html, /class="button/, '首屏标记必须由组件资产结构产出');
   assert.match(html, /window\.__KAIWU_PRODUCT__=\{/, '客户端 hydration 需要同一份数据');
-  assert.doesNotMatch(html, /<!--ssr-outlet-->/);
+  assert.match(html, /<div id="app">/, '文档骨架由平台宿主生成');
   const app = await readFile(new URL('../dist/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(app, /^\s*import\s/m);
   assert.match(app, /hydrateRoot/);

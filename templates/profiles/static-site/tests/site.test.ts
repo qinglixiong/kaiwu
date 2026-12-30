@@ -33,7 +33,7 @@ test('构建产物自带预渲染标记、内联框架运行时与组件外观',
   assert.match(html, /class="button/, '预渲染标记缺少按钮资产类名');
   assert.match(html, /class="dialog/, '预渲染标记缺少对话框资产结构');
   assert.match(html, /<script type="module">/, '静态形态必须内联浏览器入口，file:// 打开也能跑');
-  assert.doesNotMatch(html, /<!--ssr-outlet-->/, '预渲染出口必须被替换');
+  assert.match(html, /window\.__KAIWU_PRODUCT__=/, '文档必须下发同源数据，客户端按同一份数据接管');
   const script = await readFile(new URL('../dist/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(script, /^\s*import\s/m, '打包产物不能残留 ESM 导入，file:// 打开时无需 Node 服务');
   assert.match(script, /hydrateRoot/, '浏览器入口必须在预渲染标记上 hydration');
