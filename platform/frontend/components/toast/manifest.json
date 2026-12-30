@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Toast 与类型，不 import 内部 src/）",
@@ -14,8 +14,7 @@
     "toastReducer / toastActions / createAutoDismiss / createToastManager（自动消失与多实例可选适配器）",
     "assertProps / pickEnum / pickBool / pickFn",
     "appearance/look.css + appearance/appearance.json",
-    "appearance/look.css 由平台应用样式栈登记为 /assets/toast.css（与令牌/主题同栈加载，页面与预览不内联）",
-    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
+    "appearance/look.css 由平台应用样式栈登记为 /assets/toast.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
     "view-runtime"

@@ -11,7 +11,7 @@
   "entries": [
     {
       "asset": "button",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "date": "2026-12-30",
       "source": "platform/frontend/components/button",
       "side": "frontend",
@@ -20,7 +20,7 @@
     },
     {
       "asset": "table",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/table",
       "side": "frontend",
@@ -29,7 +29,7 @@
     },
     {
       "asset": "input",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/input",
       "side": "frontend",
@@ -48,7 +48,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/dialog",
       "side": "frontend",
@@ -57,7 +57,7 @@
     },
     {
       "asset": "tabs",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/tabs",
       "side": "frontend",
@@ -66,7 +66,7 @@
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/cascade-nav",
       "side": "frontend",
@@ -75,7 +75,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "date": "2026-12-30",
       "source": "platform/frontend/components/cascade-dropdown",
       "side": "frontend",
@@ -94,7 +94,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "date": "2026-12-30",
       "source": "platform/frontend/components/toast",
       "side": "frontend",
@@ -103,7 +103,7 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/checkbox",
       "side": "frontend",
@@ -112,7 +112,7 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "date": "2026-12-30",
       "source": "platform/frontend/components/switch",
       "side": "frontend",

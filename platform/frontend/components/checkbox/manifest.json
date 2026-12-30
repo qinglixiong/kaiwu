@@ -4,15 +4,14 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Checkbox 与类型，不 import 内部 src/）",
     "createReactCheckboxBinding(ReactApi) / toReactCheckboxNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
     "Checkbox(props, content?): VNode（原生 input[type=checkbox] 承担状态、Space 与表单提交；content 支持徽标等富文本标签）",
     "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-    "appearance/look.css 由平台应用样式栈登记为 /assets/checkbox.css（与令牌/主题同栈加载，页面与预览不内联）",
-    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
+    "appearance/look.css 由平台应用样式栈登记为 /assets/checkbox.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
     "view-runtime"
@@ -22,7 +21,6 @@
     "runtime": "host-provided",
     "files": [
       "src/bindings/react.ts",
-      "src/bindings/vue.ts",
       "src/component.ts"
     ]
   },
