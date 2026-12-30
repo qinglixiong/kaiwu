@@ -11,9 +11,8 @@ import {
   type NavigationResolution,
 } from '../public/contracts/navigation/src/index.ts';
 import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layouts/console/src/status.ts';
-import * as React from 'react';
-import { RButton } from './react-ui.ts';
-import { reactPage } from './react-page.ts';
+import { pageResult } from './page-result.ts';
+import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
@@ -82,17 +81,20 @@ export function defaultRouteId(): string {
 }
 
 export function renderRoute(ctx: AppContext, routeId: string, params?: Readonly<Record<string, string>>): ModulePageResult {
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
   if (!canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
-    return reactPage('页面不可用', React.createElement('div', { className: 'kw-empty' },
-      React.createElement('p', null, '当前上下文无法访问该页面，或页面不存在。'),
-      React.createElement(RButton, { href: appHref(ctx, 'workbench.home'), variant: 'plain' }, '返回工作台')));
+    return pageResult('页面不可用', renderer.notice({
+      text: '当前上下文无法访问该页面，或页面不存在。',
+      action: { href: appHref(ctx, 'workbench.home'), label: '返回工作台' },
+    }));
   }
   const mod = moduleForRoute(routeId);
   const Page = mod?.pages[routeId];
   if (!mod || !Page) {
-    return reactPage('页面不存在', React.createElement('div', { className: 'kw-empty' },
-      React.createElement('p', null, '没有找到这个页面。'),
-      React.createElement(RButton, { href: appHref(ctx, 'workbench.home'), variant: 'plain' }, '返回工作台')));
+    return pageResult('页面不存在', renderer.notice({
+      text: '没有找到这个页面。',
+      action: { href: appHref(ctx, 'workbench.home'), label: '返回工作台' },
+    }));
   }
   return renderModulePage(Page, ctx, params);
 }
@@ -104,8 +106,8 @@ export function renderModulePage(
   params?: Readonly<Record<string, string>>,
 ): ModulePageResult {
   const data = Page.load(ctx, params);
-  const node = React.createElement(React.Fragment, null, Page.view(data as never));
-  return reactPage(pageTitle(Page, data), node);
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
+  return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)));
 }
 
 /** 页面数据（客户端导航用）：返回可序列化的页面数据，视图由客户端用同一份组件渲染。 */
@@ -187,9 +189,10 @@ export function renderOverlay(ctx: AppContext, kind: string, resourceId: string)
     const data = overlay.load(ctx, kind, resourceId);
     if (data === null) continue;
     const title = overlay.titleOf === undefined ? overlay.title : overlay.titleOf(data);
-    return reactPage(title, overlay.view(data as never));
+    return pageResult(title, overlay.view(data as never));
   }
-  return reactPage('详情', React.createElement('p', { className: 'kw-muted' }, '没有找到资源 ', React.createElement('code', null, resourceId), ` 的 ${kind} 内容。`));
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
+  return pageResult('详情', renderer.notice({ text: `没有找到资源 ${resourceId} 的 ${kind} 内容。` }));
 }
 
 export function bottomStatus(ctx: AppContext): BottomStatusSummary {

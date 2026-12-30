@@ -87,11 +87,20 @@ export type RenderMode = 'static' | 'ssr' | 'csr';
 
 export const RENDER_MODES: readonly RenderMode[] = ['static', 'ssr', 'csr'];
 
+/** 应用层渲染器：一个框架一份实现；序列化、平台兜底页与节点包装都由它解释。 */
+export interface AppRenderer {
+  render(view: unknown): string;
+  notice(parts: { text: string; action?: { href: string; label: string } }): unknown;
+  group(view: unknown): unknown;
+}
+
 export interface AppContext {
   generatedAt: string;
   mode: ShellMode;
   /** 当前应用实例声明的渲染时机。 */
   renderMode: RenderMode;
+  /** 应用渲染器：不填则用默认框架绑定；换框架只换这一处。 */
+  renderer?: AppRenderer;
   /**
    * 静态形态的视图状态索引：键为 `routeId?规范化 query`，值为状态页相对路径。
    * 只由静态导出注入；链接据此落到已生成的状态目录，不猜路径。
