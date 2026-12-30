@@ -161,7 +161,6 @@ async function copyResources(resourcesRoot: string): Promise<{ files: number; di
     'platform/governance/standards/资产版本清单.json',
     'platform/governance/standards/能力资产目录.json',
     'platform/governance/standards/品类目录.json',
-    'platform/governance/standards/准入定义.json',
     'platform/governance/standards/公共目录准入策略.json',
     'platform/governance/standards/许可策略.yaml',
     'platform/releases/manifest.json',
