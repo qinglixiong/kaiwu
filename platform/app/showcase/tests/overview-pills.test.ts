@@ -43,6 +43,9 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/模板/区�
     assert.ok(tabsGroupText(html, 'ov-shell').includes('侧边导航外壳'));
     assert.ok(!html.includes('data-kw-tabs="ov-region-tab"'), '区域不再单独占一行胶囊');
     assert.ok(html.includes('data-ov-pick-region="side"') && html.includes('aw-ov-region-chips'), '右侧直接展示各分区槽位标签');
+    const sideDetail = await render({ view: 'overview', region: 'side' });
+    assert.ok(sideDetail.includes('data-ov-slot-item="primary-nav"') && sideDetail.includes('aw-ov-slot-detail-list'), '选中分区后右侧信息主体切换为槽位明细列表');
+    assert.ok(!sideDetail.includes('data-ov-slot-item="tabs"'), '侧边分区明细只含本分区的槽位');
     assert.ok(tabsGroupText(html, 'ov-theme').includes('深色'), '画布工具条提供全局主题切换');
 
     const slotHtml = await render({ view: 'overview', facet: 'slot' });
