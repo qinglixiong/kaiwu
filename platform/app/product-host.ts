@@ -39,6 +39,12 @@ export interface ProductAppHostOptions {
 /** 数据接口载荷上限：超过说明页面 `load` 返回了不该塞进响应体的东西。 */
 const DATA_PAYLOAD_LIMIT = 1024 * 1024;
 
+/** 缓存语义：文档不缓存，静态资源可短缓存；带摘要的产物才给长缓存。 */
+function cacheControl(contentType: string): string {
+  if (contentType.startsWith('text/html')) return 'no-cache';
+  return 'public, max-age=3600';
+}
+
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -97,6 +103,20 @@ export function renderProductDocument(document: ProductDocument, options: Render
   ].join('\n');
 }
 
+/** 未命中页面：给一个能读的 404，而不是裸文本；路由不命中由平台统一兜底。 */
+function notFoundPage(pathname: string): string {
+  return [
+    '<!doctype html>',
+    '<html lang="zh-CN">',
+    '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>找不到页面</title></head>',
+    '<body><main><h1>找不到页面</h1>',
+    `<p>地址不存在：${escapeHtml(pathname)}</p>`,
+    '<p><a href="/">回到首页</a></p></main></body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
 export function createProductAppHost(options: ProductAppHostOptions): (request: import('node:http').IncomingMessage, response: import('node:http').ServerResponse) => void {
   const distDir = path.resolve(options.distDir);
   const clientEntry = options.clientEntry ?? 'app.js';
@@ -147,17 +167,17 @@ export function createProductAppHost(options: ProductAppHostOptions): (request: 
       if (document) {
         // 路由级 `csr`：服务端不输出首屏标记，避免与浏览器求值结果不一致。
         const payload = document.renderMode === 'csr' ? { ...document, markup: '' } : document;
-        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
         response.end(renderProductDocument(payload, { clientEntry }));
         return;
       }
       if (url.pathname === '/' || path.posix.extname(url.pathname) === '') {
-        response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-        response.end('Not Found\n');
+        response.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+        response.end(notFoundPage(url.pathname));
         return;
       }
       const asset = await serveStatic(url);
-      response.writeHead(asset.status, { 'content-type': asset.contentType });
+      response.writeHead(asset.status, { 'content-type': asset.contentType, 'cache-control': cacheControl(asset.contentType) });
       response.end(asset.body);
     })().catch(() => {
       if (!response.headersSent) {

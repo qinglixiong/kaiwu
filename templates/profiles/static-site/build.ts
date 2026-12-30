@@ -98,6 +98,16 @@ export async function build(): Promise<string[]> {
 
   await copyFile(join(srcDir, 'styles.css'), join(outDir, 'styles.css'));
   written.push(relative(root, join(outDir, 'styles.css')));
+
+  // sitemap 由路由表派生：给了站点地址才产出，避免写出没有绝对地址的假地图。
+  const siteUrl = process.env.KAIWU_SITE_URL;
+  if (siteUrl) {
+    const base = siteUrl.replace(/\/+$/, '');
+    const entries = pages.map((page) => `  <url><loc>${base}${page.path === '/' ? '/' : page.path}</loc></url>`).join('\n');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+    await writeFile(join(outDir, 'sitemap.xml'), xml, 'utf8');
+    written.push(relative(root, join(outDir, 'sitemap.xml')));
+  }
   return written;
 }
 

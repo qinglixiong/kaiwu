@@ -123,3 +123,30 @@ test('平台数据接口：按路径取同一份 load 结果，未知路径 404'
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('未命中给可读 404 页，文档不缓存、资源可短缓存', async () => {
+  const { createServer } = await import('node:http');
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createProductAppHost } = await import('../../app/product-host.ts');
+  const distDir = await mkdtemp(join(tmpdir(), 'kw-404-'));
+  await writeFile(join(distDir, 'app.js'), 'console.log(1);', 'utf8');
+  const resolver = async (url: URL) => (url.pathname === '/' ? { title: '首页', markup: '<main>ok</main>', data: {} } : null);
+  const server = createServer(createProductAppHost({ distDir, renderPage: resolver, pageResolver: resolver }));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+  try {
+    const home = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(home.headers.get('cache-control'), 'no-cache', '文档必须不缓存');
+    const missing = await fetch(`http://127.0.0.1:${port}/nope`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get('content-type') ?? '', /text\/html/, '404 必须是可读页面，不是裸文本');
+    assert.match(await missing.text(), /找不到页面/);
+    const asset = await fetch(`http://127.0.0.1:${port}/app.js`);
+    assert.equal(asset.status, 200);
+    assert.match(asset.headers.get('cache-control') ?? '', /max-age=3600/, '静态资源给短缓存');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
