@@ -11,6 +11,7 @@ import type {
   FakeCatalogPublisher, FakeGitHubAppPort, FakeGitHubRepositoryPort,
 } from '../src/fake-ports.ts';
 import { createMemoryStore } from '../src/store.ts';
+import { TEST_ROOTS } from '../../../platform/tools/test-scope.ts';
 import { createRegistrationEngine, FIXED_DECLARATION_PATH } from '../src/registration-engine.ts';
 import type { RegistrationEngine, SimulatorEvent, SimulatorSnapshot } from '../src/registration-engine.ts';
 import { DEFAULT_POLICY } from '../src/oidc-policy.ts';
@@ -1129,7 +1130,8 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
   const scope = pkg.scripts['test:scope'] ?? '';
   assert.ok(!scope.includes('*'), '选测脚本不得内嵌全仓 glob');
   // 选测的候选根必须覆盖全部维护中的测试目录形态，否则「按影响面选测」会漏掉新目录。
-  const coveredRoots = ['platform/frontend', 'platform/backend', 'platform/public', 'platform/tools/tests', 'tooling', 'templates'];
+  // 根清单只有一份事实：选测脚本自己导出的 TEST_ROOTS，不在这里抄第二份。
+  const coveredRoots = [...TEST_ROOTS];
   const tracked: string[] = [];
   // 产品模板里的 assets/<能力包> 是平台资产的逐字节副本（sha256 由 .provenance.json 与产品门禁双重校验，禁止本地修改），
   // 其测试归属上游平台套件，不重复纳入本仓测试覆盖统计；其余模板源码与测试仍必须被选测覆盖。

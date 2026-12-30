@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** 测试根：仓库里维护测试的固定目录，按约定列出来，不做全仓遍历。 */
 export const TEST_ROOTS = [
+  'platform/app',
   'platform/frontend',
   'platform/backend',
   'platform/public',

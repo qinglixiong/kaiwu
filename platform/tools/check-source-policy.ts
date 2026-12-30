@@ -60,14 +60,35 @@ function toPosix(value: string): string {
   return value.split(path.sep).join('/');
 }
 
-/** 判定一个相对路径是否豁免（生成物 / 历史归档 / 第三方原样资产）。 */
-export function isExempt(relative: string): boolean {
+/**
+ * `.gitignore` 里声明为目录的规则（`xxx/`）。构建产物落在被忽略的目录里就不进库，
+ * 源码政策只判定「仓库内容」：本机构建出来的产物不该把这项检查打红。
+ */
+export function ignoredDirectories(root: string): string[] {
+  let text: string;
+  try {
+    text = fs.readFileSync(path.join(root, '.gitignore'), 'utf8');
+  } catch {
+    return [];
+  }
+  const prefixes: string[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line.length === 0 || line.startsWith('#') || line.startsWith('!') || !line.endsWith('/')) continue;
+    prefixes.push(line.replace(/^\/+/, '').replace(/\/+$/, ''));
+  }
+  return prefixes;
+}
+
+/** 判定一个相对路径是否豁免（生成物 / 历史归档 / 第三方原样资产 / 被 git 忽略的产物目录）。 */
+export function isExempt(relative: string, ignored: readonly string[] = []): boolean {
   const rel = toPosix(relative);
   if (rel.split('/').some((segment) => SKIP_DIR_NAMES.has(segment))) return true;
+  if (ignored.some((prefix) => prefix.length > 0 && (rel === prefix || rel.startsWith(prefix + '/')))) return true;
   return isVendored(rel);
 }
 
-function walk(dir: string, root: string, out: Violation[]): void {
+function walk(dir: string, root: string, ignored: readonly string[], out: Violation[]): void {
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -77,9 +98,9 @@ function walk(dir: string, root: string, out: Violation[]): void {
   for (const entry of entries) {
     const abs = path.join(dir, entry.name);
     const rel = toPosix(path.relative(root, abs));
-    if (isExempt(rel)) continue;
+    if (isExempt(rel, ignored)) continue;
     if (entry.isDirectory()) {
-      walk(abs, root, out);
+      walk(abs, root, ignored, out);
       continue;
     }
     if (!entry.isFile()) continue;
@@ -140,10 +161,11 @@ export function findViolations(root: string): Violation[] {
     }
   }
 
+  const ignored = ignoredDirectories(absRoot);
   for (const scanRoot of SCAN_ROOTS) {
     const abs = path.join(absRoot, scanRoot);
     if (!fs.existsSync(abs)) continue;
-    walk(abs, absRoot, violations);
+    walk(abs, absRoot, ignored, violations);
   }
 
   return violations.sort((a, b) => a.path.localeCompare(b.path));

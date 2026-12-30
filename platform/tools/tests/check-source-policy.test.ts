@@ -54,6 +54,25 @@ test('生成物与第三方资产豁免', () => {
   assert.equal(isExempt('platform/a/src/violation.js'), false);
 });
 
+test('被 git 忽略的产物目录不参与判定：本机构建出来的 JS 不该把检查打红', () => {
+  const root = makeRepo();
+  for (const rel of ['platform/a/src/generated/client.js', 'platform/a/src/generated/nested/preview-client.js']) {
+    const abs = path.join(root, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, 'export const built = 1;\n');
+  }
+  fs.writeFileSync(path.join(root, '.gitignore'), 'node_modules/\n# 注释\nplatform/a/src/generated/\n!keep.js\n');
+  try {
+    assert.deepEqual(
+      findViolations(root).map((v) => v.path).filter((rel) => rel.includes('generated')),
+      [],
+      '被忽略目录里的构建产物必须豁免',
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('当前仓库无违规', () => {
   const violations = findViolations(REPO_ROOT);
   assert.deepEqual(violations, [], `仓库出现第一方 JS 或 CJS 导出：${JSON.stringify(violations)}`);
