@@ -1,9 +1,9 @@
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
-import type { CapabilityContract } from '../../../capability-contract/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
+import type { CapabilityContract } from '#kaiwu/capability-contract';
 import type { ProjectManifest } from '../../types/index.js';
 import { analyzeProjectManifest } from './analyze.ts';
-import { deepFreeze } from '../../../shared/src/freeze.ts';
-import { compareText, sortDiagnostics } from '../../../shared/src/diagnostics.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
+import { compareText, sortDiagnostics } from '#kaiwu/shared/diagnostics';
 
 /** Caller-supplied Capability Contract set; this module never searches the filesystem or the network. */
 export interface ProjectCapabilityLinkOptions {

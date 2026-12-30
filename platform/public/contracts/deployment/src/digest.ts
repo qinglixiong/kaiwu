@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../host-capability/src/canonical.ts';
+import { canonicalJson } from '#kaiwu/host-capability/canonical';
 import type {
   AuthorizationBinding,
   CleanupPlan,

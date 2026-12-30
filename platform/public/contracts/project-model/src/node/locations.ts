@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
 import { validateProjectManifest } from '../core/validate.ts';
 import { validateProjectReferences } from '../core/semantic.ts';
@@ -14,7 +14,7 @@ import {
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
 import { createBudgetUsage, isBudgetUsageValid, type BudgetUsage } from '../core/budget.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
-import { deepFreeze } from '../../../shared/src/freeze.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
 
 export type LocationResolutionBudget = LocationWalkBudget;
 

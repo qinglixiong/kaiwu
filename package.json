@@ -40,14 +40,19 @@
   "imports": {
     "#kaiwu/build-support": "./templates/shared/scripts/build-support.ts",
     "#kaiwu/button": "./platform/frontend/components/button/index.ts",
-    "#kaiwu/storage-port": "./platform/public/contracts/storage-port/src/index.ts",
-    "#kaiwu/storage-port/*": "./platform/public/contracts/storage-port/src/*.ts",
+    "#kaiwu/capability-contract": "./platform/public/contracts/capability-contract/src/index.ts",
     "#kaiwu/dialog": "./platform/frontend/components/dialog/index.ts",
     "#kaiwu/document-envelope": "./platform/app/document-envelope.ts",
+    "#kaiwu/execution-evidence/*": "./platform/public/contracts/execution-evidence/src/*.ts",
+    "#kaiwu/host-capability/*": "./platform/public/contracts/host-capability/src/*.ts",
     "#kaiwu/page-definition": "./platform/app/page-definition.ts",
     "#kaiwu/product-document": "./platform/app/product-document.ts",
     "#kaiwu/product-host": "./platform/app/product-host.ts",
+    "#kaiwu/project-model/*": "./platform/public/contracts/project-model/src/*.ts",
     "#kaiwu/renderers": "./platform/app/renderers/index.ts",
+    "#kaiwu/shared/*": "./platform/public/contracts/shared/src/*.ts",
+    "#kaiwu/storage-port": "./platform/public/contracts/storage-port/src/index.ts",
+    "#kaiwu/storage-port/*": "./platform/public/contracts/storage-port/src/*.ts",
     "#kaiwu/view-bindings": "./platform/frontend/bindings/view-bindings/index.ts",
     "#kaiwu/view-runtime": "./platform/frontend/runtime/view-runtime/index.ts"
   }

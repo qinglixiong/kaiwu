@@ -1,7 +1,7 @@
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import { compareDiagnostics } from '../../shared/src/diagnostics.ts';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
+import { compareDiagnostics } from '#kaiwu/shared/diagnostics';
 
-export { compareText } from '../../shared/src/diagnostics.ts';
+export { compareText } from '#kaiwu/shared/diagnostics';
 
 export function diagnostic(code: string, message: string, pointer?: string): Diagnostic {
   return {

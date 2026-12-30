@@ -1,32 +1,38 @@
-import { readFileSync } from 'node:fs';
 import type { AnySchema, ValidateFunction } from 'ajv';
-import { createContractAjv } from '../../shared/src/ajv.ts';
-
-function readJson(relativePath: string): AnySchema {
-  const parsed: unknown = JSON.parse(readFileSync(new URL(relativePath, import.meta.url), 'utf8'));
-  return parsed as AnySchema;
-}
+import { createContractAjv } from '#kaiwu/shared/ajv';
+import { commonSchemaJson } from '#kaiwu/project-model/core/schemas';
+import { authorizationRecordSchemaJson } from '#kaiwu/execution-evidence/schemas';
+import common from '../schemas/common.schema.json' with { type: 'json' };
+import releaseManifest from '../schemas/release-manifest.schema.json' with { type: 'json' };
+import deploymentManifest from '../schemas/deployment-manifest.schema.json' with { type: 'json' };
+import cleanupPlan from '../schemas/cleanup-plan.schema.json' with { type: 'json' };
+import adapterDescriptor from '../schemas/adapter-descriptor.schema.json' with { type: 'json' };
+import authorization from '../schemas/deployment-authorization.schema.json' with { type: 'json' };
+import event from '../schemas/deployment-event.schema.json' with { type: 'json' };
+import record from '../schemas/deployment-record.schema.json' with { type: 'json' };
+import reconciliation from '../schemas/deployment-reconciliation.schema.json' with { type: 'json' };
+import anchor from '../schemas/deployment-anchor.schema.json' with { type: 'json' };
 
 const ajv = createContractAjv();
 
 // Only read-only reuse of existing owner-managed schemas; this package never modifies them.
-ajv.addSchema(readJson('../../project-model/schemas/common.schema.json'));
-ajv.addSchema(readJson('../../execution-evidence/schemas/authorization-record.schema.json'));
+ajv.addSchema(commonSchemaJson as AnySchema);
+ajv.addSchema(authorizationRecordSchemaJson as AnySchema);
 
 const deploymentSchemas = {
-  common: readJson('../schemas/common.schema.json'),
-  releaseManifest: readJson('../schemas/release-manifest.schema.json'),
-  deploymentManifest: readJson('../schemas/deployment-manifest.schema.json'),
-  cleanupPlan: readJson('../schemas/cleanup-plan.schema.json'),
-  adapterDescriptor: readJson('../schemas/adapter-descriptor.schema.json'),
-  authorization: readJson('../schemas/deployment-authorization.schema.json'),
-  event: readJson('../schemas/deployment-event.schema.json'),
-  record: readJson('../schemas/deployment-record.schema.json'),
-  reconciliation: readJson('../schemas/deployment-reconciliation.schema.json'),
-  anchor: readJson('../schemas/deployment-anchor.schema.json'),
+  common,
+  releaseManifest,
+  deploymentManifest,
+  cleanupPlan,
+  adapterDescriptor,
+  authorization,
+  event,
+  record,
+  reconciliation,
+  anchor,
 } as const;
 
-for (const schema of Object.values(deploymentSchemas)) ajv.addSchema(schema);
+for (const schema of Object.values(deploymentSchemas)) ajv.addSchema(schema as AnySchema);
 
 function requireValidator(id: string): ValidateFunction {
   const validator = ajv.getSchema(id);

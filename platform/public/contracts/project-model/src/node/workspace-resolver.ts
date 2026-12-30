@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest, WorkspaceManifest } from '../../types/index.js';
 import { analyzeProjectManifest } from '../core/analyze.ts';
 import { parseProjectManifest } from '../core/parse.ts';
@@ -25,7 +25,7 @@ import {
   type BudgetUsage,
   type WorkspaceResolutionBudget,
 } from '../core/budget.ts';
-import { deepFreeze } from '../../../shared/src/freeze.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
 
 export type { WorkspaceResolutionBudget } from '../core/budget.ts';
 

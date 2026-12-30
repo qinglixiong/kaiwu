@@ -1,4 +1,4 @@
-import type { Result } from '../../shared/types/index.js';
+import type { Result } from '#kaiwu/shared/diagnostics';
 
 function failure<T>(code: string, message: string): Result<T> {
   return { ok: false, diagnostics: [{ code, severity: 'error', message }] };

@@ -1,4 +1,4 @@
-import type { Diagnostic, Result } from '../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type {
   CapabilityKeysCatalog,
   FeatureKeysRegistry,
