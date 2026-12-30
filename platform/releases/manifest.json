@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T05:40:17.691Z",
+  "generatedAt": "2026-12-30T05:41:27.697Z",
   "templatesSha256": "f0f7fc4a1551225e3b3290730a05f1b9f9fbc8b6cbbc814119653d97eb7c8198",
   "assets": [
     {
@@ -22,23 +22,23 @@
     },
     {
       "asset": "button",
-      "version": "0.5.3",
-      "sha256": "8c8fa2a75f8411dec6a50c96e2451e60f3c7f34a8e316558d7f482be8601811e"
+      "version": "0.5.4",
+      "sha256": "2db8dd6585fba7b43d25b3d3b5d08cd3d0a1a3ce7d29f022498465dea20d76e6"
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.3",
-      "sha256": "9f0a6144e50f7f07547c92f07c66d22011d70f25d16fbe36029001e1c433dc09"
+      "version": "0.3.4",
+      "sha256": "c1ad9363a93e06d9559cd54c3a7a92c3933fe6b8145d9edd2634936ffd97c2f8"
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.2",
-      "sha256": "b116f94b08b8b54efe155183db60b607718e83d1346c5a94e85717b329a4ef21"
+      "version": "0.3.3",
+      "sha256": "bf516f805c90fb64b95c966fd0c71deda9dd98d9397b79260c8d7789e342781c"
     },
     {
       "asset": "checkbox",
-      "version": "0.2.2",
-      "sha256": "cc7f33045b136dfc4d406236a998d10fdb298a72c29dea913baded7848fd45c8"
+      "version": "0.2.3",
+      "sha256": "de3ebd72f5bd70df66c3550e4f2e609c8e8dd8e28915b5aa65812b7db874a002"
     },
     {
       "asset": "cockpit-theme",
@@ -77,13 +77,13 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.2",
-      "sha256": "1023ea97e1d678616085c8eb4ca214d8ec4f33df0f487c1293ce01e7a3a6c74a"
+      "version": "0.5.3",
+      "sha256": "e6e553135e40a2f09918ec99564c47957f2dc8d5ceb533ebc39f872ce554f6ea"
     },
     {
       "asset": "esbuild",
       "version": "0.1.0",
-      "sha256": "04ca4a66470d67fab0caae38729cb40cb6ba1b56e461db4d892bb79a6f291929"
+      "sha256": "05e1b7168feaf2248f0dc27932b925ece18a9912e10150a18290eb85112150b2"
     },
     {
       "asset": "file-store",
@@ -97,8 +97,8 @@
     },
     {
       "asset": "input",
-      "version": "0.5.2",
-      "sha256": "122d793365d21cf6171b91621bc9c56d54f9ac4dd2f9fbd6a0d979468dae46eb"
+      "version": "0.5.3",
+      "sha256": "f98dbd850f0f99157e77ac8614d6874d83428dd76202c167a62c74dcb36ceff6"
     },
     {
       "asset": "navigation",
@@ -108,7 +108,7 @@
     {
       "asset": "project-gate",
       "version": "0.5.4",
-      "sha256": "f83f1e41ac68d508099eef963c40e8b97d2af044967d4c9432663e9ae4917529"
+      "sha256": "122df7dc6c3fb8bca4c06f47bb8634721e0b989a165fbb830dcb24aa95fd1f82"
     },
     {
       "asset": "select",
@@ -142,18 +142,18 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.2",
-      "sha256": "e8fa6252882963eee1e1d21a32ca4d1f78483ed84b2d3a28a0325bcb3c0061fa"
+      "version": "0.2.3",
+      "sha256": "3631c82194b52330362eed4dff0d71f6940e6f294ddd740dbf5f753a42243aa9"
     },
     {
       "asset": "table",
-      "version": "0.5.2",
-      "sha256": "0b3b970956828d3ace9f79b25f05cbdb97ef45622d054f45b4632d129a11bac4"
+      "version": "0.5.3",
+      "sha256": "d85924ecc898d7d64ceb88dc0fb10be54d8b13f55521f7998533fb303efa828a"
     },
     {
       "asset": "tabs",
-      "version": "0.4.2",
-      "sha256": "627c42f6a9fbfd34af530f0fd84664b936020eb10f02d1f5a7250768900bd1e4"
+      "version": "0.4.3",
+      "sha256": "32e4be27d98be108a5cbca752408cb4eab0ccbe6fc78d787b76eda439010954b"
     },
     {
       "asset": "template-list",
@@ -162,8 +162,8 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.3",
-      "sha256": "0f727f3e59da03accdfa3b5ce4c9552bcf95d066fd62918b9c227e57f5c210c4"
+      "version": "0.5.4",
+      "sha256": "9553eebb109680b0393bb74df562e431326de43daeb0e077ec3593a727490e2b"
     },
     {
       "asset": "topnav",
@@ -183,7 +183,7 @@
     {
       "asset": "view-bindings",
       "version": "0.1.1",
-      "sha256": "c430095b6786cccb230d427a8d056f34846456b052b95dfac8364df45cb940a5"
+      "sha256": "2b6bcc205d050eecf3b2fd3077bcc7c42222355d4aa2e0120a0b39edb5fbab57"
     },
     {
       "asset": "view-runtime",
@@ -246,5 +246,5 @@
       "semanticDigest": "3113b398fb777abd4ab5fd13fe0f8dc233c8c7bb499f42afe722e068d4c0b081"
     }
   ],
-  "resourceDigest": "baeb4619ca90448e50278f536aafef23e43bf3717dc6ed6c67fbf1ec427ed6c8"
+  "resourceDigest": "542c169c578fd240b33a06b8b0fafc7df252633b7d1251c62685b58a74b54ad6"
 }

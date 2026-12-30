@@ -149,7 +149,7 @@
     },
     {
       "asset": "button",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -182,7 +182,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "source": "platform/frontend/components/cascade-dropdown",
       "sourceExists": true,
       "legacySource": false,
@@ -215,7 +215,7 @@
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "source": "platform/frontend/components/cascade-nav",
       "sourceExists": true,
       "legacySource": false,
@@ -246,7 +246,7 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "source": "platform/frontend/components/checkbox",
       "sourceExists": true,
       "legacySource": false,
@@ -278,7 +278,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -311,7 +311,7 @@
     },
     {
       "asset": "input",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -383,7 +383,7 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "source": "platform/frontend/components/switch",
       "sourceExists": true,
       "legacySource": false,
@@ -415,7 +415,7 @@
     },
     {
       "asset": "table",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,
@@ -449,7 +449,7 @@
     },
     {
       "asset": "tabs",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "source": "platform/frontend/components/tabs",
       "sourceExists": true,
       "legacySource": false,
@@ -480,7 +480,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
