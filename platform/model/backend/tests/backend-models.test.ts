@@ -102,7 +102,7 @@ test('存储实现跑官方 TCK 契约测试：三个适配器全量通过 runSt
         removeItem: (k: string) => { map.delete(k); },
       };
       const createStore = (opts: Record<string, unknown>) => store.createWebStorageStore({ ...opts, storage: memStorage });
-      const report = runBrowserStoragePortConformance('web-store', createStore as never);
+      const report = runBrowserStoragePortConformance('web-store', createStore as never, memStorage);
       assert.equal(report.ok, true, JSON.stringify(report.checks.filter((c) => !c.ok)));
     }
   }

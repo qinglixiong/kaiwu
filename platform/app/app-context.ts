@@ -8,6 +8,8 @@
 import type { AppCatalogEntry, AppContext, AppProfile, RenderMode } from './types.ts';
 import type { AssetProjection, BrandProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
+import type { LearningJourney } from '../model/learning-journey.ts';
+import { projectLearningJourney } from '../model/learning-journey.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */
@@ -33,6 +35,7 @@ export interface AppContextSeed {
   showcase?: readonly ShowcaseCatalogView[];
   projection?: AssetProjection;
   categoryCatalog?: CategoryCatalog;
+  learningJourney?: LearningJourney;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
   resourcesRoot?: string;
@@ -74,6 +77,7 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     showcase: [...(seed.showcase ?? [])],
     projection,
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
+    learningJourney: seed.learningJourney ?? projectLearningJourney({ nodes: [], edges: [] }),
     studioDrafts: [],
     pendingStudioDrafts: [],
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

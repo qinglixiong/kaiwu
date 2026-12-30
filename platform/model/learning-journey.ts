@@ -1,13 +1,19 @@
-/** 教学主线投影：从全平台模型图直接推出"小白最容易听懂的开发顺序"，不维护第二份资产事实。 */
-import type { ModelGraph, ModelRef, ModelStatus } from './shared/index.ts';
+/**
+ * 教学主线投影：直接从规范层（PIM）节点推出"小白最容易听懂的开发顺序"，不维护第二份手写资产清单。
+ * 每个条目同时展示规范含义（businessMeaning/useWhen）与实现成熟度（沿 implements 查真实实现数量），
+ * 让学习者明白"平台定义了什么标准"和"代码现在落地到什么程度"是两件事。
+ */
+import { implementationsOf, type ModelGraph, type ModelRef } from './shared/index.ts';
 
 export interface LearningJourneyItem {
   readonly ref: ModelRef;
   readonly kind: string;
   readonly name: string;
   readonly label: string;
-  readonly status: ModelStatus;
+  readonly status: 'available';
   readonly summary: string;
+  readonly businessMeaning: string;
+  readonly implementationNote: string;
 }
 
 export interface LearningJourneyStage {
@@ -34,6 +40,7 @@ interface StageBlueprint {
   readonly title: string;
   readonly question: string;
   readonly kinds: readonly string[];
+  readonly teaching: string;
   readonly changeLater: string;
 }
 
@@ -41,106 +48,96 @@ const STAGE_BLUEPRINTS: readonly StageBlueprint[] = [
   {
     id: 'appearance',
     title: '界面长什么样',
-    question: '我的应用用什么颜色、字体，页面上有哪些按钮、输入框和表格？',
+    question: '我的应用用什么颜色、字体，页面上有哪些按钮、输入框和下拉框？',
     kinds: ['DesignToken', 'Theme', 'Component'],
-    changeLater: '以后换配色或深浅色，只换主题，不动业务功能；组件样式也在资产包里统一改。',
+    teaching: '颜色、字号、间距先定义成设计令牌（Design Token），主题把一套令牌组合成整体风格，组件再按语义引用令牌。组件规范定义行为、状态与无障碍标准（对齐 W3C ARIA Authoring Practices），与 React/Vue 框架无关。',
+    changeLater: '以后换配色或深浅色只换主题令牌；换框架时规范不变，只替换薄绑定实现。',
   },
   {
     id: 'skeleton',
     title: '页面骨架怎么搭',
-    question: '导航栏、侧边栏、内容区各放在哪里？列表页、详情页大概长什么结构？',
-    kinds: ['Shell', 'ShellSlot', 'Navigation', 'PageTemplate', 'IconSet', 'Primitive'],
-    changeLater: '同一套页面内容可以挂到不同应用外壳或布局上；外壳与组件结构位分开演化。',
+    question: '导航栏、侧边栏、内容区各放在哪里？列表页、表单页大概长什么结构？',
+    kinds: ['Shell', 'ShellSlot', 'PageTemplate', 'ShellEmbedding'],
+    teaching: '应用外壳（Shell）规定整体框架，槽位（Slot）规定每块区域放什么导航或工具栏；页面模板规定一类页面的标准骨架。规范层先定义标准结构，外壳适配器（原生/Web Component/iframe）决定它嵌进什么宿主。',
+    changeLater: '同一套内容可以挂进不同外壳或嵌入式宿主；新增布局模板只需实现对应 PageTemplate 规范。',
   },
   {
     id: 'interaction-and-framework',
     title: '页面怎么动起来、用哪个前端框架',
-    question: '按钮点了怎么响应？底层用 React 还是 Vue？页面是服务端先画好还是浏览器里画？',
-    kinds: ['Renderer', 'ClientRuntime', 'RenderMode', 'ShellAdapter', 'ViewRuntime', 'ViewBinding'],
-    changeLater: '业务组件的核心交互逻辑在核心层，React/Vue 只是薄绑定层；选保留位框架会明确报错，不会偷偷换框架。',
+    question: '界面用 React 还是 Vue？组件逻辑跟框架代码是什么关系？',
+    kinds: ['RenderFramework'],
+    teaching: '核心状态与视图结构只写一份无头核心，View IR 描述要画什么节点，再由薄绑定交给 React 或 Vue 渲染。选择哪个框架是实现层绑定决策，不是规范层推倒重写。',
+    changeLater: 'React/Vue 绑定可并列存在、随时替换；用户显式选了预留框架实现时引擎明确报错，绝不偷偷换框架。',
   },
   {
     id: 'data-and-backend',
-    title: '数据存在哪、别人怎么一起用',
-    question: '数据是只存在我自己电脑上，还是存在服务器里让大家一起读写？有没有后端接口？',
-    kinds: ['StorageAdapter', 'Port', 'HttpApi', 'AccessControl', 'HostCapability'],
-    changeLater: '存储和接口按端口契约（Port）接入适配器，换数据库或存储实现不需要重写页面。',
+    title: '数据与后端怎么管',
+    question: '我的数据存成什么结构？接口收什么参数？谁能看谁不能看？',
+    kinds: ['DataEntity', 'StoragePort', 'ApiOperation', 'AuthzPolicy', 'ExternalPort'],
+    teaching: '数据实体用 JSON Schema 定义字段与必填规则；存储端口定义事务/CRUD 能力边界；API 契约定义每个接口的输入输出与错误码；权限策略与外部依赖（支付、邮件、AI 网关等）都用端口契约隔离。',
+    changeLater: '换数据库或换外部供应商只换适配器实现；接口规范变更后可用 Codegen 引擎重新生成类型与接口契约代码。',
   },
   {
     id: 'runtime-and-cloud',
-    title: '程序跑在哪、云端是什么意思',
-    question: '应用是跑在我本机，还是放到别人也能访问的公网上？云端一定要租云厂商服务器吗？',
-    kinds: ['AppShape', 'HostRuntime', 'DeploymentTarget', 'Environment'],
-    changeLater: '让别人能访问（开公网）和必须放在云厂商服务器是两回事：自有主机或服务器进程开公网同样属于云端访问。',
+    title: '运行在什么地方、要不要上云',
+    question: '页面在哪画出来？别人能不能从公网访问？放自己服务器还是云厂商？',
+    kinds: ['RenderPipeline', 'RuntimeTopology', 'NetworkExposure', 'DeploymentTargetSpec'],
+    teaching: '三个概念互相独立：渲染管线决定页面何时何地生成（构建时预渲染/请求时 SSR/纯客户端）；运行拓扑决定进程跑在哪；网络暴露决定谁能访问。特别注意：“开公网”不等于“必须用云厂商”——自有服务器开公网也是公网运行，只是托管位置不同。',
+    changeLater: '改托管位置不必重写业务组件，改部署目标与网络暴露方案即可；但存储事务与鉴权能力需匹配所选场景。',
   },
   {
     id: 'package-and-release',
-    title: '怎么打包、发布和交付',
-    question: '做好的应用怎么变成一个能交付给客户的安装包、静态站点或发布版本？',
-    kinds: ['BuildPreset', 'Profile', 'ProjectTemplate', 'Release'],
-    changeLater: '构建方式按预设登记，工程模板和 Profile 对应不同交付形态；新增交付目标不改页面资产。',
+    title: '工程怎么成形、怎么交付',
+    question: '我最终要的是网站、后台系统还是命令行工具？平台给我生成哪套工程？',
+    kinds: ['ProjectArchetype'],
+    teaching: '项目原型（ProjectArchetype）把上面所有决定收敛成一类完整应用形态。现有 Profile、构建预设和模板目录属于实现层（PSM），通过 implements 挂到原型规范下，你可以清楚看到每个原型现在有几套真实工程配方可用。',
+    changeLater: '业务目标变了可以换原型重新推导组合方案（AppIntent → solveComposition），已有规范契约可保留复用。',
   },
 ];
 
-function statusPhrase(items: readonly LearningJourneyItem[], labelMap: Readonly<Record<string, string>> = {}): string {
-  const avail = items.filter((i) => i.status === 'available').map((i) => labelMap[i.name] ?? i.label);
-  const reserved = items.filter((i) => i.status === 'reserved').map((i) => labelMap[i.name] ?? i.label);
-  const parts: string[] = [];
-  if (avail.length > 0) parts.push(`现在可用：${avail.slice(0, 6).join('、')}${avail.length > 6 ? `等 ${avail.length} 项` : ''}`);
-  if (reserved.length > 0) parts.push(`预留了位置、尚未做完：${reserved.slice(0, 6).join('、')}${reserved.length > 6 ? `等 ${reserved.length} 项` : ''}`);
-  return parts.join('；');
-}
-
+/** 从规范层节点与 implements 实现计数纯函数推导 6 步学习主线。 */
 export function projectLearningJourney(graph: ModelGraph): LearningJourney {
-  const toItem = (node: ModelGraph['nodes'][number]): LearningJourneyItem => ({
-    ref: node.meta.ref, kind: node.meta.ref.kind, name: node.meta.ref.name,
-    label: node.meta.label, status: node.meta.status, summary: node.meta.summary,
-  });
-  const byKind = (kinds: readonly string[]): LearningJourneyItem[] =>
-    graph.nodes.filter((n) => kinds.includes(n.meta.ref.kind))
-      .sort((a, b) => (a.meta.status === b.meta.status ? a.meta.ref.name.localeCompare(b.meta.ref.name) : a.meta.status === 'available' ? -1 : 1))
-      .map(toItem);
+  const specNodes = graph.nodes.filter((n) => n.meta.layer === 'specification');
 
-  const bindingItems = byKind(['ComponentBinding']);
-  const bindingAvailable = bindingItems.filter((i) => i.status === 'available').length;
+  const stages: LearningJourneyStage[] = STAGE_BLUEPRINTS.map((bp, idx) => {
+    const items: LearningJourneyItem[] = specNodes
+      .filter((n) => bp.kinds.includes(n.meta.ref.kind))
+      .map((n) => {
+        const impls = implementationsOf(graph, n.meta.ref);
+        const available = impls.filter((i) => i.meta.status === 'available').length;
+        const reserved = impls.filter((i) => i.meta.status === 'reserved').length;
+        const implementationNote = impls.length === 0
+          ? '实现层：暂无实现节点（待补齐）'
+          : `实现层：${available} 可用${reserved > 0 ? ` · ${reserved} 预留位` : ''}`;
+        return {
+          ref: n.meta.ref,
+          kind: n.meta.ref.kind,
+          name: n.meta.ref.name,
+          label: n.meta.label,
+          status: 'available' as const,
+          summary: n.meta.summary,
+          businessMeaning: n.meta.businessMeaning,
+          implementationNote,
+        };
+      });
 
-  const stages: LearningJourneyStage[] = STAGE_BLUEPRINTS.map((bp, index) => {
-    const items = byKind(bp.kinds);
-    const availableCount = items.filter((i) => i.status === 'available').length;
-    const reservedCount = items.length - availableCount;
-    const teachingParts = [`${bp.question.replace(/？$/, '')}——这一步看的就是下面这些资产。`];
-    if (availableCount > 0) teachingParts.push(`当前共 ${items.length} 项相关资产模型，其中 ${availableCount} 项已可用、${reservedCount} 项是预留位置。`);
-    if (bp.id === 'appearance') {
-      const themes = items.filter((i) => i.kind === 'Theme').length;
-      const comps = items.filter((i) => i.kind === 'Component').length;
-      teachingParts.push(`平台现在登记了 ${themes} 套主题和 ${comps} 个基础组件，视觉规矩（颜色、字号、间距令牌）在主题里统一管。`);
-    } else if (bp.id === 'interaction-and-framework') {
-      const renderers = items.filter((i) => i.kind === 'Renderer');
-      teachingParts.push(`前端渲染框架现状：${statusPhrase(renderers, { react: 'React', vue: 'Vue' })}。`);
-      if (bindingItems.length > 0) {
-        teachingParts.push(`每个组件在 React/Vue 下的薄绑定也已单独建模：${bindingItems.length} 个绑定位置中 ${bindingAvailable} 个已有真实实现，其余为预留位。`);
-      }
-    } else if (bp.id === 'runtime-and-cloud') {
-      const targets = items.filter((i) => i.kind === 'DeploymentTarget');
-      if (targets.length > 0) teachingParts.push(`部署目标现状：${statusPhrase(targets)}。`);
-    }
     return {
       id: bp.id,
-      step: index + 1,
+      step: idx + 1,
       title: bp.title,
       question: bp.question,
-      teaching: teachingParts.join(' '),
+      teaching: bp.teaching,
       changeLater: bp.changeLater,
       items,
-      availableCount,
-      reservedCount,
-      nextStageId: STAGE_BLUEPRINTS[index + 1]?.id ?? null,
+      availableCount: items.length,
+      reservedCount: 0,
+      nextStageId: idx + 1 < STAGE_BLUEPRINTS.length ? STAGE_BLUEPRINTS[idx + 1]!.id : null,
     };
   });
 
   return {
-    title: '从一个想法到一个应用：六步开发主线',
-    subtitle: '按一个不懂代码的人认识应用的顺序组织：先看长相，再搭骨架，再看怎么动起来、数据放哪、跑在哪、最后怎么交付。所有条目与可用状态直接来自平台模型图。',
+    title: '从零懂平台：六步看懂一个应用怎么立起来',
+    subtitle: '顺序按不懂代码的人最容易上手的认知路径编排：先看界面长相与骨架，再理解框架、数据后端，最后搞懂部署上云与工程交付。卡片展示的是平台规范标准，角标显示代码实现落地进度。',
     stages,
   };
 }

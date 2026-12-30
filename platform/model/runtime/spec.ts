@@ -48,6 +48,11 @@ export const RUNTIME_TOPOLOGY_SPECS: readonly RuntimeTopologySpec[] = [
     useWhen: '纯前端工具、SPA 或静态站点客户端逻辑',
   },
   {
+    topologyId: 'build-tool-process', processModel: 'build-time', runtimeEnv: 'node', statePersistence: 'embedded-file',
+    businessMeaning: '在用户电脑终端执行命令时临时启动的进程（CLI 命令、打包工具），干完活就退出',
+    useWhen: '命令行工具、脚手架、代码生成器或不需要常驻后台的构建脚本',
+  },
+  {
     topologyId: 'static-origin-files', processModel: 'build-time', runtimeEnv: 'static-files', statePersistence: 'none',
     businessMeaning: '部署时只有一堆现成静态 HTML/CSS/JS 文件，放在任何静态服务器或 CDN 上都能跑，不需要常驻应用服务器',
     useWhen: '纯静态网站、文档站、预渲染落地页',

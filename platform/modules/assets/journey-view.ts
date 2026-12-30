@@ -10,7 +10,7 @@ export type JourneyHref = (params: Readonly<Record<string, string>>) => string;
 export function journeyItemHref(item: LearningJourneyItem, catalogHref: JourneyHref): string {
   switch (item.kind) {
     case 'Component': return catalogHref({ component: item.name });
-    case 'Theme': return catalogHref({ 'theme-id': item.name });
+    case 'Theme': return catalogHref({ 'theme-id': item.name === 'brand-theme' ? 'cockpit-theme' : item.name });
     case 'Shell': return catalogHref({ shell: item.name });
     case 'ShellSlot': return catalogHref({ slot: item.name });
     default: return `#journey-stage-${item.kind}`;
@@ -46,7 +46,7 @@ export function renderLearningJourney(journey: LearningJourney, catalogHref: Jou
           style: { textDecoration: 'none', border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '6px', padding: '6px 10px' },
         },
           h('strong', null, item.label),
-          h('span', { className: 'kw-muted', style: { marginLeft: '6px', fontSize: '12px' } },
-            item.status === 'available' ? '可用' : '预留位')))),
+          h('span', { className: 'kw-muted', style: { marginLeft: '6px', fontSize: '12px' }, title: item.businessMeaning },
+            item.implementationNote)))),
     )));
 }

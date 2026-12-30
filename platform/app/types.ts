@@ -4,6 +4,7 @@ import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '.
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { AssetProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
+import type { LearningJourney } from '../model/learning-journey.ts';
 
 export type ShellMode = NavigationMode;
 
@@ -117,6 +118,8 @@ export interface AppContext {
   showcase: ShowcaseCatalogView[];
   /** 资产中心声明投影：槽位、外壳、组件、主题与契约均直接读取平台现行声明文件。 */
   projection: AssetProjection;
+  /** 规范模型投影出的六步教学主线：读盘与图装配统一在上下文工厂完成，页面 load 只做纯查询（保证页面模块浏览器安全）。 */
+  learningJourney: LearningJourney;
   /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
   categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];

@@ -10,6 +10,7 @@ import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/model/projection.ts';
 import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
+import { buildPlatformModelGraph, projectLearningJourney } from '../model/index.ts';
 import { resolveAppShape } from './app-shapes/index.ts';
 import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
@@ -272,6 +273,7 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     showcase: showcaseCatalogViews(frontendDirOf(resourcesRoot)),
     projection: loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements()),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
+    learningJourney: projectLearningJourney(buildPlatformModelGraph(path.resolve(HERE, '../..'))),
     studioDrafts,
     pendingStudioDrafts,
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

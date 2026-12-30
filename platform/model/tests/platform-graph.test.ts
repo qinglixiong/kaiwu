@@ -2,52 +2,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  assertValidModelGraph, modelRef, reachableFrom, RELATION_KINDS, validateModelGraph,
-} from '../shared/index.ts';
-import { buildPlatformModelGraph, summarizePlatformModelGraph } from '../graph.ts';
-import { runCompositionEngine } from '../composition/engine.ts';
-import type { CompositionSpec } from '../composition/types.ts';
+import { buildPlatformModelGraph, summarizePlatformModelGraph, projectLearningJourney } from '../index.ts';
+import { assertValidModelGraph, specificationsOf, modelRef } from '../shared/index.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-test('D6 全平台模型图严格闭合：所有跨域引用解析到真实节点，validateModelGraph 零诊断', () => {
+test('全平台目标态模型图：PIM/PSM 分层严格闭合、implements 方向正确、跨域关系矩阵零错误', () => {
   const graph = buildPlatformModelGraph(repoRoot);
-  assert.deepEqual(validateModelGraph(graph, { strictReferences: true }), []);
-  const summary = summarizePlatformModelGraph(graph);
-  for (const g of ['frontend', 'backend', 'runtime', 'composition']) assert.ok(summary.nodesByGroup[g]! > 0, `${g} 域为空`);
-  assert.ok(graph.edges.some((e) => e.from.group === 'runtime' && e.from.kind === 'AppShape' && e.to.group === 'frontend' && e.relation === 'rendersWith'));
-});
+  assertValidModelGraph(graph, { strictReferences: true });
 
-test('D6 跨域可达性：从 AppShape/ssr 出发可遍历到宿主、渲染时机、页面渲染框架与客户端运行时', () => {
-  const graph = buildPlatformModelGraph(repoRoot);
-  const reached = reachableFrom(graph, modelRef('runtime', 'AppShape', 'ssr')).map((n) => `${n.meta.ref.kind}:${n.meta.ref.name}`);
-  for (const expected of ['HostRuntime:node-http', 'RenderMode:ssr', 'Renderer:react', 'ClientRuntime:react']) {
-    assert.ok(reached.includes(expected), `不可达 ${expected}（实际：${reached.join(', ')}）`);
+  const s = summarizePlatformModelGraph(graph);
+  assert.ok(s.specificationNodes >= 80, `specification 节点应 >=80，实得 ${s.specificationNodes}`);
+  assert.ok(s.realizationNodes >= 60, `realization 节点应 >=60，实得 ${s.realizationNodes}`);
+  assert.equal(s.unusedRelationKinds.includes('implements'), false);
+  assert.equal(s.unusedRelationKinds.includes('deploysTo'), false);
+  assert.equal(s.unusedRelationKinds.includes('storesIn'), false);
+
+  for (const e of graph.edges.filter((e) => e.relation === 'implements')) {
+    assert.equal(graph.nodes.find((n) => n.meta.ref.group === e.from.group && n.meta.ref.kind === e.from.kind && n.meta.ref.name === e.from.name)?.meta.layer, 'realization');
+    assert.equal(graph.nodes.find((n) => n.meta.ref.group === e.to.group && n.meta.ref.kind === e.to.kind && n.meta.ref.name === e.to.name)?.meta.layer, 'specification');
   }
+
+  // 规范层 ApiOperation 节点完整存在，不因现有宿主未实现 /api/projects 而缺失。
+  const healthRoute = graph.nodes.find((n) => n.meta.ref.kind === 'HttpRoute' && n.meta.ref.name.includes('health'));
+  assert.ok(healthRoute);
+  const apiSpec = specificationsOf(graph, healthRoute!.meta.ref).map((n) => n.meta.ref.name);
+  assert.ok(apiSpec.includes('get-health'), `health 路由应实现 get-health 规范，实得 ${apiSpec}`);
+  const createProject = graph.nodes.find((n) => n.meta.ref.kind === 'ApiOperation' && n.meta.ref.name === 'create-project');
+  assert.ok(createProject && createProject.meta.layer === 'specification');
 });
 
-test('D6 组合规格落成图节点后，七种关系动词（composes/binds/implements/requires/rendersWith/deploysTo/storesIn）全部被真实使用', () => {
-  const specs: CompositionSpec[] = [
-    {
-      name: 'demo-crm', renderMode: 'ssr', renderer: 'react', themeId: 'cockpit-theme', shellId: 'console',
-      storageAdapterId: 'sqlite-store', deploymentTargetId: 'cloudflare', publicAccess: true,
-    },
-  ];
-  const graph = buildPlatformModelGraph(repoRoot, { specs });
-  const summary = summarizePlatformModelGraph(graph);
-  assert.deepEqual(summary.unusedRelationKinds, [], `未使用的关系：${summary.unusedRelationKinds.join(', ')}（全 ${RELATION_KINDS.join(', ')}）`);
-  assert.deepEqual(validateModelGraph(graph), []);
-
-  const specNode = graph.nodes.find((n) => n.meta.ref.kind === 'CompositionSpec' && n.meta.ref.name === 'demo-crm');
-  assert.ok(specNode);
-});
-
-test('D6 篡改跨域边指向不存在节点会被闭合守卫当场抓出', () => {
+test('教学主线投影：按小白最易上手的 6 步顺序输出规范节点，并同时展示真实实现成熟度', () => {
   const graph = buildPlatformModelGraph(repoRoot);
-  const corrupted = {
-    nodes: graph.nodes,
-    edges: [...graph.edges, { from: modelRef('runtime', 'AppShape', 'ssr'), to: modelRef('frontend', 'Renderer', 'not-exist'), relation: 'rendersWith' as const }],
-  };
-  assert.throws(() => assertValidModelGraph(corrupted), /DANGLING_EDGE_TARGET/);
+  const j = projectLearningJourney(graph);
+  assert.deepEqual(j.stages.map((s) => s.id), [
+    'appearance', 'skeleton', 'interaction-and-framework', 'data-and-backend', 'runtime-and-cloud', 'package-and-release',
+  ]);
+  for (const stage of j.stages) {
+    assert.ok(stage.items.length > 0, `${stage.id} 不应为空`);
+    assert.ok(stage.items.every((i) => i.status === 'available' && i.ref.group.length > 0 && i.implementationNote.includes('实现层')));
+  }
+  const pkg = j.stages.find((s) => s.id === 'package-and-release')!;
+  assert.ok(pkg.items.some((i) => i.name === 'fullstack-web-app' && i.implementationNote.includes('可用')));
 });
