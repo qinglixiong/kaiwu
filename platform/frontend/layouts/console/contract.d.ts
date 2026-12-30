@@ -133,7 +133,6 @@ export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtm
   page?: ConsoleReactNode;
   sprite?: ConsoleReactNode;
   overlay?: ConsoleReactNode;
-  overlayMarkup?: string;
   icon: ConsoleReactIconRenderer;
   labels?: Partial<ConsoleShellLabels>;
 }

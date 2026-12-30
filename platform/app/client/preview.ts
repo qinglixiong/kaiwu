@@ -24,6 +24,7 @@ interface PreviewPayload {
   model: Record<string, unknown>;
   topActions: PreviewTopAction[];
   iconNames: Record<string, string>;
+  /** 预览载荷是 JSON：演示页与演示浮层只能以标记传输，客户端再包成节点交给外壳。 */
   pageMarkup: string;
   overlayMarkup: string;
 }
@@ -78,14 +79,14 @@ function Preview({ payload }: { payload: PreviewPayload }): React.ReactElement {
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
   }, []);
-  const { page: _page, ...shellModel } = payload.model;
+  const { page: _page, overlay: _overlay, ...shellModel } = payload.model;
   const model: Record<string, unknown> = {
     ...shellModel,
     topActions: themeActions(payload.topActions, dark),
     // 预览文档里的页面内容是服务端渲染好的演示标记；这里只把它包成节点交给外壳绑定，
     // 外壳本身不再接受字符串页面通道。
     page: payload.pageMarkup === '' ? null : React.createElement('div', { dangerouslySetInnerHTML: { __html: payload.pageMarkup } }),
-    overlayMarkup: payload.overlayMarkup,
+    overlay: payload.overlayMarkup === '' ? null : React.createElement('div', { dangerouslySetInnerHTML: { __html: payload.overlayMarkup } }),
     icon: iconRenderer(payload.iconNames),
   };
   if (payload.layout === 'topnav') {

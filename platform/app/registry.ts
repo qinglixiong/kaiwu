@@ -137,10 +137,27 @@ export function hasPage(routeId: string): boolean {
   return moduleForRoute(routeId)?.pages[routeId] !== undefined;
 }
 
+/** 浮层数据（`/api/overlay` 与客户端导航共用）：命中模块即返回可序列化数据。 */
+export function loadOverlay(ctx: AppContext, kind: string, resourceId: string): { title: string; data: unknown } | null {
+  for (const mod of KAIWU_MODULES) {
+    const overlay = mod.overlay;
+    if (overlay === undefined) continue;
+    const data = overlay.load(ctx, kind, resourceId);
+    if (data === null) continue;
+    return { title: overlay.titleOf === undefined ? overlay.title : overlay.titleOf(data), data };
+  }
+  return null;
+}
+
+/** 浮层节点：与 `loadOverlay` 同一份求值，只是把视图节点直接产出。 */
 export function renderOverlay(ctx: AppContext, kind: string, resourceId: string): ModulePageResult {
   for (const mod of KAIWU_MODULES) {
-    const result = mod.overlay?.(ctx, kind, resourceId);
-    if (result) return result;
+    const overlay = mod.overlay;
+    if (overlay === undefined) continue;
+    const data = overlay.load(ctx, kind, resourceId);
+    if (data === null) continue;
+    const title = overlay.titleOf === undefined ? overlay.title : overlay.titleOf(data);
+    return reactPage(title, overlay.view(data as never));
   }
   return reactPage('详情', React.createElement('p', { className: 'kw-muted' }, '没有找到资源 ', React.createElement('code', null, resourceId), ` 的 ${kind} 内容。`));
 }

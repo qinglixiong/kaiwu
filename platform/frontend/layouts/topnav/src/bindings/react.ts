@@ -36,7 +36,6 @@ export interface TopnavShellReactModel extends Omit<TopnavShellModel, 'pageHtml'
   sprite?: TopnavReactNode;
   overlay?: TopnavReactNode;
   /** 迁移期宿主：直接作为 #overlay-body 的内部 HTML。 */
-  overlayMarkup?: string;
   /** 右浮层显隐：由框架入口的浮层状态决定。 */
   overlayOpen?: boolean;
   /** 初始打开的菜单键（`group:<id>` / `local-nav` / `project-menu` / `account-menu`）；缺省全部收起。 */
@@ -429,7 +428,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
                   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('kw:overlay-close', { detail: { reason: 'button' } }));
                 },
               }, model.icon('x', { size: 'sm' }))),
-            h('div', { className: 'tn-right-body', id: 'overlay-body', ...(model.overlayMarkup === undefined ? {} : { dangerouslySetInnerHTML: { __html: model.overlayMarkup } }) }, model.overlayMarkup === undefined ? (model.overlay ?? null) : null)))),
+            h('div', { className: 'tn-right-body', id: 'overlay-body' }, model.overlay ?? null)))),
     ];
   }
 

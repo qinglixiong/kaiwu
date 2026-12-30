@@ -8,7 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
-import { appNavigation, appRegistry, bottomStatus, defaultRouteId, moduleForRoute, renderModulePageData, renderOverlay, renderRoute } from './registry.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from './registry.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import type { ModulePageEntry, RenderMode } from './types.ts';
@@ -386,8 +386,9 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'GET' && pathname === '/api/overlay') {
         const kind = url.searchParams.get('kind') ?? 'inspector';
         const resourceId = url.searchParams.get('resourceId') ?? '';
-        const overlay = renderOverlay(ctx, kind, resourceId);
-        sendJson(res, 200, { kind, resourceId, title: overlay.title, html: modulePageHtml(overlay) });
+        const overlay = loadOverlay(ctx, kind, resourceId);
+        if (overlay === null) { sendJson(res, 404, { error: `没有找到资源 ${resourceId} 的 ${kind} 内容。` }); return; }
+        sendJson(res, 200, { kind, resourceId, title: overlay.title, data: overlay.data });
         return;
       }
 

@@ -145,10 +145,13 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       assert.ok(projects.html.includes('data-overlay-kind="inspector"'));
       assert.ok(projects.html.includes('data-resource-id="project:http-blog"'));
 
-      const overlay = await (await fetch(base + '/api/overlay?kind=inspector&resourceId=project:http-blog')).json() as { title: string; html: string };
+      const overlay = await (await fetch(base + '/api/overlay?kind=inspector&resourceId=project:http-blog')).json() as { title: string; data: { memberId: string; found: boolean; hasContext: boolean } };
       assert.equal(overlay.title, '项目详情');
-      assert.ok(overlay.html.includes('http-blog'));
-      assert.ok(overlay.html.includes('project-context.json'));
+      assert.equal(overlay.data.memberId, 'http-blog');
+      assert.equal(overlay.data.found, true);
+      assert.equal(typeof overlay.data.hasContext, 'boolean');
+      const overlayNode = renderOverlay(await loadAppContext({ workspace: workspace.rootPath, cwd: dir }), 'inspector', 'project:http-blog');
+      assert.equal(modulePageHtml(overlayNode).includes('project-context.json'), true);
 
       const missing = await fetch(base + '/api/page?route=no.such.route');
       assert.equal(missing.status, 404);

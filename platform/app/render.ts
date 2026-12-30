@@ -740,7 +740,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       tabs,
       statuses: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
       page: page.react,
-      overlayMarkup: '',
+      overlay: null,
     };
     const bodyMarkup = renderToString(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, { ...consoleModel, icon: shellIcon }));
     const withClient = options.clientScript !== false;
@@ -793,7 +793,7 @@ export function renderShellDocument(ctx: AppContext, options: RenderShellOptions
       ...(navContext === undefined ? {} : { navContext }),
       topActions: topnavActions,
       page: page.react,
-      overlayMarkup: '',
+      overlay: null,
     };
     const bodyMarkup = renderToString(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, { ...topnavModel, icon: shellIcon }));
     return shellDocumentHtml({

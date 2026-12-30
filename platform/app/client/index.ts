@@ -15,6 +15,7 @@ import { createTopnavShellBinding } from '../../frontend/layouts/topnav/src/bind
 import { PageHost } from './page-host.ts';
 import { AssetOverviewHost, AssetWorkbenchHost } from './previews.ts';
 import { CLIENT_PAGES } from './pages.ts';
+import { CLIENT_OVERLAYS } from './overlays.ts';
 
 type ShellIconRenderer = (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) => unknown;
 
@@ -60,7 +61,7 @@ interface AppState {
   /** 路由切换后的结构化导航（来自 /api/navigation），由组件重渲染侧栏，不回写 DOM。 */
   nav: { sections?: unknown; context?: unknown } | null;
   /** 右浮层：外壳模型持有显隐与内容，触发点只派发事件。 */
-  overlay: { title: string; markup: string } | null;
+  overlay: { kind: string; title: string; data: unknown } | null;
 }
 
 declare global {
@@ -71,6 +72,13 @@ declare global {
 }
 
 const CONTEXT_KEY = 'local';
+
+/** 浮层节点：按 `kind` 取同一份视图渲染；未登记的类型给文本提示，不注入 HTML。 */
+function overlayNode(overlay: { kind: string; title: string; data: unknown }): React.ReactNode {
+  const view = CLIENT_OVERLAYS[overlay.kind];
+  if (view === undefined) return React.createElement('p', { className: 'kw-muted' }, `没有登记 ${overlay.kind} 浮层视图。`);
+  return React.createElement(React.Fragment, null, view.view(overlay.data as never));
+}
 
 /** 页面数据出错时的提示文案：客户端不注入 HTML 字符串，只用文本节点说明原因。 */
 function errorText(data: unknown): string {
@@ -250,8 +258,8 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       try {
         const res = await fetch(`/api/overlay?kind=${encodeURIComponent(kind)}&resourceId=${encodeURIComponent(resourceId)}`);
         if (!res.ok) return;
-        const body = await res.json() as { title?: string; html?: string };
-        setState((prev) => ({ ...prev, overlay: { title: body.title ?? '详情', markup: body.html ?? '' } }));
+        const body = await res.json() as { title?: string; data?: unknown };
+        setState((prev) => ({ ...prev, overlay: { kind, title: body.title ?? '详情', data: body.data } }));
       } catch { /* 浮层取数失败保持关闭 */ }
     };
     const onOverlayTrigger = (event: Event): void => {
@@ -341,7 +349,9 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     page: pageNode,
     topActions: themeActions(payload.model, dark),
     overlayOpen: state.overlay !== null,
-    ...(state.overlay === null ? {} : { overlayTitle: state.overlay.title, overlayMarkup: state.overlay.markup }),
+    ...(state.overlay === null
+      ? { overlay: null }
+      : { overlayTitle: state.overlay.title, overlay: overlayNode(state.overlay) }),
     icon,
   };
 

@@ -89,7 +89,6 @@ export interface TopnavShellReactModel extends Omit<TopnavShellModel, 'pageHtml'
   page?: TopnavReactNode;
   sprite?: TopnavReactNode;
   overlay?: TopnavReactNode;
-  overlayMarkup?: string;
   icon: TopnavReactIconRenderer;
   labels?: Partial<TopnavShellLabels>;
 }

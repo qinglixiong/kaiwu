@@ -161,6 +161,17 @@ export interface ModulePageResult {
   react: ReactNode;
 }
 
+/**
+ * 右浮层内容（与页面同一形态）：`load` 在服务端求值，`view` 两端共用。
+ * 客户端按 `kind` 登记同一份视图，因此浮层也不再走 HTML 字符串。
+ */
+export interface ModuleOverlay<Data = unknown> {
+  title: string;
+  titleOf?(data: Data): string;
+  load(ctx: AppContext, kind: string, resourceId: string): Data | null;
+  view(data: Data): ReactNode;
+}
+
 /** 第三层业务模块通过该接口挂载到统一应用骨架：只贡献注册项、页面内容与可选 Overlay 内容。 */
 export interface KaiwuModule {
   registration: ModuleRegistration;
@@ -168,5 +179,5 @@ export interface KaiwuModule {
   navigationFor?: (ctx: AppContext) => readonly NavigationSectionDef[];
   pages: Record<string, ModulePageEntry>;
   /** 可选：为当前模块的资源提供 Overlay 内容（如项目详情检查器）。 */
-  overlay?: (ctx: AppContext, kind: string, resourceId: string) => ModulePageResult | null;
+  overlay?: ModuleOverlay<unknown>;
 }

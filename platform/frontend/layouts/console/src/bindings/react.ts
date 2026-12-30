@@ -38,7 +38,6 @@ export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtm
   /** 右浮层内容（框架节点，可选）。 */
   overlay?: ConsoleReactNode;
   /** 迁移期宿主：直接作为 #overlay-body 的内部 HTML。 */
-  overlayMarkup?: string;
   /** 右浮层显隐：由框架入口的浮层状态决定，不在标记里写死。 */
   overlayOpen?: boolean;
   overlayTitle?: string;
@@ -709,7 +708,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                   'aria-label': labels.close, title: labels.close,
                   onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:overlay-close', { reason: 'button' }); },
                 }, model.icon('x', { size: 'sm' }))),
-              h('div', { className: 'kw-right-body', id: 'overlay-body', ...(model.overlayMarkup === undefined ? {} : { dangerouslySetInnerHTML: { __html: model.overlayMarkup } }) }, model.overlayMarkup === undefined ? (model.overlay ?? null) : null))))),
+              h('div', { className: 'kw-right-body', id: 'overlay-body' }, model.overlay ?? null))))),
     ];
   }
 
