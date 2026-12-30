@@ -43,32 +43,6 @@ function readPageData(): { target: TargetConfig; catalog: readonly ModelRealizat
   }
 }
 
-function measureVisibleHeight(iframe: HTMLIFrameElement, fallback: number): number {
-  try {
-    const doc = iframe.contentDocument;
-    if (!doc) return fallback;
-    const rootEl = doc.getElementById('preview-root') ?? doc.querySelector('.demo-page');
-    if (!rootEl) return fallback;
-    let bottom = 0;
-    const rootTop = rootEl.getBoundingClientRect().top;
-    for (const child of Array.from(rootEl.querySelectorAll('*'))) {
-      const cs = doc.defaultView?.getComputedStyle(child);
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
-      if (cs.position === 'absolute' || cs.position === 'fixed') continue;
-      const r = child.getBoundingClientRect();
-      const relBottom = r.bottom - rootTop;
-      if (r.height > 0 && r.height < 600 && relBottom > bottom && relBottom <= fallback) bottom = relBottom;
-    }
-    if (bottom === 0) {
-      const h = rootEl.getBoundingClientRect().height;
-      bottom = h > 0 && h < fallback ? h : 0;
-    }
-    return bottom > 0 ? Math.min(fallback, Math.ceil(bottom + 16)) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export function RuntimeConfigCanvasHost(): React.ReactElement | null {
   const [notice, setNotice] = React.useState<{ key: number; text: string; tone: 'warning' | 'danger' } | null>(null);
   const [copied, setCopied] = React.useState(false);
@@ -115,10 +89,9 @@ export function RuntimeConfigCanvasHost(): React.ReactElement | null {
       if (availW <= 0 || availH <= 0) return;
       const w = Number(iframe.getAttribute('data-aw-w') || 1440);
       const rawH = Number(iframe.getAttribute('data-aw-h') || 900);
-      const visH = measureVisibleHeight(iframe, rawH);
       const scale = Math.min(availW / w, availH / rawH, 1);
       viewport.style.width = `${Math.max(1, Math.round(w * scale))}px`;
-      viewport.style.height = `${Math.max(1, Math.round(visH * scale))}px`;
+      viewport.style.height = `${Math.max(1, Math.round(rawH * scale))}px`;
       iframe.style.width = `${w}px`;
       iframe.style.height = `${rawH}px`;
       iframe.style.transform = `scale(${scale})`;

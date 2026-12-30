@@ -40,3 +40,10 @@ test('预览宿主：默认按 React 出目录，并显式按名可切换（保�
   assert.throws(() => showcaseCatalogViews(DEFAULT_FRONTEND_DIR, 'vue'), /尚未实现/);
   assert.throws(() => renderShowcasePreview('dialog', { story: null, theme: null, end: null }, DEFAULT_FRONTEND_DIR, 'svelte'), /未登记/);
 });
+
+test('外壳预览信封：html / body / #preview-root 高度链完整为 100%，外壳 height:100% 不会退化成内容高度', () => {
+  for (const asset of ['console', 'topnav']) {
+    const { html } = renderShowcasePreview(asset, { story: null, theme: 'light', end: 'desktop' }, DEFAULT_FRONTEND_DIR);
+    assert.ok(html.includes('html, body, #preview-root { height: 100%; margin: 0; }'), `${asset} 预览信封必须让 #preview-root 继承 100% 高度`);
+  }
+});
