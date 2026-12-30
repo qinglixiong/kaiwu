@@ -4,14 +4,13 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
     "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
     "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
-    "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选",
-    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
+    "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
   ],
   "dependencies": [
     "cascade-nav",

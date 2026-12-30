@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "source": "platform/public/deploy-adapters/deploy-adapter-node-host",
   "contractSurface": true,
   "removable": true

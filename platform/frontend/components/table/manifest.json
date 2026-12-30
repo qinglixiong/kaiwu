@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Table 绑定、纯函数与类型，不 import 内部 src/）",
@@ -13,8 +13,7 @@
     "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
     "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
     "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-    "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）",
-    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
+    "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
     "view-runtime"
@@ -24,7 +23,6 @@
     "runtime": "host-provided",
     "files": [
       "src/bindings/react.ts",
-      "src/bindings/vue.ts",
       "src/compute-core.ts",
       "src/compute-query.ts",
       "src/table.ts",

@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Input 与类型，不 import 内部 src/）",
@@ -12,8 +12,7 @@
     "Input(props, content?): VNode（multiline=true 输出多行文本域 textarea，共用标签/提示/校验语义）",
     "createInputBehavior(props, options): Behavior（可选轻量适配器）",
     "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-    "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）",
-    "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
+    "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）"
   ],
   "dependencies": [
     "view-runtime"
@@ -24,7 +23,6 @@
     "files": [
       "src/behavior.ts",
       "src/bindings/react.ts",
-      "src/bindings/vue.ts",
       "src/component.ts"
     ]
   },
