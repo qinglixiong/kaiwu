@@ -6,7 +6,7 @@
  */
 import * as React from 'react';
 import { ReactButton, ReactTabs } from '../../renderers/react/ui.ts';
-import { initialCascadeState, resolveCascade, type CascadeLevelDef, type CascadeOption } from '../../../frontend/components/cascade-nav/index.ts';
+import type { CascadeOption } from '../../../frontend/components/cascade-nav/index.ts';
 import type { AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding } from '../model/projection.ts';
@@ -97,23 +97,30 @@ export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHre
 /* ---------------- 总览：真实外壳骨架上的分层可视化 ---------------- */
 
 type OverviewLayer = 'theme' | 'slot' | 'shell' | 'page-template' | 'block' | 'component' | 'contract';
+type TopFacetId = 'layout' | 'region' | 'slot' | 'theme' | 'component' | 'page-template' | 'block' | 'contract';
 
-/** 第二级并列面：挂在外壳下、彼此并列，标签只保留最短业务名，不写序号与解释文字。 */
-const OVERVIEW_FACETS: readonly { id: OverviewLayer; label: string }[] = Object.freeze([
-  { id: 'theme', label: '主题' },
-  { id: 'slot', label: '槽位' },
-  { id: 'shell', label: '区域' },
-  { id: 'page-template', label: '模板' },
-  { id: 'block', label: '区块' },
-  { id: 'component', label: '组件' },
-  { id: 'contract', label: '契约' },
+interface TopFacetDef {
+  id: TopFacetId;
+  label: string;
+  layer: OverviewLayer;
+  subTabsKey: 'ov-shell' | 'ov-region-tab' | 'ov-item';
+}
+
+/** 一级分类：外壳（布局骨架本身）→ 布局区域 → 槽位 → 主题 → 组件 → 模板 → 区块 → 契约；每个一级各自收拢自己的子项行。 */
+const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
+  { id: 'layout', label: '外壳', layer: 'shell', subTabsKey: 'ov-shell' },
+  { id: 'region', label: '布局区域', layer: 'shell', subTabsKey: 'ov-region-tab' },
+  { id: 'slot', label: '槽位', layer: 'slot', subTabsKey: 'ov-item' },
+  { id: 'theme', label: '主题', layer: 'theme', subTabsKey: 'ov-item' },
+  { id: 'component', label: '组件', layer: 'component', subTabsKey: 'ov-item' },
+  { id: 'page-template', label: '模板', layer: 'page-template', subTabsKey: 'ov-item' },
+  { id: 'block', label: '区块', layer: 'block', subTabsKey: 'ov-item' },
+  { id: 'contract', label: '契约', layer: 'contract', subTabsKey: 'ov-item' },
 ]);
 
-const LAYER_ALIASES: Readonly<Record<string, OverviewLayer>> = Object.freeze({
-  whole: 'theme', tokens: 'theme', slots: 'slot',
+const FACET_ALIASES: Readonly<Record<string, TopFacetId>> = Object.freeze({
+  outer: 'layout', shells: 'layout', shell: 'region', slots: 'slot', whole: 'theme', tokens: 'theme',
 });
-
-const LAYER_IDS = new Set<string>(OVERVIEW_FACETS.map((item) => item.id));
 
 const OVERVIEW_COLOR_TOKENS: readonly { label: string; name: string }[] = Object.freeze([
   { label: '品牌主色', name: '--kw-s-color-brand-fill' },
@@ -208,10 +215,10 @@ function inspector(ariaLabel: string, children: React.ReactNode): React.ReactEle
   return h('aside', { className: 'aw-ov-inspector', 'data-aw-ov-inspector': '', 'aria-label': ariaLabel }, children);
 }
 
-function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary, selectedRegion: string, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
+function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary, selectedRegion: string, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF, selectedSlotId = ''): React.ReactElement {
   const visible = selectedRegion === '' ? placements : placements.filter((slot) => slot.regionId === selectedRegion);
   const items = visible.map((slot) => h('a', {
-    key: slot.id, className: 'aw-ov-slot', href: catalogHref({ slot: slot.id }),
+    key: slot.id, className: `aw-ov-slot${slot.id === selectedSlotId ? ' is-active' : ''}`, href: catalogHref({ slot: slot.id }),
     'data-ov-slot': '', 'data-ov-item': slot.id, 'data-ov-slot-region': slot.regionId,
   },
     h('span', { className: 'aw-ov-slot-head' },
@@ -230,32 +237,33 @@ function renderSlotInspector(placements: readonly OverviewSlot[], summary: Overv
         type: 'button', className: 'aw-ov-clear', 'data-ov-region-clear': '',
         ...(selectedRegion === '' ? { hidden: true } : {}),
       }, '全部')),
-    h('div', { className: 'aw-ov-slots' }, items),
-    h('p', { className: 'aw-ov-insp-foot' }, '点选左侧区域筛选，点槽位看详情')));
+    h('div', { className: 'aw-ov-slots' }, items)));
 }
 
-function renderShellInspector(shell: ShellProjection, placements: readonly OverviewSlot[], summary: OverviewSummary, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
+function renderShellInspector(shell: ShellProjection, placements: readonly OverviewSlot[], summary: OverviewSummary, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF, selectedRegion = ''): React.ReactElement {
   const counts = new Map<string, number>();
   for (const slot of placements) if (slot.regionId) counts.set(slot.regionId, (counts.get(slot.regionId) ?? 0) + 1);
-  const regions = shell.regions.map((region) => h('div', {
-    key: region.id, className: 'aw-ov-region-item', 'data-ov-item': region.id,
+  const regions = shell.regions.map((region) => h('button', {
+    key: region.id, type: 'button', className: `aw-ov-region-item aw-ov-region-pick${region.id === selectedRegion ? ' is-active' : ''}`,
+    'data-ov-pick-region': region.id, 'aria-pressed': region.id === selectedRegion ? 'true' : 'false',
   },
     h('span', { className: 'aw-ov-region-item-head' },
-      h('strong', null, region.label), h('em', null, `${counts.get(region.id) ?? 0} 个槽位`)),
-    h('span', { className: 'aw-ov-region-item-desc' }, region.description)));
-  return inspector('外壳信息', h(React.Fragment, null,
+      h('strong', null, region.label), h('em', null, `${counts.get(region.id) ?? 0} 个槽位`))));
+  const regionSlots = selectedRegion === '' ? [] : placements.filter((slot) => slot.regionId === selectedRegion);
+  const selectedRegionLabel = shell.regions.find((region) => region.id === selectedRegion)?.label ?? '';
+  return inspector('布局与区域', h(React.Fragment, null,
     h('header', { className: 'aw-ov-insp-head' },
       h('div', null,
-        h('strong', null, '外壳信息'),
-        h('span', { className: 'aw-ov-insp-sub' }, `${shell.title} v${shell.version}`)),
+        h('strong', null, shell.title),
+        h('span', { className: 'aw-ov-insp-sub' }, `${shell.regions.length} 个布局区域 · ${placements.length} 个槽位`)),
       h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
-    shell.description ? h('p', { className: 'aw-ov-shell-desc' }, shell.description) : null,
-    h('div', { className: 'aw-ov-meta-grid' },
-      h('span', null, h('b', null, shell.regions.length), ' 区域'),
-      h('span', null, h('b', null, shell.slots.length), ' 槽位'),
-      h('span', null, h('b', null, summary.provided), ' 提供'),
-      h('span', null, h('b', null, summary.degraded), ' 降级'),
-      h('span', null, h('b', null, summary.unsupported), ' 不支持')),
+    selectedRegion === '' ? null : h('div', { className: 'aw-ov-region-focus' },
+      h('div', { className: 'aw-ov-region-focus-head' },
+        h('strong', null, selectedRegionLabel),
+        h('span', { className: 'aw-ov-insp-sub' }, `${regionSlots.length} 个槽位`)),
+      h('div', { className: 'aw-ov-chips' }, regionSlots.map((slot) => h('a', {
+        key: slot.id, className: `aw-ov-chip is-${slot.tone}`, href: catalogHref({ slot: slot.id }),
+      }, slot.label)))),
     h('div', { className: 'aw-ov-region-list' }, regions)));
 }
 
@@ -446,71 +454,75 @@ export function renderOverview(
     ?? ends.find((item) => item.id === story?.defaultEnd)
     ?? ends[0];
 
-  const levels: readonly CascadeLevelDef[] = [
-    { id: 'ov-shell', ariaLabel: '外壳', action: 'open',
-      options: () => projection.shells.map((item) => ({ id: item.id, label: item.title })) },
-    { id: 'ov-facet', ariaLabel: '资产面', action: 'open',
-      options: () => OVERVIEW_FACETS.map((item) => ({ id: item.id, label: item.label })) },
-    { id: 'ov-item', ariaLabel: '下一级', action: 'open',
-      options: (parentPath) => {
-        const currentShell = projection.shells.find((item) => item.id === parentPath[0]) ?? initialShell;
-        const raw = parentPath[1] ?? '';
-        const facet = (LAYER_IDS.has(raw) ? raw : LAYER_ALIASES[raw] ?? 'theme') as OverviewLayer;
-        return facetItems(facet, projection, currentShell, themes, initialEnd?.id ?? 'desktop');
-      } },
-  ];
-  const requestedFacet = params.facet ?? params.layer ?? '';
-  const rawFacet = LAYER_ALIASES[requestedFacet] ?? requestedFacet;
-  const rawItem = params.item ?? (!params.facet && rawFacet === 'theme' ? params.theme ?? '' : '');
-  const cascade = resolveCascade(levels, initialCascadeState(levels, [params.shell ?? '', rawFacet, rawItem]));
-  const shell = projection.shells.find((item) => item.id === cascade.openPath[0]) ?? initialShell;
-  const layer = (cascade.openPath[1] ?? 'theme') as OverviewLayer;
-  const item = cascade.openPath[2] ?? '';
-  const theme: AssetPreviewTheme = layer === 'theme' && themes.includes(item as AssetPreviewTheme)
+  const shell = projection.shells.find((item) => item.id === params.shell) ?? initialShell;
+  const rawFacetParam = params.facet ?? params.layer ?? '';
+  const aliased = FACET_ALIASES[rawFacetParam] ?? rawFacetParam;
+  const activeTop: TopFacetDef = TOP_FACETS.find((item) => item.id === aliased) ?? TOP_FACETS[0];
+  const layer = activeTop.layer;
+  const selectedRegionParam = params.region ?? '';
+  const item = params.item ?? (activeTop.id === 'theme' ? params.theme ?? '' : '');
+  const theme: AssetPreviewTheme = (activeTop.id === 'theme' && themes.includes(item as AssetPreviewTheme))
     ? item as AssetPreviewTheme
     : (themes.includes(params.theme as AssetPreviewTheme) ? params.theme as AssetPreviewTheme : (story?.defaultTheme ?? 'light'));
   const themeTitle = projection.themes[0]?.title ?? '主题';
   const themeLabel = themeLabelOf(projection, theme);
   const themeId = projection.themes[0]?.id;
   const { slots: placements, summary } = placementsOf(projection, shell, initialEnd?.id ?? 'desktop');
-  const selectedRegion = params['region'] ?? '';
   const regionMeta = shell.regions.map((region) => ({
     id: region.id,
     label: region.label,
     count: placements.filter((slot) => slot.regionId === region.id).length,
   }));
 
+  // 槽位一级下选中某个槽位时自动聚焦其落点区域；显式 region 参数优先。
+  const slotHit = layer === 'slot' && item ? placements.find((slot) => slot.id === item) : undefined;
+  const effectiveRegion = selectedRegionParam || (slotHit?.regionId ?? '');
+
   const endId = initialEnd?.id ?? 'desktop';
-  const rowKeys = ['ov-shell', 'ov-facet', 'ov-item'] as const;
-  // 默认只摊开第 1 行主胶囊（布局/外壳），点当前胶囊或行尾按钮再展开下一行；显式深链参数则直接展开对应层。
-  const initialVisibleRows = params['item'] ? 3 : (params['facet'] || params['layer']) ? 2 : 1;
-  const toggleRow = (row: number): void => {
-    if (typeof document === 'undefined') return;
-    document.dispatchEvent(new CustomEvent('kw:ov-toggle-row', { detail: { row } }));
-  };
+  const subItems: { id: string; label: string }[] = (() => {
+    switch (activeTop.id) {
+      case 'layout': return projection.shells.map((item) => ({ id: item.id, label: item.title }));
+      case 'region': return [{ id: '__all', label: '全部区域' }, ...shell.regions.map((region) => ({ id: region.id, label: region.label }))];
+      case 'slot': return [{ id: '__all', label: '全部槽位' }, ...facetItems('slot', projection, shell, themes, endId)];
+      default: return facetItems(layer, projection, shell, themes, endId);
+    }
+  })();
+  const subValue = (() => {
+    switch (activeTop.id) {
+      case 'layout': return shell.id;
+      case 'region': return selectedRegionParam || '__all';
+      case 'slot': return slotHit ? slotHit.id : '__all';
+      case 'theme': return theme;
+      default: return item || subItems[0]?.id || '';
+    }
+  })();
+
   const controls = h('div', { className: 'aw-ov-controls', 'data-aw-ov-controls': '' },
-    cascade.levels.map((levelView, index) => h('div', {
-      key: rowKeys[index], className: 'aw-ov-row', 'data-aw-ov-row': String(index),
-      ...(index >= initialVisibleRows ? { hidden: true } : {}),
-    },
+    h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '0' },
       h(ReactTabs, {
-        tabsKey: rowKeys[index], items: levelView.options.map((option) => ({ id: option.id, label: option.label })),
-        value: levelView.selected, ariaLabel: levelView.ariaLabel, inline: true, disablePicker: true,
+        tabsKey: 'ov-top', items: TOP_FACETS.map((item) => ({ id: item.id, label: item.label })),
+        value: activeTop.id, ariaLabel: '资产一级分类', inline: true, disablePicker: true,
         onChange: (value: string): void => {
           if (typeof document === 'undefined') return;
-          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: rowKeys[index], value } }));
+          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-top', value } }));
         },
-        ...(index < 2 ? { onReselect: (): void => toggleRow(index) } : {}),
+        onReselect: (): void => {
+          if (typeof document === 'undefined') return;
+          document.dispatchEvent(new CustomEvent('kw:ov-toggle-sub'));
+        },
+      })),
+    h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '' },
+      h(ReactTabs, {
+        tabsKey: activeTop.subTabsKey, items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
+        inline: true, disablePicker: true,
+        onChange: (value: string): void => {
+          if (typeof document === 'undefined') return;
+          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: activeTop.subTabsKey, value } }));
+        },
       }),
-      index === 0
-        ? ReactButton({
-            variant: 'text', tone: 'brand', size: 'sm', 'data-ov-toggle-all': '',
-            onClick: (): void => {
-              if (typeof document === 'undefined') return;
-              document.dispatchEvent(new CustomEvent('kw:ov-toggle-all'));
-            },
-          }, '展开 / 收起') as React.ReactElement
-        : null)));
+      activeTop.id === 'layout'
+        ? h('span', { className: 'aw-ov-context' }, `共 ${projection.shells.length} 种布局 · ${shell.regions.length} 个区域`)
+        : null));
 
   const endItems = ends.map((entry) => ({ id: entry.id, label: entry.label }));
   const stagebar = h('div', { className: 'aw-ov-stagebar' },
@@ -554,9 +566,9 @@ export function renderOverview(
   const extras = layer === 'theme'
     ? renderThemeDock(themeTitle, themeLabel, themeId, catalogHref)
     : layer === 'slot'
-      ? renderSlotInspector(placements, summary, selectedRegion, catalogHref)
+      ? renderSlotInspector(placements, summary, effectiveRegion, catalogHref, item)
       : layer === 'shell'
-        ? renderShellInspector(shell, placements, summary, catalogHref)
+        ? renderShellInspector(shell, placements, summary, catalogHref, selectedRegionParam)
         : layer === 'page-template'
           ? renderPageTemplateInspector(projection, showcase, catalogHref)
           : layer === 'block'
@@ -565,10 +577,10 @@ export function renderOverview(
               ? renderComponentInspector(projection, showcase, catalogHref)
               : renderContractInspector(projection, catalogHref);
 
-  const data = JSON.stringify({ regions: regionMeta, item }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ regions: regionMeta, item, selectedRegion: selectedRegionParam }).replace(/</g, '\\u003c');
   return h('section', {
-    className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-shell': shell.id,
-    'data-aw-ov-region': selectedRegion, 'aria-label': '资产总览',
+    className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
+    'data-aw-ov-region': selectedRegionParam, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },

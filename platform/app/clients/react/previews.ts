@@ -195,18 +195,21 @@ interface OverviewRegion {
 
 interface OverviewAtlas {
   item?: string;
+  selectedRegion?: string;
   regions?: Array<{ id: string; label: string; count: number }>;
 }
 
-/** 总览画布：等比缩放 + 区域贴片（portal 渲染，组件持有节点）。 */
+/** 总览画布：桌面 1:1 / 设备画板缩放 + 骨架区域贴片（portal 渲染，组件持有节点）。 */
 export function AssetOverviewHost(): React.ReactElement | null {
   const [overlayTarget, setOverlayTarget] = React.useState<HTMLElement | null>(null);
   const [regions, setRegions] = React.useState<readonly OverviewRegion[]>([]);
+  const [selectedRegionUi, setSelectedRegionUi] = React.useState('');
   const rootRef = React.useRef<HTMLElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const scaleRef = React.useRef(1);
   const layerRef = React.useRef('whole');
   const metaRef = React.useRef<OverviewAtlas>({});
+  const sigRef = React.useRef('');
 
   const draw = React.useCallback((): void => {
     const root = rootRef.current;
@@ -273,54 +276,89 @@ export function AssetOverviewHost(): React.ReactElement | null {
     draw();
   }, [draw]);
 
+  // 每次提交后同步 DOM 声明到 ref：URL 局部重渲染替换属性或节点时，骨架层、区域元数据与选中态都能即时跟随。
   React.useEffect(() => {
     const root = document.querySelector('[data-aw-ov-root]') as HTMLElement | null;
+    const iframe = root === null ? null : pick(root, '[data-aw-ov-iframe]') as HTMLIFrameElement | null;
+    const dataText = root === null ? '' : (pick(root, '[data-aw-ov-data]')?.textContent ?? '');
+    const sig = [
+      root?.getAttribute('data-aw-ov-layer') ?? '',
+      root?.getAttribute('data-aw-ov-shell') ?? '',
+      root?.getAttribute('data-aw-ov-region') ?? '',
+      root?.getAttribute('data-aw-ov-top') ?? '',
+      root?.getAttribute('data-aw-ov-end') ?? '',
+      iframe?.getAttribute('src') ?? '',
+      String(iframe?.clientHeight ?? 0),
+      dataText,
+    ].join('|');
+    if (sig === sigRef.current) return;
+    const prevIframe = iframeRef.current;
     rootRef.current = root;
-    if (root === null) return;
-    iframeRef.current = pick(root, '[data-aw-ov-iframe]') as HTMLIFrameElement | null;
-    layerRef.current = root.getAttribute('data-aw-ov-layer') ?? 'whole';
-    const dataEl = pick(root, '[data-aw-ov-data]');
+    iframeRef.current = iframe;
+    layerRef.current = root?.getAttribute('data-aw-ov-layer') ?? 'whole';
+    const nextRegion = root?.getAttribute('data-aw-ov-region') ?? '';
+    setSelectedRegionUi(nextRegion);
     try {
-      metaRef.current = dataEl === null ? {} : JSON.parse(dataEl.textContent ?? '{}') as OverviewAtlas;
+      metaRef.current = dataText === '' ? {} : JSON.parse(dataText) as OverviewAtlas;
     } catch {
       metaRef.current = {};
     }
-    setOverlayTarget(pick(root, '[data-aw-ov-overlay]'));
-
-    const iframe = iframeRef.current;
-    const onLoad = (): void => { layoutFrame(); };
-    if (iframe !== null) iframe.addEventListener('load', onLoad);
-    let observer: ResizeObserver | null = null;
-    const canvas = pick(root, '[data-aw-ov-canvas]');
-    if (typeof ResizeObserver === 'function' && canvas !== null) {
-      observer = new ResizeObserver(() => { window.requestAnimationFrame(layoutFrame); });
-      observer.observe(canvas);
+    const overlay = root === null ? null : pick(root, '[data-aw-ov-overlay]');
+    setOverlayTarget(overlay);
+    if (iframe !== prevIframe && prevIframe !== null && iframe !== null) {
+      // 新 iframe 由下方 ResizeObserver/轮询接管；立即尝试重算一次。
     }
+    sigRef.current = sig;
+    layoutFrame();
+    window.requestAnimationFrame(() => layoutFrame());
+  });
+
+  React.useEffect(() => {
+    const root = rootRef.current;
+    const iframe = iframeRef.current;
+    const onLoad = (): void => layoutFrame();
+    if (iframe !== null) iframe.addEventListener('load', onLoad);
+    document.addEventListener('load', onLoad, true);
+
     const fitRoot = (): void => {
-      const container = root.closest('[data-region="content"]') ?? root.parentElement;
+      const currentRoot = rootRef.current ?? (document.querySelector('[data-aw-ov-root]') as HTMLElement | null);
+      if (currentRoot === null || !currentRoot.isConnected) return;
+      const container = currentRoot.closest('[data-region="content"]') ?? currentRoot.parentElement;
       if (container === null) return;
       const cr = container.getBoundingClientRect();
-      const rr = root.getBoundingClientRect();
+      const rr = currentRoot.getBoundingClientRect();
       const top = rr.top - cr.top + container.scrollTop;
-      const page = root.closest('#page');
+      const page = currentRoot.closest('#page');
       const padBottom = page === null ? 0 : (parseFloat(window.getComputedStyle(page).paddingBottom) || 0);
       const avail = Math.max(360, container.clientHeight - top - padBottom - 2);
-      root.style.height = `${Math.round(avail)}px`;
+      currentRoot.style.height = `${Math.round(avail)}px`;
       layoutFrame();
     };
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver === 'function') {
+      observer = new ResizeObserver(() => {
+        window.requestAnimationFrame(() => { fitRoot(); });
+      });
+      const canvas = root === null ? null : pick(root, '[data-aw-ov-canvas]');
+      if (canvas !== null) observer.observe(canvas);
+      const controls = root === null ? null : pick(root, '[data-aw-ov-controls]');
+      if (controls !== null) observer.observe(controls);
+    }
     const onWindowResize = (): void => fitRoot();
     window.addEventListener('resize', onWindowResize);
     fitRoot();
-    // iframe 内文档可能晚于脚本就绪：轮询到文档完备再画贴片。
+
     let tries = 0;
     const timer = window.setInterval(() => {
-      if (!root.isConnected || tries > 12) { window.clearInterval(timer); return; }
       tries += 1;
-      layoutFrame();
-    }, 200);
-    layoutFrame();
+      fitRoot();
+      if (tries > 20) window.clearInterval(timer);
+    }, 250);
+
     return () => {
       if (iframe !== null) iframe.removeEventListener('load', onLoad);
+      document.removeEventListener('load', onLoad, true);
       observer?.disconnect();
       window.removeEventListener('resize', onWindowResize);
       window.clearInterval(timer);
@@ -328,125 +366,96 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, [layoutFrame]);
 
   React.useEffect(() => {
-    let visibleRows = (() => {
-      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-aw-ov-root] [data-aw-ov-row]'));
-      const shown = rows.filter((el) => !el.hidden).length;
-      return Math.max(1, shown || 1);
-    })();
-
-    const applyRows = (next: number): void => {
-      visibleRows = Math.min(3, Math.max(1, next));
-      document.querySelectorAll<HTMLElement>('[data-aw-ov-root] [data-aw-ov-row]').forEach((row) => {
-        const idx = Number(row.getAttribute('data-aw-ov-row') ?? 0);
-        row.hidden = idx >= visibleRows;
-      });
+    // 点当前一级胶囊：只折叠/展开它自己的子项行，不触发路由请求。
+    const onToggleSub = (): void => {
+      const subRow = document.querySelector<HTMLElement>('[data-aw-ov-root] [data-ov-sub-row]');
+      if (subRow !== null) subRow.hidden = !subRow.hidden;
     };
-
-    const onToggleRow = (event: Event): void => {
-      const row = (event as CustomEvent<{ row?: number }>).detail?.row ?? 0;
-      const targetDepth = row + 2;
-      applyRows(visibleRows >= targetDepth ? row + 1 : targetDepth);
-    };
-    const onToggleAll = (): void => applyRows(visibleRows === 1 ? 2 : 1);
-
-    // 页面经 /api/data 重渲染后按当前展开深度与 URL 深链参数恢复行显隐。
-    const domObs = new MutationObserver(() => {
-      const params = new URLSearchParams(window.location.search);
-      const depth = params.get('item') ? 3 : (params.get('facet') || params.get('layer')) ? Math.max(2, visibleRows) : visibleRows;
-      applyRows(depth);
-    });
-    domObs.observe(document.body, { childList: true, subtree: true });
-
-    document.addEventListener('kw:ov-toggle-row', onToggleRow);
-    document.addEventListener('kw:ov-toggle-all', onToggleAll);
 
     const navigateOverview = (key: string, value: string): void => {
-      if (key === 'facet') {
-        patchRouteParams({ view: 'overview', facet: value, item: '', layer: '', theme: '' });
+      const subRow = document.querySelector<HTMLElement>('[data-aw-ov-root] [data-ov-sub-row]');
+      if (key === 'ov-top') {
+        if (subRow !== null) subRow.hidden = false;
+        patchRouteParams({ view: 'overview', facet: value, item: '', layer: '', region: '' });
         return;
       }
-      if (key === 'item') {
-        patchRouteParams({ view: 'overview', item: value });
+      if (key === 'ov-shell') {
+        patchRouteParams({ view: 'overview', shell: value, item: '', region: '' });
         return;
       }
-      if (key === 'shell') {
-        patchRouteParams({ view: 'overview', shell: value, item: '', theme: '' });
+      if (key === 'ov-region-tab') {
+        patchRouteParams({ view: 'overview', facet: 'region', region: value === '__all' ? '' : value, item: '' });
         return;
       }
-      patchRouteParams({ view: 'overview', end: value });
+      if (key === 'ov-item') {
+        patchRouteParams({ view: 'overview', item: value === '__all' ? '' : value });
+        return;
+      }
+      if (key === 'ov-end') {
+        patchRouteParams({ view: 'overview', end: value });
+      }
     };
+
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
-      const map: Record<string, string> = { 'ov-shell': 'shell', 'ov-facet': 'facet', 'ov-item': 'item', 'ov-end': 'end' };
-      const key = detail.key === undefined ? undefined : map[detail.key];
-      if (key === undefined || detail.value === undefined) return;
-      if (key === 'shell') applyRows(2);
-      else if (key === 'facet') applyRows(3);
-      else if (key === 'item' && visibleRows < 3) applyRows(3);
-      navigateOverview(key, detail.value);
+      if (detail.key === undefined || detail.value === undefined) return;
+      if (!['ov-top', 'ov-shell', 'ov-region-tab', 'ov-item', 'ov-end'].includes(detail.key)) return;
+      navigateOverview(detail.key, detail.value);
     };
-    const onCascadeChange = (event: Event): void => {
-      const detail = (event as CustomEvent<{ level?: number; value?: string }>).detail ?? {};
-      const keys = ['shell', 'facet', 'item'];
-      const key = detail.level === undefined ? undefined : keys[detail.level];
-      if (key === undefined || detail.value === undefined) return;
-      navigateOverview(key, detail.value);
-    };
-    document.addEventListener('kw:tabs-change', onTabsChange);
-    document.addEventListener('kw:cascade-change', onCascadeChange);
 
     const onRegion = (event: Event): void => {
       const value = (event as CustomEvent<{ region?: string }>).detail?.region;
       if (value === undefined) return;
       patchRouteParams({ view: 'overview', region: value });
     };
-    const onClear = (event: Event): void => {
-      const target = event.target instanceof Element ? event.target.closest('[data-ov-region-clear]') : null;
+
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target instanceof Element ? event.target : null;
       if (target === null) return;
-      event.preventDefault();
-      onRegion(new CustomEvent('kw:ov-region', { detail: { region: '' } }));
+      const clearBtn = target.closest('[data-ov-region-clear]');
+      if (clearBtn !== null) {
+        event.preventDefault();
+        patchRouteParams({ view: 'overview', region: '' });
+        return;
+      }
+      const pickBtn = target.closest('[data-ov-pick-region]');
+      if (pickBtn !== null) {
+        event.preventDefault();
+        const id = pickBtn.getAttribute('data-ov-pick-region') ?? '';
+        const current = rootRef.current?.getAttribute('data-aw-ov-region') ?? '';
+        patchRouteParams({ view: 'overview', region: current === id ? '' : id });
+      }
     };
+
+    document.addEventListener('kw:ov-toggle-sub', onToggleSub);
+    document.addEventListener('kw:tabs-change', onTabsChange);
     document.addEventListener('kw:ov-region', onRegion);
-    document.addEventListener('click', onClear);
+    document.addEventListener('click', onClick);
 
-    const onSelect = (): void => {
-      // 选中态只认页面数据（区域来自参数）；这里只重画贴片，不维护第二份状态。
-      draw();
-    };
-    document.addEventListener('kw:ov-region', onSelect);
     return () => {
-      domObs.disconnect();
-      document.removeEventListener('kw:ov-toggle-row', onToggleRow);
-      document.removeEventListener('kw:ov-toggle-all', onToggleAll);
+      document.removeEventListener('kw:ov-toggle-sub', onToggleSub);
       document.removeEventListener('kw:tabs-change', onTabsChange);
-      document.removeEventListener('kw:cascade-change', onCascadeChange);
       document.removeEventListener('kw:ov-region', onRegion);
-      document.removeEventListener('click', onClear);
-      document.removeEventListener('kw:ov-region', onSelect);
+      document.removeEventListener('click', onClick);
     };
-  }, [draw]);
+  }, []);
 
-  const selectedRegion = rootRef.current?.getAttribute('data-aw-ov-region') ?? '';
   if (overlayTarget === null || regions.length === 0) return null;
+  const layer = layerRef.current;
+  if (layer !== 'slot' && layer !== 'shell') return null;
   const pins = regions.map((region) => {
-    if (layerRef.current === 'slot') {
-      if (region.count === 0) return null;
-      return React.createElement('button', {
-        key: region.id, type: 'button', className: 'aw-ov-region-hot',
-        'data-ov-hot-region': region.id,
-        'aria-pressed': rootRef.current?.getAttribute('data-aw-ov-region') === region.id ? 'true' : 'false',
-        'aria-label': `${region.label}，${region.count} 个槽位`,
-        style: { left: `${Math.round(region.x)}px`, top: `${Math.round(region.y)}px`, width: `${Math.round(region.w)}px`, height: `${Math.round(region.h)}px` },
-        onClick: () => document.dispatchEvent(new CustomEvent('kw:ov-region', { detail: { region: region.id } })),
-      }, React.createElement('span', { className: 'aw-ov-region-tag' },
-        React.createElement('b', null, region.label),
-        React.createElement('em', null, String(region.count))));
-    }
-    const detail = `${Math.round(region.w / scaleRef.current)} x ${Math.round(region.h / scaleRef.current)}`;
-    return React.createElement('div', {
-      key: region.id, className: 'aw-ov-pin aw-ov-pin--region',
+    if (layer === 'slot' && region.count === 0) return null;
+    return React.createElement('button', {
+      key: region.id, type: 'button', className: 'aw-ov-region-hot',
+      'data-ov-hot-region': region.id,
+      'aria-pressed': selectedRegionUi === region.id ? 'true' : 'false',
+      'aria-label': `${region.label}，${region.count} 个槽位`,
+      title: `${region.label} · ${region.count} 个槽位`,
       style: { left: `${Math.round(region.x)}px`, top: `${Math.round(region.y)}px`, width: `${Math.round(region.w)}px`, height: `${Math.round(region.h)}px` },
-    }, React.createElement('span', null, region.label, React.createElement('em', null, detail)));
+      onClick: () => document.dispatchEvent(new CustomEvent('kw:ov-region', { detail: { region: selectedRegionUi === region.id ? '' : region.id } })),
+    }, React.createElement('span', { className: 'aw-ov-region-tag' },
+      React.createElement('b', null, region.label),
+      React.createElement('em', null, String(region.count))));
   });
   return createPortal(React.createElement(React.Fragment, null, pins), overlayTarget) as unknown as React.ReactElement;
 }
