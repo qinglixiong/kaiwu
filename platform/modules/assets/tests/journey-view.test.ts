@@ -26,7 +26,13 @@ test('D7a 资产中心路由：?view=journey 渲染 6 步开发主线；默认�
     assert.equal((await assetsCatalog.load(ctx, { component: 'button' })).kind, 'component');
 
     const items = assetNavigation(ctx)[0]!.items.find((n) => n.id === 'nav.assets')?.children ?? [];
-    assert.ok(items.some((n) => n.id === 'assets.journey'));
+    // 入口收敛：左侧导航合并为一个「模型与配置」入口（assets.models），不再单列 assets.journey；?view=journey 深链保持可用
+    const modelNav = items.find((n) => n.id === 'assets.models');
+    assert.ok(modelNav && modelNav.labelKey === '模型与配置');
+    assert.ok(!items.some((n) => n.id === 'assets.journey'));
+    const modelsData = await assetsCatalog.load(ctx, { view: 'models' });
+    const modelsHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(modelsData));
+    assert.ok(modelsHtml.includes('view=journey'), '工作台内提供新手六步导览跳转链接');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
