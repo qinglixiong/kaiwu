@@ -8,17 +8,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ASSET_ROUTES } from '../app/assets.ts';
-import { PREVIEW_CLIENT_OUTPUT } from './build-app-client.ts';
-import type { AssetPreviewEnd, AssetPreviewTheme } from '../public/contracts/asset-preview/src/index.ts';
-import { loadAppContext } from '../app/context.ts';
-import { appRegistry, defaultRouteId, routeStates } from '../app/registry.ts';
-import { installConsoleModules } from '../app/platform-modules.ts';
-import { renderShellDocument } from '../app/render.ts';
-import { previewStateKey, staticStateKey } from '../app/links.ts';
-import { renderShowcasePreview } from '../app/showcase/index.ts';
+import { ASSET_ROUTES } from '../../assets.ts';
+import { PREVIEW_CLIENT_OUTPUT } from '../../../tools/build-app-client.ts';
+import type { AssetPreviewEnd, AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
+import { loadAppContext } from '../../context.ts';
+import { appRegistry, defaultRouteId, routeStates } from '../../registry.ts';
+import { installConsoleModules } from '../../platform-modules.ts';
+import { renderShellDocument } from '../../render.ts';
+import { previewStateKey, staticStateKey } from '../../links.ts';
+import { renderShowcasePreview } from '../../showcase/index.ts';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const FRONTEND_ROOT = path.join(REPO_ROOT, 'platform/frontend');
 
 interface ExportOptions {
@@ -138,7 +138,7 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
   // 产物是构建物、不入库：缺失时在导出这一步构建（导出本身就是构建任务），构建失败直接报错，
   // 不静默导出一个没有交互能力的站点。
   if (!fs.existsSync(previewClient)) {
-    const { buildAppClient, PREVIEW_CLIENT_ENTRY } = await import('./build-app-client.ts');
+    const { buildAppClient, PREVIEW_CLIENT_ENTRY } = await import('../../../tools/build-app-client.ts');
     await buildAppClient({ entry: PREVIEW_CLIENT_ENTRY, outfile: previewClient });
   }
   fs.copyFileSync(previewClient, path.join(outDir, 'preview-client.js'));
