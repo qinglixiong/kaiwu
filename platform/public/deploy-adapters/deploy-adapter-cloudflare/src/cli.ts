@@ -10,6 +10,7 @@ import type {
   DeploymentManifestView,
   HostCapabilityProfileView,
 } from './types.ts';
+import { isRecord } from './guards.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET_ROOT = path.resolve(HERE, '..');
@@ -30,10 +31,6 @@ const defaultIo: CliIo = {
   stdout: (text) => { process.stdout.write(text); },
   stderr: (text) => { process.stderr.write(text); },
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 interface ParsedArgs {
   readonly command: string | undefined;
