@@ -10,6 +10,7 @@ export interface JsonSchema {
   readonly $ref?: string;
   readonly type?: JsonSchemaType | readonly JsonSchemaType[];
   readonly title?: string;
+  readonly format?: string;
   readonly description?: string;
   readonly properties?: Readonly<Record<string, JsonSchema>>;
   readonly required?: readonly string[];
