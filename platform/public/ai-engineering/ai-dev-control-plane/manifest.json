@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "ai-engineering",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "主题权威登记表契约 kaiwu.ai-control-plane.registry/1（registry.template.json 模板）",

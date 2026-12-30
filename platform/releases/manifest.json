@@ -2,13 +2,13 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T04:17:05.975Z",
-  "templatesSha256": "382e62296d852b367242485a08ae2cb87b80ca89bf88e42c7040fc8f07be1a6d",
+  "generatedAt": "2026-12-30T04:24:29.008Z",
+  "templatesSha256": "6688129f37872780a7ca11f178b6045e06d75aa164825203e9dea4cd5e530542",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
-      "version": "0.1.0",
-      "sha256": "bc15b499a5a4cf38856f95ccec204cb1a4521e1d49f91972055dfadf927a6beb"
+      "version": "0.1.1",
+      "sha256": "b3f1343be1a99a19f8ab7ac270ba9b8b2f0fa51ac752a0406f80f588381a06e9"
     },
     {
       "asset": "asset-preview",
@@ -97,8 +97,8 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.2",
-      "sha256": "c14ddf6d34d01a11bd4b0785d4a45ed18e2d492bf98315b8275d73e77f6b2a48"
+      "version": "0.5.3",
+      "sha256": "7fdbe01205241a0e4ab807d272e65588e0738ac4162c9f4d2b62937cb02b12a1"
     },
     {
       "asset": "select",
@@ -236,5 +236,5 @@
       "semanticDigest": "07cb2244a3d5d69e052147d85730a6080d1319cc1100e6b41b71500495c7a733"
     }
   ],
-  "resourceDigest": "74afbfc60a22eb5f784212abd99ba81af8e383187d8c7563e579d34316ac8c67"
+  "resourceDigest": "273282150d2bd31abdd1e05ffe4a21afe050bddf69fde569450a867b473e2df7"
 }

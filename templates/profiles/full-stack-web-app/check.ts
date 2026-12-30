@@ -1,4 +1,4 @@
-/** 项目级门禁：调用随包 project-gate 0.5.1 与控制面校验产品声明、语义路径、命令安全、能力副本、项目上下文与主题权威登记表。 */
+/** 项目级门禁：调用 deps/tooling 内的 project-gate 与控制面校验产品声明、语义路径、命令安全、能力副本、项目上下文与主题权威登记表。 */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -23,8 +23,20 @@ const declaration = (() => {
     return { label: legacy.id, source: 'legacy:project.config.json' };
   }
 })();
-// 模板源码不含能力副本；create-product 生成时注入 assets/project-gate，因此用运行时 URL 动态加载，避免模板源码被平台 tsc 误判为缺模块。
-const gateUrl = new URL('./assets/project-gate/src/admission.ts', import.meta.url).href;
+// 门禁与控制面随平台依赖装在 `deps/tooling/<name>/<version>`（位置由锁文件给出），源码里不留平台副本。
+function toolingPath(name: string): string {
+  const lock = JSON.parse(readFileSync(new URL('./kaiwu.deps.lock.json', import.meta.url), 'utf8')) as {
+    dependencies?: Array<{ kind: string; name: string; path: string }>;
+  };
+  const hit = (lock.dependencies ?? []).find((dep) => dep.kind === 'tooling' && dep.name === name);
+  if (!hit) {
+    console.error(`平台依赖未安装（缺 ${name}）：先运行 node kaiwu.ts deps install ${dirname(fileURLToPath(import.meta.url))}`);
+    process.exit(1);
+  }
+  return hit.path;
+}
+const controlPlaneEntry = './' + toolingPath('ai-dev-control-plane') + '/tools/control-plane.ts';
+const gateUrl = new URL('./' + toolingPath('project-gate') + '/src/admission.ts', import.meta.url).href;
 const gate = await import(gateUrl) as { checkProjectDir: (dir: string) => GateResult };
 const result = gate.checkProjectDir(root);
 console.log(`=== 项目级门禁 · ${declaration.label}（声明：${declaration.source}） ===`);
@@ -35,7 +47,7 @@ if (!result.ok) {
   process.exit(1);
 }
 // 控制面门禁：根 authority-registry.json 与主题 owner 文档必须通过校验，否则产品自身门禁失败。
-const controlPlane = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'assets/ai-dev-control-plane/tools/control-plane.ts', '--check', '--root', root], { cwd: root, encoding: 'utf8' });
+const controlPlane = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', controlPlaneEntry, '--check', '--root', root], { cwd: root, encoding: 'utf8' });
 const registryOutput = `${controlPlane.stdout ?? ''}${controlPlane.stderr ?? ''}`.trim();
 if (controlPlane.status !== 0) {
   console.error('失败：控制面登记表校验未通过（authority-registry.json）');

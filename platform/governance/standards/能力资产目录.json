@@ -787,7 +787,7 @@
     },
     {
       "asset": "ai-dev-control-plane",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "platform/public/ai-engineering/ai-dev-control-plane",
       "sourceExists": true,
       "legacySource": false,
@@ -1128,7 +1128,7 @@
     },
     {
       "asset": "project-gate",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "source": "platform/public/test-suites/project-gate",
       "sourceExists": true,
       "legacySource": false,
