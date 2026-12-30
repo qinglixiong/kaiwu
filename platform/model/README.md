@@ -1,0 +1,31 @@
+# 平台目标态模型层（platform/model）
+
+把平台目标态里前端、后端、运行云端与工程组合四方面建模成统一领域模型，并用一张 `ModelGraph` 关系图把模型之间的组合、绑定、实现、依赖关系表达成可校验的结构。
+
+## 两条铁律
+
+1. **单一事实源**：可用/保留状态、版本、参数契约等事实只从登记表、`manifest.json`、`profile.json`、`adapter.json` 与公开契约实时投影，模型文件不手抄状态副本；`SourceRef` 记录来源路径与选择器。
+2. **纯 TypeScript 模型 + 纯函数引擎**：本层不 import React、Vue、DOM，也不含框架胶水；每个模型节点自带 `ModelRef`（`group/Kind/name`），跨模型关系只走七种 `ModelEdge`。
+
+## 目录与领域（按 D1→D7 逐域推进）
+
+| 分组（ModelGroup） | 目录 | 覆盖目标态方面 | 落地状态 |
+|---|---|---|---|
+| `shared` | `shared/` | 元模型底座：`ModelRef`、`ModelMeta`、`SourceRef`、七种 `RelationKind`、`ModelGraph` 组装查询与不变量校验 | 已建（D1） |
+| `frontend` | `frontend/` | 令牌、主题、组件（含多框架绑定关系）、视图绑定、外壳与槽位、导航、页面模板与区块、图标与原语、渲染与客户端运行时 | 待建（D2） |
+| `backend` | `backend/` | 端口契约、存储适配器、HTTP 接口、数据持久化、身份认证与权限（Local 可用 / RBAC 保留位）、宿主能力，以及支付/邮件/队列/AI 模型等可替换能力端口位置 | 待建（D3） |
+| `runtime` | `runtime/` | 宿主运行时、部署目标与公网可达性、环境拓扑、应用形态组合、发布物 | 待建（D4） |
+| `composition` | `composition/` | 项目模板、Profile、构建预设、资产注册表、组合规格 `CompositionSpec` 与组合推导引擎 | 待建（D5） |
+| 全图总装 | `index.ts` | 四域片段合并为闭合的 `PlatformModelGraph`，跨域边全部解析到真实节点 | 待建（D6） |
+
+D7（上层消费）：资产中心教学主线与组件多框架绑定都改为读取 `PlatformModelGraph` 的薄视图，不再各自手写第二套状态与规则。
+
+## 关系动词（ModelEdge.relation）
+
+`composes`（组合子模型）、`binds`（绑定到框架/实现适配）、`implements`（实现端口契约）、`requires`（运行必需依赖，不可指向 reserved）、`rendersWith`（渲染框架/时机搭配）、`deploysTo`（落到部署目标）、`storesIn`（数据落存储适配器）。允许起止领域见 `shared/types.ts` 的 `RELATION_CONTRACTS`。
+
+## 按域测试
+
+```bash
+npm run test:one -- platform/model/shared/tests/meta-model.test.ts
+```
