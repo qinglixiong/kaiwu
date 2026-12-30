@@ -283,6 +283,8 @@ export interface SwitchPreviewViewProps {
   readonly catalogHref: (next: Readonly<Record<string, string>>) => string;
   readonly graph?: ModelGraph;
   readonly realizations?: readonly ModelRealizationEntry[];
+  /** 与当前选中规范最相关的切换维度：排在选项区前面并标出高亮，其余维度照常全部保留。 */
+  readonly focusDimensions?: readonly PreviewDimension[];
 }
 
 function configWithPatch(target: TargetConfig, patch: Readonly<Record<string, string | undefined>>): TargetConfig {
@@ -295,8 +297,12 @@ function configWithPatch(target: TargetConfig, patch: Readonly<Record<string, st
 }
 
 export function renderSwitchPreviewSection(props: SwitchPreviewViewProps): React.ReactElement {
-  const { params, catalogHref, graph, realizations } = props;
+  const { params, catalogHref, graph, realizations, focusDimensions } = props;
   const catalog = buildPreviewCatalog(realizations ?? []);
+  const focusSet = new Set<PreviewDimension>(focusDimensions ?? []);
+  const orderedDimensions = focusSet.size === 0
+    ? PREVIEW_DIMENSIONS
+    : [...PREVIEW_DIMENSIONS.filter((d) => focusSet.has(d.dimension)), ...PREVIEW_DIMENSIONS.filter((d) => !focusSet.has(d.dimension))];
   if (!graph || catalog.length === 0) {
     return h('section', {
       'aria-label': '配置化无缝切换预演',
@@ -330,16 +336,23 @@ export function renderSwitchPreviewSection(props: SwitchPreviewViewProps): React
         '换框架、换渲染方式、换存储、换部署环境，理想状态下不应该让 AI 把代码推倒重写。下面直接读取平台代码旁的 realizations.json 实现清单做真实预检（与真实落盘共用同一套组合规则），看看什么会重生成、什么绝不动。')),
 
     h('div', { style: { display: 'grid', gap: '10px' } },
-      ...PREVIEW_DIMENSIONS.map((meta) => {
+      ...orderedDimensions.map((meta) => {
         const options = catalog.filter((e) => e.slot === meta.dimension);
         const currentVal = target[meta.dimension];
+        const focused = focusSet.has(meta.dimension);
         return h('div', {
           key: meta.dimension, 'data-preview-dimension': meta.dimension,
-          style: { display: 'grid', gap: '6px' },
+          'data-preview-focus': focused ? 'true' : 'false',
+          style: {
+            display: 'grid', gap: '6px', padding: focused ? '10px 12px' : '0',
+            borderRadius: focused ? '8px' : '0',
+            background: focused ? 'var(--kw-s-color-brand-soft, rgba(21, 94, 239, 0.05))' : 'transparent',
+          },
         },
           h('div', { title: meta.question, style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
             h('strong', { style: { fontSize: '13px' } }, meta.title),
-            h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, meta.question)),
+            focused ? h('span', { className: 'aw-ov-chip is-ok' }, '当前规范相关') : null,
+            focused ? null : h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, meta.question)),
           h('div', { role: 'group', 'aria-label': `${meta.title}可选实现`, style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } },
             ...(meta.dimension === 'host'
               ? [h('a', {
