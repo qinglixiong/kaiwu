@@ -15,6 +15,7 @@ import { Toast } from '../src/toast.ts';
 import { createToastController } from '../src/controller.ts';
 import { toastActions, toastReducer, createAutoDismiss, createToastManager } from '../src/state.ts';
 import type { ToastTimers } from '../src/state.ts';
+import type { VNode } from '../src/runtime.ts';
 
 describe('toast 契约测试', () => {
   it('普通语调使用 status/polite，危险语调使用 alert/assertive', () => {
@@ -25,7 +26,7 @@ describe('toast 契约测试', () => {
     const err = Toast({ tone: 'danger', title: '失败' }, '写入失败');
     assert.equal(err.props.role, 'alert');
     assert.equal(err.props['aria-live'], 'assertive');
-    const close = err.children.find((c) => c && c.props?.class === 'toast__close');
+    const close = err.children?.find((c): c is VNode => typeof c === 'object' && c !== null && c.props?.class === 'toast__close');
     assert.equal(close?.props['aria-label'], '关闭 失败');
   });
   it('open=false 输出 hidden 且拒绝空正文与未登记属性', () => {
@@ -86,7 +87,7 @@ describe('toast 契约测试', () => {
   it('事件委托：关闭按钮 onClose 回调与 data-state 语义', () => {
     const seen: unknown[] = [];
     const node = Toast({ title: '保存', onClose: (e: unknown) => seen.push(e) }, '已完成');
-    const close = node.children.find((c) => c && c.props?.class === 'toast__close');
+    const close = node.children?.find((c): c is VNode => typeof c === 'object' && c !== null && c.props?.class === 'toast__close');
     const onClick = close?.props['onClick'];
     if (typeof onClick === 'function') onClick();
     assert.equal(node.props['data-state'], 'open');

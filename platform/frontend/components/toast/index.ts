@@ -10,7 +10,7 @@ export {
   createAutoDismiss,
   createToastManager,
 } from './src/state.ts';
-export { h, cls, portal, fragment, text, iconVNode } from './src/vnode.ts';
+export { h, cls, portal, fragment, text, iconVNode } from './src/runtime.ts';
 export type { ToastState, ToastAction, ToastTimers, ToastManagerOptions } from './src/state.ts';
-export type { VNode } from './src/vnode.ts';
+export type { VNode } from './src/runtime.ts';
 export type { Controller } from './src/controller.ts';

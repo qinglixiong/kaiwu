@@ -3,7 +3,7 @@
 // 只产结构 VNode：类名与 data-* 由本入口统一输出，项目/页面不接触底层类名；
 // 外观由 A10 components/button/default/look.css + 令牌决定，交互行为由 A02 控制器负责，
 // 内部状态模型在 A03；本文件不复制外观数值与令牌。
-import { h, type VNode } from './vnode.ts';
+import { h, type VNode } from './runtime.ts';
 
 const PROPS = Object.freeze([
   'variant', 'tone', 'size', 'type', 'disabled', 'loading', 'icon', 'iconPosition',
