@@ -22,6 +22,20 @@ export const PREVIEW_CLIENT_OUTPUT = 'platform/app/generated/preview-client.js';
 export interface AppClientBuildResult {
   file: string;
   bytes: number;
+  /** 本次打包实际纳入的源码文件绝对路径，供开发态缓存按输入新鲜度失效。 */
+  inputs: readonly string[];
+}
+
+/** 计算一组源码文件的新鲜度签名：mtime、size 或文件缺失状态变化都会改变签名。 */
+export function clientInputsSignature(inputs: readonly string[]): string {
+  return inputs.map((file) => {
+    try {
+      const stat = fs.statSync(file);
+      return `${file}:${stat.mtimeMs}:${stat.size}`;
+    } catch {
+      return `${file}:missing`;
+    }
+  }).join('|');
 }
 
 /** 打包一次客户端入口；`repoRoot` 允许发布脚本把产物写进打包目录，`entry` 缺省是统一应用入口。 */
@@ -30,8 +44,9 @@ export async function buildAppClient(options: { repoRoot?: string; outfile?: str
   const outfile = options.outfile ?? path.join(repoRoot, APP_CLIENT_OUTPUT);
   const entry = options.entry ?? APP_CLIENT_ENTRY;
   fs.mkdirSync(path.dirname(outfile), { recursive: true });
-  await build({
+  const result = await build({
     entryPoints: [path.join(repoRoot, entry)],
+    absWorkingDir: repoRoot,
     outfile,
     bundle: true,
     format: 'iife',
@@ -42,11 +57,13 @@ export async function buildAppClient(options: { repoRoot?: string; outfile?: str
     jsxFragment: 'React.Fragment',
     define: { 'process.env.NODE_ENV': '"production"', '__VUE_OPTIONS_API__': 'true', '__VUE_PROD_DEVTOOLS__': 'false' },
     minify: true,
+    metafile: true,
     logLevel: 'silent',
     legalComments: 'none',
   });
   const { size } = fs.statSync(outfile);
-  return { file: outfile, bytes: size };
+  const inputs = Object.keys(result.metafile?.inputs ?? {}).map((key) => path.resolve(repoRoot, key));
+  return { file: outfile, bytes: size, inputs };
 }
 
 if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
