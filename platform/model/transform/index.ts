@@ -13,6 +13,11 @@ import {
 } from '../shared/index.ts';
 import type { ModelEdge, ModelGraph, ModelNode, ModelRef, PlanItem, PlanActionKind } from '../shared/index.ts';
 import type { TargetConfig } from '../../public/contracts/model-system/src/index.ts';
+import { assessSchemaCompatibility } from './compatibility.ts';
+import type { SchemaCompatibilityAssessment } from './compatibility.ts';
+
+export { assessSchemaCompatibility } from './compatibility.ts';
+export type { CompatibilityLevel, SchemaCompatibilityAssessment } from './compatibility.ts';
 import { TARGET_CONFIG_DIMENSIONS } from '../../public/contracts/model-system/src/index.ts';
 
 export interface ModelFieldChange {
@@ -140,6 +145,8 @@ export interface TargetConfigChange {
 
 export interface TransformationPlanResult {
   readonly breaking: boolean;
+  /** 当调用方传入 schemaChange 时给出轻量 Schema 兼容性分级与理由（纯结构判定，复杂组合返回 unknown）。 */
+  readonly compatibility?: SchemaCompatibilityAssessment;
   readonly affectedRefs: readonly ModelRef[];
   readonly controlledChanges: readonly string[];
   readonly protectedUnaffected: readonly string[];
@@ -151,6 +158,8 @@ export interface PlanModelTransformationInput {
   readonly diff?: ModelGraphDiff;
   readonly targetConfigChange?: TargetConfigChange;
   readonly protectedPaths?: readonly string[];
+  /** 可选：前后两份 Schema 原文，传入后附带 `assessSchemaCompatibility` 分级结果，且 breaking 级别会并入 `breaking`。 */
+  readonly schemaChange?: { readonly previous: unknown; readonly next: unknown };
 }
 
 function planKindForChange(action: string): PlanActionKind {
@@ -167,7 +176,11 @@ export function planModelTransformation(input: PlanModelTransformationInput): Tr
   const addAffected = (ref: ModelRef): void => {
     affectedMap.set(modelRefKey(ref), ref);
   };
-  const breaking = Boolean(diff && (diff.removed.length > 0 || diff.removedEdges.some((e) => e.relation === 'requires' || e.relation === 'implements')));
+  const compatibility = input.schemaChange
+    ? assessSchemaCompatibility(input.schemaChange.previous, input.schemaChange.next)
+    : undefined;
+  const breaking = Boolean(diff && (diff.removed.length > 0 || diff.removedEdges.some((e) => e.relation === 'requires' || e.relation === 'implements')))
+    || compatibility?.level === 'breaking';
 
   if (diff) {
     for (const ref of diff.removed) {
@@ -244,6 +257,7 @@ export function planModelTransformation(input: PlanModelTransformationInput): Tr
   const uniqueControlled = [...new Set(controlledChanges)].sort(compareCodePoints);
   return {
     breaking,
+    ...(compatibility ? { compatibility } : {}),
     affectedRefs: [...affectedMap.values()].sort((a, b) => compareCodePoints(modelRefKey(a), modelRefKey(b))),
     controlledChanges: uniqueControlled,
     protectedUnaffected: [...protectedPaths],

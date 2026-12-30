@@ -10,6 +10,7 @@ import { resolveTargetConfig } from '../../public/contracts/model-system/src/ind
 import type { ModelRealizationEntry, TargetConfig } from '../../public/contracts/model-system/src/index.ts';
 import { APP_SHAPES } from '../../app/app-shapes/index.ts';
 import { createAppShapeCombinationChecker } from '../../model/registry/switch.ts';
+import { BINDING_PHASE_LABELS, describeDimensionBinding } from '../../model/registry/skeletons/bindings.ts';
 import { planModelTransformation } from '../../model/transform/index.ts';
 import type { ModelGraph, PlanItem } from '../../model/shared/index.ts';
 
@@ -129,12 +130,15 @@ export function configsToQueryParams(baseline: TargetConfig, target: TargetConfi
   return out;
 }
 
-/** 当前骨架生成器真正生成运行时代码接线的维度；其余维度现阶段只把选中值写入配置快照。 */
-export const RUNTIME_SKELETON_WIRED_DIMENSIONS: ReadonlySet<string> = new Set(['framework', 'renderMode', 'storage']);
+/** 当前骨架生成器真正生成代码接线的维度（各维度按其真实执行阶段分别接线到对应受控文件）。 */
+export const RUNTIME_SKELETON_WIRED_DIMENSIONS: ReadonlySet<string> = new Set([
+  'framework', 'renderMode', 'storage', 'shellAdapter', 'client', 'host', 'buildPreset', 'deployTarget',
+]);
 
 export interface SwitchPreviewChangeRow {
   readonly dimension: PreviewDimension;
   readonly runtimeWired: boolean;
+  readonly bindingBadge: string;
   readonly title: string;
   readonly fromLabel: string;
   readonly toLabel: string;
@@ -216,7 +220,13 @@ export function computeSwitchPreview(
     const targetEntry = targetRes.ok ? targetRes.selected[meta.dimension] : undefined;
     return {
       dimension: meta.dimension,
-      runtimeWired: RUNTIME_SKELETON_WIRED_DIMENSIONS.has(meta.dimension),
+      runtimeWired: RUNTIME_SKELETON_WIRED_DIMENSIONS.has(meta.dimension) && Boolean(toId) && describeDimensionBinding(meta.dimension, toId ?? '').status === 'wired',
+      bindingBadge: (() => {
+        if (!toId) return '未配置该维度';
+        const binding = describeDimensionBinding(meta.dimension, toId);
+        if (binding.status !== 'wired') return '仅改配置快照';
+        return BINDING_PHASE_LABELS[binding.phase];
+      })(),
       title: meta.title,
       fromLabel: labelForDim(meta.dimension, fromId),
       toLabel: labelForDim(meta.dimension, toId),
@@ -400,7 +410,7 @@ export function renderSwitchPreviewSection(props: SwitchPreviewViewProps): React
         h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
           h('span', { className: 'kw-muted', style: { fontSize: '12px' } }, row.title),
           row.changed
-            ? h('span', { className: 'kw-badge', style: { fontSize: '11px' } }, row.runtimeWired ? '将重生成骨架' : '仅改配置快照')
+            ? h('span', { className: 'kw-badge', style: { fontSize: '11px' } }, row.bindingBadge)
             : h('span', { className: 'kw-muted', style: { fontSize: '11px' } }, '保持不动')),
         h('div', { style: { fontSize: '13px' } }, `${row.fromLabel} → ${row.toLabel}`)))),
 
@@ -408,10 +418,8 @@ export function renderSwitchPreviewSection(props: SwitchPreviewViewProps): React
       h('div', { style: { border: '1px solid var(--kw-color-border, #d0d5dd)', borderRadius: '8px', padding: '10px 12px', display: 'grid', gap: '6px' } },
         h('strong', { style: { fontSize: '13px' } }, '受控部分：按配置自动重生成'),
         h('p', { style: { margin: 0, fontSize: '12px' } }, preview.controlledSummary),
-        preview.ok && preview.changedCount > 0 && preview.changes.some((c) => c.changed && !c.runtimeWired)
-          ? h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '11px', lineHeight: 1.6 } },
-              '诚实边界：目前只有「前端框架 / 渲染方式 / 存储方式」3 个维度会在受控文件里生成真实运行代码接线；其余标「仅改配置快照」的维度（宿主、部署、客户端、嵌入、构建预设）在仓库里有各自实现，但切换骨架现阶段只记录配置值，外部 AI 拿到后仍需按快照把对应入口接上线。')
-          : null,
+        h('p', { className: 'kw-muted', style: { margin: 0, fontSize: '11px', lineHeight: 1.6 } },
+          '受控骨架共生成 8 个文件（target/view/entry/storage/client/server/build/deploy.ts），按真实执行阶段接线：框架/渲染方式/存储（统一 createStore 契约）/嵌入外壳走运行时；client.ts 走浏览器挂载；server.ts 走 Node HTTP 服务；build.ts 走构建与静态导出；deploy.ts 只计算部署计划，执行步骤必须由宿主注入授权上下文。切换时会同步安装 deps/app-runtime 平台依赖并写 kaiwu.deps.lock.json，业务代码零改动、不引用平台仓库绝对路径。'),
         preview.planItems.length > 0
           ? h('ul', { style: { margin: 0, paddingLeft: '18px', fontSize: '12px', display: 'grid', gap: '4px' } },
               ...preview.planItems.map((p) => h('li', { key: p.id, title: p.why }, p.title)))
