@@ -38,7 +38,7 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     assert.equal(result.dryRun, false);
     assert.equal(result.gitInitialized, false);
     assert.equal(result.templateId, 'standalone-node-service');
-    assert.equal(result.templateVersion, '2.3.0');
+    assert.equal(result.templateVersion, '2.3.1');
     const pkg = JSON.parse(await readFile(path.join(out, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.devDependencies.typescript, '7.1.2');
@@ -61,14 +61,18 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     assert.equal(manifest.metadata['kaiwu.product'].projectContext, 'project-context.json');
     assert.ok(context.entries.some((entry: { kind: string }) => entry.kind === 'ai-suggestion'));
     await assert.rejects(readFile(path.join(out, '.kaiwu-template.json')));
-    assert.equal(JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8')).asset, 'project-gate');
-    const gateManifest = JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8'));
-    const gateProvenance = JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8'));
+    const lock = JSON.parse(await readFile(path.join(out, 'kaiwu.deps.lock.json'), 'utf8')) as {
+      dependencies: Array<{ kind: string; name: string; version: string; path: string }>;
+    };
+    const toolingPath = (name: string): string => {
+      const hit = lock.dependencies.find((dep) => dep.kind === 'tooling' && dep.name === name);
+      assert.ok(hit, `锁文件缺少工具依赖 ${name}`);
+      return path.join(out, hit.path);
+    };
+    // 门禁按 deps/tooling 依赖投放，产品里不再有平台副本。
+    await assert.rejects(readFile(path.join(out, 'assets/project-gate/manifest.json')), { code: 'ENOENT' });
+    const gateManifest = JSON.parse(await readFile(path.join(toolingPath('project-gate'), 'manifest.json'), 'utf8'));
     assert.equal(gateManifest.schema, 'kaiwu.capability-manifest/1');
-    const templateProvenance = JSON.parse(await readFile(new URL('../../../templates/standalone/assets/project-gate/.provenance.json', import.meta.url), 'utf8'));
-    assert.equal(gateManifest.version, templateProvenance.version);
-    assert.equal(gateProvenance.version, templateProvenance.version);
-    assert.equal(gateProvenance.sha256, templateProvenance.sha256);
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
     assert.doesNotMatch(agents, /\{\{(?:id|title|kind|projectGateVersion|aiDevControlPlaneVersion)\}\}/);
@@ -76,14 +80,10 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     const registry = JSON.parse(await readFile(path.join(out, 'authority-registry.json'), 'utf8'));
     assert.equal(registry.schema, 'kaiwu.ai-control-plane.registry/1');
     assert.ok(Array.isArray(registry.topics) && registry.topics.length > 0);
-    assert.equal(JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8')).asset, 'ai-dev-control-plane');
-    await readFile(path.join(out, 'assets/ai-dev-control-plane/tools/control-plane.ts'), 'utf8');
-    await assert.rejects(readFile(path.join(out, 'assets/ai-dev-control-plane/templates/任务卡.md')), { code: 'ENOENT' });
-    const controlPlaneManifest = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/manifest.json'), 'utf8'));
-    const controlPlaneProvenance = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8'));
-    const controlPlaneTemplate = JSON.parse(await readFile(new URL('../../../templates/standalone/assets/ai-dev-control-plane/.provenance.json', import.meta.url), 'utf8'));
-    assert.equal(controlPlaneManifest.version, controlPlaneTemplate.version);
-    assert.equal(controlPlaneProvenance.sha256, controlPlaneTemplate.sha256);
+    await readFile(path.join(toolingPath('ai-dev-control-plane'), 'tools/control-plane.ts'), 'utf8');
+    await assert.rejects(readFile(path.join(toolingPath('ai-dev-control-plane'), 'templates/任务卡.md')), { code: 'ENOENT' });
+    const controlPlaneManifest = JSON.parse(await readFile(path.join(toolingPath('ai-dev-control-plane'), 'manifest.json'), 'utf8'));
+    assert.equal(controlPlaneManifest.schema, 'kaiwu.capability-manifest/1');
     await assert.rejects(readFile(path.join(out, 'package.json.tpl')));
   });
 });
@@ -101,7 +101,12 @@ test('every template profile generates an independent product that builds, tests
       if (profile.kind === 'custom') assert.equal(declaration.kind, 'application');
       assert.equal(declaration.metadata['kaiwu.product'].templateProvenance.templateId, profile.templateId);
       assert.match(declaration.metadata['kaiwu.product'].templateProvenance.sourceDigest, /^[a-f0-9]{64}$/);
-      const gateVersion = JSON.parse(await readFile(path.join(out, 'assets/project-gate/version.json'), 'utf8')).version as string;
+      const lock = JSON.parse(await readFile(path.join(out, 'kaiwu.deps.lock.json'), 'utf8')) as {
+        dependencies: Array<{ kind: string; name: string; path: string }>;
+      };
+      const gateDep = lock.dependencies.find((dep) => dep.kind === 'tooling' && dep.name === 'project-gate');
+      assert.ok(gateDep, `${profile.kind} 未安装门禁依赖`);
+      const gateVersion = JSON.parse(await readFile(path.join(out, gateDep.path, 'version.json'), 'utf8')).version as string;
       assert.equal(declaration.assetRefs[0].assetVersion, gateVersion, profile.kind);
       assert.equal(declaration.capabilityRefs[0].contractVersion, gateVersion, profile.kind);
       const context = JSON.parse(await readFile(path.join(out, 'project-context.json'), 'utf8'));
@@ -154,9 +159,11 @@ test('dry-run reports the generated file set without creating output', async () 
     assert.ok(result.files.includes('kaiwu.project.json'));
     assert.ok(!result.files.includes('project.config.json'));
     assert.ok(result.files.includes('project-context.json'));
-    assert.ok(result.files.includes('assets/project-gate/src/admission.ts'));
-    assert.ok(result.files.includes('assets/ai-dev-control-plane/tools/control-plane.ts'));
-    assert.ok(!result.files.includes('assets/ai-dev-control-plane/templates/任务卡.md'));
+    // dry-run 只报「会写什么」，工具依赖按 deps/tooling 投放，不再有 assets 副本。
+    assert.ok(result.files.some((file) => file.startsWith('deps/tooling/project-gate/')));
+    assert.ok(result.files.some((file) => file.startsWith('deps/tooling/ai-dev-control-plane/')));
+    assert.ok(result.files.includes('deps/'));
+    assert.ok(!result.files.some((file) => file.startsWith('assets/project-gate/')));
     assert.ok(result.files.includes('authority-registry.json'));
     assert.ok(!result.files.includes('.kaiwu-template.json'));
     await assert.rejects(readFile(out), { code: 'ENOENT' });

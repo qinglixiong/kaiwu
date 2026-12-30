@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,8 +13,18 @@ import { createProduct } from '../create-product.ts';
 
 const SOURCE_ASSET = path.resolve(import.meta.dirname, '../../public/ai-engineering/ai-dev-control-plane');
 
+/** 控制面工具按 deps/tooling 依赖投放，入口位置从产品锁文件解析，不假设固定副本路径。 */
+function controlPlaneEntry(projectDir: string): string {
+  const lock = JSON.parse(readFileSync(path.join(projectDir, 'kaiwu.deps.lock.json'), 'utf8')) as {
+    dependencies: Array<{ kind: string; name: string; path: string }>;
+  };
+  const hit = lock.dependencies.find((dep) => dep.kind === 'tooling' && dep.name === 'ai-dev-control-plane');
+  assert.ok(hit, '锁文件缺少 ai-dev-control-plane 工具依赖');
+  return path.join(projectDir, hit.path, 'tools/control-plane.ts');
+}
+
 function runControlPlane(cwd: string, args: string[]): { status: number | null; output: string } {
-  const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'assets/ai-dev-control-plane/tools/control-plane.ts', ...args], {
+  const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', controlPlaneEntry(cwd), ...args], {
     cwd, encoding: 'utf8',
   });
   return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
@@ -33,8 +44,8 @@ for (const kind of ['custom', 'node-service'] as const) {
       // 入口资产完整：AGENTS 指向控制面、根登记表与工具落盘（不含任务卡/交付报告模板）
       const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
       assert.match(agents, /authority-registry\.json/);
-      assert.match(agents, /assets\/ai-dev-control-plane\/tools\/control-plane\.ts/);
-      assert.doesNotMatch(agents, /assets\/ai-dev-control-plane\/templates\//);
+      assert.match(agents, /deps\/tooling\/ai-dev-control-plane\/[^/]+\/tools\/control-plane\.ts/);
+      assert.doesNotMatch(agents, /assets\/ai-dev-control-plane/);
       // 入口事实必须与落盘文件一致：声明是 kaiwu.project.json，不得再指向已退役的 project.config.json
       assert.match(agents, /kaiwu\.project\.json/);
       assert.doesNotMatch(agents, /project\.config\.json/);
@@ -86,24 +97,14 @@ for (const kind of ['custom', 'node-service'] as const) {
   });
 }
 
-test('快照与资产源逐文件一致（除 .provenance.json），出处版本可核对', async () => {
-  const snapshot = path.resolve(import.meta.dirname, '../../../templates/standalone/assets/ai-dev-control-plane');
+test('模板不再携带控制面副本，控制面按 deps/tooling 投放', async () => {
+  const { existsSync } = await import('node:fs');
+  const legacySnapshot = path.resolve(import.meta.dirname, '../../../templates/standalone/assets/ai-dev-control-plane');
+  assert.equal(existsSync(legacySnapshot), false, '模板不应再保留控制面副本');
   const assetManifest = JSON.parse(await readFile(path.resolve(import.meta.dirname, '../../../platform/governance/standards/资产版本清单.json'), 'utf8'));
   const entry = (assetManifest.entries as Array<{ asset: string; version: string }>).find((item) => item.asset === 'ai-dev-control-plane');
   assert.ok(entry, '资产版本清单必须登记 ai-dev-control-plane');
-  const snapProv = JSON.parse(await readFile(path.join(snapshot, '.provenance.json'), 'utf8'));
-  assert.equal(snapProv.version, entry.version);
-  assert.equal(snapProv.source, 'platform/public/ai-engineering/ai-dev-control-plane');
-  const { readdirSync, readFileSync, existsSync } = await import('node:fs');
-  const list = (dir: string, prefix = ''): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const rel = prefix ? `${prefix}/${e.name}` : e.name;
-    return e.isDirectory() ? list(path.join(dir, e.name), rel) : [rel];
-  }).sort();
-  const sourceFiles = list(SOURCE_ASSET);
-  const snapshotFiles = list(snapshot).filter((rel) => rel !== '.provenance.json');
-  assert.deepEqual(snapshotFiles, sourceFiles);
-  for (const rel of sourceFiles) {
-    assert.equal(readFileSync(path.join(snapshot, rel)).equals(readFileSync(path.join(SOURCE_ASSET, rel))), true, `快照漂移：${rel}`);
-  }
+  const sourceManifest = JSON.parse(await readFile(path.join(SOURCE_ASSET, 'manifest.json'), 'utf8'));
+  assert.equal(sourceManifest.version, entry.version);
   assert.equal(existsSync(path.join(SOURCE_ASSET, '.provenance.json')), false, '出处文件只属于安装副本，不提交进资产源');
 });

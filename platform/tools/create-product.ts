@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
-import { LOCK_FILE, installDependency, type DependencyKind } from './platform-deps.ts';
+import { LOCK_FILE, dependencyPath, installDependency, type DependencyKind } from './platform-deps.ts';
 import { buildRuntimeBundle, repoVersion } from './runtime-bundle.ts';
 import os from 'node:os';
 
@@ -59,8 +59,8 @@ function generatorRoots(source?: TemplateResourceSource): GeneratorRoots {
   return {
     repoRoot: root,
     profilesRoot: source?.profilesRoot ?? path.join(root, 'platform', 'profiles'),
-    gateAssetsRoot: path.join(templateProfilesRoot, 'standalone', 'assets', 'project-gate'),
-    controlPlaneAssetsRoot: path.join(templateProfilesRoot, 'standalone', 'assets', 'ai-dev-control-plane'),
+    gateAssetsRoot: path.join(root, 'platform', 'public', 'test-suites', 'project-gate'),
+    controlPlaneAssetsRoot: path.join(root, 'platform', 'public', 'ai-engineering', 'ai-dev-control-plane'),
   };
 }
 
@@ -341,6 +341,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
     PROJECT_MANIFEST_FILE,
     CONTROL_PLANE_REGISTRY_FILE,
     ...(platformDeps || toolingDeps.length > 0 ? [LOCK_FILE, 'deps/'] : []),
+    ...toolingDeps.map((tooling) => `${dependencyPath('tooling', tooling.name, tooling.version)}/`),
   ];
   const manifestPath = path.join(output, PROJECT_MANIFEST_FILE);
   if (options.dryRun) {

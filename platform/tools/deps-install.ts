@@ -14,6 +14,17 @@ import { buildRuntimeBundle } from './runtime-bundle.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/** 工具依赖的平台源目录：门禁与控制面都以 platform/public 下的真源为准，模板里不留副本。 */
+function toolingSource(toolingId: string): string {
+  const sources: Record<string, string> = {
+    'project-gate': path.join(repoRoot, 'platform', 'public', 'test-suites', 'project-gate'),
+    'ai-dev-control-plane': path.join(repoRoot, 'platform', 'public', 'ai-engineering', 'ai-dev-control-plane'),
+  };
+  const hit = sources[toolingId];
+  if (hit === undefined) throw new Error(`找不到工具 ${toolingId} 的平台源目录`);
+  return hit;
+}
+
 /** 资产依赖的源目录：组件在前，主题令牌在后；都找不到就报错，不静默跳过。 */
 function assetSource(assetId: string): string {
   const candidates = [
@@ -40,7 +51,7 @@ async function main(): Promise<number> {
       const sourceDir = dependency.kind === 'app-runtime'
         ? staging
         : dependency.kind === 'tooling'
-          ? path.join(repoRoot, 'templates', 'standalone', 'assets', dependency.name)
+          ? toolingSource(dependency.name)
           : assetSource(dependency.name);
       installDependency({
         projectDir,
