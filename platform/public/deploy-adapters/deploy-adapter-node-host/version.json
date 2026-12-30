@@ -1,0 +1,5 @@
+{
+  "schema": "kaiwu.capability-version/1",
+  "name": "deploy-adapter-node-host",
+  "version": "0.1.0"
+}
