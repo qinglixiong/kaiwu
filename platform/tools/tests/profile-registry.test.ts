@@ -188,6 +188,7 @@ test('模板 package.json 的 start 脚本必须指向真实存在的文件', as
     if (!entry.isDirectory()) continue;
     const definition = JSON.parse(await readFile(path.join(profilesRoot, entry.name, 'profile.json'), 'utf8')) as {
       templateRoot?: string;
+      sharedFiles?: string[];
     };
     const templateRoot = definition.templateRoot;
     if (!templateRoot) continue;
@@ -196,8 +197,11 @@ test('模板 package.json 的 start 脚本必须指向真实存在的文件', as
     const match = /"start"\s*:\s*"node\s+([^"\s]+)"/.exec(await readFile(templatePackage, 'utf8'));
     if (!match) continue;
     const target = match[1] ?? '';
-    if (!existsSync(path.join(repoRoot, templateRoot, target))) {
-      problems.push(`${entry.name}：start → ${target} 在 ${templateRoot} 中不存在`);
+    const shared = definition.sharedFiles ?? [];
+    const resolved = existsSync(path.join(repoRoot, templateRoot, target))
+      || (shared.includes(target) && existsSync(path.join(repoRoot, 'templates/shared', target)));
+    if (!resolved) {
+      problems.push(`${entry.name}：start → ${target} 既不在 ${templateRoot} 也不在 templates/shared 声明中`);
     }
   }
   assert.deepEqual(problems, [], '模板 start 脚本指向幽灵文件时，生成的产品 npm start 会直接崩溃');
