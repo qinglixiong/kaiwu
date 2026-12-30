@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "deploy-adapter-node-host",
+  "realizations": [
+    {
+      "id": "node-host",
+      "slot": "deployTarget",
+      "status": "reserved",
+      "implements": [
+        "runtime/DeploymentTargetSpec/vm-server-process"
+      ],
+      "entrypoint": "platform/public/deploy-adapters/deploy-adapter-node-host/src/index.ts",
+      "summary": "自托管 Node 主机部署适配器（预留位）：签名与画像已定，plan/execute 未实现，选中即抛保留位错误。",
+      "version": "0.1.1"
+    }
+  ]
+}

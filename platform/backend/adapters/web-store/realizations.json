@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "web-store",
+  "realizations": [
+    {
+      "id": "web-store",
+      "slot": "storage",
+      "status": "available",
+      "implements": [
+        "backend/StoragePort/record-store"
+      ],
+      "entrypoint": "platform/backend/adapters/web-store/src/web-store.ts",
+      "summary": "浏览器 WebStorage 存储适配器：落到 localStorage 类接口，供纯前端产品在浏览器侧存取记录。",
+      "version": "0.1.0"
+    }
+  ]
+}

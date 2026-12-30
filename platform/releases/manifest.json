@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T15:41:28.330Z",
+  "generatedAt": "2026-12-30T15:52:48.419Z",
   "templatesSha256": "15b7001dd19ccd1b7b48336ad1f07a7bb4c4d7afb0026d32816f9c1185374663",
   "assets": [
     {
@@ -63,12 +63,12 @@
     {
       "asset": "deploy-adapter-cloudflare",
       "version": "0.1.0",
-      "sha256": "8401cffe19e720375ab1d02ae97493d22b0b05b27f612475ef22481a4daa4b59"
+      "sha256": "e315de377c17ee934978cb9e4d55dc7b48f131cbca15041e8af7316282fde64a"
     },
     {
       "asset": "deploy-adapter-node-host",
       "version": "0.1.1",
-      "sha256": "c539669a91311ac42c6732b0347bee793160edeeda1ede2b7f707a34b97c7708"
+      "sha256": "12cc3e6523df7a033917d128330469ee0a6869a966dd1435df1cf8234c35e87b"
     },
     {
       "asset": "deployment",
@@ -83,12 +83,12 @@
     {
       "asset": "esbuild",
       "version": "0.2.0",
-      "sha256": "efa58d1e9ae809284849c9d383548a9e99afec4705082c8ef6e7e689323f0d55"
+      "sha256": "5cbfbf138d0507b6fd42452c2bcfe5c868fc03211a1fb814d4f449a49a713778"
     },
     {
       "asset": "file-store",
       "version": "0.1.3",
-      "sha256": "5ab7c094a8074a52fc61a5177a0815952f6e7a43e10b2875ba557f2598e1198c"
+      "sha256": "7d3d7e481f2b7e250421f71d28119b62c3ca40a35433b5ba27b5d6318a86d84a"
     },
     {
       "asset": "host-capability",
@@ -128,7 +128,7 @@
     {
       "asset": "sqlite-store",
       "version": "0.1.1",
-      "sha256": "2576bad515fd304076cafbff9cbac1b6badb976d336938522effbb18c4ab07f8"
+      "sha256": "e3078e0887ecc8b7e9afb2d03b1b80bb450f25044fdb3a00cb141e31b39ebe14"
     },
     {
       "asset": "storage-port",
@@ -178,7 +178,7 @@
     {
       "asset": "ts-node",
       "version": "0.1.1",
-      "sha256": "e3a32b2f9d930b8e481bd414fb68c26f5e423f560230444eca6969ff992896ea"
+      "sha256": "fade163ca6f00db69dbeead967da8f9f5e50226edde5c9a2ec27abb59f63bdb1"
     },
     {
       "asset": "view-bindings",
@@ -193,7 +193,7 @@
     {
       "asset": "web-store",
       "version": "0.1.0",
-      "sha256": "2f5339c76cb5ae22b2ae3fef2ac36650db79e84ea33a5db107d4c1bb1c96c19d"
+      "sha256": "445cfe6a8fdc728d21cb9247f80e2922b0712843456d47a5327d5bf6ae6cf71c"
     }
   ],
   "profiles": [
@@ -246,5 +246,5 @@
       "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "4c5ced5d0cdfec6a37b3a2005f80ee7be595db84de664ec2ffc808f46fb9358f"
+  "resourceDigest": "af2fd8e66f6bf565a9b1098eff925161e339bcb88b832e1d2395f3cb97df823f"
 }

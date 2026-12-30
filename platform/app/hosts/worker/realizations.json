@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-host",
+  "realizations": [
+    {
+      "id": "worker",
+      "slot": "host",
+      "status": "reserved",
+      "implements": [
+        "runtime/RuntimeTopology/edge-worker-isolate"
+      ],
+      "entrypoint": "platform/app/hosts/worker/index.ts",
+      "summary": "边缘 Worker 宿主（预留位）：隔离进程形态位置已留，宿主入口尚未接线，选中即抛保留位错误。"
+    }
+  ]
+}

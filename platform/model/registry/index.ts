@@ -12,6 +12,27 @@ export {
   resolveTargetConfig,
   assertTargetResolved,
 };
+export {
+  CONTROLLED_DIR,
+  CONTROLLED_FILE_MARKER,
+  CONTROLLED_MANIFEST_REL_PATH,
+  MODEL_CONTROLLED_MANIFEST_SCHEMA,
+  TargetSwitchError,
+  assertSafeControlledPath,
+  createAppShapeCombinationChecker,
+  createControlledManifest,
+  parseControlledManifest,
+  planTargetSwitch,
+} from './switch.ts';
+export type {
+  ModelControlledManifest,
+  ModelControlledManifestFile,
+  PlanTargetSwitchInput,
+  PlannedControlledFile,
+  SwitchFailureCode,
+  SwitchIssue,
+  TargetSwitchPlan,
+} from './switch.ts';
 export type { ModelRealizationEntry, TargetConfig };
 
 export interface RealizationGraphProjection {

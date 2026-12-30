@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-render-mode",
+  "realizations": [
+    {
+      "id": "static",
+      "slot": "renderMode",
+      "status": "available",
+      "implements": [
+        "runtime/RenderPipeline/static-prerender"
+      ],
+      "entrypoint": "platform/app/render-modes/static/index.ts",
+      "summary": "构建期静态预渲染形态：在构建时把每条路由渲染成独立静态 HTML 文件。"
+    }
+  ]
+}

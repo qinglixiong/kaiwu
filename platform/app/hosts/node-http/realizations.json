@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-host",
+  "realizations": [
+    {
+      "id": "node-http",
+      "slot": "host",
+      "status": "available",
+      "implements": [
+        "runtime/RuntimeTopology/node-server-process"
+      ],
+      "entrypoint": "platform/app/hosts/node-http/server.ts",
+      "summary": "长驻 Node HTTP 宿主：进程内装配应用上下文并对外提供本机回环 HTTP 服务。"
+    }
+  ]
+}

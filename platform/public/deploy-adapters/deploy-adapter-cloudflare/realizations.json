@@ -1,0 +1,18 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "deploy-adapter-cloudflare",
+  "realizations": [
+    {
+      "id": "cloudflare",
+      "slot": "deployTarget",
+      "status": "available",
+      "implements": [
+        "runtime/DeploymentTargetSpec/static-cdn-origin",
+        "runtime/DeploymentTargetSpec/edge-worker-runtime"
+      ],
+      "entrypoint": "platform/public/deploy-adapters/deploy-adapter-cloudflare/src/index.ts",
+      "summary": "Cloudflare Pages/Workers 部署适配器：支持静态包与 Worker 包发布，dry-run 与取消已接契约测试。",
+      "version": "0.1.0"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-render-mode",
+  "realizations": [
+    {
+      "id": "ssr",
+      "slot": "renderMode",
+      "status": "available",
+      "implements": [
+        "runtime/RenderPipeline/server-render-per-request"
+      ],
+      "entrypoint": "platform/app/render-modes/ssr/index.ts",
+      "summary": "服务端按请求渲染形态：每次访问时在服务端拼出页面标记再下发，首屏可直接呈现。"
+    }
+  ]
+}

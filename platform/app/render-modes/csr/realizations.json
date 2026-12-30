@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "app-render-mode",
+  "realizations": [
+    {
+      "id": "csr",
+      "slot": "renderMode",
+      "status": "available",
+      "implements": [
+        "runtime/RenderPipeline/client-only-spa"
+      ],
+      "entrypoint": "platform/app/render-modes/csr/index.ts",
+      "summary": "纯客户端 SPA 渲染形态：服务端只发空壳 HTML 与脚本包，首屏交互由浏览器端接管。"
+    }
+  ]
+}

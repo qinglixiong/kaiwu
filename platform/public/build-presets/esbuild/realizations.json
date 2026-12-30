@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "esbuild",
+  "realizations": [
+    {
+      "id": "esbuild",
+      "slot": "buildPreset",
+      "status": "available",
+      "implements": [
+        "runtime/RuntimeTopology/build-tool-process"
+      ],
+      "entrypoint": "platform/public/build-presets/esbuild/src/index.ts",
+      "summary": "esbuild 打包预设：按统一参数把入口编译打包为可运行制品，回传产物路径与体积信息。",
+      "version": "0.2.0"
+    }
+  ]
+}
