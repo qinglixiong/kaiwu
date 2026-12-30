@@ -4,12 +4,21 @@
   "roots": [
     "platform/app",
     "platform/frontend",
-    "platform/public/contracts"
+    "platform/public/contracts",
+    "platform/model"
   ],
   "exclude": [
     "platform/app/hosts/node-http/server.ts",
     "platform/app/dev-entry.ts",
     "platform/app/generated",
-    "platform/frontend/AGENTS.md"
+    "platform/frontend/AGENTS.md",
+    "platform/model/backend",
+    "platform/model/composition",
+    "platform/model/frontend",
+    "platform/model/runtime",
+    "platform/model/graph.ts",
+    "platform/model/index.ts",
+    "platform/model/tests",
+    "platform/model/README.md"
   ]
 }

@@ -9,7 +9,6 @@ import type { AppCatalogEntry, AppContext, AppProfile, RenderMode } from './type
 import type { AssetProjection, BrandProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
-import { projectLearningJourney } from '../model/learning-journey.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */
@@ -34,8 +33,8 @@ export interface AppContextSeed {
   catalog?: readonly AppCatalogEntry[];
   showcase?: readonly ShowcaseCatalogView[];
   projection?: AssetProjection;
-  categoryCatalog?: CategoryCatalog;
   learningJourney?: LearningJourney;
+  categoryCatalog?: CategoryCatalog;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
   resourcesRoot?: string;
@@ -62,6 +61,9 @@ export function emptyProjection(brand: BrandProjection): AssetProjection {
   return { brand, slots: [], shells: [], components: [], pageTemplates: [], themes: [], contracts: [], pageRequirements: [] };
 }
 
+/** 空教学主线：产品应用没有平台模型图，给空声明而不是编内容。 */
+const EMPTY_LEARNING_JOURNEY: LearningJourney = { title: '', subtitle: '', stages: [] };
+
 export function createAppContext(seed: AppContextSeed): AppContext {
   const projection = seed.projection ?? emptyProjection(brandProjection(seed.brand ?? { name: 'Kaiwu 应用' }));
   return {
@@ -76,8 +78,8 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     catalog: [...(seed.catalog ?? [])],
     showcase: [...(seed.showcase ?? [])],
     projection,
+    learningJourney: seed.learningJourney ?? EMPTY_LEARNING_JOURNEY,
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
-    learningJourney: seed.learningJourney ?? projectLearningJourney({ nodes: [], edges: [] }),
     studioDrafts: [],
     pendingStudioDrafts: [],
     tasks: { running: 0, failed: 0, pendingConfirmations: 0 },

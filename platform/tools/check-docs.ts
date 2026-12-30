@@ -39,38 +39,20 @@ const LOCAL_ONLY_PATHS = new Set(['tooling/workspace/workspace.config.json']);
 const ADR_DIR = 'platform/governance/decisions/adr';
 const ADR_INDEX = 'platform/governance/decisions/README.md';
 
-const errors: string[] = [];
-
-for (const rel of REQUIRED) {
-  if (!fs.existsSync(path.join(REPO_ROOT, rel))) errors.push(`缺少入口文档：${rel}`);
+export interface DocCheckResult {
+  errors: string[];
+  files: number;
+  checked: number;
+  inlineChecked: number;
 }
 
-const readme = fs.existsSync(path.join(REPO_ROOT, 'README.md')) ? fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8') : '';
-if (readme && !/架构与治理索引/.test(readme)) errors.push('根 README.md 未链接唯一架构与治理索引');
-
-const claude = fs.existsSync(path.join(REPO_ROOT, 'CLAUDE.md')) ? fs.readFileSync(path.join(REPO_ROOT, 'CLAUDE.md'), 'utf8') : '';
-if (claude && !/@AGENTS\.md/.test(claude)) errors.push('CLAUDE.md 必须转发 @AGENTS.md，不复制规则正文');
-
-const adrDir = path.join(REPO_ROOT, ADR_DIR);
-const adrIndex = path.join(REPO_ROOT, ADR_INDEX);
-if (fs.existsSync(adrDir) && fs.existsSync(adrIndex)) {
-  const linked = new Set<string>();
-  const indexText = fs.readFileSync(adrIndex, 'utf8');
-  for (const match of indexText.matchAll(/\]\(\.\/adr\/([^)#]+)(?:#[^)]+)?\)/g)) {
-    linked.add(decodeURIComponent(match[1]!));
-  }
-  for (const file of fs.readdirSync(adrDir).filter((name) => name.endsWith('.md')).sort()) {
-    if (!linked.has(file)) errors.push(`ADR 索引漏收：${ADR_INDEX} 未链接 ./adr/${file}（在索引表补一条链接）`);
-  }
-}
-
-function collectMarkdown(): string[] {
-  const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md'], { cwd: REPO_ROOT, encoding: 'utf8' });
+function collectMarkdown(repoRoot: string): string[] {
+  const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md'], { cwd: repoRoot, encoding: 'utf8' });
   return listed
     .split('\0')
     .filter(Boolean)
     .filter((rel) => !rel.split('/').some((part) => SKIP_DIRS.has(part)))
-    .map((rel) => path.join(REPO_ROOT, rel))
+    .map((rel) => path.join(repoRoot, rel))
     .filter((file) => fs.existsSync(file));
 }
 
@@ -83,25 +65,137 @@ function inlineRepoPath(raw: string): string | null {
   return candidate;
 }
 
-const files = collectMarkdown().sort();
-const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
-const inlineCodeRe = /`([^`\n]+)`/g;
-let checked = 0;
-let inlineChecked = 0;
-for (const file of files) {
-  const rel = path.relative(REPO_ROOT, file);
-  const text = fs.readFileSync(file, 'utf8');
-  const checkInlinePaths = !INLINE_PATH_SKIP_FILES.has(rel) && !INLINE_PATH_SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix));
-  let inFence = false;
-  let lineNo = 0;
-  for (const line of text.split(/\r?\n/)) {
-    lineNo++;
-    if (/^\s*```/.test(line)) { inFence = !inFence; continue; }
-    if (inFence) continue;
-    for (const match of line.matchAll(linkRe)) {
-      const raw = (match[1] ?? '').trim();
+function safeDecodeUri(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function maskFencedCode(text: string): { masked: string; isCodeLine: boolean[] } {
+  const lines = text.split('\n');
+  const isCodeLine: boolean[] = [];
+  let fenceChar = '';
+  let fenceLen = 0;
+  const maskedLines = lines.map((line) => {
+    if (fenceChar === '') {
+      const open = /^\s*(`{3,}|~{3,})/.exec(line);
+      if (open) {
+        fenceChar = open[1]![0]!;
+        fenceLen = open[1]!.length;
+        isCodeLine.push(false);
+        return line.replace(/[^\r]/g, ' ');
+      }
+      isCodeLine.push(true);
+      return line;
+    }
+    const close = /^\s*(`{3,}|~{3,})[ \t\r]*$/.exec(line);
+    if (close && close[1]![0] === fenceChar && close[1]!.length >= fenceLen) {
+      fenceChar = '';
+      fenceLen = 0;
+    }
+    isCodeLine.push(false);
+    return line.replace(/[^\r]/g, ' ');
+  });
+  return { masked: maskedLines.join('\n'), isCodeLine };
+}
+
+function isEscaped(text: string, pos: number): boolean {
+  let backslashes = 0;
+  for (let k = pos - 1; k >= 0 && text[k] === '\\'; k--) backslashes++;
+  return backslashes % 2 === 1;
+}
+
+function extractLinkDestinations(text: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '[' || isEscaped(text, i)) continue;
+    let bracketDepth = 1;
+    let close = -1;
+    for (let j = i + 1; j < text.length; j++) {
+      if (isEscaped(text, j)) continue;
+      if (text[j] === '[') bracketDepth++;
+      else if (text[j] === ']') {
+        bracketDepth--;
+        if (bracketDepth === 0) { close = j; break; }
+      }
+    }
+    if (close < 0 || text[close + 1] !== '(') continue;
+
+    const start = close + 2;
+    let parenDepth = 1;
+    let end = -1;
+    let inAngle = false;
+    for (let k = start; k < text.length; k++) {
+      if (isEscaped(text, k)) continue;
+      const ch = text[k]!;
+      if (inAngle) {
+        if (ch === '>') inAngle = false;
+        continue;
+      }
+      if (ch === '<' && text.slice(start, k).trim() === '') { inAngle = true; continue; }
+      if (ch === '(') parenDepth++;
+      else if (ch === ')') {
+        parenDepth--;
+        if (parenDepth === 0) { end = k; break; }
+      }
+    }
+    if (end < 0) continue;
+
+    const inner = text.slice(start, end).trim();
+    if (!inner) continue;
+    if (inner.startsWith('<')) {
+      const gt = inner.indexOf('>');
+      out.push(gt >= 0 ? inner.slice(1, gt) : inner.slice(1));
+    } else {
+      const m = /^\S+/.exec(inner);
+      if (m) out.push(m[0]);
+    }
+  }
+  return out;
+}
+
+export function checkDocs(repoRoot: string = REPO_ROOT): DocCheckResult {
+  const errors: string[] = [];
+
+  for (const rel of REQUIRED) {
+    if (!fs.existsSync(path.join(repoRoot, rel))) errors.push(`缺少入口文档：${rel}`);
+  }
+
+  const readme = fs.existsSync(path.join(repoRoot, 'README.md')) ? fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8') : '';
+  if (readme && !/架构与治理索引/.test(readme)) errors.push('根 README.md 未链接唯一架构与治理索引');
+
+  const claude = fs.existsSync(path.join(repoRoot, 'CLAUDE.md')) ? fs.readFileSync(path.join(repoRoot, 'CLAUDE.md'), 'utf8') : '';
+  if (claude && !/@AGENTS\.md/.test(claude)) errors.push('CLAUDE.md 必须转发 @AGENTS.md，不复制规则正文');
+
+  const adrDir = path.join(repoRoot, ADR_DIR);
+  const adrIndex = path.join(repoRoot, ADR_INDEX);
+  if (fs.existsSync(adrDir) && fs.existsSync(adrIndex)) {
+    const linked = new Set<string>();
+    const indexText = fs.readFileSync(adrIndex, 'utf8');
+    for (const match of indexText.matchAll(/\]\(\.\/adr\/([^)#]+)(?:#[^)]+)?\)/g)) {
+      linked.add(safeDecodeUri(match[1]!));
+    }
+    for (const file of fs.readdirSync(adrDir).filter((name) => name.endsWith('.md')).sort()) {
+      if (!linked.has(file)) errors.push(`ADR 索引漏收：${ADR_INDEX} 未链接 ./adr/${file}（在索引表补一条链接）`);
+    }
+  }
+
+  const files = collectMarkdown(repoRoot).sort();
+  const inlineCodeRe = /`([^`\n]+)`/g;
+  let checked = 0;
+  let inlineChecked = 0;
+  for (const file of files) {
+    const rel = path.relative(repoRoot, file);
+    const text = fs.readFileSync(file, 'utf8');
+    const checkInlinePaths = !INLINE_PATH_SKIP_FILES.has(rel) && !INLINE_PATH_SKIP_PREFIXES.some((prefix) => rel.startsWith(prefix));
+    const { masked, isCodeLine } = maskFencedCode(text);
+
+    for (const dest of extractLinkDestinations(masked)) {
+      const raw = dest.trim();
       if (!raw || raw.startsWith('#') || /^(https?:|mailto:)/.test(raw)) continue;
-      const target = decodeURIComponent(raw.split('#')[0] ?? '');
+      const target = safeDecodeUri(raw.split('#')[0] ?? '');
       if (!target) continue;
       checked++;
       const resolved = path.resolve(path.dirname(file), target);
@@ -109,21 +203,36 @@ for (const file of files) {
         errors.push(`断链：${rel} → ${raw}`);
       }
     }
+
     if (!checkInlinePaths) continue;
-    for (const match of line.matchAll(inlineCodeRe)) {
-      const candidate = inlineRepoPath(match[1] ?? '');
-      if (!candidate) continue;
-      inlineChecked++;
-      if (!fs.existsSync(path.join(REPO_ROOT, candidate))) {
-        errors.push(`内联路径不存在：${rel}:${lineNo} → ${candidate}（改为仓库内真实路径；历史记录不写进现行文档，由 Git 追溯）`);
+    const lines = text.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx++) {
+      if (!isCodeLine[idx]) continue;
+      const line = lines[idx]!;
+      for (const match of line.matchAll(inlineCodeRe)) {
+        const candidate = inlineRepoPath(match[1] ?? '');
+        if (!candidate) continue;
+        inlineChecked++;
+        if (!fs.existsSync(path.join(repoRoot, candidate))) {
+          errors.push(`内联路径不存在：${rel}:${idx + 1} → ${candidate}（改为仓库内真实路径；历史记录不写进现行文档，由 Git 追溯）`);
+        }
       }
     }
   }
+
+  return { errors, files: files.length, checked, inlineChecked };
 }
 
-if (errors.length) {
-  console.error(`文档入口与链接检查失败（${errors.length} 项）：`);
-  for (const error of errors) console.error(` - ${error}`);
-  process.exit(1);
+function main(): void {
+  const result = checkDocs();
+  if (result.errors.length) {
+    console.error(`文档入口与链接检查失败（${result.errors.length} 项）：`);
+    for (const error of result.errors) console.error(` - ${error}`);
+    process.exit(1);
+  }
+  console.log(`文档入口与链接一致：${result.files} 份文档 / ${result.checked} 条相对链接 / ${result.inlineChecked} 条内联路径`);
 }
-console.log(`文档入口与链接一致：${files.length} 份文档 / ${checked} 条相对链接 / ${inlineChecked} 条内联路径`);
+
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
