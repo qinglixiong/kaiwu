@@ -1,0 +1,38 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "model-system-fixture-frameworks",
+  "realizations": [
+    {
+      "id": "react",
+      "slot": "framework",
+      "status": "available",
+      "implements": [
+        "frontend/RenderFrameworkSpec/react"
+      ],
+      "entrypoint": "platform/app/renderers/react/index.ts",
+      "summary": "React 渲染实现",
+      "version": "1.0.0"
+    },
+    {
+      "id": "vue",
+      "slot": "framework",
+      "status": "available",
+      "implements": [
+        "frontend/RenderFrameworkSpec/vue"
+      ],
+      "entrypoint": "platform/app/renderers/vue/index.ts",
+      "summary": "Vue 渲染实现",
+      "version": "1.0.0"
+    },
+    {
+      "id": "svelte",
+      "slot": "framework",
+      "status": "reserved",
+      "implements": [
+        "frontend/RenderFrameworkSpec/svelte"
+      ],
+      "entrypoint": "platform/app/renderers/svelte/index.ts",
+      "summary": "Svelte 预留位"
+    }
+  ]
+}

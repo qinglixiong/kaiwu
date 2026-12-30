@@ -1,0 +1,5 @@
+{
+  "schema": "kaiwu.target-config/1",
+  "framework": "vue",
+  "renderMode": "ssr"
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.realizations/1",
+  "package": "bad-status",
+  "realizations": [
+    {
+      "id": "x",
+      "slot": "framework",
+      "status": "planned",
+      "implements": [
+        "frontend/RenderFrameworkSpec/x"
+      ],
+      "entrypoint": "x.ts",
+      "summary": "非法状态"
+    }
+  ]
+}

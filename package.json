@@ -49,6 +49,8 @@
     "#kaiwu/product-document": "./platform/app/product-document.ts",
     "#kaiwu/product-host": "./platform/app/product-host.ts",
     "#kaiwu/project-model/*": "./platform/public/contracts/project-model/src/*.ts",
+    "#kaiwu/model-system": "./platform/public/contracts/model-system/src/index.ts",
+    "#kaiwu/model-system/*": "./platform/public/contracts/model-system/src/*.ts",
     "#kaiwu/renderers": "./platform/app/renderers/index.ts",
     "#kaiwu/shared/*": "./platform/public/contracts/shared/src/*.ts",
     "#kaiwu/storage-port": "./platform/public/contracts/storage-port/src/index.ts",

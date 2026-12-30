@@ -1,0 +1,48 @@
+{
+  "schema": "kaiwu.product-model/1",
+  "id": "booking-lite",
+  "title": "预约管理系统",
+  "delivery": {
+    "kind": "fullstack-web",
+    "pages": [
+      {
+        "id": "home",
+        "path": "/",
+        "title": "首页",
+        "purpose": "展示服务与预约入口"
+      }
+    ],
+    "protectedPaths": [
+      "src/domain/custom-rules.ts"
+    ]
+  },
+  "target": {
+    "schema": "kaiwu.target-config/1",
+    "framework": "vue",
+    "renderMode": "ssr",
+    "storage": "sqlite-store"
+  },
+  "acceptance": {
+    "goals": [
+      "用户能提交预约并在后台查询到"
+    ]
+  },
+  "domain": {
+    "entities": [
+      {
+        "name": "Booking",
+        "rowSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "invariants": [
+          "同一时间段不可重复确认"
+        ]
+      }
+    ]
+  }
+}

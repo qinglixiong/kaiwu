@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:model-system:target-config:1",
+  "title": "Kaiwu Target Configuration (kaiwu.target-config/1)",
+  "description": "Configuration that selects realizations per dimension. Switching configuration re-generates controlled skeleton/adapters without touching protected business code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.target-config/1"
+    },
+    "framework": {
+      "type": "string",
+      "minLength": 1
+    },
+    "renderMode": {
+      "type": "string",
+      "minLength": 1
+    },
+    "storage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deployTarget": {
+      "type": "string",
+      "minLength": 1
+    },
+    "host": {
+      "type": "string",
+      "minLength": 1
+    },
+    "client": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shellAdapter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "buildPreset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Product-specific extra target dimensions."
+    }
+  }
+}

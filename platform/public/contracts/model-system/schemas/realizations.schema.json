@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:model-system:realizations:1",
+  "title": "Kaiwu Realization Sidecar Manifest (kaiwu.realizations/1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "package",
+    "realizations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.realizations/1"
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Owning capability package id; realizations live beside the real code they declare."
+    },
+    "realizations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/realization"
+      }
+    }
+  },
+  "$defs": {
+    "realization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "slot",
+        "status",
+        "implements",
+        "entrypoint",
+        "summary"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Realization id within its slot, e.g. react, vue, file-store."
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Target slot dimension, e.g. framework, renderMode, storage, deployTarget, host, client, shellAdapter, buildPreset, or a component-binding slot."
+        },
+        "status": {
+          "$ref": "urn:kaiwu:schema:model-system:common:1#/$defs/lifecycleStatus"
+        },
+        "implements": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(frontend|backend|runtime|composition)/[A-Z][A-Za-z0-9]*/[a-z0-9][a-z0-9._-]*$",
+            "description": "Target specification ModelRef key in group/Kind/name form (PascalCase kind, lowercase name)."
+          }
+        },
+        "entrypoint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to real entrypoint relative to repository root (or owning package when inside package)."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "conformance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
