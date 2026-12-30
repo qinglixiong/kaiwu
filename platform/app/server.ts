@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from './registry.ts';
 import { createAppDocumentHost } from './host.ts';
+import { installConsoleModules } from './platform-modules.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import type { ModulePageEntry, RenderMode } from './types.ts';
@@ -181,6 +182,8 @@ async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
 }
 
 export function createAppServer(options: AppServerOptions = {}): AppServerHandle {
+  // 组合根：控制台应用清单在这里安装；产品入口已经装配过自己的清单就不覆盖。
+  installConsoleModules();
   const port = options.port ?? 4319;
   const host = options.host ?? '127.0.0.1';
   const workspaceRoot = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());

@@ -12,6 +12,7 @@ import { ASSET_ROUTES } from '../app/assets.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../public/contracts/asset-preview/src/index.ts';
 import { loadAppContext } from '../app/context.ts';
 import { appRegistry, defaultRouteId, routeStates } from '../app/registry.ts';
+import { installConsoleModules } from '../app/platform-modules.ts';
 import { renderShellDocument } from '../app/render.ts';
 import { previewStateKey, staticStateKey } from '../app/links.ts';
 import { renderShowcasePreview } from '../app/showcase/index.ts';
@@ -69,6 +70,8 @@ function writeAssets(outDir: string): number {
 }
 
 export async function exportStatic(options: ExportOptions): Promise<{ files: string[]; assets: number; out: string }> {
+  // 组合根：静态导出同样是「按某份应用清单展开」，未装配时安装控制台清单。
+  installConsoleModules();
   const ctx = await loadAppContext({ ...(options.workspace === undefined ? {} : { workspace: options.workspace }), renderMode: 'static' });
   const registry = appRegistry();
   const requested = (options.routes ?? []).length > 0 ? (options.routes ?? []) : [...registry.routes.keys()];

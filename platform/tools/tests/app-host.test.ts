@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadAppContext } from '../../app/context.ts';
 import { createAppDocumentHost } from '../../app/host.ts';
-import { KAIWU_MODULES, appModules, appRegistry, configureAppModules } from '../../app/registry.ts';
+import { appModules, appRegistry, configureAppModules } from '../../app/registry.ts';
+import { KAIWU_MODULES } from '../../app/platform-modules.ts';
 import { LAYOUT_STYLESHEETS } from '../../app/assets.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import type { KaiwuModule } from '../../app/types.ts';
@@ -44,7 +45,7 @@ test('宿主入口：命中出文档、缺尾斜杠 301、未命中 404、布局
 });
 
 test('应用清单可注入：路由表与清单同源，注入后不残留平台路由', async () => {
-  assert.equal(appModules(), KAIWU_MODULES, '默认应用清单就是控制台清单');
+  assert.deepEqual(appModules().map((mod) => mod.registration.id), KAIWU_MODULES.map((mod) => mod.registration.id), '测试前置装配的应用清单就是控制台清单');
   const baseline = appRegistry().routes.size;
   assert.ok(baseline > 0);
 

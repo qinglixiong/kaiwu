@@ -14,31 +14,18 @@ import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layout
 import * as React from 'react';
 import { RButton } from './react-ui.ts';
 import { reactPage } from './react-page.ts';
-import { workbenchModule } from '../modules/workbench/index.ts';
-import { studioModule } from '../modules/studio/index.ts';
-import { workspaceModule } from '../modules/workspace/index.ts';
-import { projectsModule } from '../modules/projects/index.ts';
-import { assetsModule } from '../modules/assets/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';
 import { buildShellProfile } from './shell.ts';
 import type { ShellProjectProfile } from '../public/contracts/shell-slots/src/index.ts';
 import { appHref, resolveRoutePath } from './links.ts';
 import type { AppContext, KaiwuModule, ModulePageEntry, ModulePageResult, ModuleRoutePage, RouteViewState } from './types.ts';
 
-/** 控制台（平台自身应用）的业务模块清单（第三层）；顺序由导航树节点 order 决定，不在页面里拼装。 */
-export const KAIWU_MODULES: readonly KaiwuModule[] = Object.freeze([
-  workbenchModule,
-  studioModule,
-  workspaceModule,
-  projectsModule,
-  assetsModule,
-]);
 
 /**
- * 当前应用实例的模块清单（ADR-20261230 D5/D6）：默认就是控制台清单，产品项目可在进程起步时
- * 用 `configureAppModules` 换成自己的页面模块，宿主、路由表、外壳与客户端登记都读这一份。
+ * 当前应用实例的模块清单（ADR-20261230 D5/D6）：由应用入口在进程起步时用 `configureAppModules` 装配，
+ * 本模块不认识任何业务模块；宿主、路由表、外壳与客户端登记都读这一份。
  */
-let activeModules: readonly KaiwuModule[] = KAIWU_MODULES;
+let activeModules: readonly KaiwuModule[] = Object.freeze([]);
 
 export function appModules(): readonly KaiwuModule[] {
   return activeModules;
@@ -60,6 +47,7 @@ let cachedRegistry: NavigationRegistry | undefined;
 
 /** 静态注册表：用于健康检查、路由归属与默认路由；不依赖运行上下文。 */
 export function appRegistry(): NavigationRegistry {
+  if (activeModules.length === 0) throw new Error('应用清单尚未装配：请在入口调用 configureAppModules([...]) 声明本应用的模块');
   cachedRegistry ??= createNavigationRegistry(activeModules.map((mod) => mod.registration), { knownSlots: SHELL_SLOT_IDS });
   return cachedRegistry;
 }
