@@ -1,9 +1,9 @@
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
 import { analyzeProjectManifest } from './analyze.ts';
 import type { ProjectGraph } from './graph.ts';
 import type { ResolvedLocations } from '../node/locations.ts';
-import { deepFreeze } from '../../../shared/src/freeze.ts';
+import { deepFreeze } from '#kaiwu/shared/freeze';
 
 export interface ProjectProjectionOptions {
   /** Source label recorded in provenance; defaults to the Project Manifest file name. */

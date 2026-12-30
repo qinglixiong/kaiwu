@@ -1,4 +1,4 @@
-import type { Diagnostic } from '../../../shared/types/index.js';
+import type { Diagnostic } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
 
 type Dependency = ProjectManifest['modules'][number]['dependencies'][number];

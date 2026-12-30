@@ -1,6 +1,6 @@
 import type { ErrorObject, ValidateFunction } from 'ajv';
-import type { Diagnostic, Result } from '../../shared/types/index.js';
-import { bundledHostCapabilityRegistry } from '../../host-capability/src/bundled.ts';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
+import { bundledHostCapabilityRegistry } from '#kaiwu/host-capability/bundled';
 import type {
   CleanupPlan,
   DeployAdapterDescriptor,
@@ -11,7 +11,7 @@ import type {
   TerminalStatus,
 } from '../types/index.js';
 import { diagnostic, fail, firstCode, failMany } from './common.ts';
-import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
+import { compareDiagnostics, diagnosticPointer } from '#kaiwu/shared/diagnostics';
 import { verifyCleanupPlanDigest, verifyDeploymentManifestDigest, verifyReleaseManifestDigest } from './digest.ts';
 import { deploymentValidators } from './schemas.ts';
 

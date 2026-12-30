@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
 import { parseProjectManifest } from '../core/parse.ts';
 import { validateProjectManifest } from '../core/validate.ts';

@@ -1,4 +1,4 @@
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 
 function failure(code: string, message: string): Result<unknown> {
   const diagnostic: Diagnostic = { code, severity: 'error', message };

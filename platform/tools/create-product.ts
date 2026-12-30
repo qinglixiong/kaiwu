@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
-import { DEPENDENCY_ROOT, LOCK_FILE, dependencyPath, installDependency, type DependencyKind } from './platform-deps.ts';
+import { DEPENDENCY_ROOT, LOCK_FILE, collectContractClosure, dependencyPath, installDependency, listDependencies, listKaiwuSpecifiers, specifierCoveredByImports, type DependencyKind } from './platform-deps.ts';
 import { buildRuntimeBundle, repoVersion } from './runtime-bundle.ts';
 import os from 'node:os';
 
@@ -50,15 +50,17 @@ async function writeDependencyImports(
       imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/assets/${dependency.name}/index.ts`;
       continue;
     }
-    if (dependency.kind === 'contracts') {
-      const contractRoot = path.join(output, DEPENDENCY_ROOT, 'contracts', dependency.name);
-      const entries = await readdir(contractRoot).catch(() => [] as string[]);
-      if (entries.includes('index.ts')) {
-        imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/index.ts`;
-      }
-      if (entries.some((name) => name.endsWith('.ts'))) {
-        imports[`#kaiwu/${dependency.name}/*`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/*.ts`;
-      }
+  }
+  // 契约按锁文件里实际已装的全部契约（含传递闭包自动装入的）生成稳定锚点映射。
+  for (const dependency of listDependencies(output)) {
+    if (dependency.kind !== 'contracts') continue;
+    const contractRoot = path.join(output, DEPENDENCY_ROOT, 'contracts', dependency.name);
+    const entries = await readdir(contractRoot).catch(() => [] as string[]);
+    if (entries.includes('index.ts')) {
+      imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/index.ts`;
+    }
+    if (entries.some((name) => name.endsWith('.ts'))) {
+      imports[`#kaiwu/${dependency.name}/*`] = `./${DEPENDENCY_ROOT}/contracts/${dependency.name}/*.ts`;
     }
   }
   // 共享入口（`sharedFiles` 合并到产品根的文件）同样以平台子路径导入消费，
@@ -80,14 +82,6 @@ async function writeDependencyImports(
  */
 async function assertAssetImportsCovered(output: string, imports: Record<string, string>): Promise<void> {
   const missing = new Map<string, string>();
-  const covered = (specifier: string): boolean => {
-    if (specifier in imports) return true;
-    return Object.keys(imports).some((key) => {
-      const star = key.indexOf('*');
-      if (star === -1) return false;
-      return specifier.startsWith(key.slice(0, star)) && specifier.endsWith(key.slice(star + 1));
-    });
-  };
   const walk = async (dir: string): Promise<void> => {
     let entries: Dirent[];
     try { entries = await readdir(dir, { withFileTypes: true }); } catch { return; }
@@ -96,9 +90,8 @@ async function assertAssetImportsCovered(output: string, imports: Record<string,
       if (entry.isDirectory()) { await walk(full); continue; }
       if (!entry.name.endsWith('.ts')) continue;
       const source = await readFile(full, 'utf8');
-      for (const match of source.matchAll(/(?:from|import)\s*\(?\s*['"](#kaiwu\/[a-z0-9-]+(?:\/[a-z0-9._-]+)?)['"]/g)) {
-        const specifier = match[1] as string;
-        if (!covered(specifier)) missing.set(specifier, path.relative(output, full));
+      for (const specifier of listKaiwuSpecifiers(source)) {
+        if (!specifierCoveredByImports(specifier, imports)) missing.set(specifier, path.relative(output, full));
       }
     }
   };
@@ -108,6 +101,41 @@ async function assertAssetImportsCovered(output: string, imports: Record<string,
   if (missing.size > 0) {
     const detail = [...missing.entries()].map(([specifier, file]) => `${specifier}（${file}）`).join('、');
     throw new Error(`平台依赖引用了未声明的平台入口：${detail}；在模板 kaiwu.platform-deps.json 里补对应依赖声明`);
+  }
+}
+
+/**
+ * 把已装契约（含传递闭包契约）manifest 声明的 thirdPartyDependencies（如 "ajv@8.17.1"）合并进产品 package.json 的 dependencies。
+ * 模板或产品已显式声明的同名依赖（含 devDependencies）保持原值，不覆盖产品自己的选择。
+ */
+async function writeContractThirdPartyDeps(output: string): Promise<void> {
+  const pkgFile = path.join(output, 'package.json');
+  const pkg = JSON.parse(await readFile(pkgFile, 'utf8')) as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const dependencies = { ...(pkg.dependencies ?? {}) };
+  let changed = false;
+  for (const dependency of listDependencies(output)) {
+    if (dependency.kind !== 'contracts') continue;
+    const manifestFile = path.join(output, dependency.path, 'manifest.json');
+    if (!existsSync(manifestFile)) continue;
+    const manifest = JSON.parse(await readFile(manifestFile, 'utf8')) as { thirdPartyDependencies?: unknown };
+    if (!Array.isArray(manifest.thirdPartyDependencies)) continue;
+    for (const item of manifest.thirdPartyDependencies) {
+      if (typeof item !== 'string') continue;
+      const at = item.lastIndexOf('@');
+      const name = at > 0 ? item.slice(0, at) : item;
+      const range = at > 0 ? item.slice(at + 1) : '';
+      if (!name || !range) continue;
+      if (name in dependencies || name in (pkg.devDependencies ?? {})) continue;
+      dependencies[name] = range;
+      changed = true;
+    }
+  }
+  if (changed) {
+    pkg.dependencies = Object.fromEntries(Object.entries(dependencies).sort(([a], [b]) => a.localeCompare(b)));
+    await writeFile(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
   }
 }
 
@@ -508,8 +536,21 @@ export async function createProduct(input: CreateProductInput, source?: Template
       const staging = path.join(os.tmpdir(), `kw-runtime-${process.pid}-${Date.now()}`);
       try {
         buildRuntimeBundle({ out: staging, repoRoot: roots.repoRoot });
+        // 契约按源码中的 #kaiwu/<name> 引用自动装入传递闭包（先依赖后本体），模板只需声明直接使用的契约。
+        const explicitContracts = new Map(
+          platformDeps.dependencies.filter((d) => d.kind === 'contracts').map((d) => [d.name, path.join(roots.repoRoot, d.source ?? '')]),
+        );
+        const defaultContractsRoot = path.join(roots.repoRoot, 'platform', 'public', 'contracts');
+        const contractSource = (name: string): string | undefined => {
+          const hit = explicitContracts.get(name) ?? path.join(defaultContractsRoot, name);
+          return existsSync(path.join(hit, 'src')) ? hit : undefined;
+        };
+        for (const name of collectContractClosure([...explicitContracts.keys()], contractSource)) {
+          installDependency({ projectDir: output, name, kind: 'contracts', version, sourceDir: contractSource(name)! });
+        }
         for (const dependency of platformDeps.dependencies) {
-          // 运行时来自本次打包产物；资产与契约按声明里的仓库路径取源，不混用同一个目录。
+          if (dependency.kind === 'contracts') continue;
+          // 运行时来自本次打包产物；资产按声明里的仓库路径取源，不混用同一个目录。
           const sourceDir = dependency.kind === 'app-runtime' ? staging : path.join(roots.repoRoot, dependency.source ?? '');
           installDependency({ projectDir: output, name: dependency.name, kind: dependency.kind, version, sourceDir });
         }
@@ -519,6 +560,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
     }
     // 包内入口由依赖与共享入口决定：模板只声明依赖，不手写映射，新增平台入口不会漏改模板。
     await writeDependencyImports(output, platformDeps, profile.sharedFiles);
+    await writeContractThirdPartyDeps(output);
     // 工具依赖与运行时、资产同一个 `deps/` 根：位置、版本与逐文件摘要都落在锁文件里。
     for (const tooling of toolingDeps) {
       installDependency({ projectDir: output, name: tooling.name, kind: 'tooling', version: tooling.version, sourceDir: tooling.sourceDir });

@@ -1,6 +1,6 @@
-import type { Diagnostic, Result } from '../../../shared/types/index.js';
+import type { Diagnostic, Result } from '#kaiwu/shared/diagnostics';
 import type { ProjectManifest } from '../../types/index.js';
-import { compareText, sortDiagnostics } from '../../../shared/src/diagnostics.ts';
+import { compareText, sortDiagnostics } from '#kaiwu/shared/diagnostics';
 
 type Dependency = ProjectManifest['modules'][number]['dependencies'][number];
 

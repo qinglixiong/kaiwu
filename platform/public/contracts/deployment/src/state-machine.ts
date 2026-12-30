@@ -1,5 +1,5 @@
-import type { Result } from '../../shared/types/index.js';
-import { canonicalJson } from '../../host-capability/src/canonical.ts';
+import type { Result } from '#kaiwu/shared/diagnostics';
+import { canonicalJson } from '#kaiwu/host-capability/canonical';
 import type {
   Actor,
   CleanupPlan,
