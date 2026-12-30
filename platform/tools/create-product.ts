@@ -21,7 +21,7 @@ const textExtensions = new Set(['.md', '.tpl', '.json', '.ts', '.mjs', '.html', 
 const PLATFORM_DEPS_TEMPLATE = 'kaiwu.platform-deps.json';
 interface PlatformDependencyDeclaration {
   readonly schema: string;
-  readonly dependencies: readonly { readonly name: string; readonly kind: DependencyKind }[];
+  readonly dependencies: readonly { readonly name: string; readonly kind: DependencyKind; readonly source?: string }[];
 }
 async function readPlatformDepsDeclaration(templateRoot: string): Promise<PlatformDependencyDeclaration | undefined> {
   const file = path.join(templateRoot, PLATFORM_DEPS_TEMPLATE);
@@ -394,7 +394,9 @@ export async function createProduct(input: CreateProductInput, source?: Template
       try {
         buildRuntimeBundle({ out: staging, repoRoot: roots.repoRoot });
         for (const dependency of platformDeps.dependencies) {
-          installDependency({ projectDir: output, name: dependency.name, kind: dependency.kind, version, sourceDir: staging });
+          // 运行时来自本次打包产物；资产与契约按声明里的仓库路径取源，不混用同一个目录。
+          const sourceDir = dependency.kind === 'app-runtime' ? staging : path.join(roots.repoRoot, dependency.source ?? '');
+          installDependency({ projectDir: output, name: dependency.name, kind: dependency.kind, version, sourceDir });
         }
       } finally {
         await rm(staging, { recursive: true, force: true });

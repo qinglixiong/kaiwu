@@ -18,5 +18,8 @@
     "esbuild": "^0.28.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
+  },
+  "imports": {
+    "#kaiwu/app-host": "./deps/app-runtime/entry/product-host.ts"
   }
 }

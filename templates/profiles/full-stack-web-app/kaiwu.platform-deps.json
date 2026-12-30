@@ -5,6 +5,16 @@
     {
       "name": "app-runtime",
       "kind": "app-runtime"
+    },
+    {
+      "name": "button",
+      "kind": "assets",
+      "source": "platform/frontend/components/button"
+    },
+    {
+      "name": "dialog",
+      "kind": "assets",
+      "source": "platform/frontend/components/dialog"
     }
   ]
 }

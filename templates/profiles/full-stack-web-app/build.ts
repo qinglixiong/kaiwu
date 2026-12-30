@@ -70,9 +70,6 @@ export async function build(): Promise<string[]> {
   });
   written.push(relative(root, join(outDir, 'app.js')));
 
-  await copyFile(join(srcDir, 'index.html'), join(outDir, 'index.html'));
-  written.push(relative(root, join(outDir, 'index.html')));
-
   const sheets = await Promise.all(STYLESHEETS.map((file) => readFile(join(root, file), 'utf8')));
   await writeFile(join(outDir, 'components.css'), sheets.join('\n'), 'utf8');
   written.push(relative(root, join(outDir, 'components.css')));

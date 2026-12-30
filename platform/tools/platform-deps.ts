@@ -124,6 +124,34 @@ export function installDependency(input: InstallInput): LockedDependency {
     fs.copyFileSync(from, to);
     files.push({ path: file, sha256: sha256(to), bytes: fs.statSync(to).size });
   }
+  // 运行时包按自身 exports 生成稳定入口镜像：产品引用 `deps/app-runtime/entry/<name>`，升级不改产品代码。
+  if (input.kind === 'app-runtime') {
+    const pkgFile = path.join(target, 'package.json');
+    if (fs.existsSync(pkgFile)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8')) as { exports?: Record<string, string> };
+      const mirror = path.join(projectDir, DEPENDENCY_ROOT, 'app-runtime', 'entry');
+      fs.mkdirSync(mirror, { recursive: true });
+      for (const [specifier, relative] of Object.entries(pkg.exports ?? {})) {
+        if (specifier === './*' || specifier === './runtime.json' || !relative.endsWith('.ts')) continue;
+        const name = specifier.replace(/^\.\//, '');
+        const file = path.join(mirror, `${name}.ts`);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, `export * from '../${input.version}/${relative.replace(/^\.\//, '')}';\n`);
+      }
+    }
+  }
+  // 资产依赖生成两个稳定入口：entry.json 解析版本，index.ts 指向当前版本的公开入口。
+  if (input.kind === 'assets') {
+    const assetRoot = path.join(projectDir, DEPENDENCY_ROOT, 'assets', input.name);
+    fs.mkdirSync(assetRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(assetRoot, 'entry.json'),
+      JSON.stringify({ schema: 'kaiwu.asset-entry/1', name: input.name, version: input.version }, null, 2) + '\n',
+    );
+    if (files.some((file) => file.path === 'index.ts')) {
+      fs.writeFileSync(path.join(assetRoot, 'index.ts'), `export * from './${input.version}/index.ts';\n`);
+    }
+  }
   const entry: LockedDependency = { name: input.name, kind: input.kind, version: input.version, path: relative, files };
   const lock = readLock(projectDir);
   const kept = lock.dependencies.filter((dep) => !(dep.name === entry.name && dep.kind === entry.kind));
