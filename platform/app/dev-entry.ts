@@ -4,7 +4,7 @@
  * 发布包不使用本文件，由包内 bin 装配 bundled adapter 后直接调用 runAppCli。
  */
 import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
-import { runAppCli } from './server.ts';
+import { runAppCli } from './hosts/node-http/server.ts';
 
 installPlatformPorts();
 process.exitCode = await runAppCli(process.argv.slice(2));

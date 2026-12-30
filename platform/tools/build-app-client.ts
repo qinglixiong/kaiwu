@@ -2,7 +2,7 @@
  * 构建统一应用的客户端入口包（平台内部应用专用，不对外发布为新资产）。
  *
  * 入口取自 `platform/app/clients` 的运行时登记（默认 React）；产物：`platform/app/generated/client.js`（IIFE，框架运行时内联）。
- * 产物是构建物，不入库；开发态由 `platform/app/server.ts` 懒构建，发布态在打包阶段预生成。
+ * 产物是构建物，不入库；开发态由 `platform/app/hosts/node-http/server.ts` 懒构建，发布态在打包阶段预生成。
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T05:51:28.155Z",
-  "templatesSha256": "1ee08aad6c9d849c7486b2a6c2f66d8cb442126e7e07a1a62f49e043d3b638ba",
+  "generatedAt": "2026-12-30T05:58:33.997Z",
+  "templatesSha256": "4d33f81fa0d8f2415f9f07e1728ffb7fc3af1fae671e93efb0a98514a40fa368",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -246,5 +246,5 @@
       "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "6495a79826847daae2a69a79b27037a8e2e770bc24698a0f7ddc7d144395e19c"
+  "resourceDigest": "c18756a96694b9ea2363d21560e3552190a7c575303173576a25889e6f1191d3"
 }

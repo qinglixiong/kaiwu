@@ -15,7 +15,7 @@ test('运行时资源闭包：入口的依赖闭包全部在清单内，产物�
     assert.deepEqual(missing, [], `${entry} 的依赖没有随运行时交付：${missing.join(', ')}`);
   }
   // 平台自身的服务端入口不进产品运行时：它带工作区与 Studio 装配。
-  assert.ok(!files.has('platform/app/server.ts'));
+  assert.ok(!files.has('platform/app/hosts/node-http/server.ts'));
   assert.ok(![...files].some((file) => file.endsWith('.test.ts')), '测试不属于运行时闭包');
 });
 
