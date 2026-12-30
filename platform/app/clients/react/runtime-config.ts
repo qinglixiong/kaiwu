@@ -43,6 +43,23 @@ function readPageData(): { target: TargetConfig; catalog: readonly ModelRealizat
   }
 }
 
+function measureVisibleHeight(iframe: HTMLIFrameElement, fallback: number): number {
+  try {
+    const doc = iframe.contentDocument;
+    const demo = doc?.querySelector('.demo-page');
+    if (!demo) return fallback;
+    if (demo.querySelector('.dialog, .menu-panel, .popover, [role="dialog"]')) return fallback;
+    let bottom = 0;
+    for (const child of Array.from(demo.children)) {
+      const r = child.getBoundingClientRect();
+      if (r.bottom > bottom) bottom = r.bottom;
+    }
+    return bottom > 0 ? Math.min(fallback, Math.ceil(bottom + 24)) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function RuntimeConfigCanvasHost(): React.ReactElement | null {
   const [notice, setNotice] = React.useState<{ key: number; text: string; tone: 'warning' | 'danger' } | null>(null);
   const [copied, setCopied] = React.useState(false);
@@ -88,17 +105,22 @@ export function RuntimeConfigCanvasHost(): React.ReactElement | null {
       const availH = canvas.clientHeight - (parseFloat(cs.paddingTop || '0') || 0) - (parseFloat(cs.paddingBottom || '0') || 0);
       if (availW <= 0 || availH <= 0) return;
       const w = Number(iframe.getAttribute('data-aw-w') || 1440);
-      const hgt = Number(iframe.getAttribute('data-aw-h') || 900);
-      const scale = Math.min(availW / w, availH / hgt, 1);
+      const rawH = Number(iframe.getAttribute('data-aw-h') || 900);
+      const visH = measureVisibleHeight(iframe, rawH);
+      const scale = Math.min(availW / w, availH / rawH, 1);
       viewport.style.width = `${Math.max(1, Math.round(w * scale))}px`;
-      viewport.style.height = `${Math.max(1, Math.round(hgt * scale))}px`;
+      viewport.style.height = `${Math.max(1, Math.round(visH * scale))}px`;
       iframe.style.width = `${w}px`;
-      iframe.style.height = `${hgt}px`;
+      iframe.style.height = `${rawH}px`;
       iframe.style.transform = `scale(${scale})`;
 
       if (!boundIframes.has(iframe)) {
         boundIframes.add(iframe);
-        iframe.addEventListener('load', () => layoutFrame());
+        iframe.addEventListener('load', () => {
+          layoutFrame();
+          window.setTimeout(layoutFrame, 250);
+          window.setTimeout(layoutFrame, 800);
+        });
       }
     };
 
