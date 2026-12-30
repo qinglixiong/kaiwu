@@ -4,7 +4,7 @@
 
 React 绑定：`createReactCascadeDropdownBinding(ReactApi)`（注入宿主 API，零框架静态 import；直接渲染触发器与候选列，复用 `trigger-contract` 三态纯函数）。
 
-公开入口：`index.ts`（跨包只从这里 import 本包能力与类型，不直接引用 `src/`）。
+公开入口：`index.ts`（跨包只从这里 import React 绑定与类型，不直接引用 `src/`）。
 
 ## 何时用
 

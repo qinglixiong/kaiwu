@@ -2,6 +2,4 @@
 export { Switch } from './src/component.ts';
 export { createReactSwitchBinding, toReactSwitchNode } from './src/bindings/react.ts';
 export type { ReactSwitchApi, ReactSwitchProps } from './src/bindings/react.ts';
-export { h, cls, fragment, text, escapeHtml, renderToHtml, SERIALIZE_PROTOCOL } from '#kaiwu/view-runtime';
 export type { SwitchProps, SwitchSize, SwitchContent, SwitchChangeInfo } from './src/component.ts';
-export type { VNode, VNodeChild } from '#kaiwu/view-runtime';

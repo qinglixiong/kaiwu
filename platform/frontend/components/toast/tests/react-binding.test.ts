@@ -70,8 +70,10 @@ describe('React 宿主交互：关闭按钮、状态回调与 SSR hydration', ()
     try {
       const assetDir = path.join(temp, 'assets', 'toast');
       copyAsset(assetDir);
+      fs.cpSync(path.join(ROOT, 'platform/frontend/runtime/view-runtime'), path.join(temp, 'assets', 'view-runtime'), { recursive: true });
       fs.writeFileSync(path.join(temp, 'package.json'), JSON.stringify({
         name: 'toast-react-consumer', private: true, type: 'module',
+        imports: { '#kaiwu/view-runtime': './assets/view-runtime/index.ts' },
         peerDependencies: { react: '>=19', 'react-dom': '>=19' },
       }, null, 2) + '\n');
       fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(temp, 'node_modules'), 'dir');

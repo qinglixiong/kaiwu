@@ -94,4 +94,4 @@ export function Switch(props: SwitchProps = {}, content?: SwitchContent): VNode 
     ],
   );
 }
-export { h, cls, fragment, text, escapeHtml, renderToHtml, assertSafeUrl, SERIALIZE_PROTOCOL, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';
+export { h, cls, fragment, text, assertProps, pickEnum, pickBool, pickFn, pickDataAriaProps } from '#kaiwu/view-runtime';

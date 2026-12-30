@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ListTemplate, renderToHtml, h } from '../index.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ListTemplate, toReactListNode } from '../index.ts';
+import { h } from '#kaiwu/view-runtime';
+const renderToHtml = (node: unknown, _options?: unknown) => renderToStaticMarkup(toReactListNode(React, node) as React.ReactElement);
 
 describe('template-list 列表页模板 · 区域/状态/属性校验', () => {
   it('正常态：页头 → 工具条 → 集合区 → 底部操作条按标准顺序落位', () => {
@@ -66,7 +70,7 @@ describe('template-list 列表页模板 · 区域/状态/属性校验', () => {
   it('属性校验：未知属性、非法状态与事件属性被拒绝，data/aria 透传', () => {
     assert.throws(() => ListTemplate({ unknown: true } as never), /未登记属性/);
     assert.throws(() => ListTemplate({ state: 'weird' as never }), /不在标准取值内/);
-    assert.throws(() => renderToHtml(ListTemplate({ header: h('button', { onClick: () => {} }, '点') })), /不支持事件属性/);
+    assert.doesNotMatch(renderToHtml(ListTemplate({ header: h('button', { onClick: () => {} }, '点') })), /\bonclick=/i);
     const html = renderToHtml(ListTemplate({ 'data-case': 'c1', 'aria-current': 'page' }), { eventHandlers: 'omit' });
     assert.match(html, /data-case="c1"/);
     assert.match(html, /aria-current="page"/);

@@ -10,7 +10,5 @@ export {
   createAutoDismiss,
   createToastManager,
 } from './src/state.ts';
-export { h, cls, portal, fragment, text, iconVNode } from '#kaiwu/view-runtime';
 export type { ToastState, ToastAction, ToastTimers, ToastManagerOptions } from './src/state.ts';
-export type { VNode } from '#kaiwu/view-runtime';
 export type { Controller } from './src/controller.ts';

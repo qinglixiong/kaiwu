@@ -7,10 +7,7 @@
   "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "index.ts 公开入口（跨包只从这里 import renderCascadeDropdown / renderCascadeDropdownTrigger 与类型，不 import 内部 src/）",
     "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
-    "renderCascadeDropdownTrigger(props)：挂在每个横向标准行容器行末的触发按钮，几何对齐标准行高",
-    "renderCascadeDropdown(data)：隐藏的触发式浮层宿主与声明数据，按需从触发级展开竖列，列宽列高固定、列内滚动、逐级向右展开",
     "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
     "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
     "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"

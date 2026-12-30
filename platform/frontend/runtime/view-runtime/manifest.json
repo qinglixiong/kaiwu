@@ -1,0 +1,21 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "view-runtime",
+  "bucket": "frontend",
+  "kind": "runtime",
+  "side": "frontend",
+  "version": "0.2.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "VNode 协议（01-vnode-v1）与 h / fragment / portal / text / iconVNode / cls",
+    "声明式属性校验 assertProps / pickEnum / pickBool / pickFn / pickDataAriaProps"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": [],
+  "maturity": {
+    "level": "test-backed",
+    "evidence": "tests/view-runtime.test.ts（Node 内置测试）",
+    "verifiedAt": "2026-12-30",
+    "coveredBy": "platform/frontend/runtime/view-runtime/tests/view-runtime.test.ts"
+  }
+}
