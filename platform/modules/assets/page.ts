@@ -5,6 +5,10 @@
  * 每种资产展示哪几块、什么顺序，登记在 blocks.ts 的 ASSET_VIEWS；页面不按资产手写结构。
  */
 import * as React from 'react';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildPlatformModelGraph, projectLearningJourney, type LearningJourney } from '../../model/index.ts';
+import { renderLearningJourney } from './journey-view.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/model/projection.ts';
@@ -33,6 +37,7 @@ export type AssetPageKind =
   | 'category'
   | 'slot-catalog'
   | 'overview'
+  | 'journey'
   | 'not-found';
 
 export interface AssetsData {
@@ -47,6 +52,7 @@ export interface AssetsData {
   category: CategoryDef | null;
   /** 页面内链接出口（可序列化）：链接拼法只在 `links.ts` 一处，视图不拼 URL。 */
   links: RouteLinks;
+  journey: LearningJourney;
 }
 
 interface Selection {
@@ -245,6 +251,7 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
       ? { kind: 'category', title: `资产中心 · 品类 · ${category.title}`, hint: '', category }
       : { kind: 'not-found', title: '品类不存在', hint: `没有找到品类：${params['category'] ?? ''}`, category: null };
   }
+  if (params['view'] === 'journey') return { kind: 'journey', title: '资产中心 · 开发主线', hint: '', category: null };
   if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
 }
@@ -315,6 +322,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       showcase: withPreviewLinks(ctx, ctx.showcase),
       category: page.category,
       links: routeLinks(ctx, 'assets.catalog'),
+      journey: projectLearningJourney(buildPlatformModelGraph(ctx.resourcesRoot ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'))),
     };
   },
   view(data: AssetsData): React.ReactNode {
@@ -344,6 +352,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
         ? renderNotFound('品类不存在', `没有找到品类：${params['category'] ?? ''}`)
         : renderCategoryPage(data.category, data.showcase, catalogHref);
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
+      case 'journey': return renderLearningJourney(data.journey, catalogHref);
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
       default: return renderOverview(projection, data.showcase, params, catalogHref);

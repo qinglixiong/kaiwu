@@ -27,5 +27,9 @@ D7（上层消费）：资产中心教学主线与组件多框架绑定都改为
 ## 按域测试
 
 ```bash
-npm run test:one -- platform/model/shared/tests/meta-model.test.ts platform/model/frontend/tests/frontend-models.test.ts platform/model/backend/tests/backend-models.test.ts platform/model/runtime/tests/runtime-models.test.ts platform/model/composition/tests/composition-models.test.ts platform/model/tests/platform-graph.test.ts
+npm run test:one -- platform/model/shared/tests/meta-model.test.ts platform/model/frontend/tests/frontend-models.test.ts platform/model/backend/tests/backend-models.test.ts platform/model/runtime/tests/runtime-models.test.ts platform/model/composition/tests/composition-models.test.ts platform/model/tests/platform-graph.test.ts platform/model/tests/learning-journey.test.ts
 ```
+
+## 上层消费：教学主线投影（D7a）
+
+`learning-journey.ts` 的 `projectLearningJourney(graph)` 从 `PlatformModelGraph` 纯函数推出面向小白的 6 步开发主线（界面外观 → 页面骨架 → 交互与前端框架 → 数据与后端 → 运行位置与云端 → 打包发布），条目、可用/预留位计数与讲解文案全部来自图节点实时状态，不维护第二份手写资产事实。资产中心通过 `/assets?view=journey`（模块 `platform/modules/assets/journey-view.ts`）消费该投影，默认总览路由与原有 URL 参数保持不变。
