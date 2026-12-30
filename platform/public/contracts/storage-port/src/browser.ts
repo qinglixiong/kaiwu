@@ -6,18 +6,11 @@
  * In a browser there are no directories, so a namespace is a key prefix and cleanup
  * is a prefix sweep. Kept free of `node:*` imports so it can be bundled for the page.
  */
-import type { RecordStore, StoreOptions } from '../contract.d.ts';
+import type { RecordStore, StoreOptions, WebStorageLike } from '../contract.d.ts';
 import { runStoragePortConformance } from './conformance.ts';
 import type { ConformanceEnvironment, ConformanceReport } from './conformance.ts';
 
-/** Minimal synchronous Web Storage surface (window.localStorage satisfies it). */
-export interface WebStorageLike {
-  readonly length: number;
-  key(index: number): string | null;
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+export type { WebStorageLike } from '../contract.d.ts';
 
 /** Collect every key currently held by the given storage (snapshot, safe while removing). */
 export function storageKeys(storage: WebStorageLike): string[] {

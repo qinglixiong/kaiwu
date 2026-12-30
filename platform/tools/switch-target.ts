@@ -335,8 +335,23 @@ function restoreSwitchJournalDir(projectDir: string, txDir: string): string {
   return raw.txId;
 }
 
-/** 恢复上次崩溃/被 SIGKILL 中断但未清理的切换事务；返回恢复的 txId 列表。 */
+/**
+ * 手动触发崩溃恢复（公开入口）：自行获取排他切换锁，拒绝在有活跃切换运行时抢占恢复。
+ * 若当前已有进程持有锁，抛 CONCURRENT_SWITCH_IN_PROGRESS 且 0 修改。
+ */
 export function recoverInterruptedSwitches(projectDir: string): string[] {
+  assertSwitchBootstrapSafe(projectDir);
+  const token = `recover-${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const release = acquireSwitchLock(projectDir, token);
+  try {
+    return recoverInterruptedSwitchesLocked(projectDir);
+  } finally {
+    release();
+  }
+}
+
+/** 调用者必须已持有 projectDir 的切换锁（applyTargetSwitch 内部路径复用，避免不可重入锁死锁）。 */
+function recoverInterruptedSwitchesLocked(projectDir: string): string[] {
   const rootAbs = path.join(projectDir, SWITCH_RECOVERY_REL_DIR);
   assertSwitchBootstrapSafe(projectDir);
   if (!fs.existsSync(rootAbs)) return [];
@@ -372,7 +387,7 @@ export function applyTargetSwitch(options: ApplyTargetSwitchOptions): ApplyTarge
   try {
     if (!dryRun) {
       assertSwitchBootstrapSafe(projectDir);
-      recoverInterruptedSwitches(projectDir);
+      recoverInterruptedSwitchesLocked(projectDir);
     }
     // 锁内重新读取 manifest 与计算规划：若等待锁期间别的切换已提交，这里拿到的是最新状态
     const previousManifestRaw = readManifestFromDisk(projectDir);

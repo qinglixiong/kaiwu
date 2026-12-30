@@ -394,7 +394,7 @@ export const ModelControlledManifestSchema = {
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^\\.kaiwu/generated/[^/\\\\]+(?:/[^/\\\\]+)*\\.ts$",
+            "pattern": "^\\.kaiwu/generated/[^/\\\\\\u0000]+(?:/[^/\\\\\\u0000]+)*\\.ts$",
             "not": {
               "pattern": "(^|/)\\.\\.?(/|$)"
             }

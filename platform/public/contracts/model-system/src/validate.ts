@@ -194,7 +194,7 @@ export function validateModelControlledManifest(input: unknown): ValidationResul
         errors.push(`manifest.files[${i}].path: must be a non-empty path under .kaiwu/generated/`);
       } else {
         const segs = f.path.split('/');
-        if (segs.some((s) => s === '' || s === '.' || s === '..') || f.path.includes('\\') || !f.path.endsWith('.ts')) {
+        if (segs.some((s) => s === '' || s === '.' || s === '..') || f.path.includes('\\') || f.path.includes('\0') || !f.path.endsWith('.ts')) {
           errors.push(`manifest.files[${i}].path: must be a safe posix .ts path without dot segments`);
         }
         if (seen.has(f.path)) errors.push(`manifest.files[${i}].path: duplicate path "${f.path}"`);
