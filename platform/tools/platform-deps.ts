@@ -1,0 +1,230 @@
+/**
+ * 平台依赖目录与锁文件（ADR-20261230 D6、ADR-0079）。
+ *
+ * 平台依赖在项目里占一个独立目录 `deps/`（`.kaiwu/` 已被工作区本地状态占用，不复用这个叫法），与项目自身依赖分开，按层落盘：
+ *   deps/app-runtime/<version>/     宿主、渲染层、布局与外观、状态声明
+ *   deps/contracts/<version>/       公开契约与类型
+ *   deps/assets/<asset-id>/<version>/  外壳、组件、主题、令牌、图标
+ *   deps/adapters/<runtime>/<version>/ 运行时适配（node / workers / browser）
+ *
+ * 模板用 `kaiwu.platform-deps.json` 声明要哪几类依赖（名称 + 类别），
+ * 落到什么写在 `kaiwu.deps.lock.json`（具体版本 + 落盘路径 + 逐文件摘要）。
+ * 锁文件是唯一事实源：换分发渠道只换来源目录，落盘路径与摘要不变，产品代码不用改。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+export const DEPENDENCY_ROOT = 'deps';
+export const LOCK_FILE = 'kaiwu.deps.lock.json';
+export const LOCK_SCHEMA = 'kaiwu.platform-deps/1';
+
+export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters';
+
+export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters'];
+
+export interface LockedFile {
+  readonly path: string;
+  readonly sha256: string;
+  readonly bytes: number;
+}
+
+export interface LockedDependency {
+  readonly name: string;
+  readonly kind: DependencyKind;
+  readonly version: string;
+  /** 项目内相对路径，始终用 `/` 分隔。 */
+  readonly path: string;
+  readonly files: readonly LockedFile[];
+}
+
+export interface PlatformDepsLock {
+  readonly schema: typeof LOCK_SCHEMA;
+  readonly root: string;
+  readonly dependencies: readonly LockedDependency[];
+}
+
+export interface InstallInput {
+  readonly projectDir: string;
+  readonly name: string;
+  readonly kind: DependencyKind;
+  /** 已解析的具体版本（声明里的范围在这一步收敛）。 */
+  readonly version: string;
+  /** 来源目录：分发渠道的产物（运行时打包目录、资产包目录等）。 */
+  readonly sourceDir: string;
+}
+
+/** 依赖在项目里的固定位置：只由「类别 + 名称 + 版本」决定，与分发渠道无关。 */
+export function dependencyPath(kind: DependencyKind, name: string, version: string): string {
+  switch (kind) {
+    case 'app-runtime':
+      return `${DEPENDENCY_ROOT}/app-runtime/${version}`;
+    case 'contracts':
+      return `${DEPENDENCY_ROOT}/contracts/${version}`;
+    case 'assets':
+      return `${DEPENDENCY_ROOT}/assets/${name}/${version}`;
+    case 'adapters':
+      return `${DEPENDENCY_ROOT}/adapters/${name}/${version}`;
+    default: {
+      const never: never = kind;
+      throw new Error('未知依赖类别：' + String(never));
+    }
+  }
+}
+
+export function lockPath(projectDir: string): string {
+  return path.join(projectDir, LOCK_FILE);
+}
+
+export function readLock(projectDir: string): PlatformDepsLock {
+  const file = lockPath(projectDir);
+  if (!fs.existsSync(file)) return { schema: LOCK_SCHEMA, root: DEPENDENCY_ROOT, dependencies: [] };
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as PlatformDepsLock;
+  if (parsed.schema !== LOCK_SCHEMA) throw new Error(`锁文件 schema 必须是 ${LOCK_SCHEMA}：${file}`);
+  return { schema: LOCK_SCHEMA, root: parsed.root ?? DEPENDENCY_ROOT, dependencies: parsed.dependencies ?? [] };
+}
+
+function writeLock(projectDir: string, lock: PlatformDepsLock): void {
+  fs.writeFileSync(lockPath(projectDir), JSON.stringify(lock, null, 2) + '\n');
+}
+
+function walkFiles(root: string, relative = ''): string[] {
+  const absolute = path.join(root, relative || '.');
+  const out: string[] = [];
+  for (const name of fs.readdirSync(absolute).sort()) {
+    const child = relative === '' ? name : `${relative}/${name}`;
+    const stat = fs.statSync(path.join(root, child));
+    if (stat.isDirectory()) out.push(...walkFiles(root, child));
+    else if (stat.isFile()) out.push(child);
+  }
+  return out;
+}
+
+function sha256(file: string): string {
+  return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+/** 把一个来源目录装成平台依赖：落到 `deps/` 固定位置，并写进锁文件。 */
+export function installDependency(input: InstallInput): LockedDependency {
+  const projectDir = path.resolve(input.projectDir);
+  const source = path.resolve(input.sourceDir);
+  if (!fs.existsSync(source)) throw new Error('依赖来源不存在：' + source);
+  if (path.resolve(source) === projectDir || projectDir.startsWith(source + path.sep)) {
+    throw new Error('依赖来源不能是项目自身或其祖先目录：' + source);
+  }
+  const relative = dependencyPath(input.kind, input.name, input.version);
+  const target = path.join(projectDir, relative);
+  fs.rmSync(target, { recursive: true, force: true });
+  const files: LockedFile[] = [];
+  for (const file of walkFiles(source)) {
+    const from = path.join(source, file);
+    const to = path.join(target, file);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(from, to);
+    files.push({ path: file, sha256: sha256(to), bytes: fs.statSync(to).size });
+  }
+  const entry: LockedDependency = { name: input.name, kind: input.kind, version: input.version, path: relative, files };
+  const lock = readLock(projectDir);
+  const kept = lock.dependencies.filter((dep) => !(dep.name === entry.name && dep.kind === entry.kind));
+  writeLock(projectDir, { schema: LOCK_SCHEMA, root: DEPENDENCY_ROOT, dependencies: [...kept, entry] });
+  return entry;
+}
+
+/** 校验落盘与锁文件一致：缺件、摘要不符、夹带多余文件都会说出来。 */
+export function verifyDependencies(projectDir: string): { ok: boolean; problems: string[] } {
+  const problems: string[] = [];
+  const lock = readLock(projectDir);
+  for (const dep of lock.dependencies) {
+    const root = path.join(projectDir, dep.path);
+    if (!fs.existsSync(root)) {
+      problems.push(`缺少依赖目录：${dep.path}`);
+      continue;
+    }
+    const expected = new Set<string>();
+    for (const file of dep.files) {
+      expected.add(file.path);
+      const target = path.join(root, file.path);
+      if (!fs.existsSync(target)) {
+        problems.push(`缺文件：${dep.path}/${file.path}`);
+        continue;
+      }
+      if (sha256(target) !== file.sha256) problems.push(`摘要不一致：${dep.path}/${file.path}`);
+    }
+    for (const file of walkFiles(root)) {
+      if (!expected.has(file)) problems.push(`多出文件：${dep.path}/${file}`);
+    }
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+export function listDependencies(projectDir: string): Array<Omit<LockedDependency, 'files'> & { files: number; bytes: number }> {
+  return readLock(projectDir).dependencies.map((dep) => ({
+    name: dep.name,
+    kind: dep.kind,
+    version: dep.version,
+    path: dep.path,
+    files: dep.files.length,
+    bytes: dep.files.reduce((sum, file) => sum + file.bytes, 0),
+  }));
+}
+
+function parseArgs(argv: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i] as string;
+    if (!token.startsWith('--')) continue;
+    const key = token.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith('--')) out[key] = 'true';
+    else {
+      out[key] = next;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+export function main(argv: readonly string[]): number {
+  const [command, ...rest] = argv;
+  const options = parseArgs(rest);
+  const projectDir = options.project;
+  if (!projectDir) {
+    console.error('缺少 --project <项目目录>');
+    return 2;
+  }
+  if (command === 'install') {
+    const { name, kind, version, source } = options;
+    if (!name || !kind || !version || !source) {
+      console.error('install 需要 --name --kind --version --source');
+      return 2;
+    }
+    if (!DEPENDENCY_KINDS.includes(kind as DependencyKind)) {
+      console.error(`--kind 必须是 ${DEPENDENCY_KINDS.join(' / ')}`);
+      return 2;
+    }
+    const entry = installDependency({ projectDir, name, kind: kind as DependencyKind, version, sourceDir: source });
+    console.log(JSON.stringify({ ok: true, dependency: { ...entry, files: entry.files.length } }));
+    return 0;
+  }
+  if (command === 'verify') {
+    const result = verifyDependencies(projectDir);
+    console.log(JSON.stringify(result, null, 2));
+    return result.ok ? 0 : 1;
+  }
+  if (command === 'list') {
+    console.log(JSON.stringify({ ok: true, dependencies: listDependencies(projectDir) }, null, 2));
+    return 0;
+  }
+  console.error('用法：platform-deps <install|verify|list> --project <项目目录>');
+  return 2;
+}
+
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.exit(main(process.argv.slice(2)));
+  } catch (error) {
+    process.stderr.write('[platform-deps] ' + (error instanceof Error ? error.message : String(error)) + '\n');
+    process.exit(1);
+  }
+}

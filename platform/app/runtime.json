@@ -1,0 +1,18 @@
+{
+  "schema": "kaiwu.app-runtime/1",
+  "description": "应用运行时资源闭包：产品项目运行宿主入口、外壳与页面所需的最小资源集合；版本取仓库 package.json 的 version，不在此重复声明。",
+  "roots": [
+    "platform/app",
+    "platform/frontend",
+    "platform/public/contracts"
+  ],
+  "exclude": [
+    "platform/app/server.ts",
+    "platform/app/evidence.ts",
+    "platform/app/dev-entry.ts",
+    "platform/app/generated",
+    "platform/frontend/evidence",
+    "platform/frontend/evidence.ts",
+    "platform/frontend/AGENTS.md"
+  ]
+}
