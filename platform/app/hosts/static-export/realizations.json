@@ -9,7 +9,7 @@
       "implements": [
         "runtime/RuntimeTopology/static-origin-files"
       ],
-      "entrypoint": "platform/app/hosts/static-export/export.ts",
+      "entrypoint": "platform/app/hosts/static-export/pages.ts",
       "summary": "构建期静态导出宿主：把应用路由渲染为独立静态文件产物，托管在任意静态服务器或 CDN。"
     }
   ]

@@ -8,7 +8,7 @@
  * - 引擎只写 `CONTROLLED_DIR` 内并在本次计划输出的文件、只删上一份清单里登记且本次不再需要的文件，
  *   其余任何文件（含 `src/business/`、`src/domain/` 与未登记文件）一律不碰。
  */
-import { resolveTargetConfig, validateTargetConfig } from '../../public/contracts/model-system/src/index.ts';
+import { resolveTargetConfig, validateTargetConfig, validateModelControlledManifest } from '../../public/contracts/model-system/src/index.ts';
 import type { ModelRealizationEntry, TargetConfig, TargetResolutionOptions } from '../../public/contracts/model-system/src/index.ts';
 import { CONTROLLED_FILE_MARKER, skeletonRenderers } from './skeletons/index.ts';
 import type { SkeletonModuleSpecifiers } from './skeletons/index.ts';
@@ -113,40 +113,32 @@ export function assertSafeControlledPath(path: string, protectedPaths: readonly 
 /** 解析并校验磁盘读出的旧 manifest；格式非法或含越界路径时拒绝执行（0 写入）。 */
 export function parseControlledManifest(input: unknown, protectedPaths: readonly string[] = []): ModelControlledManifest | null {
   if (input === undefined || input === null) return null;
-  const fail = (message: string): never => {
-    throw new TargetSwitchError('MANIFEST_INVALID', [{ code: 'MANIFEST_INVALID', message }]);
-  };
-  if (!isRecord(input) || input.schema !== MODEL_CONTROLLED_MANIFEST_SCHEMA) {
-    return fail(`manifest.schema must be "${MODEL_CONTROLLED_MANIFEST_SCHEMA}"`);
+  const validated = validateModelControlledManifest(input);
+  if (!validated.ok) {
+    throw new TargetSwitchError('MANIFEST_INVALID', validated.errors.map((message) => ({
+      code: 'MANIFEST_INVALID', message,
+    })));
   }
-  if (!isRecord(input.targetConfig)) return fail('manifest.targetConfig must be an object');
-  const parsedTarget = validateTargetConfig(input.targetConfig);
-  if (!parsedTarget.ok) return fail(`manifest.targetConfig invalid: ${parsedTarget.errors.join('；')}`);
-  if (!Array.isArray(input.files)) return fail('manifest.files must be an array');
-  const seen = new Set<string>();
+  const doc = validated.value;
   const files: ModelControlledManifestFile[] = [];
-  for (const item of input.files) {
-    if (!isRecord(item) || typeof item.path !== 'string' || typeof item.sha256 !== 'string') {
-      return fail('manifest.files items must have string path and sha256');
+  const seen = new Set<string>();
+  for (const item of doc.files) {
+    assertSafeControlledPath(item.path, protectedPaths);
+    if (seen.has(item.path)) {
+      throw new TargetSwitchError('MANIFEST_INVALID', [{
+        code: 'MANIFEST_INVALID', message: `Manifest has duplicate file entry: ${item.path}`,
+      }]);
     }
-    try {
-      assertSafeControlledPath(item.path, protectedPaths);
-    } catch (err) {
-      return fail(`manifest contains forbidden file path: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    if (!/^[0-9a-f]{64}$/.test(item.sha256)) return fail(`manifest file sha256 must be 64 lowercase hex chars for "${item.path}"`);
-    if (seen.has(item.path)) return fail(`manifest contains duplicate path "${item.path}"`);
     seen.add(item.path);
     files.push({ path: item.path, sha256: item.sha256 });
   }
   return {
     schema: MODEL_CONTROLLED_MANIFEST_SCHEMA,
-    targetConfig: input.targetConfig as unknown as TargetConfig,
+    targetConfig: { ...doc.targetConfig },
     files,
   };
 }
 
-/** 构造确定性排序的受控清单（sha256 由 Node 执行层计算后传入）。 */
 export function createControlledManifest(
   targetConfig: TargetConfig,
   files: readonly ModelControlledManifestFile[],
@@ -191,8 +183,19 @@ export function createAppShapeCombinationChecker(shapes: readonly AppShapeCombin
   };
 }
 
-function defaultModuleSpecifiers(): SkeletonModuleSpecifiers {
-  return { renderers: 'platform/app/renderers/index.ts', renderModes: 'platform/app/render-modes/index.ts', repoRoot: '.' };
+export function defaultModuleSpecifiers(): SkeletonModuleSpecifiers {
+  return {
+    renderers: '../../deps/app-runtime/entry/renderers.ts',
+    renderModes: '../../deps/app-runtime/entry/render-modes.ts',
+    repoRoot: '.',
+    storageDir: '../../deps/app-runtime/entry/storage',
+    storagePort: '../../deps/app-runtime/entry/storage-port.ts',
+    shellRegistry: '../../deps/app-runtime/entry/shell.ts',
+    clientDir: '../../deps/app-runtime/entry/client',
+    hostDir: '../../deps/app-runtime/entry/host',
+    deployDir: '../../deps/app-runtime/entry/deploy',
+    buildDir: '../../deps/app-runtime/entry/build',
+  };
 }
 
 /**

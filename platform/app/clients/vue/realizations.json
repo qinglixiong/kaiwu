@@ -9,7 +9,7 @@
       "implements": [
         "frontend/RenderFramework/vue"
       ],
-      "entrypoint": "platform/app/clients/vue/index.ts",
+      "entrypoint": "platform/app/clients/vue/app.ts",
       "summary": "Vue 浏览器端客户端运行时：按同一壳契约注入 Vue 页面登记与预览入口，浏览器端挂载运行。"
     }
   ]
