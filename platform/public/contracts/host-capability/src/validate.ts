@@ -14,6 +14,7 @@ import type {
   ProtocolRegistry,
   SecurityConstraintRegistry,
 } from '../types/index.js';
+import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
 
 const ajv = createContractAjv();
 ajv.addSchema(commonSchemaJson as AnySchema);
@@ -34,30 +35,6 @@ const validateCapabilityKeysSchema = requireValidator('urn:kaiwu:schema:capabili
 const validateFeatureKeysSchema = requireValidator('urn:kaiwu:schema:feature-keys:1', 'Feature Keys Registry');
 const validateProtocolRegistrySchema = requireValidator('urn:kaiwu:schema:protocol-registry:1', 'Protocol Registry');
 const validateSecurityConstraintRegistrySchema = requireValidator('urn:kaiwu:schema:security-constraint-registry:1', 'Security Constraint Registry');
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
-  return compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message);
-}
-
-function diagnosticPointer(error: ErrorObject): string | undefined {
-  let pointer = error.instancePath;
-  const params = error.params as Record<string, unknown>;
-  const property = error.keyword === 'required'
-    ? params.missingProperty
-    : error.keyword === 'additionalProperties'
-      ? params.additionalProperty
-      : undefined;
-  if (typeof property === 'string') {
-    pointer += '/' + property.replace(/~/g, '~0').replace(/\//g, '~1');
-  }
-  return pointer || undefined;
-}
 
 function diagnosticMessage(error: ErrorObject): string {
   switch (error.keyword) {

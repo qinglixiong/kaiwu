@@ -1,8 +1,7 @@
 import type { Diagnostic, Result } from '../../shared/types/index.js';
+import { compareDiagnostics } from '../../shared/src/diagnostics.ts';
 
-export function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
+export { compareText } from '../../shared/src/diagnostics.ts';
 
 export function diagnostic(code: string, message: string, pointer?: string): Diagnostic {
   return {
@@ -22,8 +21,7 @@ export function failMany<T = never>(diagnostics: Diagnostic[]): Result<T> {
   for (const item of diagnostics) unique.set((item.pointer ?? '') + '\0' + item.code + '\0' + item.message, item);
   return {
     ok: false,
-    diagnostics: [...unique.values()].sort((a, b) =>
-      compareText(a.pointer ?? '', b.pointer ?? '') || compareText(a.code, b.code) || compareText(a.message, b.message)),
+    diagnostics: [...unique.values()].sort(compareDiagnostics),
   };
 }
 

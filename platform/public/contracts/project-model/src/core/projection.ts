@@ -3,6 +3,7 @@ import type { ProjectManifest } from '../../types/index.js';
 import { analyzeProjectManifest } from './analyze.ts';
 import type { ProjectGraph } from './graph.ts';
 import type { ResolvedLocations } from '../node/locations.ts';
+import { deepFreeze } from '../../../shared/src/freeze.ts';
 
 export interface ProjectProjectionOptions {
   /** Source label recorded in provenance; defaults to the Project Manifest file name. */
@@ -100,14 +101,6 @@ function compareText(a: string, b: string): number {
 
 function sorted(values: readonly string[]): readonly string[] {
   return [...values].sort(compareText);
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
-  }
-  return value;
 }
 
 function failure<T>(code: string, message: string, pointer?: string): Result<T> {

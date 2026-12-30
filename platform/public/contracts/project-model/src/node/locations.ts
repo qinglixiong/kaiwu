@@ -14,6 +14,7 @@ import {
 import { isPathWithin, parseProjectRelativePath } from './location-path.ts';
 import { createBudgetUsage, isBudgetUsageValid, type BudgetUsage } from '../core/budget.ts';
 import { resolveSourcePolicy, validateModuleEntrypoints, type ResolvedSourceFile } from './source-policy.ts';
+import { deepFreeze } from '../../../shared/src/freeze.ts';
 
 export type LocationResolutionBudget = LocationWalkBudget;
 
@@ -60,14 +61,6 @@ function validBudget(budget: LocationResolutionBudget): boolean {
     && Number.isSafeInteger(budget.maxEntries) && budget.maxEntries > 0
     && Number.isSafeInteger(budget.maxDepth) && budget.maxDepth >= 0
     && Number.isSafeInteger(budget.maxBytes) && budget.maxBytes > 0;
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
-  }
-  return value;
 }
 
 /** Resolve declared Project Locations without reading file contents or executing project commands. */
