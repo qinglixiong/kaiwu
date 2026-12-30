@@ -14,7 +14,7 @@ import {
   uninstallAsset,
   loadAssetManifest,
   formatDiffReport,
-} from './copy-asset.ts';
+} from './copy-asset/core.ts';
 import { generateUuidV7 } from '../public/contracts/project-model/src/index.ts';
 import type {
   CheckReport,
@@ -23,7 +23,7 @@ import type {
   UninstallOptions,
   UninstallResult,
   UpgradeResult,
-} from './copy-asset.ts';
+} from './copy-asset/core.ts';
 import { buildAssetCatalog, REPO_ROOT } from './asset-catalog.ts';
 import type { AssetCatalog } from './asset-catalog.ts';
 import { loadConfig, repoPath } from '../../tooling/workspace/workspace.ts';

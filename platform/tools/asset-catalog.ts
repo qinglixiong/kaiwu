@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadAssetManifest } from './copy-asset.ts';
+import { loadAssetManifest } from './copy-asset/core.ts';
 interface ManifestEntry {
   asset: string; version?: string; semver?: string; source: string; side?: string;
   contractSurface?: boolean; removable?: boolean; legacySource?: boolean;
