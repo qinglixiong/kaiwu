@@ -1,60 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { modelRef, targetsOf, validateModelGraph } from '../../shared/index.ts';
-import { loadRuntimeModelFragment } from '../load.ts';
-import type { DeploymentTargetModel, HostRuntimeModel } from '../types.ts';
+import {
+  NETWORK_EXPOSURE_SPECS, RENDER_PIPELINE_SPECS, loadRuntimeRealizationFragment,
+  loadRuntimeSpecificationFragment, validateNetworkExposure,
+  type DeploymentTargetRealization, type RenderPipelineSpec,
+} from '../index.ts';
+import { assertValidModelGraph, implementationsOf, modelRef } from '../../shared/index.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
-test('D4 运行域模型片段严格闭合零错误，SourceRef 真实存在', () => {
-  const f = loadRuntimeModelFragment(repoRoot);
-  assert.deepEqual(validateModelGraph({ nodes: f.nodes, edges: f.edges }), []);
-  for (const n of f.nodes) {
-    assert.equal(n.meta.ref.group, 'runtime');
-    assert.equal(fs.existsSync(path.join(repoRoot, n.meta.source.path)), true, n.meta.source.path);
-  }
+test('渲染管线按正交特征建模：4 种规范管线维度独立，流式岛屿管线即使 0 实现也在规范层完整存在', () => {
+  assert.equal(RENDER_PIPELINE_SPECS.length, 4);
+  const streaming = RENDER_PIPELINE_SPECS.find((r) => r.pipelineId === 'streaming-islands') as RenderPipelineSpec;
+  assert.equal(streaming.streaming, true);
+  assert.equal(streaming.hydration, 'partial-islands');
+  assert.equal(streaming.serverRenderAtRequest, true);
+
+  const spec = loadRuntimeSpecificationFragment();
+  assertValidModelGraph({ nodes: spec.nodes, edges: spec.edges });
 });
 
-test('D4 宿主运行时：node-http 长驻、static-export 非长驻、worker 为保留位；AppShape 组合边连真实宿主', () => {
-  const f = loadRuntimeModelFragment(repoRoot);
-  const graph = { nodes: f.nodes, edges: f.edges };
-  const host = (name: string) => f.nodes.find((n) => n.meta.ref.kind === 'HostRuntime' && n.meta.ref.name === name)!;
-  assert.equal((host('node-http').model as HostRuntimeModel).longRunning, true);
-  assert.equal((host('static-export').model as HostRuntimeModel).longRunning, false);
-  assert.equal(host('worker').meta.status, 'reserved');
+test('网络暴露正交解耦：开公网跑在自有服务器(public-internet + self-hosted-server)合法，且强制 TLS', () => {
+  const publicSelfHosted = NETWORK_EXPOSURE_SPECS.find((n) => n.exposureId === 'public-on-self-hosted')!;
+  assert.equal(publicSelfHosted.reachability, 'public-internet');
+  assert.equal(publicSelfHosted.hostingLocation, 'self-hosted-server');
+  assert.equal(publicSelfHosted.requiresTls, true);
+  assert.deepEqual(validateNetworkExposure(publicSelfHosted), []);
 
-  const ssrHosts = targetsOf(graph, modelRef('runtime', 'AppShape', 'ssr'), 'composes').map((n) => n.meta.ref.name);
-  assert.deepEqual(ssrHosts, ['node-http']);
-  const staticHosts = targetsOf(graph, modelRef('runtime', 'AppShape', 'static'), 'composes').map((n) => n.meta.ref.name);
-  assert.deepEqual(staticHosts, ['static-export']);
+  // 公网不配 HTTPS 会被安全校验拦截。
+  assert.ok(validateNetworkExposure({ reachability: 'public-internet', requiresTls: false, requiresPublicAuthz: false }).length === 1);
 });
 
-test('D4 部署目标：区分"云厂商边缘托管"与"开公网但跑在自有主机"，保留位状态来自 manifest maturity', () => {
-  const f = loadRuntimeModelFragment(repoRoot);
-  const cf = f.nodes.find((n) => n.meta.ref.kind === 'DeploymentTarget' && n.meta.ref.name === 'cloudflare')!;
-  const node = f.nodes.find((n) => n.meta.ref.kind === 'DeploymentTarget' && n.meta.ref.name === 'node-host')!;
-  const cfm = cf.model as DeploymentTargetModel;
-  const nm = node.model as DeploymentTargetModel;
-  assert.equal(cfm.infrastructureClass, 'cloud-provider');
-  assert.equal(cfm.publicByDefault, true);
-  assert.equal(cf.meta.status, 'available');
-  assert.equal(nm.infrastructureClass, 'self-host-process');
-  assert.equal(nm.publicByDefault, false);
-  assert.equal(node.meta.status, 'reserved');
-  assert.ok(node.meta.summary.includes('不等于必须放在云厂商'));
-});
+test('运行与部署实现层如实反映登记表与成熟度：node-http 长驻可用，cloudflare 为 fake-host-verified 含真实账号 knownGaps，node-host reserved', () => {
+  const spec = loadRuntimeSpecificationFragment();
+  const real = loadRuntimeRealizationFragment(repoRoot);
+  const graph = assertValidModelGraph({ nodes: [...spec.nodes, ...real.nodes], edges: [...spec.edges, ...real.edges] });
 
-test('D4 发布物与环境契约：发布资产数与磁盘资产清单分开统计，环境为开放字符串标签', () => {
-  const f = loadRuntimeModelFragment(repoRoot);
-  const rel = f.nodes.find((n) => n.meta.ref.kind === 'Release')!.model as { assetCount: number; profileCount: number };
-  const relJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'platform/releases/manifest.json'), 'utf8')) as { assets: unknown[]; profiles: unknown[] };
-  assert.equal(rel.assetCount, relJson.assets.length);
-  assert.equal(rel.profileCount, relJson.profiles.length);
+  assert.equal(implementationsOf(graph, modelRef('runtime', 'RuntimeTopology', 'node-server-process')).length >= 1, true);
+  const cf = graph.nodes.find((n) => n.meta.ref.kind === 'DeploymentTarget' && n.meta.ref.name === 'cloudflare')!.model as DeploymentTargetRealization;
+  assert.equal(cf.status, 'available');
+  assert.equal(cf.maturityLevel, 'fake-host-verified');
+  assert.ok(cf.knownGaps.some((g) => g.includes('真实 Cloudflare')));
 
-  const env = f.nodes.find((n) => n.meta.ref.kind === 'Environment')!.model as { openEnum: boolean; examples: string[] };
-  assert.equal(env.openEnum, true);
-  assert.ok(env.examples.includes('staging'));
+  const nodeHost = graph.nodes.find((n) => n.meta.ref.kind === 'DeploymentTarget' && n.meta.ref.name === 'node-host')!.model as DeploymentTargetRealization;
+  assert.equal(nodeHost.status, 'reserved');
+  assert.equal(nodeHost.supportedHostingLocations[0], 'self-hosted-server');
 });
