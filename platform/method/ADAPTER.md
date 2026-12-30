@@ -65,7 +65,7 @@
 | 上游 | 本环境 | 状态 |
 |---|---|---|
 | `cursor-team-kit` 的 `control-ui` / `control-cli` | 本机 GUI 用 `omni_device_use`；Web 用 Playwright | 替代 |
-| `create-verification-skill` 生成 `.cursor/skills/verify-<app>/` | 生成到 `platform/method/verify-kaiwu/`，并装到本机 skills 目录 | 替代 |
+| `create-verification-skill` 生成 `.cursor/skills/verify-<app>/` | 按需由该技能生成验证 Skill 并装到本机 skills 目录；仓库内不预置尚未生成的固定目录 | 可用（按需生成） |
 | kaiwu 已有的 `platform/frontend/evidence` | 作为前端资产的运行时验证底座直接复用 | 可用 |
 | 形式化验证（TLA+，`statechart` 主路径） | **TLC 已实测可用**：java 24 + `tla2tools.jar` 1.7.4。jar 的 sha256 与 `statechart/scripts/run.ts` 里写死的校验值一致，最小规范跑出 5 states / 0 error / 4s。取 jar：`curl -fsSL -o /tmp/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar`，跑法：`java -cp /tmp/tla2tools.jar tlc2.TLC -config <name>.cfg <name>.tla`。注意 pstack 脚本默认用 `mise` 装工具链，本机无 mise，需手动设 `TLA2TOOLS` 与 `JAVA` | 可用 |
 | Lean 4 路径（`statechart/scripts/lean/`） | 需 Lean 4.34.1 + lake，本机均未安装 | 走这条写 `skip: 缺 Lean 4 运行时`；不下载（数百 MB，与当前需求不成比例） |
