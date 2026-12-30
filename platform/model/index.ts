@@ -10,3 +10,4 @@ export { loadRuntimeModelFragment } from './runtime/load.ts';
 export { loadCompositionModelFragment } from './composition/load.ts';
 export { materializeCompositionSpec } from './composition/spec-node.ts';
 export * from './graph.ts';
+export * from './learning-journey.ts';
