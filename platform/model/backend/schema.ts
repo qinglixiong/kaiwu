@@ -1,6 +1,8 @@
 /** 数据实体与迁移规范的纯函数推导：把 DataEntitySpec 转成行 JSON Schema、校验 expand-contract 迁移顺序。 */
 import type { JsonSchema } from '../shared/index.ts';
 import type { DataEntitySpec, DataFieldSpec, MigrationSpec } from './types.ts';
+import type { EntityRowByEntityId } from './generated/entity-rows.generated.ts';
+import { validateValueAgainstSchema } from '../shared/index.ts';
 
 export function fieldToJsonSchema(field: DataFieldSpec): JsonSchema {
   const base: JsonSchema =
@@ -87,4 +89,18 @@ export function validateMigrationPlan(migration: MigrationSpec): string[] {
     errors.push(`迁移 ${migration.migrationId}: 不可逆迁移必须写明回滚补偿方案 rollbackPlan`);
   }
   return errors;
+}
+
+/** 由生成类型约束的实体主键联合（类型来自 entity-rows.generated.ts，随规范 Schema 自动同步）。 */
+export type KnownEntityId = keyof EntityRowByEntityId;
+
+/** 按实体 id 校验一行数据的运行时 Schema 守卫，编译期返回类型收窄到对应生成实体行类型。 */
+export function validateEntityRowById<K extends KnownEntityId>(
+  entityId: K,
+  row: unknown,
+  allEntities: readonly DataEntitySpec[],
+): row is EntityRowByEntityId[K] {
+  const entity = allEntities.find((e) => e.entityId === entityId);
+  if (!entity) return false;
+  return validateValueAgainstSchema(row, entityRowJsonSchema(entity)).length === 0;
 }
