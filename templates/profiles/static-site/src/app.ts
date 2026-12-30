@@ -1,10 +1,10 @@
 /**
  * 页面根组件：只消费平台组件资产的公开入口与 React 官方薄绑定，不手写资产类名与结构。
- * 组件结构由 `assets/components/*` 的唯一实现产出，本文件只负责业务状态（对话框开合与累计次数）。
+ * 组件结构由平台依赖里的唯一实现产出，本文件只负责业务状态（对话框开合与累计次数）。
  */
 import * as React from 'react';
-import { createReactButtonBinding, type ReactButtonProps } from '../assets/button/index.ts';
-import { createReactDialogBinding, type ReactDialogProps } from '../assets/dialog/index.ts';
+import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';
+import { createReactDialogBinding, type ReactDialogProps } from '#kaiwu/dialog';
 
 /** 组件绑定返回的是节点结构，与 JSX 的元素类型只有运行时等价：这里统一收敛一个宽松的建节点入口。 */
 const h = React.createElement as unknown as (
@@ -17,7 +17,7 @@ const h = React.createElement as unknown as (
 const Button = createReactButtonBinding(React) as unknown as (props?: ReactButtonProps, label?: string | number) => React.ReactElement;
 const Dialog = createReactDialogBinding(React) as unknown as (props?: ReactDialogProps) => React.ReactElement;
 
-const TITLE = '{{title}}';
+export const TITLE = '{{title}}';
 
 export function App(): React.ReactElement {
   const [open, setOpen] = React.useState(false);

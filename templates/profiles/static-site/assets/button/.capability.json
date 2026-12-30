@@ -1,6 +1,0 @@
-{
-  "version": "0.5.0",
-  "source": "platform/frontend/components/button",
-  "contractSurface": true,
-  "removable": true
-}
