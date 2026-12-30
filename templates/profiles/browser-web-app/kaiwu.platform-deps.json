@@ -1,0 +1,25 @@
+{
+  "schema": "kaiwu.template-platform-deps/1",
+  "description": "浏览器应用模板消费平台运行时与资产：页面声明、宿主文档骨架、组件与令牌都按依赖取。",
+  "dependencies": [
+    {
+      "name": "app-runtime",
+      "kind": "app-runtime"
+    },
+    {
+      "name": "button",
+      "kind": "assets",
+      "source": "platform/frontend/components/button"
+    },
+    {
+      "name": "dialog",
+      "kind": "assets",
+      "source": "platform/frontend/components/dialog"
+    },
+    {
+      "name": "cockpit-tokens",
+      "kind": "assets",
+      "source": "platform/frontend/tokens/cockpit-tokens"
+    }
+  ]
+}

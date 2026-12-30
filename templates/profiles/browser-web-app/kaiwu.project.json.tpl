@@ -119,19 +119,19 @@
     {
       "assetId": "button",
       "assetVersion": "0.5.0",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-button"
     },
     {
       "assetId": "dialog",
       "assetVersion": "0.5.0",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-dialog"
     },
     {
       "assetId": "cockpit-tokens",
       "assetVersion": "0.3.1",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-cockpit-tokens"
     }
   ],

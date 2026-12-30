@@ -3,8 +3,8 @@
  * 组件结构与外观只消费 `assets/components/*` 的公开入口与 React 官方薄绑定。
  */
 import * as React from 'react';
-import { createReactButtonBinding, type ReactButtonProps } from '../assets/button/index.ts';
-import { createReactDialogBinding, type ReactDialogProps } from '../assets/dialog/index.ts';
+import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';
+import { createReactDialogBinding, type ReactDialogProps } from '#kaiwu/dialog';
 import { addItem, createInitialState } from './model.ts';
 import type { AppState } from './model.ts';
 
@@ -17,7 +17,7 @@ const h = React.createElement as unknown as (
 const Button = createReactButtonBinding(React) as unknown as (props?: ReactButtonProps, label?: string | number) => React.ReactElement;
 const Dialog = createReactDialogBinding(React) as unknown as (props?: ReactDialogProps) => React.ReactElement;
 
-const TITLE = '{{title}}';
+export const TITLE = '{{title}}';
 
 export function App(): React.ReactElement {
   const [state, setState] = React.useState<AppState>(createInitialState());
