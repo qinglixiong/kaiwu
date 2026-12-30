@@ -13,7 +13,8 @@ import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, 
 import { DEFAULT_CLIENT_RUNTIME } from '../../clients/index.ts';
 import { createAppDocumentHost } from '../../host.ts';
 import { installConsoleModules } from '../../platform-modules.ts';
-import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from '../../render.ts';
+import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, contextFingerprint, renderNavigationUpdate, renderShellDocument } from '../../render.ts';
+import { memoized } from '../../fs-track.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from '../../assets.ts';
 import type { AppContext, ModulePageEntry, RenderMode } from '../../types.ts';
 import * as React from 'react';
@@ -53,8 +54,19 @@ export interface AppServerHandle {
   workspaceRoot?: string;
 }
 
+/** 已序列化 JSON 文本按不可变响应对象实例复用：上游 memoized 返回同一实例时免每次重跑 JSON.stringify，字节完全一致。 */
+const jsonTextCache = new WeakMap<object, string>();
+
 function sendJson(res: http.ServerResponse, status: number, value: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  if (value !== null && typeof value === 'object') {
+    const cached = jsonTextCache.get(value);
+    if (cached !== undefined) { res.end(cached); return; }
+    const text = JSON.stringify(value);
+    jsonTextCache.set(value, text);
+    res.end(text);
+    return;
+  }
   res.end(JSON.stringify(value));
 }
 
@@ -284,13 +296,18 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         if (loadShellLayout(layoutId, frontendDir).layout === null) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
         const params: Record<string, string> = {};
         for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
+        const paramsKey = JSON.stringify(Object.entries(params).sort());
         const Page = pageEntry(routeId);
-        const loaded = Page === undefined ? null : renderModulePageData(Page, ctx, params);
-        if (loaded === null) {
+        if (Page === undefined) {
           sendJson(res, 409, { error: `路由 ${routeId} 没有页面登记，无法按数据渲染。`, route: routeId });
           return;
         }
-        sendJson(res, 200, { route: routeId, title: loaded.title, data: loaded.data, navigation: renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir) });
+        // 与文档缓存同一失效口径：contextFingerprint 兜住 ctx 派生变化，渲染期 track* 依赖由 fs-track 登记并上抛。
+        const payload = memoized(`api-data:${contextFingerprint(ctx)}:${layoutId}:${routeId}:${paramsKey}:${frontendDir}`, () => {
+          const loaded = renderModulePageData(Page, ctx, params)!;
+          return { route: routeId, title: loaded.title, data: loaded.data, navigation: renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir) };
+        });
+        sendJson(res, 200, payload);
         return;
       }
 

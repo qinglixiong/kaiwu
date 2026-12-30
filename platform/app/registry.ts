@@ -35,6 +35,9 @@ export function configureAppModules(modules: readonly KaiwuModule[]): void {
   if (modules.length === 0) throw new Error('应用清单不能为空：至少声明一个模块');
   activeModules = Object.freeze([...modules]);
   cachedRegistry = undefined;
+  dynamicRegistries = new WeakMap();
+  navigationResolutions = new WeakMap();
+  shellProfiles = new Map();
 }
 
 function registrationFor(mod: KaiwuModule, ctx?: AppContext): ModuleRegistration {
@@ -43,6 +46,10 @@ function registrationFor(mod: KaiwuModule, ctx?: AppContext): ModuleRegistration
 }
 
 let cachedRegistry: NavigationRegistry | undefined;
+/** 纯派生的实例缓存：键是不可变输入实例，模块清单重配时直接换表，旧实例随 GC 回收。 */
+let dynamicRegistries = new WeakMap<AppContext, NavigationRegistry>();
+let navigationResolutions = new WeakMap<AppContext, Map<string, NavigationResolution>>();
+let shellProfiles = new Map<string, ShellProjectProfile>();
 
 /** 静态注册表：用于健康检查、路由归属与默认路由；不依赖运行上下文。 */
 export function appRegistry(): NavigationRegistry {
@@ -53,11 +60,19 @@ export function appRegistry(): NavigationRegistry {
 
 /** 动态导航注册表：合并模块按当前上下文生成的导航树（如资产中心局部导航）。 */
 export function navigationRegistry(ctx: AppContext): NavigationRegistry {
-  return createNavigationRegistry(activeModules.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
+  const hit = dynamicRegistries.get(ctx);
+  if (hit !== undefined) return hit;
+  const registry = createNavigationRegistry(activeModules.map((mod) => registrationFor(mod, ctx)), { knownSlots: SHELL_SLOT_IDS });
+  dynamicRegistries.set(ctx, registry);
+  return registry;
 }
 
 export function appShellProfile(layoutId = 'console'): ShellProjectProfile {
-  return buildShellProfile(activeModules, layoutId);
+  const hit = shellProfiles.get(layoutId);
+  if (hit !== undefined) return hit;
+  const profile = buildShellProfile(activeModules, layoutId);
+  shellProfiles.set(layoutId, profile);
+  return profile;
 }
 
 export function appFilterContext(ctx: AppContext): NavigationFilterContext {
@@ -67,7 +82,15 @@ export function appFilterContext(ctx: AppContext): NavigationFilterContext {
 
 /** 统一导航解析：业务只声明一棵树，导航根、局部导航、激活路径与面包屑由平台在此解析。 */
 export function appNavigation(ctx: AppContext, location: NavigationLocation): NavigationResolution {
-  return resolveNavigation(navigationRegistry(ctx), location, appFilterContext(ctx));
+  // 解析是纯函数（registry, location, filter）：ctx 由 fs-track 派生，底层文件一改 ctx 实例即换，按实例复用不会吃到旧值。
+  const key = `${ctx.mode}\u0000${location.routeId}\u0000${location.params === undefined ? '' : JSON.stringify(Object.entries(location.params).sort())}`;
+  let byLocation = navigationResolutions.get(ctx);
+  const hit = byLocation?.get(key);
+  if (hit !== undefined) return hit;
+  const resolution = resolveNavigation(navigationRegistry(ctx), location, appFilterContext(ctx));
+  if (byLocation === undefined) { byLocation = new Map(); navigationResolutions.set(ctx, byLocation); }
+  byLocation.set(key, resolution);
+  return resolution;
 }
 
 export function moduleForRoute(routeId: string): KaiwuModule | undefined {
@@ -108,6 +131,25 @@ export function renderModulePage(
   const data = Page.load(ctx, params);
   const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
   return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)));
+}
+
+/** SSR 文档内部一次装载同时产出服务端视图与客户端载荷，避免同一请求把 Page.load 跑两遍。 */
+export function renderRouteWithData(
+  ctx: AppContext,
+  routeId: string,
+  params?: Readonly<Record<string, string>>,
+): { page: ModulePageResult; loaded: { title: string; data: unknown } | null } {
+  const Page = moduleForRoute(routeId)?.pages[routeId];
+  if (Page === undefined || !canAccessRoute(appRegistry(), routeId, appFilterContext(ctx))) {
+    return { page: renderRoute(ctx, routeId, params), loaded: null };
+  }
+  const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
+  const data = Page.load(ctx, params);
+  const title = pageTitle(Page, data);
+  return {
+    page: pageResult(title, renderer.group(Page.view(data as never))),
+    loaded: { title, data },
+  };
 }
 
 /** 页面数据（客户端导航用）：返回可序列化的页面数据，视图由客户端用同一份组件渲染。 */

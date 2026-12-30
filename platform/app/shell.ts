@@ -1,5 +1,5 @@
 /** 统一应用槽位装配（composition root）：加载布局槽位声明、生成项目 Profile 并执行切布局预检。 */
-import { trackReadText } from './fs-track.ts';
+import { memoized, trackReadText } from './fs-track.ts';
 import path from 'node:path';
 import {
   BASELINE_FEATURES,
@@ -26,39 +26,43 @@ export interface ShellLayoutLoadResult {
 
 /** 读取单套布局的标准槽位声明：layouts/<layoutId>/appearance/capabilities.json。 */
 export function loadShellLayout(layoutId: string, frontendDir: string): ShellLayoutLoadResult {
-  const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/capabilities.json');
-  let raw: unknown;
-  try {
-    raw = JSON.parse(trackReadText(file)) as unknown;
-  } catch {
-    return { layout: null, adapter: nativeShellAdapter, errors: [`无法读取布局槽位声明：${file}`] };
-  }
-  const validation = validateShellLayout(raw);
-  if (!validation.ok) return { layout: null, adapter: nativeShellAdapter, errors: validation.errors };
-  const layout = raw as ShellLayoutDeclaration;
-  if (layout.layout !== layoutId) return { layout: null, adapter: nativeShellAdapter, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
-  let adapter: ShellAdapter;
-  try {
-    adapter = resolveShellAdapter(layout.adapter);
-  } catch (error) {
-    return { layout: null, adapter: nativeShellAdapter, errors: [(error as Error).message] };
-  }
-  return { layout, adapter, errors: [] };
+  return memoized(`shell-layout:${layoutId}:${frontendDir}`, () => {
+    const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/capabilities.json');
+    let raw: unknown;
+    try {
+      raw = JSON.parse(trackReadText(file)) as unknown;
+    } catch {
+      return { layout: null, adapter: nativeShellAdapter, errors: [`无法读取布局槽位声明：${file}`] };
+    }
+    const validation = validateShellLayout(raw);
+    if (!validation.ok) return { layout: null, adapter: nativeShellAdapter, errors: validation.errors };
+    const layout = raw as ShellLayoutDeclaration;
+    if (layout.layout !== layoutId) return { layout: null, adapter: nativeShellAdapter, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
+    let adapter: ShellAdapter;
+    try {
+      adapter = resolveShellAdapter(layout.adapter);
+    } catch (error) {
+      return { layout: null, adapter: nativeShellAdapter, errors: [(error as Error).message] };
+    }
+    return { layout, adapter, errors: [] };
+  });
 }
 
 /** 读取单套布局的导航承载能力声明：layouts/<layoutId>/appearance/navigation.json（kaiwu.navigation-layout/1）。 */
 export function loadNavigationCapabilities(layoutId: string, frontendDir: string): NavigationLayoutCapabilities | null {
-  const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/navigation.json');
-  let raw: unknown;
-  try {
-    raw = JSON.parse(trackReadText(file)) as unknown;
-  } catch {
-    return null;
-  }
-  const validation = validateNavigationLayoutCapabilities(raw);
-  if (!validation.ok) return null;
-  const capabilities = raw as NavigationLayoutCapabilities;
-  return capabilities.layout === layoutId ? capabilities : null;
+  return memoized(`navigation-capabilities:${layoutId}:${frontendDir}`, () => {
+    const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/navigation.json');
+    let raw: unknown;
+    try {
+      raw = JSON.parse(trackReadText(file)) as unknown;
+    } catch {
+      return null;
+    }
+    const validation = validateNavigationLayoutCapabilities(raw);
+    if (!validation.ok) return null;
+    const capabilities = raw as NavigationLayoutCapabilities;
+    return capabilities.layout === layoutId ? capabilities : null;
+  });
 }
 
 /** 平台当前装配所需布局；声明无效时明确失败，不做静默兜底。 */
@@ -100,11 +104,21 @@ export function preflightTargetLayout(profile: ShellProjectProfile, frontendDir:
 }
 
 /** 渲染前断言：当前布局声明合法且满足平台所有页面的语义槽位/壳能力需求。 */
+const shellReadyCache = new WeakMap<ShellProjectProfile, Map<string, ShellLayoutDeclaration>>();
+
 export function assertShellReady(profile: ShellProjectProfile, frontendDir: string, layoutId = profile.layout): ShellLayoutDeclaration {
+  const key = `${layoutId}\u0000${frontendDir}`;
+  const cached = shellReadyCache.get(profile)?.get(key);
+  // 每次仍经 loadShellLayout（fs-track 记忆），确保命中路径也把布局文件依赖上抛给外层派生；只有 preflight 纯计算走实例复用。
+  const loaded = loadShellLayout(layoutId, frontendDir);
+  if (cached !== undefined && loaded.layout === cached) return cached;
   const { layout, result } = preflightTargetLayout(profile, frontendDir, layoutId);
   if (!layout || !result.ok) {
     throw new Error(`布局 ${layoutId} 不满足当前应用需求：${result.diagnostics.map((item) => item.message).join('；')}`);
   }
+  let byLayout = shellReadyCache.get(profile);
+  if (!byLayout) { byLayout = new Map(); shellReadyCache.set(profile, byLayout); }
+  byLayout.set(key, layout);
   return layout;
 }
 
