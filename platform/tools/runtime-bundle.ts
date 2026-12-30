@@ -25,6 +25,7 @@ export const RUNTIME_ANCHOR = 'deps/app-runtime';
 const PACKAGE_EXPORTS: Readonly<Record<string, string>> = {
   './host': './platform/app/host.ts',
   './page-definition': './platform/app/page-definition.ts',
+  './product-document': './platform/app/product-document.ts',
   './product-host': './platform/app/product-host.ts',
   './app-context': './platform/app/app-context.ts',
   './platform-modules': './platform/app/platform-modules.ts',

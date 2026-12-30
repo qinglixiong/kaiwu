@@ -3,6 +3,7 @@
  * 组件结构由平台依赖里的唯一实现产出，本文件只负责业务状态（对话框开合与累计次数）。
  */
 import * as React from 'react';
+import { TITLE } from './meta.ts';
 import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';
 import { createReactDialogBinding, type ReactDialogProps } from '#kaiwu/dialog';
 
@@ -17,7 +18,6 @@ const h = React.createElement as unknown as (
 const Button = createReactButtonBinding(React) as unknown as (props?: ReactButtonProps, label?: string | number) => React.ReactElement;
 const Dialog = createReactDialogBinding(React) as unknown as (props?: ReactDialogProps) => React.ReactElement;
 
-export const TITLE = '{{title}}';
 
 export function App(): React.ReactElement {
   const [open, setOpen] = React.useState(false);

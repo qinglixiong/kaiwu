@@ -98,18 +98,26 @@ export async function compileSingleModule(options: { root: string; src: string; 
 
 /**
  * 把浏览器入口打成单个 IIFE（框架运行时随包内联）；`react` 打开 React JSX 转换。
+ * 返回打包结果文本：给 `outfile` 时同时落盘，不给时只返回（文档内联脚本的形态用）。
  * esbuild 只在真正打包的形态按需加载：纯编译的产物不因此多一条构建期依赖。
  */
-export async function bundleBrowserEntry(options: { entry: string; outfile: string; react?: boolean }): Promise<void> {
+export async function bundleBrowserEntry(options: { entry: string; outfile?: string; react?: boolean }): Promise<string> {
   const { build } = await import('esbuild');
-  await build({
+  const result = await build({
     entryPoints: [options.entry],
-    outfile: options.outfile,
+    outfile: options.outfile ?? 'bundle.js',
     bundle: true,
     format: 'iife',
     platform: 'browser',
     target: 'es2022',
+    write: false,
     ...(options.react === true ? { jsx: 'transform' as const, jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment' } : {}),
     logLevel: 'silent',
   });
+  const code = result.outputFiles?.[0]?.text ?? '';
+  if (options.outfile !== undefined) {
+    await mkdir(dirname(options.outfile), { recursive: true });
+    await writeFile(options.outfile, code, 'utf8');
+  }
+  return code;
 }

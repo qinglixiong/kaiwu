@@ -7,10 +7,11 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderProductDocument } from '#kaiwu/product-host';
+import { renderProductDocument } from '#kaiwu/product-document';
 import { createPageResolver } from '#kaiwu/page-definition';
 import { DEFAULT_RENDERER } from '#kaiwu/renderers';
 import { PRODUCT_STYLESHEETS, assetFile, bundleBrowserEntry, compileModules } from '#kaiwu/build-support';
+import { TITLE } from './src/meta.ts';
 import { pages } from './src/pages.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +20,7 @@ const outDir = join(root, 'dist');
 
 const resolvePage = createPageResolver(pages, {
   render: DEFAULT_RENDERER,
-  fallbackTitle: '{{title}}',
+  fallbackTitle: TITLE,
 });
 
 export async function build(): Promise<string[]> {
@@ -27,12 +28,10 @@ export async function build(): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
   const written: string[] = [...await compileModules({ root, srcDir, outDir })];
 
-  await bundleBrowserEntry({ entry: join(srcDir, 'main.ts'), outfile: join(outDir, 'app.js'), react: true });
-  written.push(relative(root, join(outDir, 'app.js')));
-
+  // 客户端脚本内联进文档：产物自包含，双击用浏览器打开即可运行，不再额外落一份 app.js。
+  const client = await bundleBrowserEntry({ entry: join(srcDir, 'main.ts'), react: true });
   const document = await resolvePage(new URL('/', 'https://static.kaiwu.local'));
   if (document === null) throw new Error('站点首页没有对应的页面声明：/');
-  const client = await readFile(join(outDir, 'app.js'), 'utf8');
   await writeFile(join(outDir, 'index.html'), renderProductDocument(document, { base: './', inlineClient: client }), 'utf8');
   written.push(relative(root, join(outDir, 'index.html')));
 
