@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "dialog",
-  "version": "0.4.0",
   "kind": "component",
   "category": "component",
   "title": "对话框",

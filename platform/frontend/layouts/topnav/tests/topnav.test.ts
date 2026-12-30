@@ -142,7 +142,7 @@ describe('topnav 布局资产', () => {
 
   it('资产预览故事声明覆盖槽位、三端与主题，不保留静态示例页', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ASSET, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
-    assert.equal(manifest.version, '0.3.0');
+    assert.match(manifest.version, /^\d+\.\d+\.\d+$/, '资产版本必须是 SemVer');
     assert.equal(manifest.preview?.stories, 'stories/topnav-shell.json');
     const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as {
       schema: string; asset: string; version: string; kind: string; category: string;
@@ -151,7 +151,6 @@ describe('topnav 布局资产', () => {
     };
     assert.equal(catalog.schema, 'kaiwu.asset-preview/1');
     assert.equal(catalog.asset, 'topnav');
-    assert.equal(catalog.version, manifest.version);
     assert.equal(catalog.kind, 'layout');
     assert.equal(catalog.category, 'app-shell');
     assert.deepEqual(Object.keys(catalog.ends), ['desktop', 'tablet', 'mobile']);

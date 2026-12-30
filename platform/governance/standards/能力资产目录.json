@@ -119,7 +119,7 @@
     },
     {
       "asset": "view-bindings",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "platform/frontend/bindings/view-bindings",
       "sourceExists": true,
       "legacySource": false,
@@ -149,7 +149,7 @@
     },
     {
       "asset": "button",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -182,7 +182,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "source": "platform/frontend/components/cascade-dropdown",
       "sourceExists": true,
       "legacySource": false,
@@ -215,7 +215,7 @@
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "source": "platform/frontend/components/cascade-nav",
       "sourceExists": true,
       "legacySource": false,
@@ -246,7 +246,7 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "source": "platform/frontend/components/checkbox",
       "sourceExists": true,
       "legacySource": false,
@@ -278,7 +278,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -311,7 +311,7 @@
     },
     {
       "asset": "input",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -344,7 +344,7 @@
     },
     {
       "asset": "select",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "source": "platform/frontend/components/select",
       "sourceExists": true,
       "legacySource": false,
@@ -383,7 +383,7 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "source": "platform/frontend/components/switch",
       "sourceExists": true,
       "legacySource": false,
@@ -415,7 +415,7 @@
     },
     {
       "asset": "table",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,
@@ -449,7 +449,7 @@
     },
     {
       "asset": "tabs",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "source": "platform/frontend/components/tabs",
       "sourceExists": true,
       "legacySource": false,
@@ -480,7 +480,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
@@ -515,7 +515,7 @@
     },
     {
       "asset": "svg-icons",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "source": "platform/frontend/icons/svg-icons",
       "sourceExists": true,
       "legacySource": false,
@@ -544,7 +544,7 @@
     },
     {
       "asset": "console",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "source": "platform/frontend/layouts/console",
       "sourceExists": true,
       "legacySource": false,
@@ -586,7 +586,7 @@
     },
     {
       "asset": "topnav",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "platform/frontend/layouts/topnav",
       "sourceExists": true,
       "legacySource": false,
@@ -621,7 +621,7 @@
     },
     {
       "asset": "base-primitives",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "source": "platform/frontend/primitives/base-primitives",
       "sourceExists": true,
       "legacySource": false,
@@ -648,7 +648,7 @@
     },
     {
       "asset": "trigger-contract",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/primitives/trigger-contract",
       "sourceExists": true,
       "legacySource": false,
@@ -677,7 +677,7 @@
     },
     {
       "asset": "view-runtime",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/runtime/view-runtime",
       "sourceExists": true,
       "legacySource": false,
@@ -704,7 +704,7 @@
     },
     {
       "asset": "template-list",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/templates/list",
       "sourceExists": true,
       "legacySource": false,
@@ -736,7 +736,7 @@
     },
     {
       "asset": "cockpit-theme",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/themes/cockpit-theme",
       "sourceExists": true,
       "legacySource": false,
@@ -764,7 +764,7 @@
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "source": "platform/frontend/tokens/cockpit-tokens",
       "sourceExists": true,
       "legacySource": false,

@@ -57,7 +57,6 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 - 本包是 Shell 的**契约、状态内核、标准 HTML 装配器与壳交互运行时**；可交互预览统一走统一应用资产体验中心（读取 `stories/`），本包不维护静态预览页。
 - Rail 收起宽当前为 0（整栏隐藏）；是否改为 64–72px 图标条属破坏性契约变更，待 ADR 裁决（见 SHELL-00 台账 G-06）。
 - 控件档位已统一为 24/24/28/32（xs/sm/md/lg），导航与账号栏使用 `is-md`（28px）；`notifications` 能力仍为 `unsupported`（G-08）。
-- 视觉与交互对照以真实浏览器计算样式与截图核对（`npm run evidence:app`）；不设图像 diff 门禁。
 - 顶栏/工具栏/视图切换等槽位由 `ConsoleShellModel` 提供，未传时对应槽位为空；应用项目切换菜单当前由 `railSwitcher` 渲染，真正的跨项目切换数据由宿主传入。
 
 ## 退出方式

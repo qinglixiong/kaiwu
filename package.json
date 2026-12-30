@@ -16,8 +16,6 @@
     "contracts:check": "node platform/tools/generate-contract-types.ts --check",
     "tokens:build": "node platform/tools/build-shell-tokens.ts",
     "tokens:check": "node platform/tools/build-shell-tokens.ts --check",
-    "evidence": "node platform/frontend/evidence/run.ts",
-    "evidence:app": "node platform/app/evidence.ts",
     "release:manifest": "node platform/tools/release-manifest.ts --write",
     "release:check": "node platform/tools/release-manifest.ts --check",
     "release:bump": "node platform/tools/release.ts",

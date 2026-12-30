@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
@@ -21,10 +21,7 @@
   ],
   "thirdPartyDependencies": [],
   "maturity": {
-    "level": "evidence-backed",
-    "evidence": "统一应用真实浏览器验收与资产中心应用内预览（不维护静态 HTML）",
-    "verifiedAt": "2026-12-30",
-    "coveredBy": "node platform/app/evidence.ts（真实浏览器：顶栏布局切换、三端并排资产预览、无横向溢出）；node platform/frontend/evidence/run.ts 不枚举本包，因无独立静态证据页"
+    "level": "evidence-backed"
   },
   "preview": {
     "stories": "stories/topnav-shell.json"

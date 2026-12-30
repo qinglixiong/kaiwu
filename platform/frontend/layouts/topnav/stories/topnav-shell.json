@@ -1,7 +1,6 @@
 {
   "schema": "kaiwu.asset-preview/1",
   "asset": "topnav",
-  "version": "0.3.0",
   "kind": "layout",
   "category": "app-shell",
   "title": "顶栏 Shell",

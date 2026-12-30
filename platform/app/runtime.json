@@ -8,11 +8,8 @@
   ],
   "exclude": [
     "platform/app/hosts/node-http/server.ts",
-    "platform/app/evidence.ts",
     "platform/app/dev-entry.ts",
     "platform/app/generated",
-    "platform/frontend/evidence",
-    "platform/frontend/evidence.ts",
     "platform/frontend/AGENTS.md"
   ]
 }

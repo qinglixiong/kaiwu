@@ -4,13 +4,10 @@
   "bucket": "frontend",
   "kind": "tokens",
   "side": "frontend",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "contractSurface": "contract.d.ts",
   "maturity": {
-    "level": "evidence-backed",
-    "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
-    "verifiedAt": "2026-12-29",
-    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）"
+    "level": "evidence-backed"
   },
   "publicSurface": [
     "COCKPIT_TOKEN_FILES / tokenCssFiles()",
