@@ -1,7 +1,5 @@
 # svg-icons
 
-> 消费侧桶 `frontend` · 种类 `icons` · 版本 `0.3.0` · 来源 `platform/frontend/icons/svg-icons`
-
 ## 职责
 
 SVG 图标库（语义命名、24 网格、stroke=1.75、currentColor）：图标清单与 svg 源文件随包分发，按名字查表产出引用节点。

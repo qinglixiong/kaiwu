@@ -1,7 +1,5 @@
 # input
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/input`
-
 ## 职责
 
 Input 标准声明式输入能力：受控/非受控值、必填与格式校验、Enter/blur 提交、hint/error/aria-describedby 无障碍语义。

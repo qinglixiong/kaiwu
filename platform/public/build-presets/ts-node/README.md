@@ -1,7 +1,5 @@
 # ts-node
 
-> 消费侧桶 `public` · 种类 `build-presets` · 版本 `0.1.0` · 来源 `platform/public/build-presets/ts-node`
-
 ## 职责
 
 Node 24 原生 stripTypeScriptTypes 零依赖构建预设：把 .ts 源码剥离类型为 .mjs，并重写相对 .ts 导入说明符。

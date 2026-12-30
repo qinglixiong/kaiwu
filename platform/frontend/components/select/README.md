@@ -1,7 +1,5 @@
 # select
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.2.0` · 来源 `platform/frontend/components/select`
-
 ## 职责
 
 Select 标准下拉能力：S05 可移植状态机（core）、WAI-ARIA APG Combobox 声明式结构（role=combobox/listbox/option）、展开/方向键/Escape/选择、禁用选项跳过与无障碍属性，以及 S06 注入式 React/Vue 宿主绑定（首个可移植核心 + 多宿主闭环）。

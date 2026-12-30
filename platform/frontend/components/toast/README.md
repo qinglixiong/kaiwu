@@ -1,7 +1,5 @@
 # toast
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/toast`
-
 ## 职责
 
 轻提示组件：声明式结构 VNode（WAI-ARIA status/alert）+ 无头开启/关闭控制器 + 状态模型 + 外观样式。

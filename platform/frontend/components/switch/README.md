@@ -1,7 +1,5 @@
 # switch
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.2.0` · 来源 `platform/frontend/components/switch`
-
 ## 职责
 
 开关：原生 `input[type=checkbox][role=switch]` 承担开关状态、Space 切换与表单提交，轨道与滑块由组件结构与皮肤绘制；`checkedLabel` / `uncheckedLabel` 提供随状态切换的文案；零运行时。

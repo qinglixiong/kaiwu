@@ -1,7 +1,5 @@
 # view-bindings
 
-> 消费侧桶 `frontend` · 种类 `bindings` · 版本 `0.1.0` · 来源 `platform/frontend/bindings/view-bindings`
-
 ## 职责
 
 宿主渲染与水合薄绑定：把框架无关 VNode 翻译成 React/Vue 节点，并封装 React/Vue/Web Components 的标准组件绑定工厂。

@@ -1,7 +1,5 @@
 # table
 
-> 消费侧桶 `frontend` · 种类 `components` · 版本 `0.5.0` · 来源 `platform/frontend/components/table`
-
 ## 职责
 
 标准声明式表格能力：列模型、多键排序、列筛选与全局搜索、分页、行选择、列显隐/顺序/宽度/固定与状态行（空/加载/错误/禁用）。

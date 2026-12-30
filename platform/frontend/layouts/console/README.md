@@ -1,7 +1,5 @@
 # console
 
-> 消费侧桶 `frontend` · 种类 `layouts` · 版本 `0.10.0` · 来源 `platform/frontend/layouts/console`
-
 ## 职责
 
 Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`tabstrip`/`content`/`bottom`），`right-overlay` 是可选覆盖槽位而非第六区。
