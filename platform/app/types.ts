@@ -4,6 +4,7 @@ import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { AssetProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
+import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;
@@ -175,6 +176,7 @@ export interface AppContext {
   projection: AssetProjection;
   /** 教学主线：模型图在上下文装配处一次推出，页面只读结论，不自己读盘（保持页面模块浏览器安全）。 */
   learningJourney: LearningJourney;
+  liveModelOverview: LiveModelOverview;
   /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
   categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];
