@@ -24,6 +24,10 @@ function usage() {
     '  node kaiwu.ts status [--json] [--repo <路径>]',
     '      一次输出：分支与主线关系、脏工作区、未合并分支、登记表基线、最近提交与处置提示',
     '',
+    '  【施工档提示（只读、按需；建议不是判定）】',
+    '  node kaiwu.ts diff-risk [--range <from..to>] [--json]',
+    '      按改动面给出 T0–T3 建议档位与依据；T4 需人工判断；不阻断、不进检查',
+    '',
     '  【主题权威检索（只读、按需）】',
     '  node kaiwu.ts control-plane [--task "<任务描述>"] [--json]',
     '      读主题权威登记表：输出基线、命中的唯一权威文档与待裁决项；不是每个任务的前置步骤',
@@ -100,8 +104,8 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: process.cwd(), stdio: 'inherit' });
     return result.status ?? 1;
   }
-  if (command === 'status') {
-    const script = path.join(repoRoot, 'platform/tools/status.ts');
+  if (command === 'status' || command === 'diff-risk') {
+    const script = path.join(repoRoot, command === 'status' ? 'platform/tools/status.ts' : 'platform/tools/diff-risk.ts');
     const result = spawnSync(process.execPath, [script, ...rest], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     if (result.stdout) process.stdout.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
