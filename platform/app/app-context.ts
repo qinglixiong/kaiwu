@@ -6,8 +6,8 @@
  * 默认值都是空声明，产品按需覆盖（品牌、资源根、静态状态索引），不 import 任何业务模块。
  */
 import type { AppCatalogEntry, AppContext, AppProfile, RenderMode } from './types.ts';
-import type { AssetProjection, BrandProjection } from './showcase/projection.ts';
-import type { CategoryCatalog } from './showcase/category-model.ts';
+import type { AssetProjection, BrandProjection } from './showcase/model/projection.ts';
+import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */

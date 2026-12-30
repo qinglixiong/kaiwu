@@ -54,12 +54,14 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `server.ts` | 本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&layout=&...`（服务端页面片段：同一棵 React 树序列化为 HTML，供无客户端场景与测试）、`/api/navigation?route=&layout=&...`（导航片段）、`/client.js`（统一应用客户端入口包）、`/preview-client.js`（资产预览客户端入口包），两者共用 `sendClientBundle`：开发态按需构建、发布态取打包产物 `resources/app/{client,preview-client}.js`、`/api/overlay?kind=&resourceId=`（浮层数据，客户端按 `kind` 登记同一份视图）、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `assets.ts` | 统一资产样式路由表（`ASSET_ROUTES`）与 `layoutId → 壳样式栈` 映射（`layoutStylesheets(layoutId)`，`console` / `topnav`），供渲染与 HTTP 服务共用 |
 | `page-requirements.ts` | 页面需求派生：从模块注册（`KAIWU_MODULES` + `buildShellProfile`）得到"每个页面要求哪些语义槽位、叫什么名字"，供资产中心反向显示使用方与切壳缺位 |
-| `showcase/projection.ts` | 声明投影：读取槽位契约、各外壳 `appearance/capabilities.json`、组件/主题 manifest、品牌声明，并按调用方传入的页面需求一并投影 |
-| `showcase/facts.ts` | 事实槽：把各类资产换算成事实位，是唯一知道声明字段名的一层；事实位按资产类别分开声明（槽位/槽位卡片/外壳/组件/主题/契约各自必须带齐），构造期缺字段直接类型报错 |
-| `showcase/blocks.ts` | 区块与视图登记：只吃事实位渲染 12 类区块，`ASSET_VIEWS` 登记每类资产启用哪些区块；`renderAssetView` 供页面装配 |
-| `showcase/glossary.ts` | 展示词典：把声明里的枚举翻成人话，缺词原样回显；新枚举值只需补一条 |
+| `showcase/model/projection.ts` | 声明投影：读取槽位契约、各外壳 `appearance/capabilities.json`、组件/主题 manifest、品牌声明，并按调用方传入的页面需求一并投影 |
+| `showcase/model/facts.ts` | 事实槽：把各类资产换算成事实位，是唯一知道声明字段名的一层；事实位按资产类别分开声明（槽位/槽位卡片/外壳/组件/主题/契约各自必须带齐），构造期缺字段直接类型报错 |
+| `showcase/react/blocks.ts` | 区块与视图登记：只吃事实位渲染 12 类区块，`ASSET_VIEWS` 登记每类资产启用哪些区块；`renderAssetView` 供页面装配 |
+| `showcase/model/glossary.ts` | 展示词典：把声明里的枚举翻成人话，缺词原样回显；新枚举值只需补一条 |
+| `showcase/react/factories.ts` | 资产 id → 平台侧预览渲染适配器（React 一家）；换框架＝新增同形状工厂表并在预览宿主按渲染框架登记，资产声明不改 |
+| `showcase/vue/index.ts` | Vue 预览渲染适配器保留位：`createVuePreviewFactories()` 签名先定死，被调用即抛错 |
 | `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
-| `showcase/preview-document.ts` | 预览文档信封：样式表 + sprite + `<div id="preview-root">` 首屏标记 + 转义序列化的 `window.__KAIWU_PREVIEW__` + `/preview-client.js`，与统一应用同一套「服务端出标记、框架接管」形态 |
+| `showcase/model/preview-document.ts` | 预览文档信封：样式表 + sprite + `<div id="preview-root">` 首屏标记 + 转义序列化的 `window.__KAIWU_PREVIEW__` + `/preview-client.js`，与统一应用同一套「服务端出标记、框架接管」形态 |
 | `client/preview.ts` | 资产预览客户端：读 `window.__KAIWU_PREVIEW__`，按 `layout` 选 console/topnav 绑定 `createRoot(#preview-root)`，主题按钮改文档 `data-theme` 并重算顶栏动作文案与按下态 |
 | `showcase/components.ts` | 组件预览适配器：结构一律由组件公开绑定出标记（`Button()`/`Table()`/`Input()`/`Select()`/`Dialog()`/`Tabs()`/`CascadeDropdown()`），需要交互的样例包一层 `data-kw-mount`（带可序列化 props），由 `/preview-client.js` 用同一个绑定接管，不内联任何行为脚本 |
 | `showcase/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事由模型声明 `narrow + drawerOpen` 默认展开） |

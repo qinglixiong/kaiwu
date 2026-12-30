@@ -3,12 +3,12 @@
  * 分工：资产包声明 stories 与口径（区域/状态/多端规则）；本层用真实组件给模板注入示例内容，
  * 按端切换集合区形态（桌面表格、平板隐藏次要列、手机卡片列表），不复制模板结构或外观数值。
  */
-import { ASSET_COMPONENT_STYLESHEETS } from '../assets.ts';
-import { renderIconSprite } from '../icons.ts';
+import { ASSET_COMPONENT_STYLESHEETS } from '../../assets.ts';
+import { renderIconSprite } from '../../icons.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactButton, ReactInput, ReactListTemplate, ReactSelect, ReactTable } from '../renderers/react/ui.ts';
-import type { AssetPreviewEnd, AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
+import { ReactButton, ReactInput, ReactListTemplate, ReactSelect, ReactTable } from '../../renderers/react/ui.ts';
+import type { AssetPreviewEnd, AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
 
 const h = React.createElement;
 const Button = ReactButton as unknown as React.ComponentType<Record<string, unknown>>;

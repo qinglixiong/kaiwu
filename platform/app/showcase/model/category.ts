@@ -5,13 +5,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseCategory, type CategoryCatalog, type CategoryDef } from './category-model.ts';
+import { parseCategory, type CategoryCatalog, type CategoryDef } from '../model/category-model.ts';
 
-export type { CategoryClosedItem, CategoryCatalog, CategoryDef, CategoryGate, CategoryVariant } from './category-model.ts';
-export { findCategory } from './category-model.ts';
+export type { CategoryClosedItem, CategoryCatalog, CategoryDef, CategoryGate, CategoryVariant } from '../model/category-model.ts';
+export { findCategory } from '../model/category-model.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CATALOG_PATH = path.resolve(HERE, '../../governance/standards/品类目录.json');
+const CATALOG_PATH = path.resolve(HERE, '../../../governance/standards/品类目录.json');
 
 /** 按运行资源根解析品类目录：仓库内为源目录，CLI 发布包内为 resources/ 镜像。 */
 export function categoryCatalogPath(resourcesRoot?: string): string {

@@ -5,15 +5,15 @@
  * 也不画与真实前端无关的示意图。外壳、主题与查看层变化后，页面只重新投影当前组合。
  */
 import * as React from 'react';
-import { ReactCascadeDropdown, ReactTabs } from '../renderers/react/ui.ts';
-import { initialCascadeState, resolveCascade, type CascadeLevelDef, type CascadeOption } from '../../frontend/components/cascade-nav/index.ts';
-import type { CascadeDropdownData } from '../../frontend/components/cascade-dropdown/index.ts';
-import type { AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
-import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
-import type { AssetProjection, ShellProjection, SlotBinding } from './projection.ts';
-import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from './index.ts';
-import { phrase, stateTone } from './glossary.ts';
-import { linksHref, routePath, type RouteLinks } from '../links.ts';
+import { ReactCascadeDropdown, ReactTabs } from '../../renderers/react/ui.ts';
+import { initialCascadeState, resolveCascade, type CascadeLevelDef, type CascadeOption } from '../../../frontend/components/cascade-nav/index.ts';
+import type { CascadeDropdownData } from '../../../frontend/components/cascade-dropdown/index.ts';
+import type { AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
+import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import type { AssetProjection, ShellProjection, SlotBinding } from '../model/projection.ts';
+import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../index.ts';
+import { phrase, stateTone } from '../model/glossary.ts';
+import { linksHref, routePath, type RouteLinks } from '../../links.ts';
 
 const h = React.createElement;
 
@@ -21,8 +21,8 @@ const h = React.createElement;
  * 页面内链接出口：由页面把 `RouteLinks`（静态状态索引切片 + 路由目录基址）注入，
  * 组件不拼 URL。缺省回落到资产目录路由的目录路径，保证单独渲染该区块也不产出 hash 链接。
  */
-export type CatalogHref = (params: Readonly<Record<string, string>>) => string;
-const DEFAULT_CATALOG_HREF: CatalogHref = (params) => linksHref({ base: routePath('assets.catalog'), states: {} } satisfies RouteLinks, params);
+export type { CatalogHref } from '../model/catalog-href.ts';
+import { DEFAULT_CATALOG_HREF, type CatalogHref } from '../model/catalog-href.ts';
 
 /* ---------------- 槽位 × 外壳覆盖矩阵（槽位目录复用） ---------------- */
 
