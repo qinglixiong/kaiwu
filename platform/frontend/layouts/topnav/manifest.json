@@ -16,7 +16,8 @@
     "递归分组菜单面板与事件委托运行时（导航片段替换后交互保持）"
   ],
   "dependencies": [
-    "cockpit-tokens"
+    "cockpit-tokens",
+    "shell-slots"
   ],
   "thirdPartyDependencies": [],
   "maturity": {

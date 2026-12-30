@@ -15,13 +15,17 @@
     "appearance/look.css 由平台应用样式栈登记为 /assets/dialog.css（与令牌/主题同栈加载，页面与预览不内联）",
     "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "view-runtime"
+  ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
-    "runtime": "zero-platform-runtime",
+    "runtime": "host-provided",
     "files": [
-      "src/component.ts",
-      "src/behavior.ts"
+      "src/behavior.ts",
+      "src/bindings/react.ts",
+      "src/bindings/vue.ts",
+      "src/component.ts"
     ]
   },
   "thirdPartyDependencies": [],

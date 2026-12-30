@@ -23,7 +23,8 @@
     "ConsoleNavButton.href（局部导航带稳定参数的页面项跳转）"
   ],
   "dependencies": [
-    "cockpit-tokens"
+    "cockpit-tokens",
+    "shell-slots"
   ],
   "thirdPartyDependencies": [],
   "maturity": {

@@ -14,7 +14,10 @@
     "cliMain(argv, io?): number（无网络规划 CLI）",
     "adapter.json / host-capability.json / fixtures/valid/*"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "deployment",
+    "host-capability"
+  ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
     "runtime": "zero-platform-runtime",

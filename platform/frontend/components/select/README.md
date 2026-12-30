@@ -11,7 +11,7 @@ Select 标准下拉能力：S05 可移植状态机（core）、WAI-ARIA APG Comb
 - 公开入口 `index.ts`：跨包只从这里 import 本包能力与类型，不直接引用 `src/` 内部文件。
 - `createReactSelectBinding(React)`：结构产出与点击 / 键盘 / 隐藏字段同步的唯一归属，平台统一应用与组件预览都挂同一个绑定。
 
-对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖）。唯一跨包依赖是平台统一触发契约 `trigger-contract` 的公开入口 `index.ts`：开合状态迁移（打开 / 切换 / 关闭 / 确认候选项）全部走 `decideTriggerOpen` / `decideTriggerClick` / `decideDismiss`，本包不私藏第二份开关规则；`manifest.dependencyClosure.includes` 登记该闭包文件，拷源码走时一并带走。
+对外仅暴露 `contract.d.ts`、`manifest.json`、`version.json` 与 `tests/` 契约测试；源码为 `src/*.ts`（零第三方依赖）。唯一跨包依赖是平台统一触发契约 `trigger-contract` 的公开入口 `index.ts`：开合状态迁移（打开 / 切换 / 关闭 / 确认候选项）全部走 `decideTriggerOpen` / `decideTriggerClick` / `decideDismiss`，本包不私藏第二份开关规则；`manifest.dependencyClosure.files` 登记该闭包文件，拷源码走时一并带走。
 
 - S05 core：`createSelectModel / initialSelectState / transition(state, model, action)`（`src/core.ts`，纯状态转移，无框架/DOM/Node import）
 - S07 声明式视图：`renderSelectView(model, state, dispatch, options)`（`src/view.ts`）

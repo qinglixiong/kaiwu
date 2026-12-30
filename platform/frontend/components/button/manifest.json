@@ -15,7 +15,9 @@
     "appearance/look.css + appearance/appearance.json",
     "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "view-runtime"
+  ],
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed",
