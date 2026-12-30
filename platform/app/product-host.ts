@@ -54,8 +54,23 @@ function inlineJson(value: unknown): string {
   return JSON.stringify(value ?? null).replace(/</g, '\\u003c');
 }
 
-export function renderProductDocument(document: ProductDocument, clientEntry = 'app.js'): string {
-  const sheets = (document.stylesheets ?? []).map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}" />`).join('');
+/** 文档渲染选项：客户端入口地址、资源前缀、或直接内联客户端脚本（静态导出用）。 */
+export interface RenderProductOptions {
+  /** 客户端入口脚本（站点根相对），缺省 `app.js`。 */
+  readonly clientEntry?: string;
+  /** 资源地址前缀：服务端 `/`，静态导出 `./`。 */
+  readonly base?: string;
+  /** 内联客户端脚本源码：给了就内联，不再外链（`file://` 打开也能跑）。 */
+  readonly inlineClient?: string;
+}
+
+export function renderProductDocument(document: ProductDocument, options: RenderProductOptions = {}): string {
+  const base = options.base ?? '/';
+  const assetUrl = (href: string): string => base + href.replace(/^\//, '');
+  const sheets = (document.stylesheets ?? []).map((href) => `<link rel="stylesheet" href="${escapeHtml(assetUrl(href))}" />`).join('');
+  const client = options.inlineClient === undefined
+    ? `<script type="module" src="${escapeHtml(assetUrl(options.clientEntry ?? 'app.js'))}"></script>`
+    : `<script type="module">${options.inlineClient.replace(/<\/script/gi, '<\\/script')}</script>`;
   return [
     '<!doctype html>',
     '<html lang="zh-CN">',
@@ -68,7 +83,7 @@ export function renderProductDocument(document: ProductDocument, clientEntry = '
     '<body>',
     `<div id="app">${document.markup}</div>`,
     `<script>window.__KAIWU_PRODUCT__=${inlineJson(document.data)};</script>`,
-    `<script type="module" src="/${escapeHtml(clientEntry)}"></script>`,
+    client,
     '</body>',
     '</html>',
     '',
@@ -106,7 +121,7 @@ export function createProductAppHost(options: ProductAppHostOptions): (request: 
       const document = await options.renderPage(url);
       if (document) {
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        response.end(renderProductDocument(document, clientEntry));
+        response.end(renderProductDocument(document, { clientEntry }));
         return;
       }
       if (url.pathname === '/' || path.posix.extname(url.pathname) === '') {
