@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   copyAsset, diffProjectAssets, upgradeAsset, uninstallAsset, checkAssets, loadAssetManifest,
-} from '../copy-asset.ts';
+} from '../copy-asset/core.ts';
 
 const TOOLS = fileURLToPath(new URL('..', import.meta.url));
 const REPO = path.resolve(TOOLS, '../..');

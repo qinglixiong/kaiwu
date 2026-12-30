@@ -19,7 +19,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { computeDigest } from './copy-asset.ts';
+import { computeDigest } from './copy-asset/core.ts';
 import { PROFILE_LOCK_FILE, SEMVER_PATTERN, loadProfileDefinitions, type ProfileDefinition } from './profile-registry.ts';
 
 export const PROFILE_LOCK_SCHEMA = 'kaiwu.profile-lock/1';
