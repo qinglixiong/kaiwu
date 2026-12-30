@@ -25,3 +25,13 @@ npm run check
 - `react` / `react-dom` / `esbuild` 只在 `devDependencies`：构建期用 esbuild 打包客户端入口，产物已内联框架运行时，运行时零第三方依赖。
 - 服务端用 React 渲染首屏标记并注入同一份数据，浏览器用同一份组件 hydration；运行时只需 Node 承载服务端渲染。
 
+## 平台依赖
+
+平台运行时、组件与令牌通过 `deps/` 目录消费，`deps/` 不进版本库，只提交 `kaiwu.deps.lock.json`。
+换机器或清空依赖后重装：
+
+```
+node kaiwu.ts deps install <项目目录>
+```
+
+重装按锁文件恢复同一批版本，并对每个文件校验摘要。

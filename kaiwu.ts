@@ -41,6 +41,7 @@ function usage() {
     '  node kaiwu.ts project init [dir] [--name <slug>] [--workspace <root>] [--json]',
     '  node kaiwu.ts project copy <source> <name> [--path <dir>] [--workspace <root>] [--json]',
     '  node kaiwu.ts project templates [--json]',
+    '  node kaiwu.ts deps install <项目目录>',
     '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
@@ -127,6 +128,12 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
   if (command === 'workspace' || command === 'project') {
     const script = path.join(repoRoot, 'tooling/workspace/manager/cli.ts');
     const result = spawnSync(process.execPath, [script, ...argv], { cwd: process.cwd(), stdio: 'inherit' });
+    return result.status ?? 1;
+  }
+  if (command === 'deps') {
+    if (rest[0] !== 'install') throw new Error('用法：node kaiwu.ts deps install <项目目录>');
+    const script = path.join(repoRoot, 'platform/tools/deps-install.ts');
+    const result = spawnSync(process.execPath, [script, ...rest.slice(1)], { cwd: process.cwd(), stdio: 'inherit' });
     return result.status ?? 1;
   }
   if (command === 'product') {
