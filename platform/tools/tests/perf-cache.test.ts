@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createAppServer } from '../../app/server.ts';
+import { createAppServer } from '../../app/hosts/node-http/server.ts';
 import { memoized, memoizedAsync, trackReadDir, trackReadText } from '../../app/fs-track.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { createStudioDraft, draftPath, writeStudioDraft } from '../../studio/core.ts';

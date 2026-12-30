@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createAppServer } from './server.ts';
+import { createAppServer } from './hosts/node-http/server.ts';
 import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, writeStudioDraft } from '../studio/core.ts';
 import { installPlatformPorts } from '../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../tooling/workspace/manager/workspace.ts';

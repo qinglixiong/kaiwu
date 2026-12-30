@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
-import { createAppServer } from '../../app/server.ts';
+import { createAppServer } from '../../app/hosts/node-http/server.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { renderShellDocument } from '../../app/render.ts';
 import * as React from 'react';

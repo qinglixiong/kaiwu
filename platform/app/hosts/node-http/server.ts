@@ -3,25 +3,25 @@
  * Kaiwu 统一应用入口（第二层 composition root）。
  * `node kaiwu.ts app [--workspace <目录>] [--port 4319]`：只监听本机，无账号，五区 Shell 由 platform/frontend 资产提供。
  */
-import './runtime-env.ts';
+import '../../runtime-env.ts';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadAppContext, resolveAppWorkspace } from './context.ts';
-import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from './registry.ts';
-import { DEFAULT_CLIENT_RUNTIME } from './clients/index.ts';
-import { createAppDocumentHost } from './host.ts';
-import { installConsoleModules } from './platform-modules.ts';
-import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
-import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
-import type { ModulePageEntry, RenderMode } from './types.ts';
+import { loadAppContext, resolveAppWorkspace } from '../../context.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from '../../registry.ts';
+import { DEFAULT_CLIENT_RUNTIME } from '../../clients/index.ts';
+import { createAppDocumentHost } from '../../host.ts';
+import { installConsoleModules } from '../../platform-modules.ts';
+import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from '../../render.ts';
+import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from '../../assets.ts';
+import type { AppContext, ModulePageEntry, RenderMode } from '../../types.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactToast } from './renderers/react/ui.ts';
-import { modulePageHtml } from './renderers/react/page.ts';
-import { loadShellLayout } from './shell.ts';
-import { renderShowcasePreview } from './showcase/index.ts';
+import { ReactToast } from '../../renderers/react/ui.ts';
+import { modulePageHtml } from '../../renderers/react/page.ts';
+import { loadShellLayout } from '../../shell.ts';
+import { renderShowcasePreview } from '../../showcase/index.ts';
 import {
   approveStudioEntries,
   createStudioDraft,
@@ -31,11 +31,11 @@ import {
   replaceDraftPlan,
   writeStudioDraft,
   type StudioPlan,
-} from '../studio/core.ts';
+} from '../../../studio/core.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const APP_ROOT = HERE;
-const FRONTEND = path.resolve(HERE, '../frontend');
+const APP_ROOT = path.resolve(HERE, '../..');
+const FRONTEND = path.resolve(HERE, '../../../frontend');
 export interface AppServerOptions {
   workspace?: string;
   /** 应用实例声明的渲染时机；缺省 ssr。 */
@@ -119,7 +119,7 @@ async function sendClientBundle(
   let file = existing;
   if (file === undefined) {
     // 仅开发态按需构建；发布包由打包阶段预生成，运行期不依赖 esbuild。
-    const { buildAppClient } = await import('../tools/build-app-client.ts');
+    const { buildAppClient } = await import('../../../tools/build-app-client.ts');
     const built = await buildAppClient({ outfile: candidates[candidates.length - 1] as string, entry: bundle.entry });
     file = built.file;
   }
@@ -224,7 +224,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       const assetRel = ASSET_ROUTES[pathname];
       if (method === 'GET' && assetRel !== undefined) { sendCss(req, res, path.resolve(frontendDir, assetRel)); return; }
 
-      const ctx = await loadAppContext({
+      const ctx: AppContext = await loadAppContext({
         ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }),
         ...(options.renderMode === undefined ? {} : { renderMode: options.renderMode }),
         cwd: options.cwd ?? process.cwd(),
@@ -403,7 +403,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const outcome = createAppDocumentHost(ctx, {
           frontendDir,
           layouts: LAYOUT_STYLESHEETS,
-          requireLayout: (layoutId) => loadShellLayout(layoutId, frontendDir).layout !== null,
+          requireLayout: (layoutId: string) => loadShellLayout(layoutId, frontendDir).layout !== null,
         }).resolve(url);
         if (outcome.kind === 'redirect') {
           res.writeHead(301, { location: outcome.location, 'cache-control': 'no-store' });
