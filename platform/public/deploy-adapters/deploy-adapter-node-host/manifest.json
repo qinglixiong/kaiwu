@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "deploy-adapters",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "getAdapterDescriptor(): AdapterDescriptor（保留位可用：只读声明）",
@@ -14,7 +14,10 @@
     "cliMain(argv, io?): number（保留位：抛 RESERVED_REASON）",
     "adapter.json / host-capability.json"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "deployment",
+    "host-capability"
+  ],
   "dependencyClosure": {
     "policy": "self-contained-source-copy",
     "runtime": "zero-platform-runtime",
@@ -22,10 +25,11 @@
       "adapter.json",
       "host-capability.json",
       "src/catalog.ts",
-      "src/plan.ts",
-      "src/execute.ts",
       "src/cli.ts",
-      "src/index.ts"
+      "src/execute.ts",
+      "src/index.ts",
+      "src/plan.ts",
+      "src/reserved.ts"
     ]
   },
   "thirdPartyDependencies": [],
