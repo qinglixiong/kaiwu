@@ -12,7 +12,7 @@
 | 分组（ModelGroup） | 目录 | 覆盖目标态方面 | 落地状态 |
 |---|---|---|---|
 | `shared` | `shared/` | 元模型底座：`ModelRef`、`ModelMeta`、`SourceRef`、七种 `RelationKind`、`ModelGraph` 组装查询与不变量校验 | 已建（D1） |
-| `frontend` | `frontend/` | 令牌、主题、组件（含多框架绑定关系）、视图绑定、外壳与槽位、导航、页面模板与区块、图标与原语、渲染与客户端运行时 | 待建（D2） |
+| `frontend` | `frontend/` | 令牌、主题、组件（`ComponentBinding` 子节点按真实绑定文件导出决定 available/reserved）、视图翻译/运行时、外壳与槽位、导航、页面模板、图标与原语、渲染框架/客户端运行时/渲染时机/外壳适配器 | 已建（D2） |
 | `backend` | `backend/` | 端口契约、存储适配器、HTTP 接口、数据持久化、身份认证与权限（Local 可用 / RBAC 保留位）、宿主能力，以及支付/邮件/队列/AI 模型等可替换能力端口位置 | 待建（D3） |
 | `runtime` | `runtime/` | 宿主运行时、部署目标与公网可达性、环境拓扑、应用形态组合、发布物 | 待建（D4） |
 | `composition` | `composition/` | 项目模板、Profile、构建预设、资产注册表、组合规格 `CompositionSpec` 与组合推导引擎 | 待建（D5） |
