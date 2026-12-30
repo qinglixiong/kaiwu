@@ -11,6 +11,7 @@ import { loadAssetProjection } from './showcase/model/projection.ts';
 import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
 import { buildPlatformModelGraph } from '../model/graph.ts';
+import { collectRealizationCatalog } from '../tools/discover-model-realizations.ts';
 import { projectLearningJourney } from '../model/learning-journey.ts';
 import { projectLiveModelOverview } from '../model/live-model-overview.ts';
 import { evaluateConformance } from '../model/engine/conformance.ts';
@@ -316,6 +317,8 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
         solution: solveComposition(p.intent, modelGraph),
       })),
     }),
+    modelGraph,
+    modelRealizations: collectRealizationCatalog(resourcesRoot ?? REPO_ROOT).items.map((i) => i.realization),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,

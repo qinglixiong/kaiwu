@@ -24,7 +24,9 @@ export interface ModelVerificationCheck {
 
 export interface ModelVerificationReport {
   readonly schema: typeof MODEL_VERIFICATION_SCHEMA;
+  /** 只有实际执行且 0 失败才算 true；空验证集一律 false，杜绝「什么都没测却放行」。 */
   readonly ok: boolean;
+  readonly status: 'passed' | 'failed' | 'not-run';
   readonly counts: { readonly passed: number; readonly failed: number; readonly skipped: number };
   readonly checks: readonly ModelVerificationCheck[];
   readonly planItems: readonly PlanItem[];
@@ -63,7 +65,8 @@ export function summarizeVerification(checks: readonly ModelVerificationCheck[])
   );
   return {
     schema: MODEL_VERIFICATION_SCHEMA,
-    ok: counts.failed === 0,
+    ok: counts.failed === 0 && counts.passed > 0,
+    status: counts.failed > 0 ? 'failed' : counts.passed > 0 ? 'passed' : 'not-run',
     counts,
     checks: sorted,
     planItems,

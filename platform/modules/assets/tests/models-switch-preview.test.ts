@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_APP_RENDERER } from '../../../app/renderers/index.ts';
 import { loadAppContext } from '../../../app/context.ts';
 import { assetsCatalog } from '../page.ts';
+import { collectRealizationCatalog } from '../../../tools/discover-model-realizations.ts';
+import { buildPlatformModelGraph } from '../../../model/graph.ts';
 import {
   buildPreviewCatalog,
   computeSwitchPreview,
@@ -23,7 +25,8 @@ test('2C 预演目录直接投影真实 LiveModelOverview 状态，且所有实�
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: REPO_ROOT });
     const data = await assetsCatalog.load(ctx, { view: 'models' });
-    const catalog = buildPreviewCatalog(data.liveModelOverview);
+    const realSidecars = collectRealizationCatalog(REPO_ROOT).items.map((i) => i.realization);
+    const catalog = buildPreviewCatalog(realSidecars);
 
     for (const entry of catalog) {
       assert.equal(fs.existsSync(path.join(REPO_ROOT, entry.entrypoint)), true, `entrypoint must exist: ${entry.entrypoint}`);
@@ -47,7 +50,8 @@ test('computeSwitchPreview switches framework+storage+renderMode via real resolv
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: REPO_ROOT });
     const data = await assetsCatalog.load(ctx, { view: 'models' });
     const target: TargetConfig = { schema: 'kaiwu.target-config/1', framework: 'vue', renderMode: 'static', storage: 'sqlite-store', deployTarget: 'cloudflare' };
-    const res = computeSwitchPreview(data.liveModelOverview, DEFAULT_BASELINE_CONFIG, target);
+    const realSidecars = collectRealizationCatalog(REPO_ROOT).items.map((i) => i.realization);
+    const res = computeSwitchPreview(DEFAULT_BASELINE_CONFIG, target, realSidecars, buildPlatformModelGraph(REPO_ROOT));
     assert.equal(res.ok, true);
     assert.equal(res.status, 'ready');
     assert.equal(res.changedCount, 3);
@@ -66,7 +70,8 @@ test('reserved selection is blocked with friendly Chinese explanation and never 
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: REPO_ROOT });
     const data = await assetsCatalog.load(ctx, { view: 'models' });
     const target: TargetConfig = { ...DEFAULT_BASELINE_CONFIG, deployTarget: 'node-host' };
-    const res = computeSwitchPreview(data.liveModelOverview, DEFAULT_BASELINE_CONFIG, target);
+    const realSidecars = collectRealizationCatalog(REPO_ROOT).items.map((i) => i.realization);
+    const res = computeSwitchPreview(DEFAULT_BASELINE_CONFIG, target, realSidecars, buildPlatformModelGraph(REPO_ROOT));
     assert.equal(res.ok, false);
     assert.equal(res.status, 'blocked');
     assert.equal(res.planItems.length, 0, 'no execution plan emitted on blocked preflight');

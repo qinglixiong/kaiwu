@@ -7,6 +7,9 @@ import {
   assertValidModelGraph, composeModelFragments, modelEdge, modelRef, modelRefKey, RELATION_KINDS,
 } from './shared/index.ts';
 import type { ModelEdge, ModelFragment, ModelGraph, ModelRef, RelationKind } from './shared/index.ts';
+import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
+import { collectRealizationCatalog } from '../tools/discover-model-realizations.ts';
+import { projectRealizationsToPsm } from './registry/index.ts';
 import { loadFrontendSpecificationFragment, loadFrontendRealizationFragment } from './frontend/index.ts';
 import { loadBackendSpecificationFragment, loadBackendRealizationFragment } from './backend/index.ts';
 import { loadRuntimeSpecificationFragment, loadRuntimeRealizationFragment } from './runtime/index.ts';
@@ -77,6 +80,42 @@ export function linkCrossDomainEdges(baseGraph: ModelGraph): readonly ModelEdge[
   return edges;
 }
 
+function edgeIdentity(e: ModelEdge): string {
+  return `${modelRefKey(e.from)}|${e.relation}|${modelRefKey(e.to)}`;
+}
+
+/**
+ * 把共址 `realizations.json` 声明幂等并入基础模型图（纯函数）：
+ * - 槽位映射到既有规范 PSM 节点身份：图中已有该 PSM 节点时不重复建节点，只补齐侧车声明的缺失 `implements` 边；
+ * - 未来新增能力目录自带侧车、但模型领域片段尚未写该节点时，自动纳入全量图；删除侧车目录后对应补充节点与边即退出。
+ */
+export function mergeSidecarRealizations(
+  baseGraph: ModelGraph,
+  items: readonly { ownerPackage: string; entry: ModelRealizationEntry }[],
+): ModelGraph {
+  const proj = projectRealizationsToPsm(items);
+  const nodes = [...baseGraph.nodes];
+  const nodeKeys = new Set(nodes.map((n) => modelRefKey(n.meta.ref)));
+  for (const n of proj.nodes) {
+    const key = modelRefKey(n.meta.ref);
+    if (!nodeKeys.has(key)) {
+      nodeKeys.add(key);
+      nodes.push(n);
+    }
+  }
+  const edges = [...baseGraph.edges];
+  const edgeKeys = new Set(edges.map(edgeIdentity));
+  for (const e of proj.edges) {
+    if (!nodeKeys.has(modelRefKey(e.from)) || !nodeKeys.has(modelRefKey(e.to))) continue;
+    const key = edgeIdentity(e);
+    if (!edgeKeys.has(key)) {
+      edgeKeys.add(key);
+      edges.push(e);
+    }
+  }
+  return { nodes, edges };
+}
+
 /** 主入口：同步构建完整 PIM+PSM 规范模型图并做强校验（失败直接抛错，不带病返回）。 */
 export function buildPlatformModelGraph(repoRoot: string): PlatformModelGraph {
   const fragments: ModelFragment[] = [
@@ -89,7 +128,9 @@ export function buildPlatformModelGraph(repoRoot: string): PlatformModelGraph {
     loadCompositionSpecificationFragment(),
     loadCompositionRealizationFragment(repoRoot),
   ];
-  const baseGraph = composeModelFragments(...fragments);
+  const domainGraph = composeModelFragments(...fragments);
+  const sidecarItems = collectRealizationCatalog(repoRoot).items.map((i) => ({ ownerPackage: i.ownerPackage, entry: i.realization }));
+  const baseGraph = mergeSidecarRealizations(domainGraph, sidecarItems);
   const graph: ModelGraph = {
     nodes: baseGraph.nodes,
     edges: [...baseGraph.edges, ...linkCrossDomainEdges(baseGraph)],

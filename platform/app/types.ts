@@ -5,6 +5,8 @@ import type { AssetProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
+import type { ModelGraph } from '../model/shared/index.ts';
+import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
 import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;
@@ -177,6 +179,9 @@ export interface AppContext {
   /** 教学主线：模型图在上下文装配处一次推出，页面只读结论，不自己读盘（保持页面模块浏览器安全）。 */
   learningJourney: LearningJourney;
   liveModelOverview: LiveModelOverview;
+  /** 全量模型图与共址实现声明：上下文装配处一次读盘，页面模块只消费纯数据（保持浏览器包零 node 依赖）。 */
+  modelGraph?: ModelGraph;
+  modelRealizations?: readonly ModelRealizationEntry[];
   /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
   categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];

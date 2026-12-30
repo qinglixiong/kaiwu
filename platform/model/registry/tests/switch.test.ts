@@ -121,7 +121,7 @@ test('planTargetSwitch lists obsolete files from previous manifest for deletion'
   const prevManifest = {
     schema: 'kaiwu.model-controlled/1',
     targetConfig: first.targetConfig,
-    files: [...first.files.map((f) => ({ path: f.path, sha256: 'abc' })), { path: `${CONTROLLED_DIR}/legacy-only.ts`, sha256: 'def' }],
+    files: [...first.files.map((f) => ({ path: f.path, sha256: 'a'.repeat(64) })), { path: `${CONTROLLED_DIR}/legacy-only.ts`, sha256: 'b'.repeat(64) }],
   };
   const next = planTargetSwitch({
     targetConfig: { schema: 'kaiwu.target-config/1', framework: 'vue', renderMode: 'ssr', host: 'node-http', client: 'vue' },

@@ -1,6 +1,8 @@
 /** 平台活模型视图：只消费 `projectLiveModelOverview` 预计算好的纯数据，展示 PIM→PSM 挂接、预设选型推导与整改 Plan 看板。 */
 import * as React from 'react';
 import type { LiveModelOverview, LiveModelSpecCard } from '../../model/live-model-overview.ts';
+import type { ModelGraph } from '../../model/shared/index.ts';
+import type { ModelRealizationEntry } from '../../public/contracts/model-system/src/index.ts';
 import { renderSwitchPreviewSection } from './models-switch-preview.ts';
 
 const h = React.createElement;
@@ -39,7 +41,12 @@ function renderSpecCard(card: LiveModelSpecCard): React.ReactElement {
   );
 }
 
-export function renderLiveModelOverview(model: LiveModelOverview, catalogHref: ModelOverviewHref, params: Readonly<Record<string, string>> = {}): React.ReactElement {
+export function renderLiveModelOverview(
+  model: LiveModelOverview,
+  catalogHref: ModelOverviewHref,
+  params: Readonly<Record<string, string>> = {},
+  switchExtras: { graph?: ModelGraph; realizations?: readonly ModelRealizationEntry[] } = {},
+): React.ReactElement {
   const p1Count = model.plan.filter((p) => p.priority === 'P1').length;
   return h('section', {
     className: 'kw-stack', 'data-live-models': '',
@@ -68,7 +75,12 @@ export function renderLiveModelOverview(model: LiveModelOverview, catalogHref: M
         h('div', { style: { fontSize: '20px', fontWeight: 600, margin: '4px 0' } }, value),
         h('div', { className: 'kw-muted', style: { fontSize: '11px' } }, hint)))),
 
-    renderSwitchPreviewSection({ overview: model, params, catalogHref }),
+    renderSwitchPreviewSection({
+      params,
+      catalogHref,
+      ...(switchExtras.graph ? { graph: switchExtras.graph } : {}),
+      ...(switchExtras.realizations ? { realizations: switchExtras.realizations } : {}),
+    }),
 
     // 选型推导预设：solveComposition 的真实输入输出
     h('section', { 'aria-label': '组合选型推演', 'data-model-section': 'presets', style: { display: 'grid', gap: '10px' } },

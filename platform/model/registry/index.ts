@@ -5,7 +5,7 @@
 import { buildRealizationCatalog, resolveTargetConfig, assertTargetResolved } from '../../public/contracts/model-system/src/index.ts';
 import type { ModelRealizationEntry, TargetConfig } from '../../public/contracts/model-system/src/index.ts';
 import type { ModelEdge, ModelGroup, ModelNode, ModelRef } from '../shared/index.ts';
-import { implementationEdge, realizationNode } from '../shared/index.ts';
+import { implementationEdge, modelRefKey, realizationNode } from '../shared/index.ts';
 
 export {
   buildRealizationCatalog,
@@ -40,15 +40,19 @@ export interface RealizationGraphProjection {
   readonly edges: readonly ModelEdge[];
 }
 
-const SLOT_KIND: Record<string, string> = {
-  framework: 'FrameworkImplementation',
-  renderMode: 'RenderModeImplementation',
-  storage: 'StorageAdapter',
-  deployTarget: 'DeploymentTarget',
-  host: 'HostRuntime',
-  client: 'ClientRuntime',
-  shellAdapter: 'ShellAdapter',
-  buildPreset: 'BuildPreset',
+/**
+ * 共址槽位 -> 全量模型图既有 PSM 节点的规范 `(group, kind)` 映射。
+ * 侧车是代码旁声明，必须落回平台模型已有的 PSM 节点身份，不为同一实现另造一套平行 PSM kind。
+ */
+export const CANONICAL_SLOT_PSM: Readonly<Record<string, { readonly group: ModelGroup; readonly kind: string }>> = {
+  framework: { group: 'frontend', kind: 'Renderer' },
+  renderMode: { group: 'runtime', kind: 'RenderModePipeline' },
+  storage: { group: 'backend', kind: 'StorageAdapter' },
+  deployTarget: { group: 'runtime', kind: 'DeploymentTarget' },
+  host: { group: 'runtime', kind: 'HostRuntime' },
+  client: { group: 'frontend', kind: 'ClientRuntime' },
+  shellAdapter: { group: 'frontend', kind: 'ShellAdapter' },
+  buildPreset: { group: 'composition', kind: 'BuildPreset' },
 };
 
 /** 把 `group/Kind/name` 形式的 implements 目标解析回 ModelRef（格式已在 Schema 层校验）。 */
@@ -65,12 +69,13 @@ function safeRefName(input: string): string {
   return cleaned.length > 0 ? cleaned : 'realization';
 }
 
-/** 给能力包共址实现分配在 PSM 图中的唯一 ModelRef（group 跟随首个 implements 规范所属领域）。 */
+/** 给共址实现分配在 PSM 图中的 ModelRef：已知 8 个槽位对齐既有规范 PSM 节点身份（名字取 entry.id）。 */
 export function realizationGraphRef(ownerPackage: string, entry: ModelRealizationEntry): ModelRef {
+  const canonical = CANONICAL_SLOT_PSM[entry.slot];
+  if (canonical) return { group: canonical.group, kind: canonical.kind, name: safeRefName(entry.id) };
   const firstSpec = entry.implements[0];
   const group: ModelGroup = firstSpec ? parseSpecRefKey(firstSpec).group : 'runtime';
-  const kind = SLOT_KIND[entry.slot] ?? 'ExternalRealization';
-  return { group, kind, name: safeRefName(`${ownerPackage}-${entry.id}`) };
+  return { group, kind: 'ExternalRealization', name: safeRefName(`${ownerPackage}-${entry.id}`) };
 }
 
 /**
@@ -80,8 +85,11 @@ export function realizationGraphRef(ownerPackage: string, entry: ModelRealizatio
 export function projectRealizationsToPsm(input: readonly { ownerPackage: string; entry: ModelRealizationEntry }[]): RealizationGraphProjection {
   const nodes: ModelNode<ModelRealizationEntry>[] = [];
   const edges: ModelEdge[] = [];
+  const seenNodes = new Set<string>();
+  const seenEdges = new Set<string>();
   for (const { ownerPackage, entry } of input) {
     const ref = realizationGraphRef(ownerPackage, entry);
+    const nodeKey = modelRefKey(ref);
     const node = realizationNode<ModelRealizationEntry>(
       {
         ref,
@@ -94,9 +102,17 @@ export function projectRealizationsToPsm(input: readonly { ownerPackage: string;
       },
       entry,
     );
-    nodes.push(node);
+    if (!seenNodes.has(nodeKey)) {
+      seenNodes.add(nodeKey);
+      nodes.push(node);
+    }
     for (const specKey of entry.implements) {
-      edges.push(implementationEdge(ref, parseSpecRefKey(specKey)));
+      const edge = implementationEdge(ref, parseSpecRefKey(specKey));
+      const edgeKey = `${nodeKey}|${edge.relation}|${modelRefKey(edge.to)}`;
+      if (!seenEdges.has(edgeKey)) {
+        seenEdges.add(edgeKey);
+        edges.push(edge);
+      }
     }
   }
   return { nodes, edges };

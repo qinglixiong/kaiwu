@@ -10,6 +10,8 @@ import type { AssetProjection, BrandProjection } from './showcase/model/projecti
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
+import type { ModelGraph } from '../model/shared/index.ts';
+import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */
@@ -36,6 +38,8 @@ export interface AppContextSeed {
   projection?: AssetProjection;
   learningJourney?: LearningJourney;
   liveModelOverview?: LiveModelOverview;
+  modelGraph?: ModelGraph;
+  modelRealizations?: readonly ModelRealizationEntry[];
   categoryCatalog?: CategoryCatalog;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
@@ -88,6 +92,8 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     projection,
     learningJourney: seed.learningJourney ?? EMPTY_LEARNING_JOURNEY,
     liveModelOverview: seed.liveModelOverview ?? EMPTY_LIVE_MODEL_OVERVIEW,
+    ...(seed.modelGraph === undefined ? {} : { modelGraph: seed.modelGraph }),
+    ...(seed.modelRealizations === undefined ? {} : { modelRealizations: seed.modelRealizations }),
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
     studioDrafts: [],
     pendingStudioDrafts: [],

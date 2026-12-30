@@ -51,7 +51,11 @@ test('资产中心 ?view=models 活模型页：渲染真实 PIM/PSM 挂接、预
       title: '自定义活模型标题探针',
       presets: [{ ...data.liveModelOverview.presets[0]!, question: '自定义预设问题探针' }],
     };
-    const customCtx = createAppContext({ renderMode: 'ssr', projection: ctx.projection, showcase: ctx.showcase, catalog: ctx.catalog, liveModelOverview: customOverview });
+    const customCtx = createAppContext({
+      renderMode: 'ssr', projection: ctx.projection, showcase: ctx.showcase, catalog: ctx.catalog, liveModelOverview: customOverview,
+      ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
+      ...(ctx.modelRealizations ? { modelRealizations: ctx.modelRealizations } : {}),
+    });
     const customData = await assetsCatalog.load(customCtx, { view: 'models' });
     const customHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(customData));
     assert.ok(customHtml.includes('自定义活模型标题探针'));
