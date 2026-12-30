@@ -1,0 +1,59 @@
+{
+  "schema": "kaiwu.host-capability/1",
+  "profileId": "node-host-process",
+  "hostKind": "node/host-process",
+  "adapter": {
+    "assetId": "deploy-adapter-node-host",
+    "version": "0.1.0"
+  },
+  "measuredAt": null,
+  "provides": [
+    {
+      "key": "compute.cpuMillis",
+      "state": "unmeasured",
+      "basis": "unmeasured"
+    },
+    {
+      "key": "storage.quotaBytes",
+      "state": "unmeasured",
+      "basis": "unmeasured"
+    },
+    {
+      "key": "compute.maxReplicas",
+      "state": "supported",
+      "value": 1,
+      "unit": "count",
+      "basis": "documented",
+      "documented": true,
+      "notes": "单机进程托管，不做多副本"
+    }
+  ],
+  "features": [
+    {
+      "id": "websocket",
+      "state": "supported",
+      "basis": "documented",
+      "documented": true
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "http",
+      "state": "supported",
+      "version": "1.1",
+      "basis": "documented",
+      "documented": true
+    }
+  ],
+  "security": [
+    {
+      "constraint": "tls-min",
+      "state": "unmeasured",
+      "basis": "unmeasured"
+    }
+  ],
+  "assumptions": [
+    "exclusive-host-quota"
+  ],
+  "profileDigest": "sha256:a755bb9216b2b38b6737dfb5cdddbd35197ede6d64e13c3ee8fa39e9ddae3ac3"
+}
