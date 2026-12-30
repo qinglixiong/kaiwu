@@ -1,0 +1,45 @@
+{
+  "schema": "kaiwu.deploy-adapter/1",
+  "adapterId": "deploy-adapter-node-host",
+  "version": "0.1.0",
+  "hostKind": "node/host-process",
+  "hostCapabilityProfile": {
+    "path": "host-capability.json",
+    "schema": "kaiwu.host-capability/1"
+  },
+  "acceptsArtifactKinds": [
+    "static-bundle"
+  ],
+  "automation": [
+    "cli"
+  ],
+  "permissionCatalog": [
+    {
+      "id": "node.fs.write",
+      "destructive": false,
+      "scope": "deployment-root"
+    },
+    {
+      "id": "node.process.spawn",
+      "destructive": false,
+      "scope": "deployment-root"
+    },
+    {
+      "id": "node.fs.delete",
+      "destructive": true,
+      "scope": "created-by-this-deployment"
+    }
+  ],
+  "credentialRequirements": [
+    {
+      "name": "KAIWU_NODE_HOST_DEPLOY_ROOT",
+      "forPermissions": [
+        "node.fs.write",
+        "node.process.spawn",
+        "node.fs.delete"
+      ]
+    }
+  ],
+  "supportsDryRun": true,
+  "supportsCancel": false
+}

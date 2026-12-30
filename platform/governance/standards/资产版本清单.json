@@ -365,6 +365,16 @@
       "side": "public",
       "contractSurface": true,
       "removable": true
+    },
+    {
+      "asset": "deploy-adapter-node-host",
+      "version": "0.1.1",
+      "semver": "0.1.1",
+      "date": "2026-12-30",
+      "source": "platform/public/deploy-adapters/deploy-adapter-node-host",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
     }
   ]
 }
