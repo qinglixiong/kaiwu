@@ -20,6 +20,10 @@
 | `composition/` | 组合规范模型：`ProjectArchetypeSpec`（6 类一等原型：全栈 Web、静态站、纯前端、边缘 API 服务、CLI、组件库）、`AppIntent`（用户可理解的业务意图输入）；实现层为 `ProfileRealization`（按 profileId 显式映射原型）与 `BuildPresetRealization` |
 | `engine/` | 引擎群：`solveComposition`（约束求解形态推导，返回判别联合 `CompositionSelection` 与人话理由，预留实现显式报错不静默降级）；`evaluateConformance`（输出 `issues` 与机器可读 `plan: PlanItem[]`）；`codegen`（JSON Schema → TS 类型、Port → TS interface、组件契约测试骨架生成） |
 | `graph.ts` / `learning-journey.ts` | `buildPlatformModelGraph(repoRoot)` 总装四域 spec+real 片段、幂等并入共址 `realizations.json` 声明（映射既有规范 PSM 节点、补齐 `implements` 边）并挂跨域同层边，过严格闭合校验；`projectLearningJourney` 从规范层推出小白 6 步主线并展示各规范的实现成熟度 |
+| `registry/` | 配置切换解析与骨架生成：`switch.ts` 预检目标配置、受控清单与默认依赖锚点；`skeletons/` 生成 `.kaiwu/generated/` 下 8 个受控骨架模块（含各维度绑定阶段标注） |
+| `context-slice/` | 上下文切片：按起点节点、深度与关系从模型图截取子图，输出给外部 AI 阅读的中文 Markdown 简报（纯函数） |
+| `transform/` | 模型变更与迁移：比较模型图差异、生成迁移计划 `planModelTransformation`（`compatibility.ts` 提供 Schema 兼容四档分级） |
+| `verification/` | 统一验证汇总：把 Schema、图不变量、侧车登记、存储 TCK、HTTP 探针等结果聚合为报告并映射修复项（`node.ts` 为执行器） |
 
 ## 模型层测试
 

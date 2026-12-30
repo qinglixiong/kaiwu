@@ -96,29 +96,70 @@ function sendCss(req: http.IncomingMessage, res: http.ServerResponse, file: stri
   }
 }
 
+interface DevClientBundleCacheSlot {
+  entry: string;
+  inputs: readonly string[];
+  signature: string;
+  inFlight?: Promise<void>;
+}
+
+/** 开发态 bundle 缓存按产物绝对路径记录；只有打包输入未变化且入口一致时才复用磁盘产物。 */
+const devClientBundleCache = new Map<string, DevClientBundleCacheSlot>();
+
+async function ensureDevClientBundle(
+  outfile: string,
+  entry: string,
+  rebuild: (options: { outfile: string; entry: string }) => Promise<{ file: string; inputs: readonly string[] }>,
+  signatureOf: (inputs: readonly string[]) => string,
+): Promise<string> {
+  let slot = devClientBundleCache.get(outfile);
+  if (slot === undefined || slot.entry !== entry) {
+    slot = { entry, inputs: [], signature: '' };
+    devClientBundleCache.set(outfile, slot);
+  }
+  for (;;) {
+    if (slot.inFlight !== undefined) {
+      await slot.inFlight;
+      continue;
+    }
+    if (slot.inputs.length > 0 && fs.existsSync(outfile) && signatureOf(slot.inputs) === slot.signature) {
+      return outfile;
+    }
+    const task = (async () => {
+      const built = await rebuild({ outfile, entry });
+      slot.inputs = built.inputs;
+      slot.signature = signatureOf(built.inputs);
+    })();
+    slot.inFlight = task;
+    try {
+      await task;
+    } finally {
+      delete slot.inFlight;
+    }
+  }
+}
+
 /**
- * 客户端入口包（统一应用 / 资产预览）共用一条发送路径：优先用已构建产物，缺失时按需构建一次并缓存。
+ * 客户端入口包（统一应用 / 资产预览）共用一条发送路径。
  *
- * `resources` 是发布包内的相对位置，`fallback` 是仓库开发态产物位置，`entry` 是缺省构建入口。
+ * 发布态优先直发预生成产物；开发态（fallback）按打包输入文件新鲜度失效重打，
+ * 避免源码更新后服务端 SSR 已是新版、浏览器却仍被旧 `client.js` 覆盖回旧页面。
  */
-async function sendClientBundle(
+export async function sendClientBundle(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   options: AppServerOptions,
   bundle: { resources: string; fallback: string; entry: string },
 ): Promise<void> {
-  const resourcesRoot = options.resourcesRoot;
-  const candidates = [
-    resourcesRoot === undefined ? undefined : path.join(resourcesRoot, bundle.resources),
-    path.join(APP_ROOT, bundle.fallback),
-  ].filter((candidate): candidate is string => candidate !== undefined);
-  const existing = candidates.find((candidate) => fs.existsSync(candidate));
-  let file = existing;
-  if (file === undefined) {
+  const published = options.resourcesRoot === undefined ? undefined : path.join(options.resourcesRoot, bundle.resources);
+  const devOutfile = path.join(APP_ROOT, bundle.fallback);
+  let file: string;
+  if (published !== undefined && fs.existsSync(published)) {
+    file = published;
+  } else {
     // 仅开发态按需构建；发布包由打包阶段预生成，运行期不依赖 esbuild。
-    const { buildAppClient } = await import('../../../tools/build-app-client.ts');
-    const built = await buildAppClient({ outfile: candidates[candidates.length - 1] as string, entry: bundle.entry });
-    file = built.file;
+    const { buildAppClient, clientInputsSignature } = await import('../../../tools/build-app-client.ts');
+    file = await ensureDevClientBundle(devOutfile, bundle.entry, buildAppClient, clientInputsSignature);
   }
   const body = await fs.promises.readFile(file);
   const etag = `"${body.byteLength.toString(16)}-${body.subarray(0, 12).toString('hex')}"`;
