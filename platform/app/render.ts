@@ -182,9 +182,11 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-region-hot:hover{background:color-mix(in srgb,var(--kw-s-color-brand-fill) 10%,transparent)}
 .aw-ov-region-hot[aria-pressed="true"]{border-width:2px;background:color-mix(in srgb,var(--kw-s-color-brand-fill) 14%,transparent);z-index:1}
 .aw-ov-region-hot:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
-.aw-ov-region-tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-inline);background:color-mix(in srgb,var(--kw-s-color-surface-panel) 88%,transparent);color:var(--kw-s-color-label-tertiary);border-radius:var(--kw-s-radius-control);box-shadow:0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-l1);font-size:var(--kw-s-font-caption);line-height:1.4;white-space:nowrap;pointer-events:none}
-.aw-ov-region-tag em{font-style:normal;color:var(--kw-s-color-label-tertiary);font-variant-numeric:tabular-nums}
-.aw-ov-region-hot[aria-pressed="true"] .aw-ov-region-tag,.aw-ov-region-hot[aria-pressed="true"] .aw-ov-region-tag em{color:var(--kw-s-color-label-primary)}
+.aw-ov-region-tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-inline);background:color-mix(in srgb,var(--kw-p-color-neutral-0) 78%,transparent);color:var(--kw-p-color-neutral-500);border-radius:var(--kw-s-radius-control);font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);letter-spacing:.02em;line-height:1.4;white-space:nowrap;pointer-events:none}
+.aw-ov-region-tag em{font-style:normal;color:inherit;font-weight:var(--kw-s-weight-emphasis);font-variant-numeric:tabular-nums}
+.aw-ov-region-hot[aria-pressed="true"] .aw-ov-region-tag{color:var(--kw-p-color-neutral-600)}
+.aw-ov[data-aw-ov-theme="dark"] .aw-ov-region-tag{background:color-mix(in srgb,var(--kw-p-color-neutral-900) 62%,transparent);color:var(--kw-p-color-neutral-400)}
+.aw-ov[data-aw-ov-theme="dark"] .aw-ov-region-hot[aria-pressed="true"] .aw-ov-region-tag{color:var(--kw-p-color-neutral-200)}
 .aw-ov-subgroup{display:block;min-width:0;border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
 .aw-ov-subgroup[hidden]{display:none}
 .aw-ov-subgroup .aw-ov-row+.aw-ov-row{border-top:none}
