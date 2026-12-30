@@ -564,7 +564,7 @@ export function renderOverview(
   const data = JSON.stringify({ regions: regionMeta, item, selectedRegion: selectedRegionParam }).replace(/</g, '\\u003c');
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
-    'data-aw-ov-region': selectedRegionParam, 'aria-label': '资产总览',
+    'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-theme': theme, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
