@@ -8,8 +8,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
-import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, resolveRouteRequest, renderRoute } from './registry.ts';
-import { routePath } from './links.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from './registry.ts';
+import { createAppDocumentHost } from './host.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
 import type { ModulePageEntry, RenderMode } from './types.ts';
@@ -393,34 +393,20 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         return;
       }
 
-      // 文档路由（ADR-20261230 D4）：一个路由一个目录路径，`/` 与 `/<route 目录>/` 出同一份文档。
+      // 文档路由（ADR-20261230 D4）：判定集中在宿主入口，服务端只做 http 适配。
       if (method === 'GET') {
-        const requestedLayout = url.searchParams.get('layout') ?? 'console';
-        const loadedLayout = loadShellLayout(requestedLayout, frontendDir);
-        if (!loadedLayout.layout || !Object.prototype.hasOwnProperty.call(LAYOUT_STYLESHEETS, requestedLayout)) {
-          sendHtml(res, 400, `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>布局不可用</title></head><body><main><h1>布局不可用</h1><p>不支持的布局：${requestedLayout.replace(/[<>&"]/g, '')}。可用布局：${Object.keys(LAYOUT_STYLESHEETS).join('、')}。</p></main></body></html>`);
+        const outcome = createAppDocumentHost(ctx, {
+          frontendDir,
+          layouts: LAYOUT_STYLESHEETS,
+          requireLayout: (layoutId) => loadShellLayout(layoutId, frontendDir).layout !== null,
+        }).resolve(url);
+        if (outcome.kind === 'redirect') {
+          res.writeHead(301, { location: outcome.location, 'cache-control': 'no-store' });
+          res.end();
           return;
         }
-        const legacyRoute = url.searchParams.get('route');
-        const resolved = legacyRoute !== null && appRegistry().routes.has(legacyRoute)
-          ? { routeId: legacyRoute, params: {} }
-          : resolveRouteRequest(ctx, pathname, url.searchParams);
-        if (resolved !== null) {
-          // 目录路径是唯一地址：缺尾斜杠先重定向，避免同一页两个地址。
-          if (pathname !== '/' && !pathname.endsWith('/')) {
-            const query = url.searchParams.toString();
-            res.writeHead(301, { location: `${routePath(resolved.routeId)}${query === '' ? '' : `?${query}`}`, 'cache-control': 'no-store' });
-            res.end();
-            return;
-          }
-          try {
-            sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, layoutId: requestedLayout, routeId: resolved.routeId, params: resolved.params }));
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            sendHtml(res, 500, `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>布局无法承载当前导航</title></head><body><main><h1>布局无法承载当前导航</h1><p>${message.replace(/[<>&"]/g, '')}</p></main></body></html>`);
-          }
-          return;
-        }
+        sendHtml(res, outcome.status, outcome.html);
+        return;
       }
 
       sendHtml(res, 404, renderShellDocument(ctx, { frontendDir }));
