@@ -162,6 +162,7 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-row>.kw-btn{flex:none;margin-left:auto}
 .aw-ov-controls{display:flex;flex-direction:column;gap:0;flex:none;min-width:0}
 .aw-ov-row{display:flex;align-items:center;gap:1px;min-width:0}
+.aw-ov-row[hidden]{display:none}
 .aw-ov-row+.aw-ov-row{border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
 .aw-ov-row .kw-row.kw-tabs{flex:1 1 auto;min-width:0}
 .aw-ov-stage{position:relative;flex:1 1 auto;min-height:240px;display:flex;flex-direction:column;min-width:0;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);overflow:hidden}

@@ -35,8 +35,7 @@ function demoPage(): React.ReactElement {
   return React.createElement('div', { className: 'demo-stack' },
     React.createElement('header', { className: 'demo-head' },
       React.createElement('div', null,
-        React.createElement('h1', { className: 'demo-title' }, '概览'),
-        React.createElement('p', { className: 'demo-sub' }, '顶栏 + 内容区布局：主导航、项目切换与账号入口共用一条顶栏，内容区通栏工作。')),
+        React.createElement('h1', { className: 'demo-title' }, '概览')),
       React.createElement(ShellDemoActions, { actions: [
         { icon: 'plus', label: '新建' },
         { icon: 'download', label: '导出', variant: 'plain' },
