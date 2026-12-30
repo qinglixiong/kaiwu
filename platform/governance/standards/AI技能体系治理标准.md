@@ -1,8 +1,8 @@
 # Kaiwu AI Skill Governance Standard
 
 > Status: accepted
-> Date: 2026-12-26（2026-12-28 对齐 KAES 方法手册）
-> Scope: all `platform/governance/skills/` Skills and future task-specific AI skill files.
+> Date: 2026-12-26
+> Scope: all Skills under `platform/method/` and future task-specific AI skill files.
 
 ## 1. Purpose
 
@@ -14,7 +14,7 @@ Skills are subordinate to:
 1. User's current business goal and explicit authorization.
 2. Root AGENTS.md and platform/AGENTS.md.
 3. Accepted ADRs and the canonical Architecture & Governance Index.
-4. The KAES method manual (`platform/governance/workflows/AI研发流程.md`) — task grading, roles, work loop, parallelism, and delivery.
+4. The method entry (`platform/method/kaiwu-mode/SKILL.md`) — playbook routing, principles, verification, and delivery.
 5. The specific product requirements and contracts.
 
 If a Skill conflicts with the target architecture, root/platform instructions, current engineering standards, or an applicable accepted ADR, follow the higher-level source and update the Skill. For TypeScript source policy, use `platform/governance/decisions/adr/ADR-0073-TypeScript统一第一方源码与运行时解耦.md`; for runtime neutrality, use `platform/governance/decisions/adr/ADR-0079-运行时中立与Node仅作为开发工具链.md` (renumbered from the duplicate ADR-0073). A Skill cannot restore 15-System/83-Layer as target architecture, MJS-only language policy, a forced Node.js production runtime, user confirmation for technical decisions, or an obsolete fixed workflow.
@@ -50,4 +50,4 @@ A Skill must reduce mistakes or investigation cost. Keep it only when it contrib
 
 ## 7. Migration
 
-Skills that conflict with current architecture or the KAES method manual are rewritten in place or deleted. History stays in Git; no archive copy remains as an active instruction source. A conflicting Skill is not valid guidance until corrected.
+Skills that conflict with the current architecture or the method entry are rewritten in place or deleted. History stays in Git; no archive copy remains as an active instruction source. A conflicting Skill is not valid guidance until corrected.

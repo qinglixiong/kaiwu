@@ -14,6 +14,7 @@ import { createMemoryStore } from '../src/store.ts';
 import { createRegistrationEngine, FIXED_DECLARATION_PATH } from '../src/registration-engine.ts';
 import type { RegistrationEngine, SimulatorEvent, SimulatorSnapshot } from '../src/registration-engine.ts';
 import { DEFAULT_POLICY } from '../src/oidc-policy.ts';
+import { isVendored } from '../../../platform/tools/vendored.ts';
 import type { OidcPolicy } from '../src/oidc-policy.ts';
 import type {
   Clock, EngineOutcome, IdGenerator, MemoryStore, OidcVerifier, RepositoryDeclarationSnapshot,
@@ -1131,13 +1132,13 @@ test('G14. 没有自动 CI 门禁：仅手动诊断 workflow、检查按需手�
   const coveredRoots = ['platform/frontend', 'platform/backend', 'platform/public', 'platform/tools/tests', 'tooling', 'templates'];
   const tracked: string[] = [];
   // 产品模板里的 assets/<能力包> 是平台资产的逐字节副本（sha256 由 .provenance.json 与产品门禁双重校验，禁止本地修改），
-  // 其测试归属上游平台套件，不重复纳入本仓测试覆盖统计；其余模板源码与测试仍必须被 npm test 覆盖。
+  // 其测试归属上游平台套件，不重复纳入本仓测试覆盖统计；其余模板源码与测试仍必须被选测覆盖。
   const VENDORED_COPY = /^templates\/profiles\/[^/]+\/assets(\/|$)/;
   const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       if (['node_modules', 'archive', '.git', 'dist', 'build', 'out', 'coverage'].includes(entry.name)) continue;
       const rel = dir ? `${dir}/${entry.name}` : entry.name;
-      if (VENDORED_COPY.test(rel)) continue;
+      if (isVendored(rel) || VENDORED_COPY.test(rel)) continue;
       if (entry.isDirectory()) walk(rel);
       else if (rel.endsWith('.test.ts')) tracked.push(rel);
     }

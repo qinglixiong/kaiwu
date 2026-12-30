@@ -26,7 +26,6 @@ const REQUIRED = [
   'platform/governance/standards/implementation-rules.md',
   'platform/governance/standards/发布与版本策略.md',
   'platform/governance/standards/文档规范.md',
-  'platform/governance/workflows/AI研发流程.md',
   'docs/README.md',
 ];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'output', 'coverage', 'archive', '历史归档', 'generated', '.local', '.workbuddy', '.workbuddy-ai']);

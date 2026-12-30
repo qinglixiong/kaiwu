@@ -16,7 +16,7 @@
 
 ## 迁入正式能力目录
 
-只有在确定真实产品需求、接入方式、职责边界和合法来源后，才按 [外部资产评估与接入](../governance/skills/内化/references/外部资产评估与接入.md) 完成评估。若采用为平台能力，必须有公开契约、版本/provenance、明确消费侧、必要测试和退出方式，再迁入 `platform/frontend/`、`platform/backend/` 或 `platform/public/`。
+只有在确定真实产品需求、接入方式、职责边界和合法来源后，才按 [外部资产评估与接入](../method/kaiwu/内化/references/外部资产评估与接入.md) 完成评估。若采用为平台能力，必须有公开契约、版本/provenance、明确消费侧、必要测试和退出方式，再迁入 `platform/frontend/`、`platform/backend/` 或 `platform/public/`。
 
 ## 当前准入实现状态
 

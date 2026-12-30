@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T02:04:22.249Z",
-  "templatesSha256": "0c0eaf41a74f16c01fdc96c47083acb9ae3ebd9e7ea781240c3a95410f45d7c0",
+  "generatedAt": "2026-12-30T03:19:43.603Z",
+  "templatesSha256": "499926ed765a2787c354e6112b073448351678c4f21b3a970c10c31d5978c47d",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -103,7 +103,7 @@
     {
       "asset": "select",
       "version": "0.6.0",
-      "sha256": "2dc650856bb3f8731486d82c27b6bfe1d962a332da390ef054ae6f89a1b6dc09"
+      "sha256": "d1b52d8b7dc1f7c3b6c3b26aa92d044eed9e08688475e26972e387dafe6aa568"
     },
     {
       "asset": "shared-types",
@@ -231,5 +231,5 @@
       "semanticDigest": "07cb2244a3d5d69e052147d85730a6080d1319cc1100e6b41b71500495c7a733"
     }
   ],
-  "resourceDigest": "7e705ab54234a7bd0d612bd1ffd56cec00af4fd84caf79d6ce50f45ab3606db7"
+  "resourceDigest": "1e2b12dea8a32bceb3cde2b3e49f314f3577b8d5d6389504e15ddc248ef1eac7"
 }
