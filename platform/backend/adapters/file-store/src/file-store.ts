@@ -1,16 +1,8 @@
 // 本地 JSON 文件存储适配器（零第三方依赖）
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { assertCollection, createRecordId } from '#kaiwu/storage-port/records';
 import type { RecordStore, StoreOptions, StoredRow } from '../contract.d.ts';
-
-const SAFE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
-
-function assertCollection(collection: string): void {
-  if (typeof collection !== 'string' || !SAFE_NAME.test(collection)) {
-    throw new Error('非法集合名：' + String(collection) + '（只允许小写字母、数字、下划线、连字符）');
-  }
-}
 
 function readCollection(collection: string, ctx: { fileOf: (c: string) => string; cache: Map<string, StoredRow[]>; seed: Record<string, StoredRow[]>; write: (c: string, rows: StoredRow[]) => StoredRow[] }): StoredRow[] {
   if (ctx.cache.has(collection)) return ctx.cache.get(collection)!;
@@ -43,7 +35,7 @@ export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toI
   function write(collection: string, rows: StoredRow[]): StoredRow[] {
     const file = fileOf(collection);
     fs.mkdirSync(baseDir, { recursive: true });
-    const tmp = file + '.' + process.pid + '.' + randomUUID() + '.tmp';
+    const tmp = file + '.' + process.pid + '.' + createRecordId() + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(rows, null, 2) + '\n', 'utf8');
     fs.renameSync(tmp, file);
     cache.set(collection, rows);
@@ -60,7 +52,7 @@ export function createJsonFileStore({ dir, seed = {}, now = () => new Date().toI
     const rows = read(collection);
     const stamp = now();
     const next: StoredRow = { ...row };
-    if (!next.id) next.id = randomUUID();
+    if (!next.id) next.id = createRecordId();
     const idx = rows.findIndex((r) => String(r.id) === String(next.id));
     if (idx >= 0) {
       next.createdAt = rows[idx]?.createdAt ?? stamp;

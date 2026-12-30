@@ -14,7 +14,8 @@
     "createNodeConformanceEnvironment / runNodeStoragePortConformance",
     "createBrowserConformanceEnvironment / runBrowserStoragePortConformance",
     "WebStorageLike",
-    "storageKeys / clearStoragePrefix"
+    "storageKeys / clearStoragePrefix",
+    "assertCollection / createRecordId"
   ],
   "dependencies": [],
   "thirdPartyDependencies": []

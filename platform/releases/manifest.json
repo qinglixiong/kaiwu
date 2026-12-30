@@ -2,7 +2,7 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T14:46:56.692Z",
+  "generatedAt": "2026-12-30T15:01:44.489Z",
   "templatesSha256": "c9bdc71bdfb7787f6f4d6781539023ef7e740b27e01c980a52d80f0e9f1b21e8",
   "assets": [
     {
@@ -88,7 +88,7 @@
     {
       "asset": "file-store",
       "version": "0.1.3",
-      "sha256": "4731b77512ec0ee0cd089a8b0b9ccdcdc46b2c13fed600a116f0586d52dac464"
+      "sha256": "5ab7c094a8074a52fc61a5177a0815952f6e7a43e10b2875ba557f2598e1198c"
     },
     {
       "asset": "host-capability",
@@ -128,12 +128,12 @@
     {
       "asset": "sqlite-store",
       "version": "0.1.1",
-      "sha256": "43eed1781e832b7086c4f5c4f752db84fe150992367794d90ced683187307307"
+      "sha256": "2576bad515fd304076cafbff9cbac1b6badb976d336938522effbb18c4ab07f8"
     },
     {
       "asset": "storage-port",
       "version": "0.2.0",
-      "sha256": "71a8557eb3a7934f30c41cfde8c82f0f604064528c7055fedb3142572e3b15dd"
+      "sha256": "054b552dfd5d6b1ccfa16f8faff454faab6d9c93926e4c5e9a7a3830ad4ddf84"
     },
     {
       "asset": "svg-icons",
@@ -193,7 +193,7 @@
     {
       "asset": "web-store",
       "version": "0.1.0",
-      "sha256": "69958b7cdf5078282dde1b3940060370645df7dc97b70e50ea28d9a4dcf104a8"
+      "sha256": "2f5339c76cb5ae22b2ae3fef2ac36650db79e84ea33a5db107d4c1bb1c96c19d"
     }
   ],
   "profiles": [
@@ -246,5 +246,5 @@
       "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "b799bc5f90ea360ab94dba99f1682b4ee332ac5237c17e6deb140206989d00d5"
+  "resourceDigest": "49964307c4df67066369b0cb93e6ff68cf9e2c010d230d7219c7fe95b18de728"
 }

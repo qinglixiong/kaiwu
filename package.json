@@ -40,6 +40,8 @@
   "imports": {
     "#kaiwu/build-support": "./templates/shared/scripts/build-support.ts",
     "#kaiwu/button": "./platform/frontend/components/button/index.ts",
+    "#kaiwu/storage-port": "./platform/public/contracts/storage-port/src/index.ts",
+    "#kaiwu/storage-port/*": "./platform/public/contracts/storage-port/src/*.ts",
     "#kaiwu/dialog": "./platform/frontend/components/dialog/index.ts",
     "#kaiwu/document-envelope": "./platform/app/document-envelope.ts",
     "#kaiwu/page-definition": "./platform/app/page-definition.ts",

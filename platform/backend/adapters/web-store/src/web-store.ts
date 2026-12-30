@@ -8,22 +8,8 @@
  * 选区理由：契约是同步 API，浏览器里唯一同步且能跨刷新持久化的就是 Web Storage。
  * 需要大容量或事务语义时换 IndexedDB 契约（异步 Port），不在本文档范围内。
  */
+import { assertCollection, createRecordId } from '#kaiwu/storage-port/records';
 import type { RecordStore, StoreOptions, StoredRow, WebStorageLike } from '../contract.d.ts';
-
-const SAFE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
-
-function assertCollection(collection: string): void {
-  if (typeof collection !== 'string' || !SAFE_NAME.test(collection)) {
-    throw new Error('非法集合名：' + String(collection) + '（只允许小写字母、数字、下划线、连字符）');
-  }
-}
-
-function newId(): string {
-  const cryptoApi = globalThis.crypto;
-  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') return cryptoApi.randomUUID();
-  // 老浏览器兜底：不追求强唯一，只保证同一集合内不撞
-  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-}
 
 export interface WebStoreOptions extends Partial<StoreOptions> {
   /** 注入的 Web Storage（浏览器传 window.localStorage；测试传内存实现） */
@@ -82,7 +68,7 @@ export function createWebStorageStore({ dir, storage, seed = {}, now = () => new
     const rows = readRows(collection);
     const stamp = now();
     const next: StoredRow = { ...row };
-    if (!next.id) next.id = newId();
+    if (!next.id) next.id = createRecordId();
     const index = rows.findIndex((item) => String(item.id) === String(next.id));
     if (index >= 0) {
       next.createdAt = rows[index]?.createdAt ?? stamp;
