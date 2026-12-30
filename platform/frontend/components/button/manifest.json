@@ -15,6 +15,7 @@
     "appearance/look.css + appearance/appearance.json"
   ],
   "dependencies": [
+    "view-bindings",
     "view-runtime"
   ],
   "thirdPartyDependencies": [],

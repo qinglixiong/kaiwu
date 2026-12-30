@@ -161,6 +161,7 @@
       "contract": "platform/frontend/components/button/contract.d.ts",
       "summary": "index.ts 公开入口（跨包只从这里 import Button、React 绑定与类型）",
       "dependencies": [
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [
@@ -357,6 +358,7 @@
       "summary": "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
       "dependencies": [
         "trigger-contract",
+        "view-bindings",
         "view-runtime"
       ],
       "publicSurface": [

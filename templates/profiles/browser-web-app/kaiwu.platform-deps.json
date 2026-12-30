@@ -8,6 +8,11 @@
       "source": "platform/frontend/runtime/view-runtime"
     },
     {
+      "name": "view-bindings",
+      "kind": "assets",
+      "source": "platform/frontend/bindings/view-bindings"
+    },
+    {
       "name": "button",
       "kind": "assets",
       "source": "platform/frontend/components/button"

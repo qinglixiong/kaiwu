@@ -1,11 +1,12 @@
 /**
  * Vue 宿主绑定适配器（S06）：注入 Vue API，不 import Vue，不打包框架。
- * 生命周期、事件映射、受控 props 更新与 effect 顺序由 controller + 本文件共同负责。
+ * VNode→Vue 的翻译统一走 view-bindings 的共享实现，本文件只保留组件自身的控制器装配。
  */
 import { renderSelectView } from '../view.ts';
 import type { SelectState } from '../core.ts';
 import { createSelectController } from './controller.ts';
 import type { SelectBindingProps, SelectController } from './controller.ts';
+import { toVue, type VueApi } from '#kaiwu/view-bindings';
 
 export interface VueSelectApi {
   h(tag: unknown, props: Record<string, unknown>, children?: unknown): unknown;
@@ -15,33 +16,9 @@ export interface VueSelectApi {
   useId?(): string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-/** 把 01-vnode-v1 节点翻译为 Vue 渲染函数节点（不修改输入，不读写外部状态）。 */
+/** 把 01-vnode-v1 节点翻译为 Vue 渲染函数节点（共享翻译器，不修改输入，不读写外部状态）。 */
 export function toVueSelectNode(Vue: VueSelectApi, node: unknown): unknown {
-  if (node === null || node === undefined || node === false || node === true) return null;
-  if (typeof node === 'string' || typeof node === 'number') return node;
-  if (Array.isArray(node)) {
-    return node.map((child) => toVueSelectNode(Vue, child)).filter((child) => child !== null);
-  }
-  if (!isRecord(node) || typeof node['tag'] !== 'string') return null;
-  const props = isRecord(node['props']) ? node['props'] : {};
-  const children = Array.isArray(node['children']) ? node['children'] : [];
-  const translatedProps: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(props)) {
-    if (value === undefined) continue;
-    if (key === 'class') { translatedProps['class'] = value; continue; }
-    if (key === 'for') { translatedProps['for'] = value; continue; }
-    if (key === 'tabindex') { translatedProps['tabindex'] = value; continue; }
-    if (key === 'readonly') { translatedProps['readonly'] = value; continue; }
-    translatedProps[key] = value;
-  }
-  const translatedChildren = children
-    .map((child) => toVueSelectNode(Vue, child))
-    .filter((child) => child !== null);
-  return Vue.h(node['tag'], translatedProps, translatedChildren);
+  return toVue(Vue as VueApi, node);
 }
 
 const SELECT_PROPS: Record<string, unknown> = {

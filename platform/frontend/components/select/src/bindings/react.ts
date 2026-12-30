@@ -1,11 +1,12 @@
 /**
  * React 宿主绑定适配器（S06）：注入 React API，不 import React，不打包框架。
- * 生命周期、事件映射、受控 props 更新与 effect 顺序由 controller + 本文件共同负责。
+ * VNode→React 的翻译统一走 view-bindings 的共享实现，本文件只保留组件自身的控制器装配。
  */
 import { renderSelectView } from '../view.ts';
 import type { SelectState, SelectValue } from '../core.ts';
 import { createSelectController } from './controller.ts';
 import type { SelectBindingProps, SelectController } from './controller.ts';
+import { toReact, type ReactApi } from '#kaiwu/view-bindings';
 
 export interface ReactSelectApi {
   createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
@@ -19,53 +20,9 @@ export interface ReactSelectApi {
   useId?(): string;
 }
 
-const REACT_EVENT: Readonly<Record<string, string>> = {
-  click: 'onClick', dblclick: 'onDoubleClick', keydown: 'onKeyDown', keyup: 'onKeyUp', keypress: 'onKeyPress',
-  input: 'onInput', change: 'onChange', focus: 'onFocus', blur: 'onBlur', submit: 'onSubmit', scroll: 'onScroll',
-  pointerdown: 'onPointerDown', pointerup: 'onPointerUp', pointermove: 'onPointerMove', pointerenter: 'onPointerEnter',
-  pointerleave: 'onPointerLeave', mousedown: 'onMouseDown', mouseup: 'onMouseUp', mouseenter: 'onMouseEnter',
-  mouseleave: 'onMouseLeave', contextmenu: 'onContextMenu',
-};
-
-function reactEventName(domProp: string): string {
-  const dom = domProp.slice(2).toLowerCase();
-  return REACT_EVENT[dom] ?? ('on' + domProp.charAt(2).toUpperCase() + domProp.slice(3));
-}
-
-function isEventProp(key: string): boolean {
-  return key.length > 2 && key.startsWith('on') && key.charCodeAt(2) >= 65 && key.charCodeAt(2) <= 90;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-/** 把 01-vnode-v1 节点翻译为 React 元素（不修改输入，不读写外部状态）。 */
+/** 把 01-vnode-v1 节点翻译为 React 元素（共享翻译器，不修改输入，不读写外部状态）。 */
 export function toReactSelectNode(React: ReactSelectApi, node: unknown, key?: number | string): unknown {
-  if (node === null || node === undefined || node === false || node === true) return null;
-  if (typeof node === 'string' || typeof node === 'number') return node;
-  if (Array.isArray(node)) {
-    return node.map((child, index) => toReactSelectNode(React, child, index)).filter((child) => child !== null);
-  }
-  if (!isRecord(node) || typeof node['tag'] !== 'string') return null;
-  const props = isRecord(node['props']) ? node['props'] : {};
-  const children = Array.isArray(node['children']) ? node['children'] : [];
-  const translatedProps: Record<string, unknown> = {};
-  for (const [rawKey, value] of Object.entries(props)) {
-    if (value === undefined) continue;
-    if (rawKey === 'class') { translatedProps['className'] = value; continue; }
-    if (rawKey === 'for') { translatedProps['htmlFor'] = value; continue; }
-    if (rawKey === 'tabindex') { translatedProps['tabIndex'] = value; continue; }
-    if (rawKey === 'readonly') { translatedProps['readOnly'] = value; continue; }
-    if (isEventProp(rawKey) && typeof value === 'function') { translatedProps[reactEventName(rawKey)] = value; continue; }
-    translatedProps[rawKey] = value;
-  }
-  if (key !== undefined) translatedProps['key'] = key;
-  const translatedChildren = children
-    .map((child, index) => toReactSelectNode(React, child, index))
-    .filter((child) => child !== null);
-  if (node['tag'] === '#fragment' || node['tag'] === '#portal') return translatedChildren;
-  return React.createElement(node['tag'], translatedProps, ...translatedChildren);
+  return toReact(React as ReactApi, node, key === undefined ? {} : { key });
 }
 
 export type ReactSelectProps = SelectBindingProps & {

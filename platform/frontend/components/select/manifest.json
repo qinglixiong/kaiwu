@@ -21,6 +21,7 @@
   ],
   "dependencies": [
     "trigger-contract",
+    "view-bindings",
     "view-runtime"
   ],
   "dependencyClosure": {
@@ -37,7 +38,9 @@
       "conformance/vectors.ts",
       "../../primitives/trigger-contract/index.ts",
       "../../primitives/trigger-contract/contract.d.ts",
-      "../../primitives/trigger-contract/src/state-machine.ts"
+      "../../primitives/trigger-contract/src/state-machine.ts",
+      "../../bindings/view-bindings/index.ts",
+      "../../bindings/view-bindings/src/translate.ts"
     ]
   },
   "thirdPartyDependencies": [],
