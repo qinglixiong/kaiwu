@@ -72,7 +72,7 @@ test('统一应用：外壳提供轻提示区域，Studio 创建项目走 Dialog
   await withTemp(async (dir) => {
     const workspace = await initializeWorkspace({ dir: path.join(dir, 'ws'), name: 'Dialog Toast WS', cwd: dir });
     const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
-    const shell = renderShellDocument(ctx, { routeId: 'studio.start' });
+    const shell = await renderShellDocument(ctx, { routeId: 'studio.start' });
     assert.ok(shell.includes('.kw-toast-region'), '外壳应声明轻提示区域样式');
     // 轻提示、表单提交与确认由客户端组件持有，不再有页面作用域脚本。
     const host = fs.readFileSync(path.join(REPO_ROOT, 'platform/app/clients/react/page-host.ts'), 'utf8');

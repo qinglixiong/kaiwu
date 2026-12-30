@@ -62,12 +62,15 @@ test('外壳适配器：登记一项一个目录', () => {
   }
 });
 
-test('保留位不是空口号：渲染器与客户端的 Vue 位调用即抛错', async () => {
+test('Vue 渲染器与客户端入口已是可用实现而非空壳抛错', async () => {
   const renderers = await import('../renderers/vue/renderer.ts');
-  assert.throws(() => (renderers.vueRenderer as unknown as (nodes: unknown) => string)(null), /尚未实现/);
-  const clients = await import('../clients/vue/index.ts');
-  assert.throws(() => clients.mountVueConsoleClient(), /尚未实现/);
-  assert.throws(() => clients.mountVueShellClient(), /尚未实现/);
-  assert.throws(() => clients.mountVuePreviewClient(), /尚未实现/);
-  assert.ok(renderers.RESERVED_REASON.length > 0);
+  const { h } = await import('vue');
+  const html = await renderers.vueRenderer(h('p', { class: 'kw-demo' }, 'hello vue'));
+  assert.equal(html, '<p class="kw-demo">hello vue</p>');
+  const appRenderer = (await import('../renderers/vue/app-renderer.ts')).vueAppRenderer;
+  assert.equal(appRenderer.framework, 'vue');
+  assert.equal(typeof appRenderer.layout('console').shell, 'function');
+  const clients = await import('../clients/vue/app.ts');
+  assert.equal(typeof clients.mountVueApp, 'function');
+  assert.equal(typeof clients.mountVueShellClient, 'function');
 });

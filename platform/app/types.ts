@@ -1,10 +1,10 @@
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
-import type { ReactNode } from 'react';
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { AssetProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
+import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;
 
@@ -88,11 +88,66 @@ export type RenderMode = 'static' | 'ssr' | 'csr';
 
 export const RENDER_MODES: readonly RenderMode[] = ['static', 'ssr', 'csr'];
 
-/** 应用层渲染器：一个框架一份实现；序列化、平台兜底页与节点包装都由它解释。 */
+/** 图标节点工厂：入参为已映射的图标名或 iconId，由布局绑定按各自约定传入；统一由 AppRenderer 落到框架节点。 */
+export type ShellIconNode = (iconId: string, options?: { size?: string; className?: string }) => unknown;
+
+/** 导航更新片段模型：由布局自带模型装配器产出，渲染器只负责把对应框架部件变成节点。 */
+export interface ShellNavigationModel {
+  readonly navSections: unknown;
+  readonly navContext?: unknown;
+  readonly breadcrumbContext?: unknown;
+  readonly local: boolean;
+}
+
+/** 外壳模型输入：由渲染管线准备好的框架无关上下文、导航与页面节点。 */
+export interface ShellModelInput {
+  readonly brand: { fullName: string; internationalName: string; projectSwitcherLabel?: string; railTitle?: string; markIconId?: string; homeRoute?: string };
+  readonly workspaceName: string;
+  readonly projectCount: number;
+  readonly nav: NavigationResolution;
+  readonly hrefFor: (target: NavigationTarget) => string;
+  readonly routeHref: string;
+  readonly routeId: string;
+  readonly routeIconId: string;
+  readonly pageTitle: string;
+  readonly pageNode: unknown;
+  readonly summaryItems: ReadonlyArray<{ level: string; stale: boolean; iconId: string; label: string; detail: string }>;
+}
+
+/**
+ * 布局绑定端口（`layouts/<id>/` 绑定 + 框架接线共同实现）：
+ * 渲染管线只认这个接口，不在 render.ts 写布局 if/else，也不直接 import React 或 Vue。
+ */
+export interface ShellLayoutBinding {
+  readonly layoutId: string;
+  readonly framework: string;
+  /** 由统一导航解析结果装配本布局的片段模型。 */
+  navigationModel(view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel;
+  /** 由布局自带模型装配器产出完整外壳模型（不含 icon 函数，由 shell 入参补上）。 */
+  shellModel(input: ShellModelInput): Record<string, unknown>;
+  /** 校验布局声明里 primary-nav 的槽位绑定位置（由布局模型定义，不在管线写 layoutId 分支）。 */
+  assertPrimaryNavPlacement?(regions: { readonly side: readonly { readonly slot: string }[]; readonly header: readonly { readonly slot: string }[] }): void;
+  /** 产出外壳根节点（本框架节点，入参含 icon 与 page 等）。 */
+  shell(model: Record<string, unknown>): unknown;
+  /** 产出导航片段三件套（primary / drawer / breadcrumb）的本框架节点。 */
+  navigation(model: ShellNavigationModel, icon: ShellIconNode): { primary: readonly unknown[]; drawer: readonly unknown[]; breadcrumb: readonly unknown[] };
+}
+
+/** 应用层渲染器：一个框架一份实现；序列化、平台兜底页、图标与布局绑定都由它解释。 */
 export interface AppRenderer {
-  render(view: unknown): string;
+  readonly framework: string;
+  /** 非水合片段序列化（`/api/page`、浮层片段）。 */
+  render(view: unknown): string | Promise<string>;
+  /** 首屏水合序列化（SSR 文档正文）。 */
+  hydrate(view: unknown): string | Promise<string>;
   notice(parts: { text: string; action?: { href: string; label: string } }): unknown;
   group(view: unknown): unknown;
+  /** 生成壳内联 `<use>` 图标节点（symbolName 为雪碧内符号名，不带 `#icon-` 前缀）。 */
+  icon(symbolName: string, options?: { size?: string; className?: string }): unknown;
+  /** 取该框架下指定布局的绑定；未实现或为保留位必须抛错，不静默降级。 */
+  layout(layoutId: string): ShellLayoutBinding;
+  /** 本框架的控制台客户端入口文件（相对仓库根）。 */
+  readonly clientEntry: string;
 }
 
 export interface AppContext {
@@ -140,15 +195,15 @@ export interface AppContext {
  */
 /** 页面视图：纯组件，只吃数据；客户端登记只需要它。 */
 export interface ModuleRouteView<Data = unknown> {
-  view(data: Data): ReactNode;
+  view(data: Data): unknown;
 }
 
 export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   title: string;
   /** 标题随数据变化时由 `load` 结果推导（页签、文档标题与页面头共用同一份事实）。 */
   titleOf?(data: Data): string;
-  load(ctx: AppContext, params?: Readonly<Record<string, string>>): Data;
-  view(data: Data): ReactNode;
+  load(ctx: AppContext, params?: Readonly<Record<string, string>>): Data | Promise<Data>;
+  view(data: Data): unknown;
   /** 可选：声明可在构建期静态求值的视图状态；静态导出据此展开，运行期仍按请求参数求值。 */
   states?(ctx: AppContext): readonly RouteViewState[];
 }
@@ -181,7 +236,7 @@ export interface ModuleOverlay<Data = unknown> {
   title: string;
   titleOf?(data: Data): string;
   load(ctx: AppContext, kind: string, resourceId: string): Data | null;
-  view(data: Data): ReactNode;
+  view(data: Data): unknown;
 }
 
 /** 第三层业务模块通过该接口挂载到统一应用骨架：只贡献注册项、页面内容与可选 Overlay 内容。 */

@@ -232,6 +232,8 @@ export interface LoadAppContextOptions {
   workspace?: string;
   /** 应用形态声明的渲染时机；缺省 ssr。 */
   renderMode?: RenderMode;
+  /** 框架绑定：react（默认）或 vue；在 app-shapes 里与 renderMode 组成完整形态组合。 */
+  framework?: string;
   cwd?: string;
   now?: string;
   /** 可选资源根（发布包内的 resources/）；缺省按仓库开发态定位模板、Profile 与资产目录。 */
@@ -241,16 +243,17 @@ export interface LoadAppContextOptions {
 /** 装配一次页面/接口请求所需的全部真实上下文；无工作区时仍返回可渲染的空上下文。 */
 export async function loadAppContext(options: LoadAppContextOptions = {}): Promise<AppContext> {
   // 形态与宿主、客户端与渲染框架的组合在这里一次校验，不成立即抛错，不带着错配装配页面。
-  const appShape = resolveAppShape(options.renderMode ?? DEFAULT_RENDER_MODE);
+  const framework = options.framework ?? 'react';
+  const appShape = resolveAppShape(options.renderMode ?? DEFAULT_RENDER_MODE, framework);
   const root = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
   const renderMode = appShape.renderMode;
   // 整体作为一个 fs-track 派生：内层各子派生命中时把依赖上抛，这里一次 fresh 核对去重后的全部依赖并复用同一个 ctx 实例；
   // 任一底层文件签名变化即产生新 ctx，下游按实例复用的派生（导航、页面、文档、JSON）随之自动全部换新，无需第二套失效机制。
-  return memoizedAsync(`app-context:${root ?? ''}:${renderMode}:${options.resourcesRoot ?? ''}:${options.now ?? ''}`, () =>
-    assembleAppContext(root, renderMode, options.resourcesRoot, options.now));
+  return memoizedAsync(`app-context:${root ?? ''}:${renderMode}:${framework}:${options.resourcesRoot ?? ''}:${options.now ?? ''}`, () =>
+    assembleAppContext(root, renderMode, options.resourcesRoot, options.now, framework, appShape.renderer.appRenderer));
 }
 
-async function assembleAppContext(root: string | undefined, renderMode: RenderMode, resourcesRoot: string | undefined, now: string | undefined): Promise<AppContext> {
+async function assembleAppContext(root: string | undefined, renderMode: RenderMode, resourcesRoot: string | undefined, now: string | undefined, framework: string, appRenderer: AppContext['renderer']): Promise<AppContext> {
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
   let pendingStudioDrafts: AppPendingStudioDraft[] = [];
@@ -268,6 +271,7 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     generatedAt: now ?? new Date().toISOString(),
     mode: 'local',
     renderMode,
+    ...(framework === 'react' || appRenderer === undefined ? {} : { renderer: appRenderer }),
     workspace,
     ...(resourcesRoot === undefined ? {} : { resourcesRoot }),
     profiles: readProfiles(resourcesRoot),

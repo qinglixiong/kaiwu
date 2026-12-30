@@ -39,11 +39,11 @@ test('统一应用注册表：模块无诊断，rail 顺序由注册表决定，
     assert.deepEqual(rail.map((item) => item.target?.routeId), ['workbench.home', 'studio.start', 'workspace.overview', 'projects.list', 'assets.catalog']);
     assert.equal(defaultRouteId(), 'workbench.home');
     for (const routeId of registry.routes.keys()) {
-      const page = renderRoute(ctx, routeId);
+      const page = await renderRoute(ctx, routeId);
       assert.ok(page.title.length > 0, `${routeId} 缺少标题`);
-      assert.ok(modulePageHtml(page).length > 0, `${routeId} 缺少内容`);
+      assert.ok((await modulePageHtml(page)).length > 0, `${routeId} 缺少内容`);
     }
-    const notFound = modulePageHtml(renderRoute(ctx, 'no.such.route'));
+    const notFound = await modulePageHtml(await renderRoute(ctx, 'no.such.route'));
     assert.match(notFound, /无法访问|没有找到/);
   });
 });
@@ -151,7 +151,7 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       assert.equal(overlay.data.found, true);
       assert.equal(typeof overlay.data.hasContext, 'boolean');
       const overlayNode = renderOverlay(await loadAppContext({ workspace: workspace.rootPath, cwd: dir }), 'inspector', 'project:http-blog');
-      assert.equal(modulePageHtml(overlayNode).includes('project-context.json'), true);
+      assert.equal((await modulePageHtml(overlayNode)).includes('project-context.json'), true);
 
       const missing = await fetch(base + '/api/page?route=no.such.route');
       assert.equal(missing.status, 404);
@@ -276,7 +276,7 @@ test('统一应用 Studio 分步推演：按里程碑顺序展示切片、验收
     writeStudioDraft(draftPath(workspace.rootPath, draft.name), draft);
 
     const ctx = await loadAppContext({ workspace: workspace.rootPath, cwd: dir });
-    const page = modulePageHtml(renderRoute(ctx, 'studio.start', { draft: 'steps-demo' }));
+    const page = await modulePageHtml(await renderRoute(ctx, 'studio.start', { draft: 'steps-demo' }));
     assert.match(page, /分步推演/);
     assert.match(page, /共 3 步/);
     assert.match(page, /已完成 1 步/);
@@ -381,26 +381,26 @@ test('统一应用 Studio：AI 技术主控可提交定制规划，校验后替�
 test('统一应用无工作区时，Studio 明确提示引导而不是展示假数据', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
-    const page = modulePageHtml(renderRoute(ctx, 'studio.start'));
+    const page = await modulePageHtml(await renderRoute(ctx, 'studio.start'));
     assert.match(page, /尚未打开本地工作区/);
     assert.match(page, /--workspace/);
     assert.equal(page.includes('data-kw-post action="/api/studio/drafts"'), false);
   });
 });
 
-test('CLI：node kaiwu.ts app --help 输出统一应用用法', () => {
+test('CLI：node kaiwu.ts app --help 输出统一应用用法', async () => {
   const result = spawnSync(process.execPath, [path.join(REPO_ROOT, 'kaiwu.ts'), 'app', '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Kaiwu 统一应用/);
   assert.match(result.stdout, /--workspace/);
-  assert.equal(modulePageHtml(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing')).includes('没有找到'), true);
+  assert.equal((await modulePageHtml(renderOverlay({ mode: 'local' } as Parameters<typeof renderRoute>[0], 'inspector', 'project:missing'))).includes('没有找到'), true);
 });
 
 test('统一应用直达路由：?route 首屏渲染目标页面，客户端入口接管 hash 路由与刷新保持', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
     const { renderShellDocument } = await import('../../app/render.ts');
-    const html = renderShellDocument(ctx, { routeId: 'studio.start' });
+    const html = await renderShellDocument(ctx, { routeId: 'studio.start' });
     assert.ok(html.includes('创建应用'), '按 routeId 渲染时应输出目标页面');
     assert.match(html, /class="kw-tab is-active"[^>]*data-tab="local::studio\.start"/, '标签应由当前路由初始化');
     assert.match(html, /data-route="studio\.start"[^>]*aria-current="page"/, '导航应高亮当前路由');
@@ -458,7 +458,7 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'missing'), cwd: dir });
     const { renderShellDocument } = await import('../../app/render.ts');
-    const topnav = renderShellDocument(ctx, { layoutId: 'topnav', routeId: 'assets.catalog' });
+    const topnav = await renderShellDocument(ctx, { layoutId: 'topnav', routeId: 'assets.catalog' });
     assert.ok(topnav.includes('data-shell-layout="topnav"'), '顶栏布局应由组合根选中');
     assert.ok(topnav.includes('data-region="header"') && topnav.includes('id="nav-main"'), 'topnav 必须有顶栏主导航');
     assert.ok(topnav.includes('data-region="drawer"') && topnav.includes('id="nav-toggle"'), 'topnav 必须提供窄屏抽屉入口');
@@ -467,7 +467,7 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
     assert.ok(topnav.includes('data-group="nav.assets"'), '资产中心子树挂在主导航菜单中');
     assert.equal(topnav.includes('<nav class="tn-breadcrumb"'), false, '全局主导航下内容区不再重复显示面包屑');
 
-    const consoleHtml = renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog' });
+    const consoleHtml = await renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog' });
     assert.ok(consoleHtml.includes('class="kw-shell"') && consoleHtml.includes('class="kw-rail kw-panel"'));
     assert.ok(consoleHtml.includes('/assets/shell.css') && !consoleHtml.includes('/assets/topnav-shell.css'));
 

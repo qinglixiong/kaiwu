@@ -40,7 +40,7 @@ export async function buildAppClient(options: { repoRoot?: string; outfile?: str
     jsx: 'transform',
     jsxFactory: 'React.createElement',
     jsxFragment: 'React.Fragment',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', '__VUE_OPTIONS_API__': 'true', '__VUE_PROD_DEVTOOLS__': 'false' },
     minify: true,
     logLevel: 'silent',
     legalComments: 'none',
