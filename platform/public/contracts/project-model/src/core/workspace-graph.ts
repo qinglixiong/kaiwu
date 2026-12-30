@@ -1,5 +1,6 @@
 import type { Diagnostic, Result } from '../../../shared/types/index.js';
 import type { ProjectManifest } from '../../types/index.js';
+import { compareText, sortDiagnostics } from '../../../shared/src/diagnostics.ts';
 
 type Dependency = ProjectManifest['modules'][number]['dependencies'][number];
 
@@ -31,23 +32,12 @@ export interface WorkspaceGraph {
   readonly providerFirstOrder: readonly WorkspaceModuleIdentity[];
 }
 
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
 function key(identity: WorkspaceModuleIdentity): string {
   return identity.projectId + '\u0000' + identity.moduleId;
 }
 
 function compareIdentity(a: WorkspaceModuleIdentity, b: WorkspaceModuleIdentity): number {
   return compareText(a.projectId, b.projectId) || compareText(a.moduleId, b.moduleId);
-}
-
-function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
-  return diagnostics.sort((a, b) =>
-    compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message));
 }
 
 class IdentityHeap {

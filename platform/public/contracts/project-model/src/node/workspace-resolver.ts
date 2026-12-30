@@ -25,6 +25,7 @@ import {
   type BudgetUsage,
   type WorkspaceResolutionBudget,
 } from '../core/budget.ts';
+import { deepFreeze } from '../../../shared/src/freeze.ts';
 
 export type { WorkspaceResolutionBudget } from '../core/budget.ts';
 
@@ -83,12 +84,6 @@ function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
       || compareText(a.message, b.message)
       || compareText(a.subjectRef ?? '', b.subjectRef ?? '');
   });
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
-  return Object.freeze(value);
 }
 
 function validBudget(budget: WorkspaceResolutionBudget): boolean {

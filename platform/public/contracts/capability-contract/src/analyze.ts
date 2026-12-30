@@ -12,6 +12,7 @@ import type {
   CapabilityTransition,
   CapabilityType,
 } from './schema-types.ts';
+import { deepFreeze } from '../../shared/src/freeze.ts';
 
 /** Stable identifier index of one Capability Contract, sorted for deterministic consumption. */
 export interface CapabilityContractIndex {
@@ -37,14 +38,6 @@ function sortDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
     compareText(a.pointer ?? '', b.pointer ?? '')
     || compareText(a.code, b.code)
     || compareText(a.message, b.message));
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
-  }
-  return value;
 }
 
 class Diagnostics {

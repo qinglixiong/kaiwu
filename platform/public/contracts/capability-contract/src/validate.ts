@@ -5,6 +5,7 @@ import type { AnySchema, ErrorObject, ValidateFunction } from 'ajv';
 import type { Diagnostic, Result } from '../../shared/types/index.js';
 import type { CapabilityContract, ConformanceSuite } from '../types/index.js';
 import { createContractAjv } from '../../shared/src/ajv.ts';
+import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
 
 const ajv = createContractAjv();
 ajv.addSchema(commonSchemaJson as AnySchema);
@@ -19,30 +20,6 @@ function requireValidator(reference: string, label: string): ValidateFunction {
 
 const validateContract = requireValidator('urn:kaiwu:schema:capability-contract:1', 'Capability Contract');
 const validateSuite = requireValidator('urn:kaiwu:schema:conformance-suite:1', 'Conformance Suite');
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
-  return compareText(a.pointer ?? '', b.pointer ?? '')
-    || compareText(a.code, b.code)
-    || compareText(a.message, b.message);
-}
-
-function diagnosticPointer(error: ErrorObject): string | undefined {
-  let pointer = error.instancePath;
-  const params = error.params as Record<string, unknown>;
-  const property = error.keyword === 'required'
-    ? params.missingProperty
-    : error.keyword === 'additionalProperties'
-      ? params.additionalProperty
-      : undefined;
-  if (typeof property === 'string') {
-    pointer += '/' + property.replace(/~/g, '~0').replace(/\//g, '~1');
-  }
-  return pointer || undefined;
-}
 
 function diagnosticMessage(error: ErrorObject): string {
   switch (error.keyword) {

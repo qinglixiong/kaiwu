@@ -10,21 +10,10 @@ import type {
   ResourceRef,
   TerminalStatus,
 } from '../types/index.js';
-import { compareText, diagnostic, fail, firstCode, failMany } from './common.ts';
+import { diagnostic, fail, firstCode, failMany } from './common.ts';
+import { compareDiagnostics, diagnosticPointer } from '../../shared/src/diagnostics.ts';
 import { verifyCleanupPlanDigest, verifyDeploymentManifestDigest, verifyReleaseManifestDigest } from './digest.ts';
 import { deploymentValidators } from './schemas.ts';
-
-function pointerOf(error: ErrorObject): string | undefined {
-  let pointer = error.instancePath;
-  const params = error.params as Record<string, unknown>;
-  const property = error.keyword === 'required'
-    ? params.missingProperty
-    : error.keyword === 'additionalProperties'
-      ? params.additionalProperty
-      : undefined;
-  if (typeof property === 'string') pointer += '/' + property.replace(/~/g, '~0').replace(/\//g, '~1');
-  return pointer || undefined;
-}
 
 function messageOf(error: ErrorObject): string {
   switch (error.keyword) {
@@ -46,7 +35,7 @@ function messageOf(error: ErrorObject): string {
 
 function schemaFailure<T>(validate: ValidateFunction, value: unknown, schemaName: string): Result<T> {
   const diagnostics: Diagnostic[] = (validate.errors ?? []).map((error: ErrorObject): Diagnostic => {
-    const pointer = pointerOf(error);
+    const pointer = diagnosticPointer(error);
     return {
       code: 'INVALID_SCHEMA',
       severity: 'error',
@@ -55,8 +44,7 @@ function schemaFailure<T>(validate: ValidateFunction, value: unknown, schemaName
       remediation: '请按照 ' + schemaName + ' 契约修正对应字段。',
     };
   });
-  diagnostics.sort((a, b) =>
-    compareText(a.pointer ?? '', b.pointer ?? '') || compareText(a.code, b.code) || compareText(a.message, b.message));
+  diagnostics.sort(compareDiagnostics);
   return { ok: false, diagnostics };
 }
 
