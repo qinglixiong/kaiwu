@@ -72,8 +72,9 @@ test('组合槽位引用闭合 + 实现层 22 个组件绑定全部 available �
   assert.equal(implementationsOf(graph, modelRef('frontend', 'PageTemplate', 'detail-page')).length, 0);
   assert.equal(findSpecModel<PageTemplateRealization>(real.nodes, 'PageTemplatePackage', 'list').status, 'available');
 
-  // 整页 Vue 渲染器仍是 reserved（实现层事实），但 RenderFramework(vue) 规范依然 available。
-  assert.equal(findSpecModel<RendererRealization>(real.nodes, 'Renderer', 'vue').status, 'reserved');
+  // 整页 Vue 渲染器已是 available（实现层事实：vue/server-renderer 真实渲染 + 客户端接管），
+  // RenderFramework(vue) 规范与实现层同为可用，两层不打架。
+  assert.equal(findSpecModel<RendererRealization>(real.nodes, 'Renderer', 'vue').status, 'available');
   assert.equal(spec.nodes.some((n) => n.meta.ref.kind === 'RenderFramework' && n.meta.ref.name === 'vue' && n.meta.status === 'available'), true);
 });
 
