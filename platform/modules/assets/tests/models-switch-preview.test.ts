@@ -83,7 +83,7 @@ test('reserved selection is blocked with friendly Chinese explanation and never 
   }
 });
 
-test('URL params round-trip cleanly and real ?view=models SSR HTML renders switch preview alongside all original sections', async () => {
+test('URL params round-trip cleanly and ?view=models SSR HTML renders runtime config canvas without showing reserved as active', async () => {
   const parsed = parseConfigsFromParams({ cfgFw: 'vue', cfgStore: 'sqlite-store' });
   assert.equal(parsed.baseline.framework, 'react');
   assert.equal(parsed.target.framework, 'vue');
@@ -97,20 +97,17 @@ test('URL params round-trip cleanly and real ?view=models SSR HTML renders switc
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: REPO_ROOT });
     const data = await assetsCatalog.load(ctx, { view: 'models', cfgFw: 'vue', cfgStore: 'sqlite-store' });
     const html = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
-    // Original sections still intact
-    assert.ok(html.includes('data-model-section="presets"'));
-    assert.ok(html.includes('data-model-section="pim-psm"'));
-    assert.ok(html.includes('data-model-section="plan"'));
-    // New switch preview section present with switched results
-    assert.ok(html.includes('data-model-section="switch-preview"'));
-    assert.ok(html.includes('data-switch-preview-status="ready"'));
-    assert.ok(html.includes('SQLite 数据库'));
+    assert.ok(html.includes('data-rcfg-root'));
+    assert.ok(html.includes('data-rcfg-precheck="ok"'));
+    assert.ok(html.includes('data-kw-tabs-value="vue"'));
+    assert.ok(html.includes('data-kw-tabs-value="sqlite-store"'));
 
     const blockedData = await assetsCatalog.load(ctx, { view: 'models', cfgDeploy: 'node-host' });
     const blockedHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(blockedData));
-    assert.ok(blockedHtml.includes('data-switch-preview-status="blocked"'));
-    assert.ok(blockedHtml.includes('切换已拦截：没有改动任何文件'));
-    assert.ok(blockedHtml.includes('不会偷偷换回别的可用实现'));
+    assert.ok(blockedHtml.includes('data-rcfg-fallback="true"'));
+    assert.ok(blockedHtml.includes('data-rcfg-precheck="ok"'));
+    const nodeHostBtn = blockedHtml.match(/<button[^>]*data-kw-tabs-value="node-host"[^>]*>/)?.[0] ?? '';
+    assert.ok(nodeHostBtn.includes('aria-selected="false"'), '预留位部署按钮在页面中绝不能呈现为已选中状态');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

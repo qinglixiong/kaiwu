@@ -9,9 +9,7 @@ import type { LearningJourney } from '../../model/learning-journey.ts';
 import type { LiveModelOverview } from '../../model/live-model-overview.ts';
 import type { ModelGraph } from '../../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../../public/contracts/model-system/src/index.ts';
-import { buildContextSlice, renderContextSliceMarkdown } from '../../model/context-slice/index.ts';
-import { renderModelExplorer, renderModelIdentityCard } from './models-view.ts';
-import { findAssetModelIdentity, resolveModelSelection, type AssetModelIdentity } from './model-taxonomy.ts';
+import { renderRuntimeConfigView } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
@@ -60,7 +58,6 @@ export interface AssetsData {
   journey: LearningJourney;
   liveModelOverview: LiveModelOverview;
   /** 模型工作台当前选中规范的 ContextSlice 简报 Markdown（服务端装载时按真实模型图预计算）。 */
-  modelBriefMarkdown?: string;
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
 }
@@ -262,7 +259,7 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
       : { kind: 'not-found', title: '品类不存在', hint: `没有找到品类：${params['category'] ?? ''}`, category: null };
   }
   if (params['view'] === 'journey') return { kind: 'journey', title: '资产中心 · 开发主线', hint: '', category: null };
-  if (params['view'] === 'models') return { kind: 'models', title: '资产中心 · 模型与配置', hint: '', category: null };
+  if (params['view'] === 'models') return { kind: 'models', title: '资产中心 · 运行与配置', hint: '', category: null };
   if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
 }
@@ -324,18 +321,6 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   load(ctx: AppContext, params?: Readonly<Record<string, string>>): AssetsData {
     const query: Record<string, string> = { ...(params ?? {}) };
     const page = resolvePage(ctx, query);
-    let modelBriefMarkdown: string | undefined;
-    if (page.kind === 'models' && ctx.modelGraph) {
-      const selected = resolveModelSelection(ctx.liveModelOverview, query).selectedCard;
-      const node = ctx.modelGraph.nodes.find(
-        (n) => n.meta.layer === 'specification' && n.meta.ref.kind === selected.kind && n.meta.ref.name === selected.name,
-      );
-      if (node) {
-        // 只沿 implements 边截取「这条规范 + 它的实现位」，简报聚焦、外部 AI 拿来即可用。
-        const slice = buildContextSlice(ctx.modelGraph, { roots: [node.meta.ref], maxDepth: 1, relations: ['implements'] });
-        modelBriefMarkdown = renderContextSliceMarkdown(slice);
-      }
-    }
     return {
       title: page.title,
       kind: page.kind,
@@ -347,7 +332,6 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       links: routeLinks(ctx, 'assets.catalog'),
       journey: ctx.learningJourney,
       liveModelOverview: ctx.liveModelOverview,
-      ...(modelBriefMarkdown !== undefined ? { modelBriefMarkdown } : {}),
       ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
       ...(ctx.modelRealizations ? { modelRealizations: ctx.modelRealizations } : {}),
     };
@@ -355,46 +339,32 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   view(data: AssetsData): React.ReactNode {
     const { projection, params } = data;
     const catalogHref = (next: Readonly<Record<string, string>>): string => linksHref(data.links, next);
-    const withIdentity = (node: React.ReactNode, identity: AssetModelIdentity | null): React.ReactNode =>
-      identity === null ? node : h('div', { style: { display: 'grid', gap: '12px' } }, node, renderModelIdentityCard(identity, catalogHref));
-    const identityOf = (): AssetModelIdentity | null => findAssetModelIdentity(data.liveModelOverview, data.kind, params);
     switch (data.kind) {
       case 'empty':
         return h(REmptyState, { message: '没有读取到资产目录（platform/governance/standards/能力资产目录.json）。' });
       case 'slot': {
         const slot = projection.slots.find((item) => item.id === params['slot']);
-        return slot ? withIdentity(renderAssetView(slotFacts(projection, slot, projection.brand), { variant: 'slot' }), identityOf()) : renderNotFound('槽位不存在', `没有找到槽位：${params['slot'] ?? ''}`);
+        return slot ? renderAssetView(slotFacts(projection, slot, projection.brand), { variant: 'slot' }) : renderNotFound('槽位不存在', `没有找到槽位：${params['slot'] ?? ''}`);
       }
       case 'component': {
         const component = projection.components.find((item) => item.id === params['component']);
-        return component ? withIdentity(renderAssetView(componentFacts(component, catalogHref), { variant: 'component' }), identityOf()) : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
+        return component ? renderAssetView(componentFacts(component, catalogHref), { variant: 'component' }) : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
       }
       case 'theme': {
         const theme = projection.themes.find((item) => item.id === params['theme-id']);
-        return theme ? withIdentity(renderAssetView(themeFacts(theme), { variant: 'theme' }), identityOf()) : renderNotFound('主题不存在', `没有找到主题：${params['theme-id'] ?? ''}`);
+        return theme ? renderAssetView(themeFacts(theme), { variant: 'theme' }) : renderNotFound('主题不存在', `没有找到主题：${params['theme-id'] ?? ''}`);
       }
       case 'contract': {
         const contract = projection.contracts.find((item) => item.id === params['contract']);
         return contract ? renderAssetView(contractFacts(contract), { variant: 'contract' }) : renderNotFound('契约不存在', `没有找到契约：${params['contract'] ?? ''}`);
       }
-      case 'workbench': return withIdentity(renderWorkbench(projection, data.showcase, params), identityOf());
+      case 'workbench': return renderWorkbench(projection, data.showcase, params);
       case 'category': return data.category === null
         ? renderNotFound('品类不存在', `没有找到品类：${params['category'] ?? ''}`)
         : renderCategoryPage(data.category, data.showcase, catalogHref);
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
-      case 'models':
-        return renderModelExplorer({
-          model: data.liveModelOverview,
-          journey: data.journey,
-          showcase: data.showcase,
-          projection: data.projection,
-          params,
-          catalogHref,
-          ...(data.modelGraph ? { graph: data.modelGraph } : {}),
-          ...(data.modelRealizations ? { realizations: data.modelRealizations } : {}),
-          ...(data.modelBriefMarkdown ? { briefMarkdown: data.modelBriefMarkdown } : {}),
-        });
+      case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params);
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
       default: return renderOverview(projection, data.showcase, params, catalogHref);

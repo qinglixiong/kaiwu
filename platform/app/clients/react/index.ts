@@ -7,11 +7,12 @@
 import { mountKaiwuApp } from './app.ts';
 import { PageHost } from './page-host.ts';
 import { AssetOverviewHost, AssetWorkbenchHost } from './previews.ts';
+import { RuntimeConfigCanvasHost } from './runtime-config.ts';
 import { CLIENT_PAGES } from './pages.ts';
 import { CLIENT_OVERLAYS } from './overlays.ts';
 
 mountKaiwuApp({
   pages: CLIENT_PAGES,
   overlays: CLIENT_OVERLAYS,
-  hosts: [PageHost, AssetWorkbenchHost, AssetOverviewHost],
+  hosts: [PageHost, AssetWorkbenchHost, AssetOverviewHost, RuntimeConfigCanvasHost],
 });

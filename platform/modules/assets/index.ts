@@ -146,7 +146,7 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
         {
           id: 'assets.models',
           kind: 'page',
-          labelKey: '模型与配置',
+          labelKey: '运行与配置',
           iconId: 'layers',
           order: 15,
           target: { routeId: 'assets.catalog', params: { view: 'models' } },
