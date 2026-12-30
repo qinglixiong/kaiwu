@@ -3,7 +3,7 @@
   "id": "library",
   "version": "2.3.0",
   "templateId": "library",
-  "templateVersion": "1.5.0",
+  "templateVersion": "1.6.0",
   "templateRoot": "templates/profiles/cli-library",
   "kinds": [
     "library"

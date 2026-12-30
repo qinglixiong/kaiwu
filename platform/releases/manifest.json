@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T15:12:27.027Z",
-  "templatesSha256": "7631b1002a8002fb7bf73ec408611deefc1f8d003491e68b57228c47bdb7e43f",
+  "generatedAt": "2026-12-30T15:35:52.135Z",
+  "templatesSha256": "15b7001dd19ccd1b7b48336ad1f07a7bb4c4d7afb0026d32816f9c1185374663",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -200,37 +200,37 @@
     {
       "id": "browser-web-app",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "1d368bdfeacbfe9dbe184b7cb78e07e45c9cc567a1aa4d4b34f09e147a0f4ff8"
     },
     {
       "id": "cli",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "dc627b84e67c22801657a9f854e147e878e98ed1221a89c1da44b73042cc266f"
     },
     {
       "id": "cloudflare-worker",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "55a15e73486ce9ce02ee343ea9197864492e9abf0ffa1e7867d5c954939993d7"
     },
     {
       "id": "custom",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "3064263b7d6032c537568dc537db234bf7ef026c9020cbf2be6023c82935689c"
     },
     {
       "id": "full-stack-web-app",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "96765df394b2e8311040824b0f1da4b474afa8db0119350b1fd1bca102ad9cf8"
     },
     {
       "id": "library",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "cda406f0282add7fed8d527efbc5f31bdbbc9e0c61dc814016c9f50e5f407d93"
     },
     {
@@ -242,9 +242,9 @@
     {
       "id": "static-site",
       "version": "2.3.0",
-      "templateVersion": "1.5.0",
+      "templateVersion": "1.6.0",
       "semanticDigest": "b1889d8dce6ac2bfdc7e204238381681764017f24587c83d1ae41e078afc02ac"
     }
   ],
-  "resourceDigest": "0db597a496326931a3668b0471e7a58be49fc0052d0a3c9a3420730a9fbb415a"
+  "resourceDigest": "4c5ced5d0cdfec6a37b3a2005f80ee7be595db84de664ec2ffc808f46fb9358f"
 }

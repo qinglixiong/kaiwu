@@ -1,8 +1,8 @@
 {
   "schema": "kaiwu.project-context/1",
   "projectId": "{{projectId}}",
-  "updatedAt": "2026-01-01T00:00:00.000Z",
-  "intent": "{{title}}：从可运行的最小独立产品开始演进，具体业务目标待与用户确认。",
+  "updatedAt": "{{createdAt}}",
+  "intent": "{{title}}",
   "entries": [
     {
       "id": "unknown-business-goal",
@@ -25,16 +25,10 @@
   ],
   "acceptance": [
     {
-      "id": "acc-standalone-commands",
-      "statement": "生成骨架的首次接入验收：在干净 checkout 中 npm run build、npm test、npm run check 通过（一次性脚手架可用性基线，不作为每次交付的强制检查）。",
+      "id": "acc-runs",
+      "statement": "产品能从干净 checkout 独立启动，首页与健康接口可访问，构建、测试与项目门禁全部通过。",
       "status": "pending"
     }
   ],
-  "evidence": [
-    {
-      "kind": "test",
-      "summary": "生成模板后尚未运行产品测试。",
-      "result": "not-run"
-    }
-  ]
+  "evidence": []
 }

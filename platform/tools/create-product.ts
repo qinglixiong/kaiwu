@@ -322,7 +322,7 @@ function hasErrorCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === code;
 }
 
-function renderText(input: string, options: ValidatedProductOptions, relativePath: string, gateVersion: string, projectId: string, controlPlaneVersion: string): string {
+function renderText(input: string, options: ValidatedProductOptions, relativePath: string, gateVersion: string, projectId: string, controlPlaneVersion: string, createdAt: string): string {
   const title = relativePath.endsWith('.json') || relativePath.endsWith('.json.tpl')
     ? JSON.stringify(options.title.trim()).slice(1, -1)
     : options.title.trim();
@@ -332,6 +332,7 @@ function renderText(input: string, options: ValidatedProductOptions, relativePat
     .replaceAll('{{title}}', title)
     .replaceAll('{{kind}}', options.kind)
     .replaceAll('{{projectGateVersion}}', gateVersion)
+    .replaceAll('{{createdAt}}', createdAt)
     .replaceAll('{{aiDevControlPlaneVersion}}', controlPlaneVersion);
   if (rendered.includes('{{') || rendered.includes('}}')) {
     throw new Error('模板残留未替换占位符：' + relativePath);
@@ -407,6 +408,8 @@ export async function createProduct(input: CreateProductInput, source?: Template
   const profile = profileName ? profiles[profileName] : undefined;
   if (!profile) throw new Error('未找到模板 profile：' + options.kind);
   const projectId = resolveProjectId(input.projectId);
+  // 生成时刻只取一次：项目上下文的 updatedAt 与模板出处的 generatedAt 必须是同一个事实。
+  const createdAt = new Date().toISOString();
   const gateVersion = (JSON.parse(await readFile(path.join(roots.gateAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
   const controlPlaneVersion = (JSON.parse(await readFile(path.join(roots.controlPlaneAssetsRoot, 'version.json'), 'utf8')) as { version: string }).version;
   // 项目声明只有一个事实源：模板中的 S03 声明（kaiwu.project.json.tpl）由生成器渲染后原样落盘。
@@ -417,6 +420,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
     gateVersion,
     projectId,
     controlPlaneVersion,
+    createdAt,
   );
   // 产品根主题权威登记表：由控制面资产模板渲染，归产品所有（资产升级不覆盖）。
   const renderedRegistry = renderText(
@@ -426,6 +430,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
     gateVersion,
     projectId,
     controlPlaneVersion,
+    createdAt,
   );
   const manifest = JSON.parse(renderedManifest) as Record<string, unknown>;
   if (input.workspaceRef !== undefined) manifest.workspaceRef = { workspaceId: input.workspaceRef.workspaceId };
@@ -512,7 +517,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
       digest.update('\0');
       const extension = path.extname(file.relative);
       const data = textExtensions.has(extension)
-        ? renderText(raw.toString('utf8'), options, file.relative, gateVersion, projectId, controlPlaneVersion)
+        ? renderText(raw.toString('utf8'), options, file.relative, gateVersion, projectId, controlPlaneVersion, createdAt)
         : raw;
       await writeFile(target, data, { flag: 'wx' });
     }
@@ -526,7 +531,7 @@ export async function createProduct(input: CreateProductInput, source?: Template
       templateId: profile.templateId,
       templateVersion: profile.templateVersion,
       sourceDigest: digest.digest('hex'),
-      generatedAt: new Date().toISOString(),
+      generatedAt: createdAt,
     };
     manifest.metadata = { ...metadata, 'kaiwu.product': productMetadata };
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });

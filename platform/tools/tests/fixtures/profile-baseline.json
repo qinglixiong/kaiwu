@@ -1,7 +1,7 @@
 {
   "browser-web-app": {
     "templateId": "browser-web-app",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "d859993b611fb05192be86c9a5290385efbcf865b901a5cae24c08876eaad2e7",
@@ -9,9 +9,9 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "711f3c4c7cb689a212f21bafdec41672749855e3428a781db20762628661f5c3",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "5d903978adc9b8690f04b3f3081c2f803873241877c574716455036c79c03477",
+      "kaiwu.project.json": "c79eedb69729050bce68fde9ca895c9766de27ec6dcf7a195c0bf6efde5c3f7d",
       "package.json": "cd3da7bcb65f4d901a7618c494ec09c0b2b471a5d524836c502d12d0b88fc340",
-      "project-context.json": "2a2b2e460ef65470f0a95ec99564cab3e5efde416db5a13843b2e4c128623768",
+      "project-context.json": "b1282a64e07ccb895398a1c0747d17e78267917d84528635d8e146396598e6cc",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "serve.ts": "da21e902f4bc9592ca9845ecaf26a2ac028b2be572609e043aac62185ff0063e",
       "src/app.ts": "ac16320560bd2fb7ac682f69df355dbf240ff84231d1ef2d1283e7577a50be05",
@@ -25,7 +25,7 @@
   },
   "static-site": {
     "templateId": "static-site",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "515f45eddbda9abeaa756db12dd680cc0b737a979f92237cf5f320db2aafdb13",
@@ -33,9 +33,9 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "5608653b9d04761c494364c3eacddc78cfae648fd4e262443cbfae48b0779ad8",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "bae6b6330735626744f287df9e94cf14d11388d1bada2cac03e9b3cec2c72510",
+      "kaiwu.project.json": "8c0dcf4cdd334a3ecfcf269d14513b7d8efca0c912b0d2dd391e44597a2b6d6d",
       "package.json": "2d2ba6c573a034d3b157b18af878b5dd8003c45237473ccd2b40ad55e04eb999",
-      "project-context.json": "36936d1d5d576b18b1509765ffe82cb50932e99e1aee822ee4166a18cc4143f9",
+      "project-context.json": "aae4d9b8d8634202ad70e50596c0eb1cdaa96d836a83a3f9ad20e27bfaea6bf1",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "serve.ts": "61d7b0bbc51654d28c643a3084c7bfaddf6fbd9d491c2faf5517ddef778a97e5",
       "src/app.ts": "54a6cc4f84d5784cf91125820728e26d234d6a860c39dbb5e70a742e58fded5f",
@@ -50,9 +50,10 @@
     "templateId": "standalone-node-service",
     "templateVersion": "2.4.0",
     "files": {
-      ".gitignore": "bb12c1a70b224f169398e86cee52e61fb6ae13da3c150445552df387e8fb3e85",
-      "AGENTS.md": "64ddbee152b5b368bfe0e5695a3ceaed6aa79d03045d8daecb904e1b5527e44c",
+      ".gitignore": "632631d477045d1a7ebfac556de9a5278a7a41c4275f153c9a2f9a2df6f3d3ff",
+      "AGENTS.md": "7e8039370aa13b0005730b8a0c37539f78fa46562f939120adb925fb2c412687",
       "README.md": "14ec9bac6742ebe67e9129fdfe2c4c6f4b8b716fb6eb8e62b7d385e5944262c1",
+      "acceptance.ts": "a8b33f8e18d85820f9be98f08bc70d2dd02f7094695f124798911e9e29cd1479",
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "backend/http.ts": "57fb5b46ebfbbe0a5d567509b35afaa58daaa521b1714890eea77a55600a8f8c",
       "backend/tsconfig.json": "cf6d2337e6315ed9501016a95461871bb8a97af2971eabb6d1402be3d332d1cf",
@@ -63,17 +64,18 @@
       "frontend/app.ts": "77bbd2c5dc40262c5b4f64a9046d3d01a77165fc106b2778e0df944c314eb1e3",
       "frontend/index.html": "d99a72538d96ecc9d3b0ff9e9ab4c3973f0ed78578f895a480c6d236b717db75",
       "frontend/tsconfig.json": "4b80bf2ee03b2762b4136589debfd4caa199443e7ba0303ebef42931686f659e",
-      "kaiwu.project.json": "6ca6dfe18aa731a404c1ae7293d116d1957ead03698adfe4c08de896a571be44",
-      "package.json": "9ab14b148f73058e5f6161fd97b4898df7bd1f6dc7df611955778fa567166b34",
-      "project-context.json": "a11e001f2a439137c9dbde1dda232448ffe0be7d646e009641aa0c0fe8d83ca2",
+      "kaiwu.project.json": "e232ab1d8dc5aa8acb4c824ece28adf56fe8aeb32bf04d47870e68ab3a5a7b18",
+      "package.json": "00cf81fe5f7a06081daadc3133a920386a760ba3887c50442b03f9c6c58fcf76",
+      "project-context.json": "488a1389f426bcab37f3facccac604e8e104fea5ce52cb30c32fae59d0917f27",
       "server.ts": "ecd15af7afefe0e95b81a779d69889e0e4792a1e72ff8161ab17753606e44379",
+      "tests/acceptance.test.ts": "f1323b9169f0dc895fc96d5bbcf3d2abc964807735393255576ad4d1c310a9c2",
       "tests/contract.test.ts": "06bb13a3ba196047b307dd4abb7cf4721157fe9abc190917fd27956bf783d0d5",
       "tsconfig.base.json": "d225aba719f2dc11a7c73a63e81477cd20f3a82aab5c82f850d39729107e7c9a"
     }
   },
   "cloudflare-worker": {
     "templateId": "cloudflare-worker",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "065aa4f0b421d0c4f6ee05494d2abd8083b15f2899623f574411382599f09fa1",
@@ -81,9 +83,9 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "39bef65878dfd89806600d32813fc118440bc4c1cc974d4cb4e4037a85ae98d1",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "a707c04526d84fe55567c063346b79e9bec6cb9f10e960587fa674f010bf2f9e",
+      "kaiwu.project.json": "d3b4a2a6f4258b6b63f7b58654baa94ba21e67afd7ddede53ecdda52210a67f3",
       "package.json": "447df572189963c0bab5c98d5ae17adb20d8a393a0fa31c1b6ef9de4a6c23531",
-      "project-context.json": "c6af70644df7fce6da724ed41159c9cbf12fb038ce5623ff12605bc8a2526447",
+      "project-context.json": "c4891717b961842489533e6f43340c63f42cfe0bad17046338505fdd37d9a4ac",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "src/worker.ts": "8373b066fcc1cbafe8dd7eb4fe211d148307d8f7405fb588201f4dd4de19c541",
       "tests/worker.test.ts": "9bde57d5459a6776ab553c132c5ba9625fcbb68b91172d55da1104e8d0953853"
@@ -91,7 +93,7 @@
   },
   "full-stack-web-app": {
     "templateId": "full-stack-web-app",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "c5f52befc9c287431b45ac581a87b1e30f6c0c38e4c10ab29d8ee1515de824ae",
@@ -99,9 +101,9 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "f8becdb47a2b1b511014018587411e89c51c98c78039fa239e5023ed738867b9",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "ab71a688a1c1d0bc57c8cad7e63b4813c4d761ac82bbd8c0bb55f09f67584752",
+      "kaiwu.project.json": "fa5c172bbf5bfca577dd4b684e8d2619bdadf3d3bd0892a3c1ce608c08db7ecb",
       "package.json": "d39fbed1c36081abd89bf661cddc0353e00458408118427839779ad745b245a6",
-      "project-context.json": "96964936008a6b14139fdb4321b1b3fb108cd749c3fa600799b0c62019bb47be",
+      "project-context.json": "29d3e0a4e2872ad7af01b5d8c53ddb41dab8b3d432eb9759763a063a0a3705a9",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "server.ts": "b85b00a093389521d63691a1118186229f9dcec31c3e67d6df0991aa52749838",
       "src/app.ts": "2ec47177a4955f121a9a4e7a4ae2c7644d95f2fdc5ab67b6490d140d0f17e234",
@@ -114,7 +116,7 @@
   },
   "cli": {
     "templateId": "cli",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "35b352f3fbaa17cdf5166971534acafdd76cce7909c0115b426cbcb6d059b593",
@@ -122,9 +124,9 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "fc3475ab00659b1e4f67a0ada45f2459137b46d35b88faf9a2f33977870dd3e1",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "fec8454a0cab3b4745cb26b1c9dc59ce39f315a8fe04a80e98029611d46dbde1",
+      "kaiwu.project.json": "2b3a9f0a273a3bc9c2c8b3b0d6f024568d62d5ba832a55d3c2f9a23b976c4c1c",
       "package.json": "accc1b70956b4e6611726c1b92e189a5ebe7b48f1232a1a44197c45bb8e7a68b",
-      "project-context.json": "e38a14871a2a493fb992bf860ba14aa168ea7b2e02197971ea40160a9d91b03c",
+      "project-context.json": "ecf31df08deed61b08841482acf3a1ec5fad5fc4b2d539a6a56296b69f6f79b1",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "src/cli.ts": "dd767ef9441d4f91731cda917d3d3d196ff5324091e6b01834f7a25f6dc121f3",
       "src/index.ts": "f165ca1ac636e951f6d4c0899425751aea51a473a8a077ceb94b241a6b465612",
@@ -133,7 +135,7 @@
   },
   "library": {
     "templateId": "library",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "f99ae0c43226eb3f4820d4b1ff39e11d8266cd98d59a675d98df2786a4b04634",
@@ -141,9 +143,9 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "fc3475ab00659b1e4f67a0ada45f2459137b46d35b88faf9a2f33977870dd3e1",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "5a968d8592f4fa8418954863d2337b1a479d8ee997f1c7ef0c0ad456c9c8caf7",
+      "kaiwu.project.json": "c0ac2a969281786063d671a56013fbf20c8be543059c4686f9773a18b858c3bd",
       "package.json": "222742df5487eb3cc12a1acb21f3e0263fd83e6306678f7c93d0a593f8acdec1",
-      "project-context.json": "1bcf8654e687806382e4be09295dd69ece018669cc083a2946862d91f94366c7",
+      "project-context.json": "0b1c5b4148275116cc7a3559e997f60d7606292e8938331bfd997d22aab0f596",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "src/cli.ts": "dd767ef9441d4f91731cda917d3d3d196ff5324091e6b01834f7a25f6dc121f3",
       "src/index.ts": "f165ca1ac636e951f6d4c0899425751aea51a473a8a077ceb94b241a6b465612",
@@ -152,7 +154,7 @@
   },
   "custom": {
     "templateId": "custom",
-    "templateVersion": "1.5.0",
+    "templateVersion": "1.6.0",
     "files": {
       ".gitignore": "2886d814c52a831ad07ee0c4d46e1b058f4d748b44e160626bd28080766b96c3",
       "AGENTS.md": "a8b4ca1bb2dee9da2cf49046f7ecdc81ab033f5537ccf03ea4b2086b6ca0eb7f",
@@ -160,10 +162,10 @@
       "authority-registry.json": "b64c43c76d7507936415a27ab993de59b5adc022fe576de414eab00089ebd010",
       "build.ts": "a208126fd815f86bd8fb73a3aab7b38eb87e03831d8fe488c9956e8d1d9a5de2",
       "check.ts": "5f01b2f593ec1cee0c83aa91867a9beb70d814937deca9d5cb6abd50a549241c",
-      "kaiwu.project.json": "afaa9d3d72fab5e56d229d6cbd7f6756db982ad6ca1afca879a3c34e5c4eae69",
+      "kaiwu.project.json": "640046106f1a8fed1720cab305af2052b130ded72a0cc99618f9a1dff19aa8a9",
       "main.ts": "a7ad4c66e33888ed1a77c2f36e3afd9709d5686835460e4275b3ee36823d9773",
       "package.json": "f5e976a6c7077d8bc4c8a1d8c51e1f63a6b10cb40a5c66c4cf24a652b3f6c7e6",
-      "project-context.json": "a37dd755ede83366c8dbe6266aa3f92f39b3098950334bf18f330874f97edf7d",
+      "project-context.json": "4e522ba49d7e5103001f40e1b3ccde284374623938e513052fcc5d61f21ee814",
       "scripts/build-support.ts": "199e55608b61b280940986e88daf20af1958bd3245c7a0a4984f1ab110303c54",
       "src/index.ts": "674a09cefb6736d075d1bfb794ac943f912d91ffe6a4874d861b262724d00b8b",
       "tests/smoke.test.ts": "2cfe6d3a5c5170033daa93ee18bb4046a09943d61fd1183ed65f3f818daa5574"

@@ -9,6 +9,7 @@
     "build": "node build.ts",
     "check": "node check.ts",
     "test": "node --test tests/*.test.ts",
+    "acceptance": "node acceptance.ts",
     "start": "node server.ts"
   },
   "devDependencies": {

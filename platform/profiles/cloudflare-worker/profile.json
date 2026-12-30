@@ -3,7 +3,7 @@
   "id": "cloudflare-worker",
   "version": "2.3.0",
   "templateId": "cloudflare-worker",
-  "templateVersion": "1.5.0",
+  "templateVersion": "1.6.0",
   "templateRoot": "templates/profiles/cloudflare-worker",
   "kinds": [
     "cloudflare-worker"
