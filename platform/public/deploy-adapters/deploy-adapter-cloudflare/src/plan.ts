@@ -2,6 +2,7 @@ import {
   ACCEPTS_ARTIFACT_KINDS,
   ADAPTER_ID,
   ADAPTER_VERSION,
+  DESTRUCTIVE_PERMISSIONS,
   HOST_KIND,
   PERMISSION_CATALOG,
   getAdapterRef,
@@ -85,12 +86,8 @@ function credentialNamesForOps(ops: readonly PermissionId[]): string[] {
 }
 
 function destructiveOpsForOps(ops: readonly PermissionId[]): PermissionId[] {
-  return ops.filter((op) => DESTRUCTIVE_OPERATION_IDS.includes(op));
+  return ops.filter((op) => DESTRUCTIVE_PERMISSIONS.includes(op));
 }
-
-const DESTRUCTIVE_OPERATION_IDS: readonly PermissionId[] = PERMISSION_CATALOG
-  .filter((permission) => permission.destructive)
-  .map((permission) => permission.id as PermissionId);
 
 function validateManifestAndProfile(
   manifest: DeploymentManifestView,
