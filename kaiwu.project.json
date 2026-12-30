@@ -215,27 +215,16 @@
       "moduleId": "tooling",
       "name": "Repository Tooling",
       "kind": "tooling",
-      "responsibility": "Repository-level development and collaboration tooling: schema validation, contract types, license policy and workspace coordination.",
+      "responsibility": "Repository-level collaboration tooling: isolated git worktrees for change work and CLI release-package build.",
       "locationIds": [
         "tooling"
       ],
       "entrypoints": [
-        "tooling/shared/validate-schemas.ts"
+        "tooling/workspace/manager/publish/build.ts"
       ],
       "publicExports": [],
       "publicInterfaces": [],
-      "dependencies": [
-        {
-          "id": "tooling-uses-contracts",
-          "target": {
-            "kind": "module",
-            "moduleId": "contracts"
-          },
-          "kind": "compile",
-          "optional": false,
-          "reason": "Schema validation reuses the normative contract schemas."
-        }
-      ],
+      "dependencies": [],
       "projectContractRefs": [],
       "provides": [],
       "consumes": [],
