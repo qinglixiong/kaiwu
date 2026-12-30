@@ -11,7 +11,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { build as bundle } from 'esbuild';
-import { renderProductDocument } from '#kaiwu/app-host';
+import { renderProductDocument } from '#kaiwu/product-host';
 import { createPageResolver } from '#kaiwu/page-definition';
 import { pages } from './src/pages.ts';
 

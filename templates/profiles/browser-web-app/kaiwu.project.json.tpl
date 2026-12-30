@@ -3,7 +3,7 @@
   "projectId": "{{projectId}}",
   "name": "{{title}}",
   "kind": "application",
-  "description": "{{title}}：独立自包含产品骨架，消费平台组件资产与框架绑定，零第三方运行依赖",
+  "description": "{{title}}：独立产品骨架，组件与令牌以平台依赖形式消费，构建产物零运行依赖",
   "modules": [],
   "packages": [],
   "locations": [
@@ -117,21 +117,27 @@
       "provenanceRef": "prov-ai-dev-control-plane"
     },
     {
+      "assetId": "view-runtime",
+      "assetVersion": "0.1.0",
+      "deliveryKind": "package",
+      "provenanceRef": "prov-view-runtime"
+    },
+    {
       "assetId": "button",
       "assetVersion": "0.5.0",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-button"
     },
     {
       "assetId": "dialog",
       "assetVersion": "0.5.0",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-dialog"
     },
     {
       "assetId": "cockpit-tokens",
       "assetVersion": "0.3.1",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-cockpit-tokens"
     }
   ],
@@ -215,7 +221,7 @@
   "metadata": {
     "kaiwu.product": {
       "maturity": "prototype",
-      "role": "{{title}}：独立自包含产品骨架，消费平台组件资产与框架绑定，零第三方运行依赖",
+      "role": "{{title}}：独立产品骨架，组件与令牌以平台依赖形式消费，构建产物零运行依赖",
       "consumerSides": [
         "frontend"
       ],
