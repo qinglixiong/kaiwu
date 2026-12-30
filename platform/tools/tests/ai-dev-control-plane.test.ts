@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,8 +13,19 @@ import { createProduct } from '../create-product.ts';
 
 const SOURCE_ASSET = path.resolve(import.meta.dirname, '../../public/ai-engineering/ai-dev-control-plane');
 
+/** 工具依赖的落盘位置由产品自己的锁文件给出，产品里不再有平台副本。 */
+function toolingRelative(projectDir: string, name: string): string {
+  const lock = JSON.parse(fs.readFileSync(path.join(projectDir, 'kaiwu.deps.lock.json'), 'utf8')) as {
+    dependencies: Array<{ kind: string; name: string; path: string }>;
+  };
+  const hit = lock.dependencies.find((dep) => dep.kind === 'tooling' && dep.name === name);
+  if (!hit) throw new Error(`锁文件缺少工具依赖：${name}`);
+  return hit.path;
+}
+
 function runControlPlane(cwd: string, args: string[]): { status: number | null; output: string } {
-  const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'assets/ai-dev-control-plane/tools/control-plane.ts', ...args], {
+  const entry = path.join(toolingRelative(cwd, 'ai-dev-control-plane'), 'tools/control-plane.ts');
+  const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', entry, ...args], {
     cwd, encoding: 'utf8',
   });
   return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
@@ -33,8 +45,8 @@ for (const kind of ['custom', 'node-service'] as const) {
       // 入口资产完整：AGENTS 指向控制面、根登记表与工具落盘（不含任务卡/交付报告模板）
       const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
       assert.match(agents, /authority-registry\.json/);
-      assert.match(agents, /assets\/ai-dev-control-plane\/tools\/control-plane\.ts/);
-      assert.doesNotMatch(agents, /assets\/ai-dev-control-plane\/templates\//);
+      assert.match(agents, /deps\/tooling\/ai-dev-control-plane\/[^/]+\/tools\/control-plane\.ts/);
+      assert.doesNotMatch(agents, /assets\/ai-dev-control-plane\//);
       // 入口事实必须与落盘文件一致：声明是 kaiwu.project.json，不得再指向已退役的 project.config.json
       assert.match(agents, /kaiwu\.project\.json/);
       assert.doesNotMatch(agents, /project\.config\.json/);

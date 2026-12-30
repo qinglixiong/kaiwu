@@ -6,6 +6,7 @@
  *   deps/contracts/<version>/       公开契约与类型
  *   deps/assets/<asset-id>/<version>/  外壳、组件、主题、令牌、图标
  *   deps/adapters/<runtime>/<version>/ 运行时适配（node / workers / browser）
+ *   deps/tooling/<name>/<version>/     随项目走的平台工具（门禁、控制面），产品里不留源码副本
  *
  * 模板用 `kaiwu.platform-deps.json` 声明要哪几类依赖（名称 + 类别），
  * 落到什么写在 `kaiwu.deps.lock.json`（具体版本 + 落盘路径 + 逐文件摘要）。
@@ -20,9 +21,9 @@ export const DEPENDENCY_ROOT = 'deps';
 export const LOCK_FILE = 'kaiwu.deps.lock.json';
 export const LOCK_SCHEMA = 'kaiwu.platform-deps/1';
 
-export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters';
+export type DependencyKind = 'app-runtime' | 'contracts' | 'assets' | 'adapters' | 'tooling';
 
-export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters'];
+export const DEPENDENCY_KINDS: readonly DependencyKind[] = ['app-runtime', 'contracts', 'assets', 'adapters', 'tooling'];
 
 export interface LockedFile {
   readonly path: string;
@@ -66,6 +67,8 @@ export function dependencyPath(kind: DependencyKind, name: string, version: stri
       return `${DEPENDENCY_ROOT}/assets/${name}/${version}`;
     case 'adapters':
       return `${DEPENDENCY_ROOT}/adapters/${name}/${version}`;
+    case 'tooling':
+      return `${DEPENDENCY_ROOT}/tooling/${name}/${version}`;
     default: {
       const never: never = kind;
       throw new Error('未知依赖类别：' + String(never));

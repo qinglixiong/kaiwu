@@ -105,13 +105,13 @@
     {
       "assetId": "project-gate",
       "assetVersion": "{{projectGateVersion}}",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-project-gate"
     },
     {
       "assetId": "ai-dev-control-plane",
       "assetVersion": "{{aiDevControlPlaneVersion}}",
-      "deliveryKind": "vendored-source",
+      "deliveryKind": "package",
       "provenanceRef": "prov-ai-dev-control-plane"
     }
   ],

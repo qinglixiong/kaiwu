@@ -4,8 +4,8 @@
 
 ## 产品权威入口（按需使用）
 
-- 主题权威登记表：`authority-registry.json`（唯一机读源）；同一主题只有一份现行 accepted 文档，规则见 `assets/ai-dev-control-plane/README.md`。
-- 需要定位架构 owner 时运行（只读）：`node assets/ai-dev-control-plane/tools/control-plane.ts --task "<任务描述>"`；校验登记表：`node assets/ai-dev-control-plane/tools/control-plane.ts --check`。
+- 主题权威登记表：`authority-registry.json`（唯一机读源）；同一主题只有一份现行 accepted 文档，规则见 `deps/tooling/ai-dev-control-plane/{{aiDevControlPlaneVersion}}/README.md`。
+- 需要定位架构 owner 时运行（只读）：`node deps/tooling/ai-dev-control-plane/{{aiDevControlPlaneVersion}}/tools/control-plane.ts --task "<任务描述>"`；校验登记表：`node deps/tooling/ai-dev-control-plane/{{aiDevControlPlaneVersion}}/tools/control-plane.ts --check`。
 - 方向变化：改主题 owner 文档并在 `authority-registry.json` 更新登记，不新开并列的「总体架构」；不新建任务卡或交付报告文件，过程由提交信息与 PR 描述承接。
 
 ## 先读项目语义（不要按目录名猜）
@@ -39,7 +39,7 @@
 命令以 `kaiwu.project.json` 的 `commands` 为准。按改动风险面选证据，不设「交付前必须跑全部」的门禁：
 
 - 改行为：跑受影响的最小 `npm test`；
-- 改类型、接口、契约或项目声明：跑 `npm run check`（含随包 project-gate 对声明、语义路径、命令安全、能力副本与项目上下文的校验，以及控制面 `authority-registry.json` 与主题 owner 文档校验）；
+- 改类型、接口、契约或项目声明：跑 `npm run check`（含 deps/tooling 内 project-gate 对声明、语义路径、命令安全、能力副本与项目上下文的校验，以及控制面 `authority-registry.json` 与主题 owner 文档校验）；
 - 可运行性变化（入口、构建产物、启动参数）：在干净环境 `npm run build` 或 `npm start` 冒烟，生成物不手改；
 - 只改文案、样式、注释、链接：不必跑命令。
 
