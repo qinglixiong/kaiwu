@@ -12,7 +12,7 @@
 
 1. `kaiwu.project.json`（`kaiwu.project/1`）：唯一机读项目声明——`projectId`、`kind`、`modules`（模块职责/入口/公开接口）、`locations`（源码/测试/生成物/指令路径）、`sourcePolicy`、`profileRefs`/`targetRefs`（运行目标）、`projectContracts`、`capabilityRefs`/`assetRefs`（能力与副本）、`commands`（构建/测试/检查/启动）、`environment`、`instructionRefs`、`metadata`（成熟度/消费侧/部署档位/上下文位置）。所有路径与命令以它为准。
 2. `project-context.json`（`kaiwu.project-context/1`）：区分用户明确要求、用户偏好、参考示例、AI 建议、已批准决策、未知、假设、任务、验收与证据。AI 建议与假设不是已批准决策；用户确认后改为 `approved-decision` 并记录 `approvedBy`。
-3. `assets/`：平台能力与前端资产（组件 `button` / `dialog`、令牌 `cockpit-tokens`）的复制副本，各自带 `.provenance.json` 与契约面；升级走平台 CLI 显式同步，不手工改副本或覆盖来源。
+3. `deps/`：平台运行时与资产依赖（按 `kaiwu.platform-deps.json` 声明，版本锁定在 `kaiwu.deps.lock.json`，带 `entry/` 稳定入口）；升级走平台依赖同步，不手工改依赖内容。
 4. 前端页面只消费资产公开入口与 React 19 官方薄绑定；`react` / `react-dom` / `esbuild` 仅作开发依赖，客户端入口由 esbuild 打包，产物运行时零第三方依赖。
 
 ## 项目类型

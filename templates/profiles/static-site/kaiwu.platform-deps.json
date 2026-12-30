@@ -3,6 +3,11 @@
   "description": "静态站点模板消费平台运行时与资产：页面声明、宿主文档骨架、组件与令牌都按依赖取。",
   "dependencies": [
     {
+      "name": "view-runtime",
+      "kind": "assets",
+      "source": "platform/frontend/runtime/view-runtime"
+    },
+    {
       "name": "app-runtime",
       "kind": "app-runtime"
     },

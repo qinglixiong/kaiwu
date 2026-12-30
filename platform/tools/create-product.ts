@@ -6,11 +6,12 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateUuidV7, validateProjectManifest } from '../public/contracts/project-model/src/index.ts';
 import { profileKinds, profileRegistry, type TemplateProfile } from './profile-registry.ts';
-import { LOCK_FILE, installDependency, type DependencyKind } from './platform-deps.ts';
+import { DEPENDENCY_ROOT, LOCK_FILE, installDependency, type DependencyKind } from './platform-deps.ts';
 import { buildRuntimeBundle, repoVersion } from './runtime-bundle.ts';
 import os from 'node:os';
 
@@ -23,6 +24,62 @@ interface PlatformDependencyDeclaration {
   readonly schema: string;
   readonly dependencies: readonly { readonly name: string; readonly kind: DependencyKind; readonly source?: string }[];
 }
+/**
+ * 把已安装依赖的稳定入口写成产品 `package.json` 的 imports：
+ * app-runtime 按 `deps/app-runtime/entry/<name>.ts` 镜像，资产按 `deps/assets/<name>/index.ts`。
+ * 入口跟着依赖走，模板不用维护映射表。
+ */
+async function writeDependencyImports(output: string, declaration: PlatformDependencyDeclaration): Promise<void> {
+  const pkgFile = path.join(output, 'package.json');
+  const pkg = JSON.parse(await readFile(pkgFile, 'utf8')) as { imports?: Record<string, string> };
+  const imports: Record<string, string> = { ...(pkg.imports ?? {}) };
+  for (const dependency of declaration.dependencies) {
+    if (dependency.kind === 'app-runtime') {
+      const mirror = path.join(output, DEPENDENCY_ROOT, 'app-runtime', 'entry');
+      for (const file of await readdir(mirror)) {
+        if (!file.endsWith('.ts')) continue;
+        imports[`#kaiwu/${file.replace(/\.ts$/, '')}`] = `./${DEPENDENCY_ROOT}/app-runtime/entry/${file}`;
+      }
+      continue;
+    }
+    if (dependency.kind === 'assets') {
+      imports[`#kaiwu/${dependency.name}`] = `./${DEPENDENCY_ROOT}/assets/${dependency.name}/index.ts`;
+    }
+  }
+  pkg.imports = Object.fromEntries(Object.entries(imports).sort(([a], [b]) => a.localeCompare(b)));
+  await writeFile(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
+  await assertAssetImportsCovered(output, imports);
+}
+
+/**
+ * 资产之间也有平台入口引用（例如组件用 `#kaiwu/view-runtime` 的 VNode 协议）。
+ * 生成时扫一遍已装资产源码，发现 imports 没覆盖就直接失败，免得断在构建期：
+ * 缺哪个就在模板 `kaiwu.platform-deps.json` 里补同名资产声明。
+ */
+async function assertAssetImportsCovered(output: string, imports: Record<string, string>): Promise<void> {
+  const assetsRoot = path.join(output, DEPENDENCY_ROOT, 'assets');
+  const missing = new Map<string, string>();
+  const walk = async (dir: string): Promise<void> => {
+    let entries: Dirent[];
+    try { entries = await readdir(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { await walk(full); continue; }
+      if (!entry.name.endsWith('.ts')) continue;
+      const source = await readFile(full, 'utf8');
+      for (const match of source.matchAll(/from\s+'(#kaiwu\/[a-z0-9-]+)'/g)) {
+        const specifier = match[1] as string;
+        if (!(specifier in imports)) missing.set(specifier, path.relative(output, full));
+      }
+    }
+  };
+  await walk(assetsRoot);
+  if (missing.size > 0) {
+    const detail = [...missing.entries()].map(([specifier, file]) => `${specifier}（${file}）`).join('、');
+    throw new Error(`资产引用了未声明的平台入口：${detail}；在模板 kaiwu.platform-deps.json 里补对应资产声明`);
+  }
+}
+
 async function readPlatformDepsDeclaration(templateRoot: string): Promise<PlatformDependencyDeclaration | undefined> {
   const file = path.join(templateRoot, PLATFORM_DEPS_TEMPLATE);
   try {
@@ -401,6 +458,8 @@ export async function createProduct(input: CreateProductInput, source?: Template
       } finally {
         await rm(staging, { recursive: true, force: true });
       }
+      // 包内入口由依赖决定：模板只声明依赖，不手写映射，新增平台入口不会漏改模板。
+      await writeDependencyImports(output, platformDeps);
     }
     if (options.gitInit) {
       const git = spawnSync('git', ['init', '-b', 'main'], { cwd: output, encoding: 'utf8' });

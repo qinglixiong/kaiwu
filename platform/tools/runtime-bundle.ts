@@ -29,7 +29,6 @@ const PACKAGE_EXPORTS: Readonly<Record<string, string>> = {
   './app-context': './platform/app/app-context.ts',
   './platform-modules': './platform/app/platform-modules.ts',
   './client': './platform/app/client/app.ts',
-  './view-runtime': './platform/frontend/runtime/view-runtime/index.ts',
   './runtime.json': './platform/app/runtime.json',
   './*': './*',
 };

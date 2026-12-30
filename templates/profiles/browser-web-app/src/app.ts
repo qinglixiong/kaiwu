@@ -1,10 +1,10 @@
 /**
  * 浏览器应用根组件：业务状态仍由 `model.ts` 的纯函数维护，视图与交互由真实框架（React 19）承担。
- * 组件结构与外观只消费 `assets/components/*` 的公开入口与 React 官方薄绑定。
+ * 组件结构与外观只消费 `#kaiwu/*` 的平台资产公开入口与 React 官方薄绑定。
  */
 import * as React from 'react';
-import { createReactButtonBinding, type ReactButtonProps } from '../assets/button/index.ts';
-import { createReactDialogBinding, type ReactDialogProps } from '../assets/dialog/index.ts';
+import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';
+import { createReactDialogBinding, type ReactDialogProps } from '#kaiwu/dialog';
 import { addItem, createInitialState } from './model.ts';
 import type { AppState } from './model.ts';
 

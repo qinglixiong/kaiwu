@@ -2,9 +2,9 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 35,
+    "total": 36,
     "bySide": {
-      "frontend": 20,
+      "frontend": 21,
       "backend": 3,
       "public": 12
     },
@@ -15,6 +15,7 @@
       "icons": 1,
       "layouts": 2,
       "primitives": 2,
+      "runtime": 1,
       "templates": 1,
       "themes": 1,
       "tokens": 1,
@@ -195,7 +196,7 @@
         "renderCascadeDropdown(data)：隐藏的触发式浮层宿主与声明数据，按需从触发级展开竖列，列宽列高固定、列内滚动、逐级向右展开",
         "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
         "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
-            "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
+        "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/cascade-dropdown --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cascade-dropdown",
@@ -597,7 +598,6 @@
         "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
         "createTopnavShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；TopnavShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
         "renderTopnavShell(model, icon) / renderTopnavTopActions(items, icon)（标准顶栏 + 内容区 HTML 装配：顶栏主导航与分组菜单、项目切换、账号菜单、窄屏抽屉、右浮层）",
-
         "appearance/navigation.json（kaiwu.navigation-layout/1：menubar 主导航、局部导航根菜单承载能力）",
         "TopnavNavContext / renderTopnavNav / renderTopnavDrawerNav / renderTopnavBreadcrumb（局部导航根菜单、抽屉返回与内容区面包屑）",
         "TopnavNavItem.href（局部导航带稳定参数的页面项跳转）",
@@ -663,6 +663,30 @@
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> trigger-contract",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> trigger-contract",
       "uninstall": "删除 <项目目录>/assets/trigger-contract/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "view-runtime",
+      "version": "0.1.0",
+      "source": "platform/frontend/runtime/view-runtime",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "frontend",
+      "kind": "runtime",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": false,
+      "contract": "platform/frontend/runtime/view-runtime/contract.d.ts",
+      "summary": "",
+      "dependencies": [],
+      "publicSurface": [],
+      "install": "node platform/tools/copy-asset.ts platform/frontend/runtime/view-runtime --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> view-runtime",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> view-runtime",
+      "uninstall": "删除 <项目目录>/assets/view-runtime/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,

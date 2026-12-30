@@ -4,7 +4,7 @@
  * 同时保留既有产物契约：`src` 下每个 .ts 模块在 dist 同路径编译为 .mjs（零依赖 stripTypeScriptTypes）。
  */
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import type { Dirent } from 'node:fs';
+import { readFileSync, type Dirent } from 'node:fs';
 import { dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
@@ -13,13 +13,18 @@ import { build as bundle } from 'esbuild';
 const root = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(root, 'src');
 const outDir = join(root, 'dist');
-/** 组件资产自带外观层，令牌层是外观的唯一样式来源；构建期按顺序拼接成一份样式表。 */
-const STYLESHEETS = [
-  'assets/cockpit-tokens/appearance/tokens.css',
-  'assets/cockpit-tokens/appearance/base.css',
-  'assets/button/appearance/look.css',
-  'assets/dialog/appearance/look.css',
+/** 样式来源：按依赖入口解析版本目录，不写死副本路径。令牌层是外观的唯一样式来源。 */
+const STYLESHEETS: ReadonlyArray<readonly [string, string]> = [
+  ['cockpit-tokens', 'appearance/tokens.css'],
+  ['cockpit-tokens', 'appearance/base.css'],
+  ['button', 'appearance/look.css'],
+  ['dialog', 'appearance/look.css'],
 ];
+
+function assetFile(assetId: string, assetRelative: string): string {
+  const entry = JSON.parse(readFileSync(join(root, 'deps', 'assets', assetId, 'entry.json'), 'utf8')) as { version: string };
+  return join(root, 'deps', 'assets', assetId, entry.version, assetRelative);
+}
 
 async function listSourceFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -73,7 +78,7 @@ export async function build(): Promise<string[]> {
   await copyFile(join(srcDir, 'index.html'), join(outDir, 'index.html'));
   written.push(relative(root, join(outDir, 'index.html')));
 
-  const sheets = await Promise.all(STYLESHEETS.map((file) => readFile(join(root, file), 'utf8')));
+  const sheets = await Promise.all(STYLESHEETS.map(([assetId, assetRelative]) => readFile(assetFile(assetId, assetRelative), 'utf8')));
   await writeFile(join(outDir, 'components.css'), sheets.join('\n'), 'utf8');
   written.push(relative(root, join(outDir, 'components.css')));
 
