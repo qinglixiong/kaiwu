@@ -23,7 +23,7 @@ Kaiwu 让不懂代码的用户用自然语言与 AI 创建、开发、部署、�
 
 ## 硬边界（不可逆，错了要回滚）
 
-- 平台与产品分离：正式产品独立仓库、数据、配置、部署与生命周期，平台仓库不作生产运行时。
+- 平台与产品分离：正式产品独立仓库、数据、配置、部署与生命周期，平台仓库不作生产运行时；产品以 `deps/` 单一依赖根消费平台运行时、资产、契约与工具（`app-runtime`/`assets`/`contracts`/`adapters`/`tooling`），只提交 `kaiwu.deps.lock.json`，不留平台副本。
 - 契约包不得引用具体适配器或消费侧；能力包必须可退出（删除后平台桶零引用）。
 - Headless + Hexagonal + Dependency Inversion：领域与应用核心不依赖 UI、框架、数据库或供应商 SDK；运行时特有能力经 Adapter 隔离。
 - 第一方手写源码统一 TypeScript + ESM，不新增手写 JS/MJS；生成物与第三方资产例外。
