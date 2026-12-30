@@ -8,5 +8,5 @@
 - Theme 与 Layout/Shell 正交：主题只改语义 token 映射，不改组件行为、状态机或业务数据；组件不复制主题色值/间距。
 - 组件保持 headless：状态、props、事件、无障碍语义是契约；宿主差异放 binding，不放业务逻辑。
 - 不为了目录整齐新增包或拆包；新包必须有真实消费者与独立演进价值。
-- 需要验证时按需手动运行：`node platform/tools/typecheck.ts`、受影响的前端测试或 `npm test`、`node platform/tools/check-capabilities.ts`；不是每次改完的默认步骤。
+- 需要验证时按需手动运行：`node platform/tools/typecheck.ts`、受影响的前端测试（`npm run test:scope` / `npm run test:one <文件>`）、`node platform/tools/check-capabilities.ts`；不是每次改完的默认步骤。
 - 新增品类（一类交互问题的标准解）先登记 `platform/governance/standards/品类目录.json` 并补标准 §8 的收口/放开/门槛，再到样板间挂真实 stories；不在品类页另造预览。

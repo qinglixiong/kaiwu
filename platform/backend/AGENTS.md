@@ -8,4 +8,4 @@
 - Node 内置模块（`node:fs`、`node:sqlite` 等）只允许出现在本目录适配器；领域/契约代码保持 runtime-agnostic。
 - 数据目录必须限制在调用方传入的 `dir` 内；写入优先原子替换；错误路径要可测试。
 - 删除一个能力包后平台桶内其它包必须零引用；不得放宽或删除卸载测试。
-- 需要验证时按需手动运行：`node platform/tools/typecheck.ts`、受影响的后端测试或 `npm test`、`node platform/tools/check-capabilities.ts`；不是每次改完的默认步骤。
+- 需要验证时按需手动运行：`node platform/tools/typecheck.ts`、受影响的后端测试（`npm run test:scope` / `npm run test:one <文件>`）、`node platform/tools/check-capabilities.ts`；不是每次改完的默认步骤。
