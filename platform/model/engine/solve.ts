@@ -5,13 +5,13 @@
  * 铁律：用户显式指定了预留实现（如 preferredRenderer: 'vue'）时明确报冲突错误，绝不静默退回默认 React。
  */
 import {
-  implementationsOf, modelRef, type ModelGraph, type ModelNode, type ModelRef,
+  createPlanItem, implementationsOf, modelRef, normalizePlanItems, type ModelGraph, type ModelNode, type ModelRef, type PlanItem,
 } from '../shared/index.ts';
 import type { RenderPipelineSpec, RuntimeTopologySpec } from '../runtime/types.ts';
 import type { StorageCapability, StoragePortSpec } from '../backend/types.ts';
 import type { DeploymentTargetRealization, HostingLocation, NetworkExposureSpec, ProcessModel } from '../runtime/types.ts';
 import type {
-  AppIntent, CompositionDiagnostic, CompositionSelection, CompositionSolution, ImplementationGap,
+  AppIntent, CompositionDiagnostic, CompositionSelection, CompositionSolution,
 } from '../composition/types.ts';
 
 function findSpec<T>(graph: ModelGraph, group: ModelRef['group'], kind: string, name: string): T | undefined {
@@ -66,7 +66,7 @@ function selectNetworkExposure(intent: AppIntent, pipelinespec: RenderPipelineSp
   return exposures.find((e) => e.exposureId === 'public-on-cloud-edge');
 }
 
-function resolveStoragePort(intent: AppIntent, graph: ModelGraph, needsServerStorage: boolean, gaps: ImplementationGap[], warnings: string[], reasons: string[]): string {
+function resolveStoragePort(intent: AppIntent, graph: ModelGraph, needsServerStorage: boolean, planItems: PlanItem[], warnings: string[], reasons: string[]): string {
   const ports = listSpecs<StoragePortSpec>(graph, 'backend', 'StoragePort');
   const requiredCaps: readonly StorageCapability[] = (intent.concurrentWriters === 'multiple' || intent.usageScope === 'public-service')
     ? ['transactions', 'conditional-query']
@@ -89,11 +89,14 @@ function resolveStoragePort(intent: AppIntent, graph: ModelGraph, needsServerSto
       return requiredCaps.every((c) => caps.includes(c));
     });
     if (ready.length === 0) {
-      gaps.push({
-        kind: 'storage-capability',
-        targetId: chosen.portId,
-        reason: `规范要求具备 ${requiredCaps.join(' + ')} 的存储适配器实现，但当前可用实现只有基础 CRUD（现有适配器尚未声明/通过事务与条件查询契约），代码需向该规范补齐适配器或升级能力声明`,
-      });
+      planItems.push(createPlanItem({
+        id: `storage-capability:${chosen.portId}:${requiredCaps.join('+')}`,
+        actionKind: 'implement-realization',
+        priority: 'P1',
+        targetRef: modelRef('backend', 'StoragePort', chosen.portId),
+        title: `补齐存储端口 ${chosen.portId} 的事务与条件查询实现`,
+        why: `规范要求具备 ${requiredCaps.join(' + ')} 的存储适配器实现，但当前可用实现只有基础 CRUD（现有适配器尚未声明/通过事务与条件查询契约），代码需向该规范补齐适配器或升级能力声明`,
+      }));
       warnings.push('事务与条件查询存储在代码实现层尚未就绪：模型已选定正确目标规范，上线多人并发业务前需先补齐对应存储适配器实现');
     }
   }
@@ -102,7 +105,7 @@ function resolveStoragePort(intent: AppIntent, graph: ModelGraph, needsServerSto
 
 function attachDeployment(
   intent: AppIntent, graph: ModelGraph, topologyId: string, networkId: string,
-  warnings: string[], reasons: string[], gaps: ImplementationGap[],
+  warnings: string[], reasons: string[], planItems: PlanItem[],
 ): string | undefined {
   const topology = findSpec<RuntimeTopologySpec>(graph, 'runtime', 'RuntimeTopology', topologyId);
   const network = findSpec<NetworkExposureSpec>(graph, 'runtime', 'NetworkExposure', networkId);
@@ -123,11 +126,15 @@ function attachDeployment(
       (n.model as DeploymentTargetRealization).supportedProcessModels.includes(topology.processModel),
     );
     const targetName = reservedMatch?.meta.ref.name ?? 'none';
-    gaps.push({
-      kind: 'deployment-target',
-      targetId: targetName,
-      reason: `目标运行位置 ${hosting}（进程模型 ${topology.processModel}）当前没有可用的部署适配器；${reservedMatch ? `预留位 ${targetName} 尚未实现，需要先落地` : '需要先新增对应部署适配器'}`,
-    });
+    planItems.push(createPlanItem({
+      id: `deployment-target:${hosting}:${topology.processModel}:${targetName}`,
+      actionKind: 'implement-realization',
+      priority: 'P1',
+      targetRef: specRef('runtime', 'RuntimeTopology', topologyId),
+      relatedRefs: reservedMatch ? [reservedMatch.meta.ref] : [],
+      title: `落地 ${hosting}（${topology.processModel}）部署适配器实现`,
+      why: `目标运行位置 ${hosting}（进程模型 ${topology.processModel}）当前没有可用的部署适配器；${reservedMatch ? `预留位 ${targetName} 尚未实现，需要先落地` : '需要先新增对应部署适配器'}`,
+    }));
     reasons.push(`网络与拓扑在规范层成立，但对应部署适配器（${targetName}）还是预留位——这是代码实现要向模型靠拢的具体任务`);
     return undefined;
   }
@@ -149,7 +156,7 @@ function matchProfileId(graph: ModelGraph, archetypeId: string): string | undefi
 export function solveComposition(intent: AppIntent, graph: ModelGraph): CompositionSolution {
   const reasons: string[] = [];
   const warnings: string[] = [];
-  const implementationGaps: ImplementationGap[] = [];
+  const planItems: PlanItem[] = [];
   const diagnostics: CompositionDiagnostic[] = [];
 
   // 1) 非 Web 交付物（CLI / 组件库）：使用非 Web 判别分支，结构上无 renderMode/renderer 字段。
@@ -160,31 +167,31 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
     const preset = buildPresets.find((n) => n.meta.ref.name === 'esbuild') ?? buildPresets[0];
     if (!preset) {
       diagnostics.push({ code: 'NO_AVAILABLE_BUILD_PRESET', severity: 'error', message: '图中没有任何 available 状态的构建预设实现' });
-      return { ok: false, intent, reasons, warnings, implementationGaps, diagnostics };
+      return { ok: false, intent, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
     }
     reasons.push(kind === 'cli'
       ? 'CLI 工具在终端执行完就退出，不需要网页渲染管线、客户端运行时或公网部署服务器'
       : '组件库是供别的项目引用的代码包，交付物是编译后的库文件，不独立运行成网站');
     const selection: CompositionSelection = { kind, archetypeId, topologyId: 'build-tool-process', buildPresetId: preset.meta.ref.name };
-    return { ok: true, intent, selection, reasons, warnings, implementationGaps, diagnostics };
+    return { ok: true, intent, selection, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
   }
 
   // 2) 接口服务（无网页 UI）：不选渲染器与渲染管线，直接选服务拓扑、网络、存储与部署。
   if (intent.deliveryForm === 'api-service') {
     const network = selectNetworkExposure(intent, undefined, graph, diagnostics);
     if (!network || diagnostics.some((d) => d.severity === 'error')) {
-      return { ok: false, intent, reasons, warnings, implementationGaps, diagnostics };
+      return { ok: false, intent, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
     }
     const topologyId = network.hostingLocation === 'self-hosted-server' ? 'node-server-process' : 'edge-worker-isolate';
     reasons.push('纯接口服务只对外提供 HTTP API，不需要选择 React/Vue 或页面渲染管线');
-    const storagePortId = resolveStoragePort(intent, graph, true, implementationGaps, warnings, reasons);
-    const deploymentTargetId = attachDeployment(intent, graph, topologyId, network.exposureId, warnings, reasons, implementationGaps);
+    const storagePortId = resolveStoragePort(intent, graph, true, planItems, warnings, reasons);
+    const deploymentTargetId = attachDeployment(intent, graph, topologyId, network.exposureId, warnings, reasons, planItems);
     const selection: CompositionSelection = {
       kind: 'service', archetypeId: 'edge-worker-service', topologyId,
       networkExposureId: network.exposureId, storagePortId,
       ...(deploymentTargetId !== undefined ? { deploymentTargetId } : {}),
     };
-    return { ok: true, intent, selection, reasons, warnings, implementationGaps, diagnostics };
+    return { ok: true, intent, selection, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
   }
 
   // 3) Web 类交付物：渲染框架实现必须可用（显式选择预留实现报错，不静默降级）。
@@ -198,7 +205,7 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
       severity: 'error',
       message: `你指定的渲染框架 ${preferredRenderer} 在平台规范层是成立的，但它的整页渲染器实现当前状态为 ${rendererNode?.meta.status ?? 'missing'}（预留位未实现）。系统不会静默替你退回 ${preferredRenderer === 'react' ? 'vue' : 'react'}，请先补齐该渲染器实现或改为 available 的框架。`,
     });
-    return { ok: false, intent, reasons, warnings, implementationGaps, diagnostics };
+    return { ok: false, intent, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
   }
   reasons.push(`渲染框架选用 ${preferredRenderer}${intent.preferredRenderer ? '（按你的指定且该实现已 available）' : '（平台默认可用框架）'}`);
 
@@ -208,7 +215,7 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
       severity: 'error',
       message: '你同时选择了“纯前端渲染（client-web）”与“必须支持搜索引擎收录（seoRequired）”：纯前端空壳 HTML 不利于搜索引擎抓取正文。请把交付形态改为“静态网站（预渲染）”或“全栈 Web（SSR）”。',
     });
-    return { ok: false, intent, reasons, warnings, implementationGaps, diagnostics };
+    return { ok: false, intent, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
   }
 
   // 在规范层 RenderPipeline 节点上按特征约束筛选与打分。
@@ -233,7 +240,7 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
   const pipeline = ranked[0]?.p;
   if (!pipeline) {
     diagnostics.push({ code: 'NO_SATISFIED_RENDER_PIPELINE', severity: 'error', message: '没有任何渲染管线规范能同时满足当前约束组合' });
-    return { ok: false, intent, reasons, warnings, implementationGaps, diagnostics };
+    return { ok: false, intent, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
   }
 
   reasons.push(
@@ -249,7 +256,7 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
   }
   if (intent.offlineNeed === 'offline-first') {
     warnings.push('你选择了离线优先（offline-first）：规范模型建议前端状态本地持久化 + 增量同步策略，当前离线冲突合并引擎属于后续代码对齐项');
-    implementationGaps.push({ kind: 'offline-sync', targetId: 'offline-first-sync', reason: 'offline-first 需要本地缓存与冲突合并同步规范实现，当前图中尚无对应离线同步实现节点' });
+    planItems.push(createPlanItem({ id: 'offline-sync:record-store', actionKind: 'implement-realization', priority: 'P2', targetRef: specRef('backend', 'StoragePort', 'record-store'), title: '实现离线优先本地缓存与冲突合并同步能力', why: 'offline-first 需要本地缓存与冲突合并同步规范实现，当前图中尚无对应离线同步实现节点' }));
   }
 
   const topologyId = pipeline.requiresLongRunningServer
@@ -258,7 +265,7 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
 
   const network = selectNetworkExposure(intent, pipeline, graph, diagnostics);
   if (!network || diagnostics.some((d) => d.severity === 'error')) {
-    return { ok: false, intent, reasons, warnings, implementationGaps, diagnostics };
+    return { ok: false, intent, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
   }
   reasons.push(
     network.exposureId === 'public-on-self-hosted'
@@ -275,8 +282,8 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
       : 'fullstack-web-app';
 
   const needsServerStorage = archetypeId === 'fullstack-web-app' || intent.usageScope !== 'personal-local' || intent.concurrentWriters === 'multiple';
-  const storagePortId = resolveStoragePort(intent, graph, needsServerStorage, implementationGaps, warnings, reasons);
-  const deploymentTargetId = attachDeployment(intent, graph, topologyId, network.exposureId, warnings, reasons, implementationGaps);
+  const storagePortId = resolveStoragePort(intent, graph, needsServerStorage, planItems, warnings, reasons);
+  const deploymentTargetId = attachDeployment(intent, graph, topologyId, network.exposureId, warnings, reasons, planItems);
   const profileId = matchProfileId(graph, archetypeId);
 
   const selection: CompositionSelection = {
@@ -286,5 +293,5 @@ export function solveComposition(intent: AppIntent, graph: ModelGraph): Composit
     ...(deploymentTargetId !== undefined ? { deploymentTargetId } : {}),
     ...(profileId !== undefined ? { profileRealizationId: profileId } : {}),
   };
-  return { ok: true, intent, selection, reasons, warnings, implementationGaps, diagnostics };
+  return { ok: true, intent, selection, reasons, warnings, plan: normalizePlanItems(planItems), diagnostics };
 }

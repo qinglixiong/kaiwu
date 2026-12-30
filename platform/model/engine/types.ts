@@ -1,5 +1,6 @@
 /** 引擎层输出契约：合规差距（Conformance）与整改计划项（Plan），机器可读、直接可转成后续 Todo。 */
-import type { ModelRef } from '../shared/index.ts';
+import type { ModelRef, PlanItem } from '../shared/index.ts';
+export type { PlanActionKind, PlanItem } from '../shared/index.ts';
 
 export interface ConformanceIssue {
   readonly code: string;
@@ -7,22 +8,6 @@ export interface ConformanceIssue {
   readonly message: string;
   readonly ref: ModelRef;
   readonly relatedRefs: readonly ModelRef[];
-}
-
-export type PlanActionKind =
-  | 'implement-realization'
-  | 'define-operation-contract'
-  | 'implement-operation-route'
-  | 'resolve-known-gap';
-
-export interface PlanItem {
-  readonly id: string;
-  readonly actionKind: PlanActionKind;
-  readonly priority: 'P1' | 'P2';
-  readonly targetRef: ModelRef;
-  readonly relatedRefs: readonly ModelRef[];
-  readonly title: string;
-  readonly why: string;
 }
 
 export interface ConformanceSummary {
@@ -33,6 +18,8 @@ export interface ConformanceSummary {
   readonly reservedRealizations: number;
   readonly issueCount: number;
   readonly planItemCount: number;
+  /** 没有任何 available 实现挂接的规范节点总数（这些规范必须全部进入 plan）。 */
+  readonly specsWithoutAvailableRealization: number;
 }
 
 export interface ConformanceReport {

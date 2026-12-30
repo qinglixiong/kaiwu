@@ -5,6 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { HOST_RUNTIMES } from '../../app/hosts/index.ts';
+import { RENDER_MODES } from '../../app/render-modes/index.ts';
+import { NETWORK_EXPOSURE_SPECS, RENDER_PIPELINE_SPECS } from './spec.ts';
 import { implementationEdge, modelRef, realizationNode, type ModelEdge, type ModelFragment, type ModelNode, type ModelRef, type ModelStatus } from '../shared/index.ts';
 import type { DeploymentTargetRealization, HostingLocation, HostRuntimeRealization, ProcessModel, ReleaseRealization } from './types.ts';
 
@@ -35,7 +37,7 @@ export function loadRuntimeRealizationFragment(repoRoot: string): ModelFragment 
       useWhen: h.status === 'available' ? `需要${h.longRunning ? '长驻 HTTP 服务' : '构建期静态导出'}时选用` : '该宿主实现处于预留位，不可选中',
       status: h.status, source: { path: 'platform/app/hosts/index.ts', selector: `HOST_RUNTIMES.${key}` },
     }, model));
-    const specTopology = h.runtime === 'static-export' ? 'static-origin-files' : h.longRunning ? 'node-server-process' : 'edge-worker-isolate';
+    const specTopology = h.runtime === 'static-export' ? 'static-origin-files' : h.runtime === 'worker' ? 'edge-worker-isolate' : h.longRunning ? 'node-server-process' : 'edge-worker-isolate';
     edges.push(implementationEdge(ref, modelRef('runtime', 'RuntimeTopology', specTopology)));
   }
 
@@ -109,6 +111,38 @@ export function loadRuntimeRealizationFragment(repoRoot: string): ModelFragment 
       useWhen: '安装器或部署工具核对本次发布应包含哪些文件时',
       status: 'available', source: { path: releaseManifestRel },
     }, model));
+  }
+
+  // 渲染管线实现：平台渲染模式策略表（RENDER_MODES）真实落地静态预渲染、SSR 与纯客户端 SPA 三种管线。
+  const modeToPipeline: Readonly<Record<string, string>> = { static: 'static-prerender', ssr: 'server-render-per-request', csr: 'client-only-spa' };
+  const pipelineSpecNames = new Set(RENDER_PIPELINE_SPECS.map((p) => p.pipelineId));
+  for (const modeKey of Object.keys(RENDER_MODES).sort()) {
+    const pipelineId = modeToPipeline[modeKey];
+    if (!pipelineId || !pipelineSpecNames.has(pipelineId)) continue;
+    const mode = RENDER_MODES[modeKey as keyof typeof RENDER_MODES];
+    const ref = modelRef('runtime', 'RenderModePipeline', mode.mode);
+    nodes.push(realizationNode({
+      ref, label: `渲染管线实现 · ${mode.mode}`, summary: `平台渲染模式策略表中的 ${mode.mode} 模式（输出标记 ${mode.emitsPageMarkup ? '是' : '否'}）`,
+      businessMeaning: `按「${pipelineId}」规范把页面生成成 HTML 或浏览器挂载的正式渲染策略实现`,
+      useWhen: `组合方案选择渲染管线 ${pipelineId} 时由该渲染模式执行`,
+      status: 'available', source: { path: 'platform/app/render-modes/index.ts', selector: `RENDER_MODES.${modeKey}` },
+    }, { mode: mode.mode, emitsPageMarkup: mode.emitsPageMarkup, usesStaticIndex: mode.usesStaticIndex }));
+    edges.push(implementationEdge(ref, modelRef('runtime', 'RenderPipeline', pipelineId)));
+  }
+
+  // 网络暴露实现：node-http 宿主源码默认绑定 127.0.0.1（仅本机回环），真实证据满足 local-only-on-device 规范。
+  const serverAbs = path.join(repoRoot, 'platform/app/hosts/node-http/server.ts');
+  const serverSource = fs.existsSync(serverAbs) ? fs.readFileSync(serverAbs, 'utf8') : '';
+  const loopbackOk = serverSource.includes("host ?? '127.0.0.1'");
+  const loopbackRef = modelRef('runtime', 'NetworkBinding', 'node-http-loopback-bind');
+  nodes.push(realizationNode({
+    ref: loopbackRef, label: '网络绑定实现 · 本机回环监听', summary: `node-http 默认监听地址 ${loopbackOk ? "127.0.0.1（本机回环）" : '未匹配默认回环绑定'}`,
+    businessMeaning: '只让自己这台电脑访问服务而不对局域网/公网开放的真实网络监听配置',
+    useWhen: loopbackOk ? '个人电脑本地开发或自用、不开放公网时默认启用' : '绑定地址偏离回环时需重新核实公网风险',
+    status: loopbackOk ? 'available' : 'reserved', source: { path: 'platform/app/hosts/node-http/server.ts', selector: 'options.host' },
+  }, { bindAddress: '127.0.0.1', publicReachable: false }));
+  if (NETWORK_EXPOSURE_SPECS.some((e) => e.exposureId === 'local-only-on-device')) {
+    edges.push(implementationEdge(loopbackRef, modelRef('runtime', 'NetworkExposure', 'local-only-on-device')));
   }
 
   return { group: 'runtime', nodes, edges };

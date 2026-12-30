@@ -10,7 +10,7 @@ export type JourneyHref = (params: Readonly<Record<string, string>>) => string;
 export function journeyItemHref(item: LearningJourneyItem, catalogHref: JourneyHref): string {
   switch (item.kind) {
     case 'Component': return catalogHref({ component: item.name });
-    case 'Theme': return catalogHref({ 'theme-id': item.name === 'brand-theme' ? 'cockpit-theme' : item.name });
+    case 'Theme': return item.themeId ? catalogHref({ 'theme-id': item.themeId }) : `#journey-stage-${item.kind}`;
     case 'Shell': return catalogHref({ shell: item.name });
     case 'ShellSlot': return catalogHref({ slot: item.name });
     default: return `#journey-stage-${item.kind}`;

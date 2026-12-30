@@ -3,6 +3,7 @@
  * AppIntent 只关心用户能理解的业务维度（给谁用、几个人同时写、要不要被搜索收录、开不开公网、放自己服务器还是云上）；
  * CompositionSolution 由约束求解引擎产出，Web 与非 Web（CLI/库）采用可判别联合类型，结构上不可能出现 CLI 带 renderMode 的脏状态。
  */
+import type { PlanItem } from '../shared/index.ts';
 export type DeliveryForm = 'fullstack-web' | 'static-web' | 'client-web' | 'api-service' | 'cli-tool' | 'library';
 export type UsageScope = 'personal-local' | 'team-internal' | 'public-service';
 
@@ -67,19 +68,14 @@ export interface CompositionDiagnostic {
 }
 
 /** 规范选型已确定、但代码实现层尚未就绪的差距项（代码向模型靠拢的任务来源）。 */
-export interface ImplementationGap {
-  readonly kind: string;
-  readonly targetId: string;
-  readonly reason: string;
-}
-
 export interface CompositionSolution {
   readonly ok: boolean;
   readonly intent: AppIntent;
   readonly selection?: CompositionSelection;
   readonly reasons: readonly string[];
   readonly warnings: readonly string[];
-  readonly implementationGaps: readonly ImplementationGap[];
+  /** 规范选型已确定但实现层尚未就绪的整改计划项（与 Conformance/Plan 同一 PlanItem 契约）。 */
+  readonly plan: readonly PlanItem[];
   readonly diagnostics: readonly CompositionDiagnostic[];
 }
 
