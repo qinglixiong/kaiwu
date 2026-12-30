@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 模型体系契约（model-system 0.1.0）
+
+- 新增公开契约包 `platform/public/contracts/model-system`：`kaiwu.realizations/1`（能力包共址 `realizations.json` 多套实现清单）、`kaiwu.target-config/1`（多套切换配置）、`kaiwu.product-model/1`（渐进式产品模型实例）三份 JSON Schema，TS 类型经 `generate-contract-types.ts` 自动派生，`contract.d.ts` 保持薄转发。
+- 新增纯函数注册与解析协议（`buildRealizationCatalog` / `resolveTargetConfig`）：同 `(slot, id)` 重复拒绝、`reserved` 选中返回 `REALIZATION_RESERVED` 明确报错绝不降级、支持跨维度组合约束注入；提供 runtime-neutral 纯结构校验器并经 Ajv 差分测试对齐。
+- 新增 `platform/model/registry` 桥接（把共址实现投影为现有 PSM `ModelNode` 与 `implements` 边，通过严格 `validateModelGraph` 不变量）与 `platform/tools/discover-model-realizations.ts` 只读扫描工具（默认 stdout 输出，写盘须显式 `--out`，`--check` 查漂移）。
+
 ### 统一应用与平台资产
 - 统一应用样板合规收口：Console 底栏状态条改为行内 flex 垂直居中，图标、文字与分隔符统一按行中线对齐；底栏状态样式归位 `console` 0.9.1 资产，统一应用不再内联覆盖底栏与右浮层样式；右浮层宽度改由 `--kw-c-shell-right-width` 令牌提供（`cockpit-tokens` 0.3.1）；应用页面样式收敛到语义令牌，并新增底栏居中与禁止应用覆盖资产样式的回归断言。
 - 开物默认设计令牌收紧到紧凑专业档信息密度：语义间距 `space-inline` / `space-stack` 4px、`space-field` / `space-card` 8px、`space-section` / `space-page` 12px，控件尺寸 24 / 28 / 32 档不变；密度改在令牌层，主题仍只映射颜色与材质。资产中心主题卡片网格同步收紧为 6 列（窄屏 2 列），页签与卡片留白整体收窄。

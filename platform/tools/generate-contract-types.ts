@@ -26,6 +26,15 @@ const PACKAGES: Array<{ name: string; schemas: Array<[string, string, string]> }
   },
 
   {
+    name: 'model-system',
+    schemas: [
+      ['ModelSystemCommonSchema', 'ModelSystemCommon', 'platform/public/contracts/model-system/schemas/common.schema.json'],
+      ['RealizationsDocumentSchema', 'RealizationsDocument', 'platform/public/contracts/model-system/schemas/realizations.schema.json'],
+      ['TargetConfigSchema', 'TargetConfig', 'platform/public/contracts/model-system/schemas/target-config.schema.json'],
+      ['ProductModelDocumentSchema', 'ProductModelDocument', 'platform/public/contracts/model-system/schemas/product-model.schema.json'],
+    ],
+  },
+  {
     name: 'project-model',
     schemas: [
       ['ProjectModelCommonSchema', 'ProjectModelCommon', 'platform/public/contracts/project-model/schemas/common.schema.json'],

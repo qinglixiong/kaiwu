@@ -1,0 +1,15 @@
+{
+  "schema": "kaiwu.product-model/1",
+  "id": "no-goals",
+  "title": "无验收目标产品",
+  "delivery": {
+    "kind": "static-site",
+    "pages": []
+  },
+  "target": {
+    "schema": "kaiwu.target-config/1"
+  },
+  "acceptance": {
+    "goals": []
+  }
+}

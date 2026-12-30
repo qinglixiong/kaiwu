@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:model-system:common:1",
+  "title": "Kaiwu Model System Common Definitions",
+  "$defs": {
+    "lifecycleStatus": {
+      "type": "string",
+      "enum": [
+        "available",
+        "reserved"
+      ],
+      "description": "Implementation maturity: available is usable now; reserved is a pre-allocated structure slot and must fail explicitly if selected."
+    },
+    "modelRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "frontend",
+            "backend",
+            "runtime",
+            "composition"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

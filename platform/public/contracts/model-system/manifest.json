@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "model-system",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.realizations/1（能力包共址 realizations.json 多套实现声明）",
+    "kaiwu.target-config/1（多套切换配置）",
+    "kaiwu.product-model/1（渐进式产品模型实例）",
+    "buildRealizationCatalog / resolveTargetConfig（纯函数解析；reserved 选中显式报错不降级）"
+  ],
+  "dependencies": [
+    "shared"
+  ],
+  "thirdPartyDependencies": []
+}
