@@ -2,11 +2,11 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 36,
+    "total": 37,
     "bySide": {
       "frontend": 21,
       "backend": 3,
-      "public": 12
+      "public": 13
     },
     "byKind": {
       "adapters": 3,
@@ -20,7 +20,7 @@
       "themes": 1,
       "tokens": 1,
       "ai-engineering": 1,
-      "build-presets": 1,
+      "build-presets": 2,
       "contracts": 7,
       "deploy-adapters": 1,
       "test-suites": 2
@@ -141,7 +141,7 @@
     },
     {
       "asset": "button",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "source": "platform/frontend/components/button",
       "sourceExists": true,
       "legacySource": false,
@@ -159,7 +159,8 @@
         "Button(props, label): VNode",
         "createButtonController(props): Controller<ButtonState>",
         "buttonReducer / buttonActions / selectButtonBusy",
-        "appearance/look.css + appearance/appearance.json"
+        "appearance/look.css + appearance/appearance.json",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/button --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> button",
@@ -172,7 +173,7 @@
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "source": "platform/frontend/components/cascade-dropdown",
       "sourceExists": true,
       "legacySource": false,
@@ -192,7 +193,8 @@
         "createReactCascadeDropdownBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染触发器与候选列，复用 trigger-contract 纯状态机）",
         "严格消费平台公共原语 trigger-contract 的 TRIGGER_STATE_MACHINE（closed / hover / pinned 三态唯一实现），运行时内联同一份源码，不私藏第二份状态机",
         "appearance/look.css + 样式路由 /assets/cascade-dropdown.css：触发按钮与竖列浮层的标准皮肤，只消费驾驶舱语义令牌",
-        "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选"
+        "监听 tabs 的 kw:tabs-reselect：点击已选中横向页签时打开该行对应的竖列下拉，不再弹遮挡下一行的网格快选",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/cascade-dropdown --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cascade-dropdown",
@@ -205,7 +207,7 @@
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "platform/frontend/components/cascade-nav",
       "sourceExists": true,
       "legacySource": false,
@@ -223,7 +225,8 @@
         "initialCascadeState / selectCascade / selectBrowse / resolveCascade（任意多级级联纯状态机，hover 预览与点击确认分离）",
         "CascadeLevelDef.action = browse | open（浏览与打开分离，唯一真相源 open）",
         "CascadeView.openPath 与 CascadeLevelView.honest / opened（诚实高亮）",
-        "宿主把每行 CascadeLevelView 绑定标准行容器 .kw-row，不复制行几何"
+        "宿主把每行 CascadeLevelView 绑定标准行容器 .kw-row，不复制行几何",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/cascade-nav --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> cascade-nav",
@@ -236,7 +239,7 @@
     },
     {
       "asset": "checkbox",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/components/checkbox",
       "sourceExists": true,
       "legacySource": false,
@@ -253,7 +256,8 @@
         "createReactCheckboxBinding(ReactApi) / toReactCheckboxNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Checkbox(props, content?): VNode（原生 input[type=checkbox] 承担状态、Space 与表单提交；content 支持徽标等富文本标签）",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/checkbox.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/checkbox.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/checkbox --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> checkbox",
@@ -266,7 +270,7 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "source": "platform/frontend/components/dialog",
       "sourceExists": true,
       "legacySource": false,
@@ -284,7 +288,8 @@
         "Dialog(props, content?): VNode",
         "createDialogBehavior(props, options): Behavior（可选轻量适配器）",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/dialog.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/dialog.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/dialog --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> dialog",
@@ -297,7 +302,7 @@
     },
     {
       "asset": "input",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "source": "platform/frontend/components/input",
       "sourceExists": true,
       "legacySource": false,
@@ -315,7 +320,8 @@
         "Input(props, content?): VNode（multiline=true 输出多行文本域 textarea，共用标签/提示/校验语义）",
         "createInputBehavior(props, options): Behavior（可选轻量适配器）",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/input.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/input --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> input",
@@ -366,7 +372,7 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "platform/frontend/components/switch",
       "sourceExists": true,
       "legacySource": false,
@@ -383,7 +389,8 @@
         "createReactSwitchBinding(ReactApi) / toReactSwitchNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
         "Switch(props, content?): VNode（原生 input[type=checkbox][role=switch] 承担状态、Space 与表单提交；checkedLabel/uncheckedLabel 提供状态文案）",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/switch.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/switch.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/switch --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> switch",
@@ -396,7 +403,7 @@
     },
     {
       "asset": "table",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "source": "platform/frontend/components/table",
       "sourceExists": true,
       "legacySource": false,
@@ -415,7 +422,8 @@
         "normalizeColumns / applyTableQuery / formatCellValue / rowKeyOf / isRowSelectable / selectionSummary / sortStateOf",
         "toggleSort / sortRows / filterRowsByColumns / filterRowsByGlobal / paginateRows / toggleRowSelection / toggleAllPageSelection",
         "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/table.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/table --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> table",
@@ -428,7 +436,7 @@
     },
     {
       "asset": "tabs",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "source": "platform/frontend/components/tabs",
       "sourceExists": true,
       "legacySource": false,
@@ -446,7 +454,8 @@
         "createReactTabsBinding(ReactApi)（React 官方薄绑定，注入宿主 API、零框架静态 import；直接渲染 React 元素，复用纯状态机）",
         "initialState / selectTab / togglePicker / moveFocus（零 DOM 状态机）",
         "appearance/look.css + appearance/appearance.json（标准皮肤，只消费驾驶舱令牌）",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/tabs.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/tabs --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> tabs",
@@ -459,7 +468,7 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "source": "platform/frontend/components/toast",
       "sourceExists": true,
       "legacySource": false,
@@ -479,7 +488,8 @@
         "toastReducer / toastActions / createAutoDismiss / createToastManager（自动消失与多实例可选适配器）",
         "assertProps / pickEnum / pickBool / pickFn",
         "appearance/look.css + appearance/appearance.json",
-        "appearance/look.css 由平台应用样式栈登记为 /assets/toast.css（与令牌/主题同栈加载，页面与预览不内联）"
+        "appearance/look.css 由平台应用样式栈登记为 /assets/toast.css（与令牌/主题同栈加载，页面与预览不内联）",
+        "src/bindings/vue.ts（Vue 宿主薄绑定保留位：签名与 react.ts 同一形状，实现未到）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/components/toast --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> toast",
@@ -794,6 +804,32 @@
       "upgrade": "升平台工具版本后 node kaiwu.ts deps install <项目目录> 重装",
       "uninstall": "删除 <项目目录>/deps/tooling/ai-dev-control-plane/ 并重跑项目 check.ts",
       "dataOwnership": "依赖投放：产品不持有副本，数据仍归项目；版本与 sha256 由锁文件记录",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "esbuild",
+      "version": "0.1.0",
+      "source": "platform/public/build-presets/esbuild",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "build-presets",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/build-presets/esbuild/contract.d.ts",
+      "summary": "bundleEntry(input, options): Promise<BundleResult>（保留位：签名先定死，实现未到）",
+      "dependencies": [],
+      "publicSurface": [
+        "bundleEntry(input, options): Promise<BundleResult>（保留位：签名先定死，实现未到）"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/build-presets/esbuild --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> esbuild",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> esbuild",
+      "uninstall": "删除 <项目目录>/assets/esbuild/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,
       "legacyAnchor": false

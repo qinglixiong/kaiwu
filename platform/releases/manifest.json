@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-30T04:49:17.457Z",
-  "templatesSha256": "f3a53806152bfbf7d712c00e8afe117dcd35afee759ceee204cdbf53ec045902",
+  "generatedAt": "2026-12-30T05:30:22.878Z",
+  "templatesSha256": "f0f7fc4a1551225e3b3290730a05f1b9f9fbc8b6cbbc814119653d97eb7c8198",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -22,23 +22,23 @@
     },
     {
       "asset": "button",
-      "version": "0.5.1",
-      "sha256": "0a0b224723af1198f565e252fe811157bf953fcee3f662c50324187823e0032b"
+      "version": "0.5.2",
+      "sha256": "e2119d9d9be9b3d64894777303401e89ecfc7f31560f8324562c9a6da93cbc2a"
     },
     {
       "asset": "cascade-dropdown",
-      "version": "0.3.1",
-      "sha256": "187912d10f6fde251b78977bb15f62277faff52972ff2cf752a823d7be211914"
+      "version": "0.3.2",
+      "sha256": "5ecce00d5462a507c9543373e9a922ccbf9b963e2ee332362683d27f7fa2ec32"
     },
     {
       "asset": "cascade-nav",
-      "version": "0.3.0",
-      "sha256": "0c0a2223cbee94dc1c814474a534f3089a36010363566bdaf9d30fa0ab24a19b"
+      "version": "0.3.1",
+      "sha256": "357c1989242ebee3fdb95253806f9dadd48cd2756952cd76747563395cab4785"
     },
     {
       "asset": "checkbox",
-      "version": "0.2.0",
-      "sha256": "872aa698eb4302c049e3624b5e9171a1a8db39437ba0e13133416b95b15ae5a8"
+      "version": "0.2.1",
+      "sha256": "2d35f1a20a68cb4fc8748bf7bc874ab02bbe6f675b6b71b8faec8e0d6a894d19"
     },
     {
       "asset": "cockpit-theme",
@@ -72,8 +72,13 @@
     },
     {
       "asset": "dialog",
-      "version": "0.5.0",
-      "sha256": "2d79d15d83991e62b71ed368caece8733761629fb8110cf342149c07beeb83eb"
+      "version": "0.5.1",
+      "sha256": "59fbede727feeda8d568015676bc4446debfc19f88c78832afa0e9470730635e"
+    },
+    {
+      "asset": "esbuild",
+      "version": "0.1.0",
+      "sha256": "04ca4a66470d67fab0caae38729cb40cb6ba1b56e461db4d892bb79a6f291929"
     },
     {
       "asset": "file-store",
@@ -87,8 +92,8 @@
     },
     {
       "asset": "input",
-      "version": "0.5.0",
-      "sha256": "2585cd86247964ee993449bb4082abd660ae8d99676f3a594a80fcddcf04c311"
+      "version": "0.5.1",
+      "sha256": "6b3d88ed735373cbf4307ee37ac84386bb83802d1da138d4d9ab9e220aa6d2e7"
     },
     {
       "asset": "navigation",
@@ -98,7 +103,7 @@
     {
       "asset": "project-gate",
       "version": "0.5.4",
-      "sha256": "940a5f0da92c335cd676b93c5c3025b806ee04f4199c827c538a1bf7ca465881"
+      "sha256": "72a8ec6cdd15e5a2f8104442d8634efa2207e955ac49c2cd528b4f52e9203143"
     },
     {
       "asset": "select",
@@ -132,18 +137,18 @@
     },
     {
       "asset": "switch",
-      "version": "0.2.0",
-      "sha256": "1ceeb407d19d8cfe6ab3c004322181dec62754b1c9b246824a384f5839791c2a"
+      "version": "0.2.1",
+      "sha256": "d80c1292889c362bce458ec72df5c4de358278f76963f1c1e4b6b381ea1bd445"
     },
     {
       "asset": "table",
-      "version": "0.5.0",
-      "sha256": "09baa207f7c7d30d1fe3f3e5eae0af3b2ead03c0b7ec37bff8007b5e87dfbe89"
+      "version": "0.5.1",
+      "sha256": "50a9ac87e6b718836f05ddd958be52bf0ccac2687024be2dcebb2742ab8421d5"
     },
     {
       "asset": "tabs",
-      "version": "0.4.0",
-      "sha256": "05fce6cb503fae1952d943d474a478d1ea27746ba50c98f7708eaeda614d3f43"
+      "version": "0.4.1",
+      "sha256": "90e11bac3988221ae7b03b841c7cc5bcdb4d0832444b30fcfe9e428242d51153"
     },
     {
       "asset": "template-list",
@@ -152,8 +157,8 @@
     },
     {
       "asset": "toast",
-      "version": "0.5.1",
-      "sha256": "186475630f807dbb3daef465e1cbb13bc7ce1116144ddc6c2b7a69617c702bef"
+      "version": "0.5.2",
+      "sha256": "3d3b21b865a227ef1908ea823f4af3b73e8ba4dfad7979e3b904cc7aa6fff6ee"
     },
     {
       "asset": "topnav",
@@ -236,5 +241,5 @@
       "semanticDigest": "3113b398fb777abd4ab5fd13fe0f8dc233c8c7bb499f42afe722e068d4c0b081"
     }
   ],
-  "resourceDigest": "a020a3c699c223ef153a85c860035b0b07c1c7eec12a3bae07461453b241d6e8"
+  "resourceDigest": "5307ca61dff0b4b95f5e85498073665bf6bbbd71c2a3c7c3326ba1ab17fdcf86"
 }
