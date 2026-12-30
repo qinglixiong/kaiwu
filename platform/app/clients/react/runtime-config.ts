@@ -175,9 +175,9 @@ export function RuntimeConfigCanvasHost(): React.ReactElement | null {
   };
 
   const toastNode = notice
-    ? h('div', { className: 'kw-toast-region', 'data-rcfg-toast': '' },
+    ? h('div', { className: 'kw-toast-region', 'data-rcfg-toast': '', 'data-rcfg-notice': '' },
         h(RuntimeToast as React.FC<Record<string, unknown>>, {
-          key: notice.key, tone: notice.tone, open: true, dismissible: true, 'data-rcfg-notice': '',
+          key: notice.key, tone: notice.tone, open: true, dismissible: true,
           onClose: () => setNotice(null),
         }, notice.text))
     : null;
