@@ -14,10 +14,13 @@ import {
   type ShellProjectProfile,
 } from '../public/contracts/shell-slots/src/index.ts';
 import { validateNavigationLayoutCapabilities, type NavigationLayoutCapabilities } from '../public/contracts/navigation/src/index.ts';
+import { nativeShellAdapter, resolveShellAdapter, type ShellAdapter } from './shell-adapters/index.ts';
 import type { KaiwuModule } from './types.ts';
 
 export interface ShellLayoutLoadResult {
   layout: ShellLayoutDeclaration | null;
+  /** 布局声明指定的壳适配器；选到保留位时装配失败、不静默降级。 */
+  adapter: ShellAdapter;
   errors: readonly string[];
 }
 
@@ -28,13 +31,19 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
   try {
     raw = JSON.parse(trackReadText(file)) as unknown;
   } catch {
-    return { layout: null, errors: [`无法读取布局槽位声明：${file}`] };
+    return { layout: null, adapter: nativeShellAdapter, errors: [`无法读取布局槽位声明：${file}`] };
   }
   const validation = validateShellLayout(raw);
-  if (!validation.ok) return { layout: null, errors: validation.errors };
+  if (!validation.ok) return { layout: null, adapter: nativeShellAdapter, errors: validation.errors };
   const layout = raw as ShellLayoutDeclaration;
-  if (layout.layout !== layoutId) return { layout: null, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
-  return { layout, errors: [] };
+  if (layout.layout !== layoutId) return { layout: null, adapter: nativeShellAdapter, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
+  let adapter: ShellAdapter;
+  try {
+    adapter = resolveShellAdapter(layout.adapter);
+  } catch (error) {
+    return { layout: null, adapter: nativeShellAdapter, errors: [(error as Error).message] };
+  }
+  return { layout, adapter, errors: [] };
 }
 
 /** 读取单套布局的导航承载能力声明：layouts/<layoutId>/appearance/navigation.json（kaiwu.navigation-layout/1）。 */
