@@ -15,6 +15,8 @@ export interface JsonSchema {
   readonly required?: readonly string[];
   readonly additionalProperties?: boolean | JsonSchema;
   readonly items?: JsonSchema;
+  readonly minItems?: number;
+  readonly maxItems?: number;
   readonly enum?: readonly unknown[];
   readonly const?: unknown;
   readonly anyOf?: readonly JsonSchema[];
@@ -133,8 +135,10 @@ export function validateValueAgainstSchema(value: unknown, schema: JsonSchema, p
     if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${path}: 小于 minimum=${schema.minimum}`);
     if (schema.maximum !== undefined && value > schema.maximum) errors.push(`${path}: 大于 maximum=${schema.maximum}`);
   }
-  if (Array.isArray(value) && schema.items) {
-    value.forEach((item, i) => errors.push(...validateValueAgainstSchema(item, schema.items!, `${path}[${i}]`, root)));
+  if (Array.isArray(value)) {
+    if (schema.minItems !== undefined && value.length < schema.minItems) errors.push(`${path}: 数组长度小于 minItems=${schema.minItems}`);
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) errors.push(`${path}: 数组长度大于 maxItems=${schema.maxItems}`);
+    if (schema.items) value.forEach((item, i) => errors.push(...validateValueAgainstSchema(item, schema.items!, `${path}[${i}]`, root)));
   }
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
     const obj = value as Record<string, unknown>;
