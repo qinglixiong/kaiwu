@@ -1,104 +1,158 @@
-/** 后端与数据领域模型契约与投影输入（纯类型）。 */
-import type { ModelStatus } from '../shared/index.ts';
+/**
+ * 后端与数据目标态规范模型类型（PIM / specification 层）与实现模型类型（PSM / realization 层）。
+ * 规范层用行业标准表达数据模式（Entity/Field/Relation/Index/Migration）、存储能力档位、
+ * OpenAPI 风格接口契约、RBAC/ABAC 授权与外部端口契约；实现层只如实描述现有适配器与路由代码。
+ */
+import type { JsonSchema, ModelStatus } from '../shared/index.ts';
 
-export interface PortInput {
-  readonly portId: string;
-  readonly status: ModelStatus;
-  readonly version: string | null;
-  readonly methods: readonly string[];
-  readonly sourcePath: string;
-  readonly sourceSelector?: string;
+export type FieldDataType = 'string' | 'text' | 'integer' | 'number' | 'boolean' | 'timestamp' | 'json';
+export type SensitivityLevel = 'public' | 'internal' | 'pii' | 'confidential';
+
+export interface DataFieldSpec {
+  readonly name: string;
+  readonly dataType: FieldDataType;
+  readonly required: boolean;
+  readonly primaryKey?: boolean;
+  readonly unique?: boolean;
+  readonly defaultValue?: string | number | boolean | null;
+  readonly enumValues?: readonly string[];
+  readonly references?: { readonly entityId: string; readonly field: string };
+  readonly description: string;
 }
 
-export interface StorageAdapterInput {
-  readonly adapterId: string;
-  readonly version: string;
-  readonly manifestPath: string;
-  readonly contractSurface: string;
-  readonly publicSurface: readonly string[];
-  readonly dependencies: readonly string[];
-  readonly mechanism: 'sqlite' | 'filesystem' | 'web-storage';
-  readonly portId: string;
-  readonly runtime: string;
+export interface DataIndexSpec {
+  readonly indexName: string;
+  readonly fields: readonly string[];
+  readonly unique: boolean;
 }
 
-export interface HttpRouteFact {
-  readonly method: string;
+export interface DataRelationSpec {
+  readonly relationKind: 'one-to-one' | 'one-to-many' | 'many-to-many';
+  readonly targetEntityId: string;
+  readonly viaField?: string;
+}
+
+/** 数据实体规范（PIM）：业务数据表/集合的字段、主键、索引、外键关系与敏感级别。 */
+export interface DataEntitySpec {
+  readonly entityId: string;
+  readonly tableName: string;
+  readonly fields: readonly DataFieldSpec[];
+  readonly indexes: readonly DataIndexSpec[];
+  readonly relations: readonly DataRelationSpec[];
+  readonly sensitivity: SensitivityLevel;
+  readonly businessMeaning: string;
+  readonly useWhen: string;
+}
+
+export type MigrationStepKind = 'expand-add-nullable' | 'backfill-data' | 'switch-readers' | 'add-constraint' | 'contract-drop-old';
+
+/** 数据库迁移规范（PIM）：行业零停机 expand-contract 演进策略。 */
+export interface MigrationSpec {
+  readonly migrationId: string;
+  readonly entityId: string;
+  readonly strategy: 'expand-contract';
+  readonly steps: readonly MigrationStepKind[];
+  readonly reversible: boolean;
+  readonly rollbackPlan: string;
+  readonly businessMeaning: string;
+  readonly useWhen: string;
+}
+
+/** 存储端口能力枚举（行业通用存储能力词汇，不靠源码包含哪个 node: 模块猜机制）。 */
+export const STORAGE_CAPABILITIES = [
+  'crud-get-save-remove',
+  'collection-list',
+  'atomic-replace',
+  'transactions',
+  'conditional-query',
+  'sort-pagination',
+  'atomic-counter',
+  'ttl',
+  'change-stream',
+  'schema-migrations',
+] as const;
+export type StorageCapability = (typeof STORAGE_CAPABILITIES)[number];
+
+export interface PortOperationSpec {
+  readonly name: string;
+  readonly inputSchema: JsonSchema;
+  readonly outputSchema: JsonSchema;
+  readonly semantics: string;
+}
+
+/** 存储端口规范（PIM）：声明它要求适配器具备哪些能力档位，以及操作的输入输出契约。 */
+export interface StoragePortSpec {
+  readonly portId: string;
+  readonly portVersion: string;
+  readonly capabilities: readonly StorageCapability[];
+  readonly operations: readonly PortOperationSpec[];
+  readonly businessMeaning: string;
+  readonly useWhen: string;
+}
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** OpenAPI 风格接口操作规范（PIM）：路径参数、请求体、成功响应、错误码、鉴权与幂等。 */
+export interface ApiOperationSpec {
+  readonly operationId: string;
+  readonly method: HttpMethod;
   readonly path: string;
-}
-
-export interface HttpApiInput {
-  readonly hostId: string;
-  readonly version: string;
-  readonly sourcePath: string;
-  readonly routes: readonly HttpRouteFact[];
-}
-
-export interface AccessControlInput {
-  readonly id: string;
-  readonly status: ModelStatus;
-  readonly mode: string;
-  readonly authenticated: boolean;
-  readonly roles: readonly string[];
-  readonly sourcePath: string;
   readonly summary: string;
+  readonly tags: readonly string[];
+  readonly authRequired: boolean;
+  readonly idempotent: boolean;
+  readonly pathParams?: JsonSchema;
+  readonly requestBodySchema?: JsonSchema;
+  readonly responseSchema: JsonSchema;
+  readonly statusCodes: readonly number[];
+  readonly businessMeaning: string;
+  readonly useWhen: string;
 }
 
-export interface HostCapabilityInput {
-  readonly id: string;
-  readonly capabilityKeys: readonly string[];
-  readonly constraintCount: number;
-  readonly sourcePath: string;
+/** 授权策略规范（PIM）：支持 RBAC 角色判定与 ABAC 条件表达式（多租户数据隔离）。 */
+export interface AuthzPolicySpec {
+  readonly policyId: string;
+  readonly effect: 'allow' | 'deny';
+  readonly roles: readonly string[];
+  readonly resourcePattern: string;
+  readonly actions: readonly string[];
+  readonly conditionExpression: string | null;
+  readonly priority: number;
+  readonly businessMeaning: string;
+  readonly useWhen: string;
 }
 
-export interface CapabilityContractFormatInput {
-  readonly id: string;
-  readonly schemaProperties: readonly string[];
-  readonly sourcePath: string;
-}
-
-export interface BackendSourceData {
-  readonly ports: readonly PortInput[];
-  readonly storageAdapters: readonly StorageAdapterInput[];
-  readonly httpApis: readonly HttpApiInput[];
-  readonly accessControls: readonly AccessControlInput[];
-  readonly hostCapabilities: readonly HostCapabilityInput[];
-  readonly capabilityFormat: CapabilityContractFormatInput;
-}
-
-export interface PortModel {
+/** 外部服务端口规范（PIM）：对象存储、身份认证、支付、邮件、队列、AI 模型网关等外部能力的标准契约。 */
+export interface ExternalPortSpec {
+  readonly category: 'object-storage' | 'identity-authn' | 'payment-gateway' | 'email-delivery' | 'message-queue' | 'ai-model-gateway';
   readonly portId: string;
-  readonly version: string | null;
-  readonly methods: readonly string[];
+  readonly capabilities: readonly string[];
+  readonly operations: readonly PortOperationSpec[];
+  readonly businessMeaning: string;
+  readonly useWhen: string;
 }
 
-export interface StorageAdapterModel {
+/* ---------- PSM / realization 层模型 ---------- */
+
+export interface StorageAdapterRealization {
   readonly adapterId: string;
   readonly version: string;
+  readonly entryModule: string;
   readonly portId: string;
-  readonly mechanism: StorageAdapterInput['mechanism'];
-  readonly runtime: string;
-  readonly survivesProcessExit: boolean;
-  readonly publicSurface: readonly string[];
+  readonly capabilities: readonly StorageCapability[];
+  readonly conformanceSuite: string;
+  readonly status: ModelStatus;
 }
 
-export interface HttpApiModel {
-  readonly hostId: string;
-  readonly version: string;
-  readonly routes: readonly HttpRouteFact[];
+export interface HttpRouteRealization {
+  readonly method: HttpMethod;
+  readonly path: string;
+  readonly routeKind: 'business-api' | 'asset-transport';
+  readonly status: ModelStatus;
 }
 
-export interface AccessControlModel {
-  readonly accessMode: string;
-  readonly authenticated: boolean;
-  readonly roles: readonly string[];
-}
-
-export interface HostCapabilityModel {
-  readonly capabilityKeys: readonly string[];
-  readonly constraintCount: number;
-}
-
-export interface CapabilityContractFormatModel {
-  readonly schemaProperties: readonly string[];
+export interface AccessControlRealization {
+  readonly mechanism: string;
+  readonly policyEngine: string;
+  readonly status: ModelStatus;
 }

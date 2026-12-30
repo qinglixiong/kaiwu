@@ -8,7 +8,15 @@
 export const MODEL_GROUPS = ['frontend', 'backend', 'runtime', 'composition'] as const;
 export type ModelGroup = (typeof MODEL_GROUPS)[number];
 
-/** 与仓库五张登记表一致的实现状态：可用 / 位置已留但实现未到。 */
+/**
+ * 模型的规范分层（对齐 Model-Driven Development 的 PIM / PSM）：
+ * - specification：平台无关规范模型（PIM），定义“目标态应该是什么”，不受当前代码形态约束；
+ * - realization：平台特定实现模型（PSM），描述某个真实代码/适配器/绑定的实现状态与能力。
+ */
+export const MODEL_LAYERS = ['specification', 'realization'] as const;
+export type ModelLayer = (typeof MODEL_LAYERS)[number];
+
+/** 实现状态（realization 层专用）：可用 / 位置已留但实现未到；规范层（specification）状态恒为 available。 */
 export const MODEL_STATUSES = ['available', 'reserved'] as const;
 export type ModelStatus = (typeof MODEL_STATUSES)[number];
 
@@ -33,12 +41,21 @@ export interface SourceRef {
   readonly selector?: string;
 }
 
-/** 所有领域模型节点共享的元信息；`summary` 只写结构性大白话解释，不写"当前是否可用"之类状态断言。 */
+/**
+ * 所有领域模型节点共享的元信息。
+ * - specification 节点的 source.path 必须指向规范定义或契约文件（platform/model、platform/public/contracts 等），严禁指向具体实现源码；
+ * - realization 节点的 source.path 指向具体实现入口。
+ */
 export interface ModelMeta {
   readonly ref: ModelRef;
+  readonly layer: ModelLayer;
   readonly status: ModelStatus;
   readonly label: string;
   readonly summary: string;
+  /** 面向非技术决策者的业务含义：这项模型在现实中解决什么业务问题（为什么需要它）。 */
+  readonly businessMeaning: string;
+  /** 面向非技术决策者的适用边界：什么场景应该选它、什么场景不该选它。 */
+  readonly useWhen: string;
   readonly source: SourceRef;
 }
 
@@ -97,9 +114,9 @@ export const RELATION_CONTRACTS: Readonly<Record<RelationKind, RelationContract>
     description: '无头核心或契约绑定到某个具体框架/运行时适配（允许指向 reserved 绑定槽位）',
   },
   implements: {
-    sourceGroups: ['backend', 'frontend', 'runtime'],
-    targetGroups: ['backend', 'frontend', 'runtime'],
-    description: '具体适配器或框架绑定实现了某个端口契约模型',
+    sourceGroups: ['frontend', 'backend', 'runtime', 'composition'],
+    targetGroups: ['frontend', 'backend', 'runtime', 'composition'],
+    description: '实现模型（PSM/realization）实现了某个规范模型（PIM/specification）；唯一的跨层关系',
   },
   requires: {
     sourceGroups: ['frontend', 'backend', 'runtime', 'composition'],

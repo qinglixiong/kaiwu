@@ -8,8 +8,8 @@
 import type { AppCatalogEntry, AppContext, AppProfile, RenderMode } from './types.ts';
 import type { AssetProjection, BrandProjection } from './showcase/model/projection.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
-import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
+import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */
 export interface BrandSeed {

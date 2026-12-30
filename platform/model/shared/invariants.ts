@@ -20,6 +20,10 @@ export const GRAPH_DIAGNOSTIC_CODES = [
   'DANGLING_EDGE_TARGET',
   'RELATION_GROUP_MISMATCH',
   'RESERVED_REQUIREMENT',
+  'IMPLEMENTS_LAYER_MISMATCH',
+  'LAYER_MISMATCH',
+  'SPEC_STATUS_RESERVED',
+  'SPEC_IMPLEMENTATION_SOURCE',
   'COMPOSITION_CYCLE',
 ] as const;
 
@@ -37,6 +41,14 @@ export function validateModelGraph(graph: ModelGraph, options: GraphValidationOp
     }
     if (seenRefs.has(key)) {
       diagnostics.push({ code: 'DUPLICATE_REF', severity: 'error', message: `模型引用重复：${key}`, ref: node.meta.ref });
+    }
+    if (node.meta.layer === 'specification') {
+      if (node.meta.status !== 'available') {
+        diagnostics.push({ code: 'SPEC_STATUS_RESERVED', severity: 'error', message: `规范模型（PIM）必须已立住（status=available），预留位只属于实现模型：${key}`, ref: node.meta.ref });
+      }
+      if (/^(platform\/app\/|platform\/frontend\/components\/|platform\/frontend\/bindings\/|platform\/frontend\/renderers\/|platform\/backend\/|templates\/)/.test(node.meta.source.path)) {
+        diagnostics.push({ code: 'SPEC_IMPLEMENTATION_SOURCE', severity: 'error', message: `规范模型的 source.path 不得指向具体实现源码，只能指向模型规范或契约定义：${key} -> ${node.meta.source.path}`, ref: node.meta.ref });
+      }
     }
     seenRefs.add(key);
   }
@@ -75,6 +87,27 @@ export function validateModelGraph(graph: ModelGraph, options: GraphValidationOp
 
     const fromNode = byKey.get(fromKey);
     const toNode = byKey.get(toKey);
+    if (fromNode && toNode) {
+      if (edge.relation === 'implements' && !(fromNode.meta.layer === 'realization' && toNode.meta.layer === 'specification')) {
+        diagnostics.push({
+          code: 'IMPLEMENTS_LAYER_MISMATCH',
+          severity: 'error',
+          message: `implements 只允许从实现层（realization）指向规范层（specification）：${fromKey}(${fromNode.meta.layer}) -> ${toKey}(${toNode.meta.layer})`,
+          ref: edge.from,
+          related: [edge.to],
+        });
+      }
+      if (edge.relation !== 'implements' && fromNode.meta.layer !== toNode.meta.layer) {
+        diagnostics.push({
+          code: 'LAYER_MISMATCH',
+          severity: 'error',
+          message: `同层关系 ${edge.relation} 两端必须同属一层（跨层请用 implements 或在引擎中按约束求解）：${fromKey}(${fromNode.meta.layer}) -> ${toKey}(${toNode.meta.layer})`,
+          ref: edge.from,
+          related: [edge.to],
+        });
+      }
+    }
+
     if (edge.relation === 'requires' && fromNode?.meta.status === 'available' && toNode?.meta.status === 'reserved') {
       diagnostics.push({
         code: 'RESERVED_REQUIREMENT',

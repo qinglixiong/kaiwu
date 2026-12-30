@@ -1,116 +1,100 @@
-/** 工程与组合领域模型契约（纯类型）。 */
-import type { ModelStatus } from '../shared/index.ts';
+/**
+ * 产品意图与工程组合规范模型类型（PIM / specification 层）及工程模板实现模型（PSM / realization 层）。
+ * AppIntent 只关心用户能理解的业务维度（给谁用、几个人同时写、要不要被搜索收录、开不开公网、放自己服务器还是云上）；
+ * CompositionSolution 由约束求解引擎产出，Web 与非 Web（CLI/库）采用可判别联合类型，结构上不可能出现 CLI 带 renderMode 的脏状态。
+ */
+export type DeliveryForm = 'fullstack-web' | 'static-web' | 'client-web' | 'api-service' | 'cli-tool' | 'library';
+export type UsageScope = 'personal-local' | 'team-internal' | 'public-service';
 
-export interface ProjectTemplateInput {
-  readonly templateRoot: string;
-  readonly templateVersion: string;
-  readonly existsOnDisk: boolean;
+/** 应用业务意图（用户输入层契约）：不懂代码的人也能逐项回答的问题。 */
+export interface AppIntent {
+  readonly intentId: string;
+  readonly deliveryForm: DeliveryForm;
+  readonly usageScope: UsageScope;
+  readonly concurrentWriters: 'single' | 'multiple';
+  readonly seoRequired: boolean;
+  readonly offlineNeed: 'none' | 'offline-tolerant' | 'offline-first';
+  readonly publicAccess: boolean;
+  readonly hostingPreference: 'agnostic' | 'user-device' | 'self-hosted-server' | 'cloud-provider';
+  readonly preferredRenderer?: 'react' | 'vue';
 }
 
-export interface ProfileInput {
-  readonly profileId: string;
-  readonly version: string;
-  readonly templateRoot: string;
-  readonly projectKind: string;
-  readonly kinds: readonly string[];
-  readonly renderMode: string | null;
-  readonly sourcePath: string;
+/** 项目原型规范（PIM）：一类完整应用形态的目标定义，不等同于某个模板目录。 */
+export interface ProjectArchetypeSpec {
+  readonly archetypeId: string;
+  readonly title: string;
+  readonly deliveryForms: readonly DeliveryForm[];
+  readonly needsBackend: boolean;
+  readonly needsLongRunningServer: boolean;
+  readonly defaultStoragePortId: string | null;
+  readonly businessMeaning: string;
+  readonly useWhen: string;
 }
 
-export interface BuildPresetInput {
-  readonly presetId: string;
-  readonly version: string;
-  readonly status: ModelStatus;
-  readonly publicSurface: readonly string[];
-  readonly manifestPath: string;
+export interface SelectionBase {
+  readonly archetypeId: string;
+  readonly topologyId: string;
 }
 
-export interface AssetRegistryEntry {
-  readonly assetId: string;
-  readonly version: string;
-  readonly bucket: string;
-  readonly kind: string;
-  readonly status: ModelStatus;
-}
-
-export interface CompositionSourceData {
-  readonly templates: readonly ProjectTemplateInput[];
-  readonly profiles: readonly ProfileInput[];
-  readonly buildPresets: readonly BuildPresetInput[];
-  readonly assets: readonly AssetRegistryEntry[];
-}
-
-export interface ProjectTemplateModel {
-  readonly templateRoot: string;
-  readonly templateVersion: string;
-  readonly existsOnDisk: boolean;
-}
-
-export interface ProfileModel {
-  readonly profileId: string;
-  readonly version: string;
-  readonly projectKind: string;
-  readonly kinds: readonly string[];
-  readonly renderMode: string | null;
-}
-
-export interface BuildPresetModel {
-  readonly presetId: string;
-  readonly publicSurface: readonly string[];
-}
-
-export interface AssetRegistryModel {
-  readonly totalCount: number;
-  readonly byBucket: Readonly<Record<string, number>>;
-  readonly reservedCount: number;
-  readonly entries: readonly AssetRegistryEntry[];
-}
-
-/** 用户（或 AI）选定的目标组合规格：所有选择与推导输入都收敛在这一份数据里。 */
-export interface CompositionSpec {
-  readonly name: string;
-  readonly renderMode: string;
+export interface WebCompositionSelection extends SelectionBase {
+  readonly kind: 'web';
   readonly renderer: string;
-  readonly themeId?: string;
-  readonly shellId?: string;
-  readonly storageAdapterId?: string;
+  readonly renderPipelineId: string;
+  readonly networkExposureId: string;
+  readonly storagePortId: string;
   readonly deploymentTargetId?: string;
-  readonly profileId?: string;
-  readonly publicAccess?: boolean;
-  readonly multiUserWrite?: boolean;
+  readonly profileRealizationId?: string;
 }
 
-export type CompositionDiagnosticCode =
-  | 'UNKNOWN_RENDER_MODE'
-  | 'RENDERER_NOT_REGISTERED'
-  | 'RENDERER_RESERVED'
-  | 'CLIENT_RUNTIME_RESERVED'
-  | 'CLIENT_RENDERER_MISMATCH'
-  | 'STATIC_MULTI_USER_WRITE_CONFLICT'
-  | 'STORAGE_ADAPTER_NOT_FOUND'
-  | 'STORAGE_ADAPTER_RESERVED'
-  | 'DEPLOYMENT_TARGET_NOT_FOUND'
-  | 'DEPLOYMENT_TARGET_RESERVED'
-  | 'PUBLIC_ACCESS_NETWORK_CONFIG';
+export interface NonWebCompositionSelection extends SelectionBase {
+  readonly kind: 'cli' | 'library';
+  readonly buildPresetId: string;
+}
+
+export interface ServiceCompositionSelection extends SelectionBase {
+  readonly kind: 'service';
+  readonly networkExposureId: string;
+  readonly storagePortId: string;
+  readonly deploymentTargetId?: string;
+}
+
+export type CompositionSelection = WebCompositionSelection | ServiceCompositionSelection | NonWebCompositionSelection;
 
 export interface CompositionDiagnostic {
-  readonly code: CompositionDiagnosticCode;
-  readonly severity: 'error' | 'warning';
+  readonly code: string;
+  readonly severity: 'error' | 'warning' | 'info';
   readonly message: string;
 }
 
-export interface CompositionResult {
-  readonly spec: CompositionSpec;
+/** 规范选型已确定、但代码实现层尚未就绪的差距项（代码向模型靠拢的任务来源）。 */
+export interface ImplementationGap {
+  readonly kind: string;
+  readonly targetId: string;
+  readonly reason: string;
+}
+
+export interface CompositionSolution {
   readonly ok: boolean;
-  readonly resolved: {
-    readonly renderMode: string;
-    readonly host: string;
-    readonly client: string;
-    readonly renderer: string;
-  } | null;
-  readonly hostLongRunning: boolean | null;
-  readonly storageMechanism: string | null;
-  readonly deploymentPublicByDefault: boolean | null;
+  readonly intent: AppIntent;
+  readonly selection?: CompositionSelection;
+  readonly reasons: readonly string[];
+  readonly warnings: readonly string[];
+  readonly implementationGaps: readonly ImplementationGap[];
   readonly diagnostics: readonly CompositionDiagnostic[];
-  readonly replaceability: readonly string[];
+}
+
+/* ---------- PSM / realization 层 ---------- */
+
+export interface ProfileRealization {
+  readonly profileId: string;
+  readonly version: string;
+  readonly archetypeId: string;
+  readonly templateDir: string;
+  readonly status: 'available' | 'reserved';
+}
+
+export interface BuildPresetRealization {
+  readonly presetId: string;
+  readonly version: string;
+  readonly status: 'available' | 'reserved';
 }
