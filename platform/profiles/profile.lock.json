@@ -26,8 +26,8 @@
       "semanticDigest": "e15fc29801f9fbec259d3af22cabb17bab278921f9614570529b355b6e650de5"
     },
     "node-service": {
-      "version": "2.0.0",
-      "semanticDigest": "285f807a5b098fb94da3a739d7e16c1064cb6ba4494a84253dd3880548da8493"
+      "version": "2.1.0",
+      "semanticDigest": "ddb5db457d614f4ec1edb5d09b8db262a1f911cc56db78fd148bc4c95c98ca24"
     },
     "static-site": {
       "version": "2.0.0",
