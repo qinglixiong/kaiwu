@@ -32,6 +32,18 @@ test('依赖签名缓存：未变化复用结果，文件改写或目录增删�
     fs.writeFileSync(path.join(dir, 'a.txt'), '');
     assert.equal(listDir(), 'a.txt');
     assert.equal(calls, before + 1, '目录新增文件后必须重算');
+
+    // 粗时钟竞争回归：连续 20 次同长度改写即便撞上同一文件系统时间戳节拍，也必须逐次读到新内容且重复读命中缓存
+    let rapidCalls = 0;
+    const rapidKey = 'test:rapid-same-size';
+    for (let i = 0; i < 20; i += 1) {
+      const body = `w${String(i).padStart(2, '0')}`;
+      fs.writeFileSync(file, body);
+      const readRapid = (): string => memoized(rapidKey, () => { rapidCalls += 1; return trackReadText(file); });
+      assert.equal(readRapid(), body);
+      assert.equal(readRapid(), body);
+      assert.equal(rapidCalls, i + 1, `第 ${i} 次改写必须重算，未再改写时必须命中缓存`);
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -147,5 +159,40 @@ test('嵌套记忆：外层异步包裹内层同步时，内层独立持有依�
     assert.equal(await outer(), 'outer:CC', '外层重算命中热内层时仍须拿到内层依赖');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('Single-flight：并发 20 个同键异步请求底层只算 1 次，改文件后立刻失效且不串父层依赖', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-sf-'))),
+    file = path.join(dir, 'state.txt');
+  fs.writeFileSync(file, 's1');
+  try {
+    let calls = 0;
+    const compute = async (): Promise<string> => {
+      calls += 1;
+      const text = trackReadText(file);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return text;
+    };
+    const key = 'test:single-flight:' + file;
+    const results = await Promise.all(Array.from({ length: 20 }, () => memoizedAsync(key, compute)));
+    assert.deepEqual(results, Array.from({ length: 20 }, () => 's1'));
+    assert.equal(calls, 1, '20 个并发同键请求只应执行一次底层 compute');
+
+    fs.writeFileSync(file, 's2');
+    assert.equal(await memoizedAsync(key, compute), 's2');
+    assert.equal(calls, 2, '改文件后 Single-flight 不得复用旧结果');
+
+    // 父层异步记忆包含并发子任务时，子层依赖须如实传给父层
+    const parentKey = 'test:single-flight-parent:' + file;
+    const outer = (): Promise<string> => memoizedAsync(parentKey, async () => {
+      const [a] = await Promise.all([memoizedAsync(key, compute)]);
+      return a;
+    });
+    assert.equal(await outer(), 's2');
+    fs.writeFileSync(file, 's3');
+    assert.equal(await outer(), 's3');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

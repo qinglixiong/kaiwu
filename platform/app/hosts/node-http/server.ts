@@ -14,7 +14,8 @@ import { DEFAULT_CLIENT_RUNTIME } from '../../clients/index.ts';
 import { createAppDocumentHost } from '../../host.ts';
 import { installConsoleModules } from '../../platform-modules.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, contextFingerprint, renderNavigationUpdate, renderShellDocument } from '../../render.ts';
-import { memoized } from '../../fs-track.ts';
+import { memoized, trackReadText } from '../../fs-track.ts';
+import { createHash } from 'node:crypto';
 import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from '../../assets.ts';
 import type { AppContext, ModulePageEntry, RenderMode } from '../../types.ts';
 import * as React from 'react';
@@ -70,41 +71,25 @@ function sendJson(res: http.ServerResponse, status: number, value: unknown): voi
   res.end(JSON.stringify(value));
 }
 
-/** 已读入的样式表正文：按 (mtime, size) 复用，文件变动立即失效；只缓存资产路由命中的有限文件。 */
-const cssBodyCache = new Map<string, { mtimeMs: number; size: number; body: string }>();
-
-/** 静态样式表：带 ETag 的条件请求，命中时只回 304 不再读盘；本地开发改样式后刷新即生效。 */
+/** 静态样式表：正文走 fs-track 记忆（粗时钟窗口内比对摘要），ETag 取正文哈希强校验，命中回 304、正文变动必换 ETag。 */
 function sendCss(req: http.IncomingMessage, res: http.ServerResponse, file: string): void {
-  let stat: fs.Stats;
   try {
-    stat = fs.statSync(file);
-  } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('/* asset not found */');
-    return;
-  }
-  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
-  const headers = {
-    'content-type': 'text/css; charset=utf-8',
-    'cache-control': 'no-cache',
-    etag,
-  };
-  if (req.headers['if-none-match'] === etag) {
-    res.writeHead(304, headers);
-    res.end();
-    return;
-  }
-  const cached = cssBodyCache.get(file);
-  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    const asset = memoized(`css:body:${file}`, () => {
+      const body = trackReadText(file);
+      return { body, etag: `"sha256-${createHash('sha256').update(body).digest('hex').slice(0, 32)}"` };
+    });
+    const headers = {
+      'content-type': 'text/css; charset=utf-8',
+      'cache-control': 'no-cache',
+      etag: asset.etag,
+    };
+    if (req.headers['if-none-match'] === asset.etag) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
     res.writeHead(200, headers);
-    res.end(cached.body);
-    return;
-  }
-  try {
-    const body = fs.readFileSync(file, 'utf8');
-    cssBodyCache.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, body });
-    res.writeHead(200, headers);
-    res.end(body);
+    res.end(asset.body);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('/* asset not found */');
