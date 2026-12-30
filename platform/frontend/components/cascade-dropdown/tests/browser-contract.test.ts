@@ -10,7 +10,7 @@ const PLATFORM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const RENDER = fs.readFileSync(path.join(PLATFORM, 'app/render.ts'), 'utf8');
 // 资产总览宿主接线已并入页面视图与客户端预览组件，不再有页面作用域脚本。
 const OVERVIEW = fs.readFileSync(path.join(PLATFORM, 'app/showcase/overview.ts'), 'utf8');
-const PREVIEWS = fs.readFileSync(path.join(PLATFORM, 'app/client/previews.ts'), 'utf8');
+const PREVIEWS = fs.readFileSync(path.join(PLATFORM, 'app/clients/react/previews.ts'), 'utf8');
 const LOOK = fs.readFileSync(path.join(PLATFORM, 'frontend/components/cascade-dropdown/appearance/look.css'), 'utf8');
 
 test('宿主：级联选择只改 URL，舞台定位上下文与样式栈消费不变', () => {

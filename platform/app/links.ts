@@ -4,6 +4,7 @@
  * 页面与外壳不得各自硬编码 URL，否则静态导出会出现点不动的链接、三种形态也会各有各的写法。
  * `#/routeId` 只作为旧链接的一次性兼容入口（客户端接管时重定向到目录路径），不是主通道。
  */
+import { RENDER_MODES } from './render-modes/index.ts';
 import type { AppContext } from './types.ts';
 import { assetPreviewUrl } from '../public/contracts/asset-preview/src/index.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../public/contracts/asset-preview/src/index.ts';
@@ -104,7 +105,7 @@ export function previewHref(
   storyId?: string,
   options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd } = {},
 ): string {
-  if (ctx.renderMode === 'static') {
+  if (RENDER_MODES[ctx.renderMode].usesStaticIndex) {
     const exported = ctx.staticPreviews?.get(previewStateKey(asset, storyId, options));
     if (exported !== undefined) return `/${exported.replace(/index\.html$/, '')}`;
   }

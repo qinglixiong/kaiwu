@@ -8,11 +8,10 @@ import { readFileSync, type Dirent } from 'node:fs';
 import { dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
-import * as React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { build as bundle } from 'esbuild';
 import { renderProductDocument } from '#kaiwu/product-host';
 import { createPageResolver } from '#kaiwu/page-definition';
+import { DEFAULT_RENDERER } from '#kaiwu/renderers';
 import { pages } from './src/pages.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -33,7 +32,7 @@ function assetFile(assetId: string, assetRelative: string): string {
 }
 
 const resolvePage = createPageResolver(pages, {
-  render: (node) => renderToStaticMarkup(node as React.ReactElement),
+  render: DEFAULT_RENDERER,
   fallbackTitle: '{{title}}',
 });
 

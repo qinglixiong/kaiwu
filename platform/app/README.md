@@ -37,12 +37,14 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 
 | 文件 | 职责 |
 |---|---|
-| `types.ts` | 上下文、模块、页面结果类型（模块契约） |
+| `types.ts` | 上下文、模块、页面结果与渲染器类型（模块契约）：`ModulePageResult` 用 `view: unknown` 装视图节点，`AppRenderer` 声明 `render` / `notice` / `group` 三个能力，`AppContext.renderer` 可注入 |
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
 | `links.ts` | 链接口径：`routePath` / `resolveRoutePath` / `specHref` / `appHref` 只产出目录路径（静态命中状态索引时落到状态目录），页面内链接用可序列化的 `RouteLinks`+`linksHref` 下发给视图；页面与外壳都不拼 URL |
 | `registry.ts` | 模块注册与统一导航解析：静态 `navigation` + 动态 `navigationFor(ctx)` 合并，按 `kaiwu.navigation/1` 过滤、计算激活路径、导航根、局部导航与面包屑；Bottom 状态聚合（`deriveBottomStatus`） |
 | `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
-| `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行槽位声明校验、目标布局 Profile 预检与布局导航能力预检（`appearance/navigation.json`），只消费统一解析后的导航上下文（局部导航根、返回、面包屑、递归菜单）。文档里的首屏是同一棵 React 树的静态投影，同时序列化 `window.__KAIWU_APP__`（外壳绑定入参 + 页面装载结果 + 图标名映射）并挂载 `/client.js`（`clientScript: false` 时两者都不产出，静态导出用），由客户端入口 hydration 后接管壳层状态与页面宿主；图标、页签与布局全部来自布局资产绑定，不内联字符串脚本 |
+| `render.ts` | 统一 Shell 文档渲染：按 `layoutId` 选择 `console`（五区 + 标签栏 + 状态栏）或 `topnav`（顶栏主导航 + 内容区 + 手机抽屉 + 右浮层）装配器；渲染前执行槽位声明校验、目标布局 Profile 预检与布局导航能力预检（`appearance/navigation.json`），只消费统一解析后的导航上下文（局部导航根、返回、面包屑、递归菜单）。文档里的首屏是同一棵视图树经默认渲染器的静态投影，同时序列化 `window.__KAIWU_APP__`（外壳绑定入参 + 页面装载结果 + 图标名映射）并挂载 `/client.js`（`clientScript: false` 时两者都不产出，静态导出用），由客户端入口 hydration 后接管壳层状态与页面宿主；图标、页签与布局全部来自布局资产绑定，不内联字符串脚本 |
+| `renderers/` | 渲染框架的并列位：`index.ts` 是 `RENDERERS` / `DEFAULT_RENDERER` / `DEFAULT_APP_RENDERER` 登记表，`react/` 是当前唯一一家（页面渲染器 + 应用渲染器 + React UI 原语）；加一家＝新增目录并在登记表加一行，注册表、页面契约与模板不改 |
+| `render-modes/` | 渲染形态的并列位：`ssr` / `static` / `csr` 各自成目录并声明 `emitsPageMarkup` 与 `usesStaticIndex`，`index.ts` 汇总为 `RENDER_MODES`；`render.ts` 与 `links.ts` 只读登记，不再比较形态字符串 |
 | `client/index.ts` | 统一应用客户端入口：读 `window.__KAIWU_APP__`，用与首屏同一套布局绑定 `createRoot` 根接管页签（打开/激活/关闭/全部关闭）、主题（`html[data-theme]` + `localStorage`）、目录路径路由（`pushState`/`popstate`、拦截页内链接、旧 hash 深链重定向）与右浮层（`/api/overlay` 取数据后按 `kind` 用同一份浮层视图渲染，外壳模型只拿节点）；页面一律经 `/api/data` 取数据、用同一份视图渲染（外壳只接受页面节点，不接受页面 HTML 字符串）；`/api/page` 只作为服务端页面片段出口（无客户端场景与测试） |
 | `client/page-host.ts` | 页面宿主组件：轻提示（`kw:toast`）、`[data-tip]` 悬浮提示、`[data-copy-prompt]` 复制、`form[data-kw-post]` 提交与诉求确认（向 Dialog 发 `kw:dialog-open`）；节点由组件持有，不直接改其他 React 子树 |
 | `client/previews.ts` | 资产预览组件：工作台画布缩放/放大/刷新与端、主题选择（选择只改 URL，页面按数据重渲染）、槽位目录筛选、总览画布缩放与区域贴片（portal 渲染进 `[data-aw-ov-overlay]`）、总览层级选择（`kw:tabs-change` / `kw:cascade-change` → URL） |

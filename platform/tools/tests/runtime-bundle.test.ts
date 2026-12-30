@@ -6,7 +6,7 @@ import path from 'node:path';
 import { RUNTIME_ANCHOR, buildRuntimeBundle, runtimeFiles, runtimeLayer, verifyRuntimeBundle } from '../runtime-bundle.ts';
 import { dependencyClosure } from '../test-scope.ts';
 
-const ENTRY_POINTS = ['platform/app/host.ts', 'platform/app/app-context.ts', 'platform/app/client/app.ts'];
+const ENTRY_POINTS = ['platform/app/host.ts', 'platform/app/app-context.ts', 'platform/app/clients/react/app.ts'];
 
 test('运行时资源闭包：入口的依赖闭包全部在清单内，产物与清单一致', () => {
   const files = new Set(runtimeFiles());
