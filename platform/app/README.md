@@ -46,6 +46,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `renderers/` | 渲染框架的并列位：`index.ts` 是 `RENDERERS` / `DEFAULT_RENDERER` / `DEFAULT_APP_RENDERER` 登记表，`react/` 是当前一家（页面渲染器 + 应用渲染器 + React UI 原语 + 页面结果构造与片段序列化 `page.ts`），`vue/` 是保留位；框架中立的页面结果构造在 `page-result.ts`，串 HTML 归渲染器；加一家＝新增目录并在登记表加一行，注册表、页面契约与模板不改 |
 | `clients/` | 客户端运行时的并列位：`index.ts` 是 `CLIENT_RUNTIMES` ＋ `availableClientRuntimes()` 登记表（含 `status`），`react/` 是当前一家，`vue/` 是保留位（三个挂载入口抛错）；服务端装配只读登记，不写死 React |
 | `shell-adapters/` | 外壳适配器的并列位：`index.ts` 是 `SHELL_ADAPTERS` ＋`resolveShellAdapter()` ＋ `availableShellAdapters()`（对应契约 `shell-slots` 的 `adapter: native / web-component / iframe`）；`native/` 已接线（槽位直接进文档 DOM），`web-component/`、`iframe/` 是保留位，布局声明选到即装配失败；加一类＝新增目录并在登记表加一行 |
+| `tests/registry-positions.test.ts` | 结构位守卫：渲染器 / 渲染形态 / 客户端 / 宿主 / 外壳适配器五张登记表与并列目录双向对齐，登记了没目录、有目录没登记都红 |
 | `hosts/` | 宿主运行时的并列位：`index.ts` 是 `HOST_RUNTIMES`（`node-http` 长驻、`static-export` 非长驻、`worker` 保留位）＋ `availableHostRuntimes()`；保留位 `createWorkerHost()` 抛错，签名先定死 |
 | `render-modes/` | 渲染形态的并列位：`ssr` / `static` / `csr` 各自成目录并声明 `emitsPageMarkup` 与 `usesStaticIndex`，`index.ts` 汇总为 `RENDER_MODES`；`render.ts` 与 `links.ts` 只读登记，不再比较形态字符串 |
 | `client/index.ts` | 统一应用客户端入口：读 `window.__KAIWU_APP__`，用与首屏同一套布局绑定 `createRoot` 根接管页签（打开/激活/关闭/全部关闭）、主题（`html[data-theme]` + `localStorage`）、目录路径路由（`pushState`/`popstate`、拦截页内链接、旧 hash 深链重定向）与右浮层（`/api/overlay` 取数据后按 `kind` 用同一份浮层视图渲染，外壳模型只拿节点）；页面一律经 `/api/data` 取数据、用同一份视图渲染（外壳只接受页面节点，不接受页面 HTML 字符串）；`/api/page` 只作为服务端页面片段出口（无客户端场景与测试） |
