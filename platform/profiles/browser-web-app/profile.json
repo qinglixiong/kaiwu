@@ -3,7 +3,7 @@
   "id": "browser-web-app",
   "version": "2.0.0",
   "templateId": "browser-web-app",
-  "templateVersion": "1.4.0",
+  "templateVersion": "1.4.1",
   "templateRoot": "templates/profiles/browser-web-app",
   "kinds": [
     "browser-web-app"
