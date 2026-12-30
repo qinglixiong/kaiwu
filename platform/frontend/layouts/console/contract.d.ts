@@ -1,7 +1,6 @@
 export type ShellRegion = 'rail' | 'topbar' | 'tabstrip' | 'content' | 'bottom';
 export type ShellOverlaySlot = 'right-overlay';
 export type ShellMode = 'local' | 'hosted' | 'hybrid';
-export type ShellSlot = 'rail' | 'rail-footer' | 'topbar' | 'tabstrip' | 'content' | 'bottom' | 'overlay';
 
 export interface ShellStateOptions {
   viewportWidth?: number; viewportHeight?: number; railCollapsed?: boolean;
@@ -45,22 +44,6 @@ export declare function clearOverlays(state: OverlayState): OverlayState;
 export interface OverlayWidth { minWidth: number; maxWidth: number; width: number | null; }
 export declare function overlayWidthFor(kind: OverlayKind, viewportWidth: number, opts?: { drawer?: boolean; mode?: OverlayMode }): OverlayWidth;
 
-// ---- 模块注册与导航/上下文（SHELL-03）----
-export declare const SHELL_SLOTS: readonly ShellSlot[];
-export interface RouteDef { id: string; path: string; titleKey: string; iconId?: string; requiredPermission?: string; requiredCapability?: string; modes?: readonly ShellMode[]; tab?: 'multi' | 'single' | 'hidden'; closable?: boolean; }
-export interface NavItem { id: string; moduleId: string; routeId: string; labelKey: string; iconId: string; placement: 'rail' | 'rail-footer'; order: number; requiredPermission?: string; requiredCapability?: string; modes?: readonly ShellMode[]; }
-export interface ModuleRegistration { id: string; titleKey: string; routes: readonly RouteDef[]; navItems: readonly NavItem[]; slots?: readonly string[]; }
-export interface NavDiagnostic { code: 'duplicate-module' | 'duplicate-route' | 'duplicate-nav' | 'unknown-route' | 'invalid-slot' | 'invalid-order'; moduleId: string; itemId: string; message: string; }
-export interface RegisteredRoute extends RouteDef { moduleId: string; }
-export interface NavRegistry { modules: readonly ModuleRegistration[]; routes: ReadonlyMap<string, RegisteredRoute>; navItems: readonly NavItem[]; diagnostics: readonly NavDiagnostic[]; }
-export declare function createNavRegistry(modules: readonly ModuleRegistration[]): NavRegistry;
-export interface NavFilterContext { permissions: ReadonlySet<string> | readonly string[]; capabilities?: ReadonlySet<string> | readonly string[]; mode: ShellMode; }
-export declare function visibleNavItems(registry: NavRegistry, ctx: NavFilterContext, placement?: 'rail' | 'rail-footer'): NavItem[];
-export declare function canAccessRoute(registry: NavRegistry, routeId: string, ctx: NavFilterContext): boolean;
-export interface ContextSwitchState { dirty: boolean; runningTaskCount: number; }
-export interface ContextSwitchDecision { allowed: boolean; requiresConfirm: boolean; reason: 'clean' | 'dirty' | 'running' | 'dirty-and-running'; }
-export declare function canSwitchContext(state: ContextSwitchState): ContextSwitchDecision;
-
 // ---- Tabstrip 状态机（SHELL-04）----
 export interface TabInput { viewId: string; title: string; contextKey: string; iconId?: string; dirty?: boolean; pinned?: boolean; closable?: boolean; activate?: boolean; }
 export interface TabItem { id: string; viewId: string; title: string; contextKey: string; iconId?: string; dirty: boolean; pinned: boolean; closable: boolean; }
@@ -97,8 +80,9 @@ export declare function deriveBottomStatus(input: BottomStatusInput): BottomStat
 export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
 export type ConsoleIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize; className?: string }) => string;
 export type ConsoleNavState = 'default' | 'planned' | 'disabled';
-export interface ConsoleNavButton { id: string; routeId: string; label: string; iconId: string; active?: boolean; subtitle?: string; badge?: string; state?: ConsoleNavState; children?: readonly ConsoleNavButton[]; expanded?: boolean; depth?: number; }
+export interface ConsoleNavButton { id: string; routeId: string; href?: string; label: string; iconId: string; active?: boolean; subtitle?: string; badge?: string; state?: ConsoleNavState; children?: readonly ConsoleNavButton[]; expanded?: boolean; depth?: number; }
 export interface ConsoleNavSection { id?: string; label?: string; system?: boolean; items: readonly ConsoleNavButton[]; }
+export interface ConsoleNavContext { title: string; iconId?: string; backHref?: string; backLabel?: string; breadcrumb: readonly { label: string; href?: string; current?: boolean }[]; }
 export interface ConsoleTabView { id: string; viewId: string; title: string; iconId?: string; active: boolean; pinned?: boolean; }
 export interface ConsoleStatusView { level: StatusLevel; stale?: boolean; iconId: string; label: string; detail: string; }
 export interface ConsoleTopAction { id: string; label: string; iconId?: string; keep?: boolean; href?: string; pressed?: boolean; active?: boolean; }
@@ -106,7 +90,7 @@ export interface ConsoleRailSwitcher { label: string; iconId?: string; href?: st
 export interface ConsoleToolbarItem { id?: string; label: string; iconId?: string; href?: string; pressed?: boolean; }
 export interface ConsoleViewToggleItem { id: string; label: string; active?: boolean; }
 export interface ConsoleAccountMenuItem { id: string; label: string; href?: string; danger?: boolean; }
-export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleRail: string; overlay: string; moreActions: string; resizePanel: string; }
+export interface ConsoleShellLabels { workspace: string; project: string; account: string; skipToContent: string; primaryNav: string; tabs: string; globalStatus: string; close: string; closeAllTabs: string; hideRail: string; toggleRail: string; expandRail: string; openRail: string; closeRail: string; overlay: string; moreActions: string; resizePanel: string; }
 export interface ConsoleShellModel {
   appTitle: string;
   documentTitle?: string;
@@ -120,6 +104,7 @@ export interface ConsoleShellModel {
   accountMenuItems?: readonly ConsoleAccountMenuItem[];
   navItems?: readonly ConsoleNavButton[];
   navSections?: readonly ConsoleNavSection[];
+  navContext?: ConsoleNavContext;
   footerNavItems?: readonly ConsoleNavButton[];
   topActions?: readonly ConsoleTopAction[];
   saveLabel?: string;
@@ -139,14 +124,26 @@ export interface ConsoleShellModel {
   overlayHtml?: string;
   labels?: Partial<ConsoleShellLabels>;
 }
-export declare function renderConsoleNavButton(item: ConsoleNavButton, icon: ConsoleIconRenderer, depth?: number): string;
-export declare function renderConsoleNav(items: readonly ConsoleNavButton[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleNavSection(section: ConsoleNavSection, icon: ConsoleIconRenderer): string;
-export declare function renderConsoleNavSections(sections: readonly ConsoleNavSection[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleTopActions(items: readonly ConsoleTopAction[], icon: ConsoleIconRenderer, labels?: ConsoleShellLabels): string;
-export declare function renderConsoleToolbar(items: readonly ConsoleToolbarItem[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleViewToggle(items: readonly ConsoleViewToggleItem[]): string;
-export declare function renderConsoleTabs(tabs: readonly ConsoleTabView[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleStatuses(statuses: readonly ConsoleStatusView[], icon: ConsoleIconRenderer): string;
-export declare function renderConsoleShell(model: ConsoleShellModel, icon: ConsoleIconRenderer): string;
-export declare function consoleShellRuntimeScript(): string;
+
+// ---- React 19 官方薄绑定（注入宿主 API，不 import React）----
+export interface ConsoleReactApi { createElement(type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown; Fragment?: unknown; }
+export type ConsoleReactNode = unknown;
+export type ConsoleReactIconRenderer = (iconId: string, options?: { size?: ConsoleIconSize; className?: string }) => ConsoleReactNode;
+export interface ConsoleShellReactModel extends Omit<ConsoleShellModel, 'pageHtml' | 'spriteHtml' | 'overlayHtml' | 'stylesheets' | 'appCss' | 'boot' | 'clientScript'> {
+  page?: ConsoleReactNode;
+  sprite?: ConsoleReactNode;
+  overlay?: ConsoleReactNode;
+  icon: ConsoleReactIconRenderer;
+  labels?: Partial<ConsoleShellLabels>;
+}
+export interface ConsoleShellBinding {
+  ConsoleShell: (props: ConsoleShellReactModel) => ConsoleReactNode;
+  ConsoleNavButton: (props: { item: ConsoleNavButton; icon: ConsoleReactIconRenderer; depth?: number }) => ConsoleReactNode;
+  ConsoleNavSections: (props: { sections: readonly ConsoleNavSection[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleTabs: (props: { tabs: readonly ConsoleTabView[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleStatuses: (props: { statuses: readonly ConsoleStatusView[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleTopActions: (props: { items: readonly ConsoleTopAction[]; icon: ConsoleReactIconRenderer; labels?: ConsoleShellLabels }) => ConsoleReactNode;
+  ConsoleToolbar: (props: { items: readonly ConsoleToolbarItem[]; icon: ConsoleReactIconRenderer }) => ConsoleReactNode;
+  ConsoleViewToggle: (props: { items: readonly ConsoleViewToggleItem[] }) => ConsoleReactNode;
+}
+export declare function createConsoleShellBinding(React: ConsoleReactApi): ConsoleShellBinding;

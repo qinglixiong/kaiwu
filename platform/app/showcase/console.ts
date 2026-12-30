@@ -1,37 +1,39 @@
-/** Console 布局的平台预览渲染适配器：只消费 console 公开装配器与 svg-icons，不含第二套壳结构或样式。 */
+/** Console 布局的平台预览渲染适配器：经 console React 官方绑定与组件 React 绑定渲染，不含第二套壳结构或样式。 */
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { ASSET_STYLESHEETS } from '../assets.ts';
-import { renderIcon, renderIconSprite } from '../icons.ts';
-import { renderConsoleShell, type ConsoleAccountMenuItem, type ConsoleNavButton, type ConsoleNavSection, type ConsoleShellModel, type ConsoleTabView, type ConsoleTopAction } from '../../frontend/layouts/console/src/assembly.ts';
+import { renderIconSprite, resolveAppIconName } from '../icons.ts';
+import { createConsoleShellBinding, type ConsoleShellReactModel } from '../../frontend/layouts/console/src/bindings/react.ts';
+import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from '../../frontend/layouts/console/src/assembly.ts';
 import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
+import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
+import { previewDocumentHtml } from './preview-document.ts';
+
+const { ConsoleShell } = createConsoleShellBinding(React);
 
 const DEMO_CSS = `
 html, body { height: 100%; margin: 0; }
 body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
 .demo-stack { display: flex; flex-direction: column; gap: var(--kw-s-space-field); }
 .demo-title { font-size: var(--kw-s-font-heading-2); font-weight: var(--kw-s-weight-heading); }
-.demo-table { width: 100%; border-collapse: collapse; font-size: var(--kw-s-font-body); }
-.demo-table thead tr { color: var(--kw-s-color-label-secondary); text-align: left; }
-.demo-table th { padding: var(--kw-s-space-field) var(--kw-s-space-card); font-weight: var(--kw-s-weight-heading); }
+.demo-sub { margin: var(--kw-s-space-inline) 0 var(--kw-s-space-field); color: var(--kw-s-color-label-secondary); }
+.demo-actions { display: flex; gap: var(--kw-s-space-inline); flex-wrap: wrap; }
 `;
 
-const DEMO_PAGE_HTML = `<div class="demo-stack">
-  <section class="kw-card" style="padding:var(--kw-s-space-card)">
-    <div class="demo-title">概览</div>
-    <p style="color:var(--kw-s-color-label-secondary);margin:var(--kw-s-space-inline) 0 var(--kw-s-space-field)">同一份令牌驱动的壳与组件：换主题只翻颜色，几何不动。</p>
-    <div style="display:flex;gap:var(--kw-s-space-inline);flex-wrap:wrap">
-      <button type="button" class="kw-btn is-md is-primary"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-plus"></use></svg><span>新建</span></button>
-      <button type="button" class="kw-btn is-md is-secondary"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-download"></use></svg><span>导出</span></button>
-      <button type="button" class="kw-btn is-md is-ghost"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-filter"></use></svg><span>筛选</span></button>
-      <button type="button" class="kw-btn is-md is-danger"><svg class="kw-icon" data-size="md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-trash-2"></use></svg><span>删除</span></button>
-    </div>
-  </section>
-  <section class="kw-panel" style="padding:0;overflow:hidden">
-    <table class="demo-table">
-      <thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead>
-      <tbody><tr><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left">产品迭代看板</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-state-success)">正常</td><td style="padding:var(--kw-s-space-field) var(--kw-s-space-card);text-align:left;color:var(--kw-s-color-label-tertiary)">今天 09:12</td></tr></tbody>
-    </table>
-  </section>
-</div>`;
+/** 示例内容区：表面用公共表面原语 .kw-card，按钮与表格由组件 React 绑定产出，容器类只用 .demo-*。 */
+function demoPage(): React.ReactElement {
+  return React.createElement('div', { className: 'demo-stack' },
+    React.createElement('section', { className: 'kw-card' },
+      React.createElement('div', { className: 'demo-title' }, '概览'),
+      React.createElement('p', { className: 'demo-sub' }, '同一份令牌驱动的壳与组件：换主题只翻颜色，几何不动。'),
+      React.createElement(ShellDemoActions, { actions: [
+        { icon: 'plus', label: '新建' },
+        { icon: 'download', label: '导出', variant: 'plain' },
+        { icon: 'filter', label: '筛选', variant: 'text' },
+        { icon: 'trash-2', label: '删除', variant: 'plain', tone: 'danger' },
+      ] })),
+    React.createElement(ShellDemoTable, { rows: [{ name: '产品迭代看板', state: '正常', updated: '今天 09:12' }] }));
+}
 
 const SHELL_ICON_IDS: readonly string[] = [
   'package', 'layout-grid', 'ellipsis', 'trash-2', 'panel-left', 'panel-left-open', 'panel-left-close',
@@ -69,7 +71,7 @@ function navSectionsFor(variant: string): ConsoleNavSection[] {
   ];
 }
 
-function shellModel(story: AssetPreviewStory, frontendDir: string): ConsoleShellModel {
+function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omit<ConsoleShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {
   const variant = String(story.props?.variant ?? 'overview');
   const navSections = navSectionsFor(variant);
   const topActions: ConsoleTopAction[] = [
@@ -79,9 +81,9 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): ConsoleShell
     { id: 'theme', label: '深色', iconId: 'moon', keep: true, pressed: false },
   ];
   const accountMenuItems: ConsoleAccountMenuItem[] = [
-    { id: 'workspace', label: '工作空间', href: '#/workspace.overview' },
-    { id: 'projects', label: '我的项目', href: '#/projects.list' },
-    { id: 'logout', label: '退出登录', href: '#/workbench.home', danger: true },
+    { id: 'workspace', label: '工作空间', href: '/workspace/overview/' },
+    { id: 'projects', label: '我的项目', href: '/projects/list/' },
+    { id: 'logout', label: '退出登录', href: '/workbench/home/', danger: true },
   ];
   const tabs: ConsoleTabView[] = [
     { id: 'local::workbench.home', viewId: 'workbench.home', title: '概览', iconId: 'home', active: true, pinned: true },
@@ -96,12 +98,9 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): ConsoleShell
     ...navIconIds,
     'save', 'refresh-cw',
   ])];
-  const icon = (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, {
-    ...(options?.size === undefined ? {} : { size: options.size }),
-    ...(options?.className === undefined ? {} : { className: options.className }),
-    frontendDir,
-  });
   return {
+    spriteIds: spriteIds,
+    model: {
     appTitle: '开物 Kaiwu',
     documentTitle: 'Kaiwu',
     workspaceName: '产品研发工作区',
@@ -110,10 +109,10 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): ConsoleShell
     railSwitcher: {
       label: '开物 · 演示',
       iconId: 'layout-grid',
-      href: '#/workspace.overview',
+      href: '/workspace/overview/',
       items: [
-        { id: 'demo', label: '演示工作区', checked: true, href: '#/workspace.overview' },
-        { id: 'delivery', label: '客户交付', href: '#/workspace.overview' },
+        { id: 'demo', label: '演示工作区', checked: true, href: '/workspace/overview/' },
+        { id: 'delivery', label: '客户交付', href: '/workspace/overview/' },
       ],
     },
     accountName: story.props?.variant === 'states' ? '体验账号' : '演示用户',
@@ -133,42 +132,65 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): ConsoleShell
       { id: 'card', label: '卡片' },
     ],
     pageTitle: '概览',
-    pageHtml: DEMO_PAGE_HTML,
     tabs,
     statuses: [
       { level: 'normal', iconId: 'save', label: '存储：本地', detail: '已保存到工作区' },
       { level: 'normal', iconId: 'refresh-cw', label: '已同步', detail: '刚刚' },
     ],
-    stylesheets: ASSET_STYLESHEETS,
-    spriteHtml: renderIconSprite(spriteIds, frontendDir),
-    appCss: DEMO_CSS,
-    theme: 'cockpit',
-    boot: {},
-    clientScript: '',
     overlayTitle: '详情',
-    overlayHtml: '<p>右浮层槽位：详情、检查器、任务面板等由宿主注入。</p>',
+    },
   };
 }
 
-/** 由统一应用按 frontendDir 注入资产根，渲染器只消费资产公开装配器。 */
+/** 由统一应用按 frontendDir 注入资产根，渲染器消费 console React 绑定与组件 React 绑定。 */
 export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewRenderer {
   return (story, options) => {
-    const icon = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): string => renderIcon(iconId, {
-      ...(iconOptions?.size === undefined ? {} : { size: iconOptions.size }),
-      ...(iconOptions?.className === undefined ? {} : { className: iconOptions.className }),
-      frontendDir,
-    });
-    const model = shellModel(story, frontendDir);
-    const dark = options.theme === 'dark';
-    const themed: ConsoleShellModel = {
-      ...model,
-      theme: dark ? 'cockpit-dark' : 'cockpit',
-      topActions: (model.topActions ?? []).map((action) => action.id === 'theme'
-        ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
-        : action),
-      clientScript: `(function(){var btn=document.querySelector('[data-top-action="theme"]');if(!btn)return;btn.addEventListener('click',function(){var dark=document.documentElement.dataset.theme!=='cockpit-dark';document.documentElement.dataset.theme=dark?'cockpit-dark':'cockpit';btn.setAttribute('aria-pressed',String(dark));var label=btn.querySelector('.kw-toolbar-label');if(label)label.textContent=dark?'浅色':'深色';});})();`,
+    const icon = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): React.ReactElement => {
+      const className = iconOptions?.className === undefined ? 'kw-icon' : `kw-icon ${iconOptions.className}`;
+      return React.createElement('svg', {
+        className, 'data-size': iconOptions?.size ?? 'md', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
+      }, React.createElement('use', { href: `#icon-${resolveAppIconName(iconId, frontendDir)}` }));
     };
-    return renderConsoleShell(themed, icon);
+    const { model, spriteIds } = shellModel(story, frontendDir);
+    const dark = options.theme === 'dark';
+    const theme = dark ? 'cockpit-dark' : 'cockpit';
+    const topActions = (model.topActions ?? []).map((action) => action.id === 'theme'
+      ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
+      : action);
+    // 故事状态用模型声明，不靠预览脚本点出来：手机故事直接以抽屉打开态出标记。
+    const stateProps = story.props?.variant === 'mobile' ? { drawerOpen: true, narrow: true } : {};
+    const overlay = React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。');
+    const shellMarkup = renderToStaticMarkup(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, {
+      ...model,
+      ...stateProps,
+      topActions,
+      theme,
+      page: demoPage(),
+      overlay,
+      icon,
+    }));
+    const spriteHtml = renderIconSprite(spriteIds, frontendDir);
+    const iconNames: Record<string, string> = {};
+    for (const id of spriteIds) iconNames[id] = resolveAppIconName(id, frontendDir);
+    return previewDocumentHtml({
+      title: 'Kaiwu · 概览',
+      theme,
+      stylesheets: ASSET_STYLESHEETS,
+      css: DEMO_CSS,
+      spriteHtml,
+      shellMarkup,
+      payload: {
+        layout: 'console',
+        theme,
+        model: { ...model, ...stateProps },
+        topActions,
+        iconNames,
+        // 预览载荷是 JSON：页面内容以标记形式传，客户端把它包成节点交给外壳。
+        pageMarkup: renderToStaticMarkup(demoPage()),
+        overlayMarkup: renderToStaticMarkup(overlay),
+      },
+    });
   };
 }
 

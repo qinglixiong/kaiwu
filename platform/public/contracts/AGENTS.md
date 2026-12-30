@@ -8,4 +8,4 @@
 - 每个包保留 `README.md`、`manifest.json`、`version.json`、`.capability.json` 与 `tests/`；测试需覆盖包内自洽与跨包引用（后端适配器另有 `tests/uninstall.test.ts`）。
 - 破坏性变更提升主版本，并在 CHANGELOG 写迁移方式；兼容代码用 `Compatibility (YYYY-MM): ...; drop <when>` 标记。
 - 一致性测试只证明"套件能拒绝错误实现"与套件自身语义；真实适配器的通过证明放在适配器测试里。
-- 需要验证时按需手动运行：`node platform/tools/typecheck.ts`、`npm run contracts:check`、受影响的契约测试或 `npm test`；不是每次改完的默认步骤。
+- 需要验证时按需手动运行：`node platform/tools/typecheck.ts`、`npm run contracts:check`、受影响的契约测试（`npm run test:scope` / `npm run test:one <文件>`）；不是每次改完的默认步骤。

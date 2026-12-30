@@ -7,6 +7,14 @@
  * - effects 只表达已发生的语义通知，由绑定层在一次 transition 完成后按顺序交付。
  */
 
+import {
+  decideDismiss,
+  decideTriggerClick,
+  decideTriggerOpen,
+  initialTriggerState,
+  type TriggerState,
+} from '../../../primitives/trigger-contract/index.ts';
+
 export type SelectValue = string | number;
 
 export interface SelectOption {
@@ -119,18 +127,29 @@ export function alignActiveIndexForOpen(options: readonly SelectOption[], value:
   return firstEnabledIndex(options);
 }
 
+/** 选择器只用到触发契约里的 closed / pinned 两态：open 映射为 pinned（level 恒为 0），从不调用 hover。 */
+function triggerOf(open: boolean): TriggerState {
+  return open ? { mode: 'pinned', level: 0 } : { mode: 'closed', level: -1 };
+}
+
+function isTriggerOpen(trigger: TriggerState): boolean {
+  return trigger.mode !== 'closed';
+}
+
 /** 初始状态：空/有值/无效值都不预先高亮任意选项（无效值 activeIndex=-1）。 */
 export function initialSelectState(model: SelectModel, value: SelectValue | undefined = undefined): SelectState {
   if (value !== undefined && !isSelectValue(value)) throw new TypeError('Select value 必须是 string | number | undefined');
-  return Object.freeze({ value, open: false, activeIndex: indexOfValue(model.options, value) });
+  return Object.freeze({ value, open: isTriggerOpen(initialTriggerState()), activeIndex: indexOfValue(model.options, value) });
 }
 
 function openState(state: SelectState, model: SelectModel): SelectTransition {
   const activeIndex = alignActiveIndexForOpen(model.options, state.value);
   const opened = !state.open;
-  const next = state.open && state.activeIndex === activeIndex
+  const decision = decideTriggerOpen(triggerOf(state.open), 0);
+  const nextOpen = isTriggerOpen(decision.next);
+  const next = state.open === nextOpen && state.activeIndex === activeIndex
     ? state
-    : Object.freeze({ ...state, open: true, activeIndex });
+    : Object.freeze({ ...state, open: nextOpen, activeIndex });
   return Object.freeze({
     state: next,
     effects: opened ? Object.freeze([Object.freeze({ type: 'open-changed' as const, open: true })]) : Object.freeze([]),
@@ -139,10 +158,12 @@ function openState(state: SelectState, model: SelectModel): SelectTransition {
 }
 
 function closeState(state: SelectState): SelectTransition {
-  if (!state.open) return Object.freeze({ state, effects: Object.freeze([]), handled: true });
+  const decision = decideDismiss(triggerOf(state.open));
+  const nextOpen = isTriggerOpen(decision.next);
+  if (nextOpen === state.open) return Object.freeze({ state, effects: Object.freeze([]), handled: true });
   return Object.freeze({
-    state: Object.freeze({ ...state, open: false }),
-    effects: Object.freeze([Object.freeze({ type: 'open-changed' as const, open: false })]),
+    state: Object.freeze({ ...state, open: nextOpen }),
+    effects: Object.freeze([Object.freeze({ type: 'open-changed' as const, open: nextOpen })]),
     handled: true,
   });
 }
@@ -178,14 +199,16 @@ function selectState(state: SelectState, model: SelectModel, index: number): Sel
   if (!option || option.disabled) return Object.freeze({ state, effects: Object.freeze([]), handled: true });
   const valueChanged = state.value !== option.value;
   const wasOpen = state.open;
+  // 确认候选项后收起属于触发契约的显式关闭入口（decideDismiss），不另写关闭规则。
+  const nextOpen = isTriggerOpen(decideDismiss(triggerOf(wasOpen)).next);
   const effects: SelectEffect[] = [];
   if (valueChanged) effects.push(Object.freeze({ type: 'value-changed' as const, value: option.value }));
-  if (wasOpen) effects.push(Object.freeze({ type: 'open-changed' as const, open: false }));
+  if (wasOpen && !nextOpen) effects.push(Object.freeze({ type: 'open-changed' as const, open: false }));
   if (!valueChanged && state.activeIndex === index && !wasOpen) {
     return Object.freeze({ state, effects: Object.freeze([]), handled: true });
   }
   return Object.freeze({
-    state: Object.freeze({ value: option.value, open: false, activeIndex: index }),
+    state: Object.freeze({ value: option.value, open: nextOpen, activeIndex: index }),
     effects: Object.freeze(effects),
     handled: true,
   });
@@ -251,8 +274,10 @@ export function transition(state: SelectState, model: SelectModel, action: Selec
       return openState(state, model);
     case 'close':
       return closeState(state);
-    case 'toggle':
-      return state.open ? closeState(state) : openState(state, model);
+    case 'toggle': {
+      const decision = decideTriggerClick(triggerOf(state.open), 0);
+      return decision.action === 'close' ? closeState(state) : openState(state, model);
+    }
     case 'move':
       return moveState(state, model, action.delta);
     case 'select':

@@ -1,3 +1,7 @@
+## 0.5.2（随包资产清单再同步）
+
+0.5.2 只把 `data/asset-manifest.json` 重新同步为最新 `资产版本清单.json`（`button` 0.5.0、`dialog` 0.5.0、`cockpit-tokens` 0.3.1 等前端能力资产版本已更新），不改变 0.5.x 的声明模型、校验规则与兼容行为；无需迁移步骤。清单副本自此由 `platform/tools/sync-gate-manifest.ts` 从真源逐字节同步，禁止手工编辑。
+
 ## 0.5.1（随包资产清单同步）
 
 0.5.1 仅把 `data/asset-manifest.json` 同步为最新 `资产版本清单.json`（新增随产品自带的能力包 `ai-dev-control-plane` 0.1.0），不改变 0.5.0 的声明模型、校验规则与兼容行为；无需迁移步骤。

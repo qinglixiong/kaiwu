@@ -1,7 +1,7 @@
 /* ============================================================
-   Qoder 风格皮肤（v3，PLAT-ARCH-004 / DEC-018）
-   设计值提取自本机 Qoder.app forest-light / forest-dark 主题，
-   只取颜色与材质；圆角、控件档、图标档属于几何，皮肤不得覆盖。
+   cockpit 品牌皮肤：森林绿（明 / 暗两套）
+   设计值取自参考实现的 forest 明暗主题实测，只取颜色与材质；
+   圆角、控件档、图标档属于几何，皮肤不得覆盖。
    ============================================================ */
 
 /* ---------- forest-light ---------- */
@@ -60,7 +60,7 @@
   --kw-s-color-state-info: #0969a8;
   --kw-s-color-state-info-soft: #e9f6fe;
 
-  /* 阴影：换成 Qoder 双层柔光配方 */
+  /* 阴影：双层柔光配方 */
   --kw-s-shadow-1: var(--kw-c-shell-elevation-1);
   --kw-s-shadow-2: var(--kw-c-shell-elevation-2);
   --kw-s-shadow-3: var(--kw-c-shell-elevation-3);

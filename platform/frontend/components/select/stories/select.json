@@ -1,0 +1,51 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "select",
+  "version": "0.6.0",
+  "kind": "component",
+  "category": "component",
+  "title": "选择器",
+  "description": "从固定选项里选一个：触发器加 listbox 弹层，支持展开、校验与禁用。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "stories": [
+    {
+      "id": "states",
+      "title": "默认、已选与展开",
+      "description": "未选、已选与展开三种瞬间，看清当前焦点项与已选项怎么区分。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "states"
+      }
+    },
+    {
+      "id": "sizes",
+      "title": "尺寸、校验与禁用",
+      "description": "三种尺寸，以及校验失败与禁用时的样子。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "sizes"
+      }
+    }
+  ]
+}

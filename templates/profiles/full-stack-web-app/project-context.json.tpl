@@ -13,7 +13,7 @@
     {
       "id": "suggestion-default-stack",
       "kind": "ai-suggestion",
-      "statement": "默认采用该 profile 的最小 TypeScript + ESM 骨架，零第三方运行依赖；具体框架与数据方案待需求明确后再选型。",
+      "statement": "默认采用该 profile 的最小 TypeScript + ESM 骨架，并示范消费平台组件资产与 React 19 官方薄绑定；构建期用 esbuild 打包客户端，产物运行时零第三方依赖。",
       "status": "open"
     },
     {

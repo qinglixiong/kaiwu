@@ -47,7 +47,7 @@
 ```bash
 npm install
 npm run check      # 诊断：密钥不入库 + 类型检查
-npm test           # 诊断：全量测试（覆盖全部维护中的测试）
+npm run test:scope   # 诊断：按改动影响面选测（只跑依赖闭包含本次改动的用例）
 npm run check:docs # 诊断：文档入口与相对链接
 npm run contracts:check # 诊断：契约类型与生成物一致
 ```

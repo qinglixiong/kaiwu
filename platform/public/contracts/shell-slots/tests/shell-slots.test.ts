@@ -1,0 +1,294 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  BASELINE_FEATURES,
+  BASELINE_SLOTS,
+  SHELL_FEATURES,
+  SHELL_SLOT_DEFINITIONS,
+  SHELL_SLOT_GROUPS,
+  SHELL_SLOT_IDS,
+  SHELL_SLOTS_SCHEMA_ID,
+  placementFor,
+  preflightShellSwitch,
+  resolveShellSlot,
+  shellSlotDefinition,
+  slotsInRegion,
+  validateShellLayout,
+  type ShellLayoutDeclaration,
+} from '../src/index.ts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+function slotCapabilities() {
+  return {
+    'project-switcher': { state: 'provided', binding: { default: { region: 'side', presentation: 'side-switcher', order: 10 } } },
+    brand: { state: 'degraded', degradation: { target: 'project-switcher', mode: 'replace' } },
+    notifications: { state: 'unsupported' },
+    'user-menu': { state: 'provided', binding: { default: { region: 'side', presentation: 'account-footer', order: 100 } } },
+    overlay: { state: 'provided', binding: { default: { region: 'overlay', presentation: 'layer-stack', order: 10 } } },
+    'primary-nav': {
+      state: 'provided',
+      binding: {
+        default: { region: 'side', presentation: 'side-panel', order: 20 },
+        mobile: { region: 'drawer', presentation: 'drawer-list', order: 10 },
+      },
+    },
+    topbar: { state: 'provided', binding: { default: { region: 'header', presentation: 'action-band', order: 10 } } },
+    tabs: { state: 'provided', binding: { default: { region: 'tabstrip', presentation: 'tab-strip', order: 10 } } },
+    'page-header': { state: 'provided', binding: { default: { region: 'content', presentation: 'page-head', order: 10 } } },
+    main: { state: 'provided', binding: { default: { region: 'content', presentation: 'page-body', order: 20 } } },
+    'detail-panel': { state: 'provided', binding: { default: { region: 'overlay', presentation: 'detail-inspector', order: 20 } } },
+    footer: { state: 'provided', binding: { default: { region: 'bottom', presentation: 'status-bar', order: 10 } } },
+  };
+}
+
+function featureCapabilities() {
+  return Object.fromEntries(SHELL_FEATURES.map((id) => [
+    id,
+    { state: BASELINE_FEATURES.includes(id) || id === 'rail-collapse' || id === 'drawer' || id === 'tabs' || id === 'project-switcher' || id === 'right-overlay' || id === 'bottom-status' || id === 'keyboard-shortcuts'
+      ? 'provided' : 'unsupported' },
+  ]));
+}
+
+function validLayout(): ShellLayoutDeclaration {
+  return {
+    schema: SHELL_SLOTS_SCHEMA_ID,
+    layout: 'console-fixture',
+    version: '0.1.0',
+    title: '测试五区布局',
+    adapter: 'native',
+    regions: [
+      { id: 'side', label: '侧边分区', role: 'side' },
+      { id: 'header', label: '顶栏带', role: 'header' },
+      { id: 'tabstrip', label: '标签带', role: 'tabs' },
+      { id: 'content', label: '内容区', role: 'content' },
+      { id: 'bottom', label: '底栏带', role: 'footer' },
+      { id: 'overlay', label: '浮层区', role: 'overlay' },
+      { id: 'drawer', label: '抽屉区', role: 'drawer' },
+    ],
+    slots: slotCapabilities() as unknown as ShellLayoutDeclaration['slots'],
+    features: featureCapabilities() as unknown as ShellLayoutDeclaration['features'],
+  };
+}
+
+function topnavLayout(): ShellLayoutDeclaration {
+  const base = validLayout();
+  return {
+    ...base,
+    layout: 'topnav',
+    title: '顶栏 + 内容区布局',
+    regions: [
+      { id: 'header', label: '顶栏带', role: 'header' },
+      { id: 'content', label: '内容区', role: 'content' },
+      { id: 'overlay', label: '浮层区', role: 'overlay' },
+    ],
+    slots: {
+      ...base.slots,
+      'project-switcher': { state: 'provided', binding: { default: { region: 'header', presentation: 'project-menu', order: 10 } } },
+      'user-menu': { state: 'provided', binding: { default: { region: 'header', presentation: 'account-menu', order: 90 } } },
+      'primary-nav': { state: 'provided', binding: { default: { region: 'header', presentation: 'menubar', order: 20 } } },
+      topbar: { state: 'provided', binding: { default: { region: 'header', presentation: 'action-band', order: 30 } } },
+      tabs: { state: 'unsupported' },
+      'page-header': { state: 'provided', binding: { default: { region: 'content', presentation: 'page-head', order: 10 } } },
+      main: { state: 'provided', binding: { default: { region: 'content', presentation: 'page-body', order: 20 } } },
+      'detail-panel': { state: 'unsupported' },
+      footer: { state: 'unsupported' },
+      overlay: { state: 'provided', binding: { default: { region: 'overlay', presentation: 'layer-stack', order: 10 } } },
+    },
+  };
+}
+
+describe('shell-slots 标准词典', () => {
+  it('固定 12 个语义槽位，3 个分组与平台底线槽位不随布局改变', () => {
+    assert.equal(SHELL_SLOT_IDS.length, 12);
+    assert.deepEqual([...SHELL_SLOT_GROUPS], ['global', 'navigation', 'content']);
+    assert.deepEqual(SHELL_SLOT_DEFINITIONS.map((item) => item.id), [...SHELL_SLOT_IDS]);
+    assert.deepEqual([...BASELINE_SLOTS], ['project-switcher', 'brand', 'user-menu', 'overlay', 'primary-nav', 'topbar', 'page-header', 'main']);
+    assert.equal(shellSlotDefinition('primary-nav').group, 'navigation');
+    assert.equal(shellSlotDefinition('primary-nav').label, '主导航');
+    assert.equal(SHELL_FEATURES.length, 12);
+    assert.deepEqual([...BASELINE_FEATURES], ['theme-toggle', 'motion-reduce', 'settings-center']);
+  });
+
+  it('Schema 文件声明与运行时契约 ID 一致', () => {
+    const schema = JSON.parse(fs.readFileSync(path.join(HERE, '../schemas/shell-slots.schema.json'), 'utf8')) as { $id: string; properties: { schema: { const: string } } };
+    assert.equal(schema.properties.schema.const, SHELL_SLOTS_SCHEMA_ID);
+    assert.equal(schema.$id, 'https://kaiwu.dev/schemas/shell-slots.schema.json');
+  });
+});
+
+describe('layout 声明校验', () => {
+  it('合法布局通过校验，slot 词典固定且不混入物理区域名', () => {
+    const result = validateShellLayout(validLayout());
+    assert.deepEqual(result, { ok: true, errors: [] });
+    const raw = { ...validLayout(), slots: { ...validLayout().slots, rail: { state: 'provided', binding: { default: { region: 'side', presentation: 'x' } } } } } as unknown;
+    const bad = validateShellLayout(raw);
+    assert.equal(bad.ok, false);
+    assert.ok(bad.errors.some((error) => error.includes('未知槽位：rail')));
+  });
+
+  it('拒绝缺槽位、缺能力、未知能力、非法区域与非法绑定字段', () => {
+    const layout = validLayout() as unknown as Record<string, unknown>;
+    const slots = { ...(layout.slots as Record<string, unknown>) };
+    delete slots['detail-panel'];
+    const missing = validateShellLayout({ ...layout, slots });
+    assert.equal(missing.ok, false);
+    assert.ok(missing.errors.some((error) => error.includes('缺少标准槽位：detail-panel')));
+
+    const features = { ...(layout.features as Record<string, unknown>) };
+    features['unknown-feature'] = { state: 'provided' };
+    delete features['dock-bar'];
+    const missingFeature = validateShellLayout({ ...layout, features });
+    assert.equal(missingFeature.ok, false);
+    assert.ok(missingFeature.errors.some((error) => error.includes('未知能力：unknown-feature')));
+    assert.ok(missingFeature.errors.some((error) => error.includes('缺少固定壳能力：dock-bar')));
+
+    const badRegion = structuredClone(validLayout());
+    (badRegion.slots.main.binding as { default: { region: string } }).default.region = 'nowhere';
+    const badRegionResult = validateShellLayout(badRegion);
+    assert.equal(badRegionResult.ok, false);
+    assert.ok(badRegionResult.errors.some((error) => error.includes('已声明的物理区域')));
+
+    const badOrder = structuredClone(validLayout());
+    (badOrder.slots.main.binding as { default: { order?: number } }).default.order = 0;
+    const badOrderResult = validateShellLayout(badOrder);
+    assert.equal(badOrderResult.ok, false);
+    assert.ok(badOrderResult.errors.some((error) => error.includes('order 必须是正整数')));
+  });
+
+  it('provided 必须有 binding，degraded 不得自带 binding，unsupported 不得声明 binding', () => {
+    const providedNoBinding = structuredClone(validLayout());
+    delete providedNoBinding.slots.topbar.binding;
+    const noBinding = validateShellLayout(providedNoBinding);
+    assert.equal(noBinding.ok, false);
+    assert.ok(noBinding.errors.some((error) => error.includes('state=provided 必须声明 binding')));
+
+    const degradedWithBinding = structuredClone(validLayout());
+    degradedWithBinding.slots.brand.binding = { default: { region: 'side', presentation: 'brand-mark' } };
+    const degraded = validateShellLayout(degradedWithBinding);
+    assert.equal(degraded.ok, false);
+    assert.ok(degraded.errors.some((error) => error.includes('state=degraded 不得自行声明 binding')));
+
+    const unsupportedWithBinding = structuredClone(validLayout());
+    unsupportedWithBinding.slots.notifications.binding = { default: { region: 'header', presentation: 'bell' } };
+    const unsupported = validateShellLayout(unsupportedWithBinding);
+    assert.equal(unsupported.ok, false);
+    assert.ok(unsupported.errors.some((error) => error.includes('state=unsupported 不得声明 binding')));
+  });
+
+  it('降级必须显式指向最终 provided 目标，断链、循环与底线 unsupported 都失败', () => {
+    const broken = structuredClone(validLayout());
+    (broken.slots as Record<string, unknown>).brand = { state: 'degraded', degradation: { target: 'notifications', mode: 'replace' } };
+    const brokenResult = validateShellLayout(broken);
+    assert.equal(brokenResult.ok, false);
+    assert.ok(brokenResult.errors.some((error) => error.includes('slots.brand')));
+
+    const cycle = structuredClone(validLayout());
+    (cycle.slots as Record<string, unknown>).brand = { state: 'degraded', degradation: { target: 'notifications', mode: 'replace' } };
+    (cycle.slots.notifications as { state: string; degradation?: unknown }).state = 'degraded';
+    (cycle.slots.notifications as { degradation?: unknown }).degradation = { target: 'brand', mode: 'replace' };
+    const cycleResult = validateShellLayout(cycle);
+    assert.equal(cycleResult.ok, false);
+    assert.ok(cycleResult.errors.some((error) => error.includes('未解析到 provided 目标')));
+
+    const baseline = structuredClone(validLayout());
+    (baseline.slots as Record<string, unknown>).main = { state: 'unsupported' };
+    const baselineResult = validateShellLayout(baseline);
+    assert.equal(baselineResult.ok, false);
+    assert.ok(baselineResult.errors.some((error) => error.includes('平台底线槽位未解析到 provided 目标')));
+
+    const baselineFeature = structuredClone(validLayout());
+    (baselineFeature.features as Record<string, { state: string }>)['settings-center'] = { state: 'unsupported' };
+    const featureResult = validateShellLayout(baselineFeature);
+    assert.equal(featureResult.ok, false);
+    assert.ok(featureResult.errors.some((error) => error.includes('平台底线能力未解析到 provided 目标')));
+  });
+});
+
+describe('槽位解析与区域绑定', () => {
+  it('同一 primary-nav 在五区布局落侧栏，在顶栏布局落 header 菜单条，窄屏落抽屉', () => {
+    const consoleLayout = validLayout();
+    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20 });
+    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
+
+    const topnav = topnavLayout();
+    assert.deepEqual(placementFor(topnav, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20 });
+    assert.equal(placementFor(topnav, 'tabs'), null);
+  });
+
+  it('brand 显式降级复用 project-switcher 的绑定，解析链完整', () => {
+    const layout = validLayout();
+    const resolved = resolveShellSlot(layout, 'brand');
+    assert.equal(resolved.resolvedSlot, 'project-switcher');
+    assert.deepEqual([...resolved.chain], ['brand', 'project-switcher']);
+    assert.deepEqual(placementFor(layout, 'brand', 'desktop'), placementFor(layout, 'project-switcher', 'desktop'));
+    assert.equal(resolveShellSlot(layout, 'notifications').resolvedSlot, null);
+  });
+
+  it('slotsInRegion 按 order 返回区域内实际承接的槽位', () => {
+    const layout = validLayout();
+    assert.deepEqual(slotsInRegion(layout, 'content').map((entry) => entry.slot), ['page-header', 'main']);
+    assert.deepEqual(slotsInRegion(layout, 'overlay').map((entry) => entry.slot), ['overlay', 'detail-panel']);
+    assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'user-menu']);
+    assert.deepEqual(slotsInRegion(layout, 'drawer', 'mobile').map((entry) => entry.slot), ['primary-nav']);
+    assert.deepEqual(slotsInRegion(topnavLayout(), 'header').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'topbar', 'user-menu']);
+  });
+});
+
+describe('切布局预检', () => {
+  it('页面只声明语义槽位：五区与顶栏布局都能满足基础页面，且降级给出显式警告', () => {
+    const profile = {
+      id: 'project-a',
+      layout: 'console-fixture',
+      pages: [{ id: 'dashboard', requires: ['primary-nav', 'topbar', 'page-header', 'main', 'brand'] as const }],
+    };
+    const consoleResult = preflightShellSwitch(validLayout(), profile);
+    assert.equal(consoleResult.ok, true);
+    assert.equal(consoleResult.diagnostics.length, 0);
+    assert.equal(consoleResult.warnings.length, 1);
+    assert.equal(consoleResult.warnings[0]?.code, 'degraded-slot');
+    assert.equal(consoleResult.warnings[0]?.target, 'project-switcher');
+
+    const topnavResult = preflightShellSwitch(topnavLayout(), profile);
+    assert.equal(topnavResult.ok, true);
+    assert.equal(topnavResult.diagnostics.length, 0);
+  });
+
+  it('目标布局缺少页面所需槽位或壳能力时明确阻断，不静默降级', () => {
+    const profile = {
+      id: 'project-b',
+      layout: 'console-fixture',
+      pages: [{ id: 'workspace', requires: ['primary-nav', 'main', 'tabs', 'detail-panel'] as const, requiresFeatures: ['theme-toggle', 'dock-bar'] }],
+    };
+    const result = preflightShellSwitch(topnavLayout(), profile);
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.diagnostics.map((item) => item.code), ['unsupported-slot', 'unsupported-slot', 'unsupported-feature']);
+    assert.deepEqual(result.diagnostics.map((item) => item.item), ['tabs', 'detail-panel', 'dock-bar']);
+    assert.ok(result.diagnostics.every((item) => item.pageId === 'workspace'));
+  });
+
+  it('未知槽位、未知能力、重复页面、空页面与无效布局都返回稳定诊断', () => {
+    const unknown = preflightShellSwitch(validLayout(), {
+      id: 'p',
+      layout: 'console-fixture',
+      pages: [{ id: 'a', requires: ['sidebar' as unknown as 'main'], requiresFeatures: ['magic'] }],
+    });
+    assert.equal(unknown.ok, false);
+    assert.deepEqual(unknown.diagnostics.map((item) => item.code), ['unknown-slot', 'unknown-feature']);
+
+    const duplicate = preflightShellSwitch(validLayout(), { layout: 'old', pages: [{ id: 'a' }, { id: 'a' }] });
+    assert.equal(duplicate.ok, false);
+    assert.equal(duplicate.diagnostics[0]?.code, 'invalid-profile');
+
+    const empty = preflightShellSwitch(validLayout(), { layout: 'old', pages: [] });
+    assert.equal(empty.ok, false);
+    assert.equal(empty.diagnostics[0]?.code, 'invalid-profile');
+
+    const invalid = preflightShellSwitch({ ...validLayout(), schema: 'bad' as never }, { layout: 'old', pages: [{ id: 'a' }] });
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.diagnostics[0]?.code, 'invalid-profile');
+  });
+});

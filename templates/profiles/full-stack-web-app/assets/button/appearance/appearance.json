@@ -1,0 +1,103 @@
+{
+  "$schema": "a10/appearance@1",
+  "component": "button",
+  "recipe": "default",
+  "anatomy": [
+    "root",
+    "label",
+    "icon",
+    "spinner"
+  ],
+  "states": {
+    "default": {
+      "root.bg": "var(--color-brand-bg)",
+      "root.fg": "var(--color-brand-text-on)",
+      "root.border": "transparent"
+    },
+    "hover": {
+      "root.bg": "var(--color-brand-bg-hover)"
+    },
+    "active": {
+      "root.bg": "var(--color-brand-bg-active)"
+    },
+    "focus-visible": {
+      "root.ring": "var(--color-border-focus)",
+      "root.ring-width": "var(--border-strong)"
+    },
+    "disabled": {
+      "root.bg": "var(--color-bg-disabled)",
+      "root.fg": "var(--color-text-disabled)"
+    },
+    "selected": "not-applicable",
+    "invalid": {
+      "root.bg": "var(--color-danger-bg)",
+      "root.fg": "var(--color-brand-text-on)"
+    },
+    "loading": {
+      "root.bg": "var(--color-brand-bg-hover)",
+      "spinner": "var(--color-brand-text-on)"
+    }
+  },
+  "sizes": {
+    "xs": "not-applicable",
+    "sm": {
+      "height": "var(--size-control-sm)",
+      "padding-x": "var(--space-inset-sm)"
+    },
+    "md": {
+      "height": "var(--size-control-md)",
+      "padding-x": "var(--space-inset-md)"
+    },
+    "lg": {
+      "height": "var(--size-control-lg)",
+      "padding-x": "var(--space-inset-lg)"
+    },
+    "xl": "not-applicable"
+  },
+  "tone": {
+    "brand": {
+      "bg": "var(--color-brand-bg)",
+      "fg": "var(--color-brand-text-on)"
+    },
+    "danger": {
+      "bg": "var(--color-danger-bg)",
+      "fg": "var(--color-brand-text-on)"
+    },
+    "success": {
+      "bg": "var(--color-success-bg)",
+      "fg": "var(--color-brand-text-on)"
+    },
+    "warning": {
+      "bg": "var(--color-warning-bg)",
+      "fg": "var(--color-brand-text-on)"
+    },
+    "info": {
+      "bg": "var(--color-brand-bg-soft)",
+      "fg": "var(--color-brand-text)"
+    }
+  },
+  "tokens": [
+    "--button-height",
+    "--button-padding-x",
+    "--button-gap",
+    "--button-radius",
+    "--button-font",
+    "--button-bg",
+    "--button-bg-hover",
+    "--button-bg-active",
+    "--button-fg",
+    "--button-border",
+    "--button-ring",
+    "--button-duration",
+    "--button-ease"
+  ],
+  "layout": {
+    "display": "inline-flex",
+    "align": "center",
+    "justify": "center",
+    "gap": "var(--space-inline-sm)",
+    "radius": "var(--radius-control)",
+    "font": "var(--text-body-strong)",
+    "transition": "var(--motion-duration-fast) var(--motion-ease-standard)"
+  }
+}

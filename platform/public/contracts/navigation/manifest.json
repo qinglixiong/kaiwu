@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "navigation",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.navigation/1",
+    "ModuleRegistration / RouteDef / NavigationSectionDef / NavigationNodeDef / NavigationTarget / NavigationTabPolicy",
+    "createNavigationRegistry / canAccessRoute / defaultRouteId / resolveNavigation",
+    "NavigationResolution / NavigationRoot / NavigationBreadcrumbItem / ResolvedNavigationSection / ResolvedNavigationNode",
+    "kaiwu.navigation-layout/1 / validateNavigationLayoutCapabilities / preflightNavigation / NavigationLayoutCapabilities",
+    "navigationTargetSpec / sameNavigationTarget / canSwitchContext"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": []
+}

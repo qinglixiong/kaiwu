@@ -6,7 +6,7 @@
  * - 这是随时可手动调用的诊断工具，不是默认步骤、不是自动门禁，也不阻断合并；
  * - 固定只跑两件事：密钥不入库、第一方 TypeScript 类型正确；不通过配置、环境变量或历史分层参数扩张；
  * - 测试、文档、契约、资产、项目检查不在此处，由调用方按改动范围显式执行：
- *   `npm test`、`npm run check:docs`、`npm run contracts:check`、`node platform/tools/check-projects.ts` 等；
+ *   `npm run test:scope`、`npm run check:docs`、`npm run contracts:check`、`node platform/tools/check-projects.ts` 等；
  * - `--fast` / `--full` / `--files` / `--project` / `--scope` / `--integration` 等旧参数已退役，传入时忽略。
  *
  * 用法：

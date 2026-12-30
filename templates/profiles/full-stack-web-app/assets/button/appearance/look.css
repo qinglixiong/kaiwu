@@ -1,0 +1,98 @@
+/* button · 默认方案 —— 只写外观，行为与绑定不在本层
+   规格源 Element Plus 3.2 按钮（cool-admin-vue@a2d4ee9 实测）：高 32、左右内边距 15、圆角 5、字重 500、字号 14；
+   实底=同色细边；plain=白底+细线边；text=透明底+浅色描边（表格行内操作）。
+   变体：data-variant=plain|text；色调：data-tone=danger|success|warning|info；尺寸：data-size=sm(28/12)|lg(40)。 */
+:where(.button) {
+  --button-height: var(--kw-s-size-control-md);
+  --button-padding-x: var(--kw-s-space-field);
+  --button-gap: var(--kw-s-space-inline);
+  --button-radius: var(--kw-s-radius-control);
+  --button-font: var(--kw-s-weight-emphasis) var(--kw-s-font-input)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  --button-bg: var(--kw-s-color-brand-fill);
+  --button-bg-hover: var(--kw-s-color-brand-hover);
+  --button-bg-active: var(--kw-s-color-brand-active);
+  --button-fg: var(--kw-s-color-label-on-brand);
+  --button-border: var(--button-bg);
+  --button-ring: var(--kw-s-color-border-focus);
+  --button-duration: var(--kw-s-motion-duration-fast);
+  --button-ease: var(--kw-s-motion-ease-out);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  block-size: var(--button-height);
+  padding-inline: var(--button-padding-x);
+  border: var(--kw-s-border-hairline) solid var(--button-border);
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: var(--button-font);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--button-duration) var(--button-ease), border-color var(--button-duration) var(--button-ease), color var(--button-duration) var(--button-ease);
+}
+
+.button[data-size="sm"] { --button-height: var(--kw-s-size-control-sm); --button-font: var(--kw-s-weight-body) var(--kw-s-font-caption)/var(--kw-s-leading-caption) var(--kw-s-font-family-text); }
+.button[data-size="lg"] { --button-height: var(--kw-s-size-control-lg); }
+.button[data-tone="danger"] { --button-bg: var(--kw-s-color-state-danger); --button-bg-hover: color-mix(in srgb, var(--kw-s-color-state-danger) 85%, var(--kw-s-color-surface-panel)); --button-bg-active: color-mix(in srgb, var(--kw-s-color-state-danger) 75%, var(--kw-s-color-surface-panel)); --button-border: var(--button-bg); }
+.button[data-tone="success"] { --button-bg: var(--kw-s-color-state-success); --button-bg-hover: color-mix(in srgb, var(--kw-s-color-state-success) 85%, var(--kw-s-color-surface-panel)); --button-bg-active: color-mix(in srgb, var(--kw-s-color-state-success) 75%, var(--kw-s-color-surface-panel)); --button-border: var(--button-bg); }
+.button[data-tone="warning"] { --button-bg: var(--kw-s-color-state-warning); --button-bg-hover: color-mix(in srgb, var(--kw-s-color-state-warning) 85%, var(--kw-s-color-surface-panel)); --button-bg-active: color-mix(in srgb, var(--kw-s-color-state-warning) 75%, var(--kw-s-color-surface-panel)); --button-border: var(--button-bg); }
+.button[data-tone="info"] { --button-bg: var(--kw-s-color-state-info); --button-bg-hover: color-mix(in srgb, var(--kw-s-color-state-info) 85%, var(--kw-s-color-surface-panel)); --button-bg-active: color-mix(in srgb, var(--kw-s-color-state-info) 75%, var(--kw-s-color-surface-panel)); --button-border: var(--button-bg); }
+
+.button[data-variant="plain"] { --button-bg: var(--kw-s-color-surface-panel); --button-bg-hover: var(--kw-s-color-bg-hover); --button-bg-active: var(--kw-s-color-bg-selected); --button-fg: var(--kw-s-color-label-secondary); --button-border: var(--kw-s-color-border-l1); }
+.button[data-variant="plain"][data-tone="danger"] { --button-fg: var(--kw-s-color-state-danger); --button-border: color-mix(in srgb, var(--kw-s-color-state-danger) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-danger-soft); }
+.button[data-variant="plain"][data-tone="success"] { --button-fg: var(--kw-s-color-state-success); --button-border: color-mix(in srgb, var(--kw-s-color-state-success) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-success-soft); }
+.button[data-variant="plain"][data-tone="warning"] { --button-fg: var(--kw-s-color-state-warning); --button-border: color-mix(in srgb, var(--kw-s-color-state-warning) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-warning-soft); }
+.button[data-variant="plain"][data-tone="info"] { --button-fg: var(--kw-s-color-state-info); --button-border: color-mix(in srgb, var(--kw-s-color-state-info) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-info-soft); }
+
+.button[data-variant="text"] { --button-bg: transparent; --button-bg-hover: var(--kw-s-color-brand-soft); --button-bg-active: var(--kw-s-color-bg-selected); --button-fg: var(--kw-s-color-label-brand); --button-border: color-mix(in srgb, var(--kw-s-color-brand-fill) 50%, transparent); }
+.button[data-variant="text"][data-tone="danger"] { --button-fg: var(--kw-s-color-state-danger); --button-border: color-mix(in srgb, var(--kw-s-color-state-danger) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-danger-soft); }
+.button[data-variant="text"][data-tone="success"] { --button-fg: var(--kw-s-color-state-success); --button-border: color-mix(in srgb, var(--kw-s-color-state-success) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-success-soft); }
+.button[data-variant="text"][data-tone="warning"] { --button-fg: var(--kw-s-color-state-warning); --button-border: color-mix(in srgb, var(--kw-s-color-state-warning) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-warning-soft); }
+.button[data-variant="text"][data-tone="info"] { --button-fg: var(--kw-s-color-state-info); --button-border: color-mix(in srgb, var(--kw-s-color-state-info) 50%, transparent); --button-bg-hover: var(--kw-s-color-state-info-soft); }
+
+.button:hover { background: var(--button-bg-hover); }
+.button:active { background: var(--button-bg-active); }
+.button:focus-visible { outline: var(--kw-p-border-2) solid var(--button-ring); outline-offset: var(--kw-p-border-2); }
+.button:disabled,
+.button[aria-disabled="true"] { background: var(--kw-s-color-bg-sunken); color: var(--kw-s-color-label-disabled); border-color: var(--kw-s-color-border-l1); cursor: not-allowed; }
+.button[data-tone="danger"]:disabled,
+.button[data-tone="danger"][aria-disabled="true"] { background: color-mix(in srgb, var(--kw-s-color-state-danger) 50%, var(--kw-s-color-surface-panel)); border-color: color-mix(in srgb, var(--kw-s-color-state-danger) 50%, var(--kw-s-color-surface-panel)); color: var(--kw-s-color-label-on-brand); }
+.button[data-tone="success"]:disabled,
+.button[data-tone="success"][aria-disabled="true"] { background: color-mix(in srgb, var(--kw-s-color-state-success) 50%, var(--kw-s-color-surface-panel)); border-color: color-mix(in srgb, var(--kw-s-color-state-success) 50%, var(--kw-s-color-surface-panel)); color: var(--kw-s-color-label-on-brand); }
+.button[data-tone="warning"]:disabled,
+.button[data-tone="warning"][aria-disabled="true"] { background: color-mix(in srgb, var(--kw-s-color-state-warning) 50%, var(--kw-s-color-surface-panel)); border-color: color-mix(in srgb, var(--kw-s-color-state-warning) 50%, var(--kw-s-color-surface-panel)); color: var(--kw-s-color-label-on-brand); }
+.button[aria-busy="true"] { background: var(--button-bg-hover); }
+/* S41 标准 Button 补齐：图标/加载指示器/仅图标形态（只用令牌与相对单位，不写 px/hex） */
+.button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+}
+.button__icon > svg { inline-size: 100%; block-size: 100%; }
+.button__label { display: inline-block; }
+.button__spinner {
+  display: inline-flex;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: var(--kw-p-border-2) solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: button-spin var(--kw-s-motion-duration-slow) linear infinite;
+}
+.button[data-icon-only="true"] {
+  inline-size: var(--button-height);
+  padding-inline: 0;
+}
+@keyframes button-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .button__spinner { animation: none; }
+}

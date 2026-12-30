@@ -1,0 +1,41 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "switch",
+  "bucket": "frontend",
+  "kind": "components",
+  "side": "frontend",
+  "version": "0.2.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "index.ts 公开入口（跨包只从这里 import Switch 与类型，不 import 内部 src/）",
+    "createReactSwitchBinding(ReactApi) / toReactSwitchNode(React, node)（React 官方薄绑定，注入宿主 API、零框架静态 import）",
+    "Switch(props, content?): VNode（原生 input[type=checkbox][role=switch] 承担状态、Space 与表单提交；checkedLabel/uncheckedLabel 提供状态文案）",
+    "renderToHtml(node, options): string",
+    "h / cls / fragment / text / escapeHtml / assertProps",
+    "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
+    "appearance/look.css 由平台应用样式栈登记为 /assets/switch.css（与令牌/主题同栈加载，页面与预览不内联）"
+  ],
+  "dependencies": [],
+  "dependencyClosure": {
+    "policy": "self-contained-source-copy",
+    "runtime": "zero-platform-runtime",
+    "files": [
+      "src/runtime.ts",
+      "src/component.ts",
+      "src/bindings/react.ts"
+    ]
+  },
+  "thirdPartyDependencies": [],
+  "serializationProtocol": "01-html-serialize-v1",
+  "interactionModel": "原生 input[type=checkbox] + role=switch 承担切换、键盘与表单提交；零运行时",
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "本地按需 `npm run evidence`（report.json + 双视口截图，不入库）",
+    "verifiedAt": "2026-12-30",
+    "coveredBy": "npm run evidence（真实浏览器 + 双视口 + axe wcag2a/2aa/21aa/22aa + 截图）",
+    "knownGaps": []
+  },
+  "preview": {
+    "stories": "stories/switch.json"
+  }
+}

@@ -1,6 +1,7 @@
 // input 能力资产 · 声明式结构入口（拷源码来自 archive/legacy-platform/app-shell/A01_view/src/input.mjs）
 // A01 视图层 · Input 标准声明式 API（与 A10 input 清单/外观同源）
-//   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid }, content?)
+//   Input({ size, type, value, placeholder, label, hint, error, disabled, readonly, invalid, multiline }, content?)
+//   multiline=true 输出多行文本域（textarea），其余属性与单行输入一致。
 // 只产结构 VNode：类名与 data-* 由本入口统一输出；外观在 A10 look.css，交互行为由 A02 控制器负责。
 import { h } from './runtime.ts';
 import type { VNode } from './runtime.ts';
@@ -33,6 +34,7 @@ export interface InputProps {
   readonly?: boolean | undefined;
   invalid?: boolean | undefined;
   required?: boolean | undefined;
+  multiline?: boolean | undefined;
   autocomplete?: string | undefined;
   'aria-label'?: string | undefined;
   min?: number | string | undefined;
@@ -56,11 +58,14 @@ export interface InputBehaviorState {
 
 const PROPS: readonly string[] = [
   'type', 'size', 'value', 'placeholder', 'name', 'id', 'label', 'hint', 'error',
-  'disabled', 'readonly', 'invalid', 'required', 'autocomplete', 'aria-label', 'min', 'max', 'step',
+  'disabled', 'readonly', 'invalid', 'required', 'multiline', 'autocomplete', 'aria-label', 'min', 'max', 'step',
   'onChange', 'onBlur', 'onKeydown',
 ];
 const TYPES: readonly InputType[] = Object.freeze(['text', 'email', 'password', 'search', 'number', 'tel', 'url', 'date']);
 const SIZES: readonly InputSize[] = Object.freeze(['sm', 'md', 'lg']);
+
+let instanceCount = 0;
+function nextInstanceId(): number { instanceCount += 1; return instanceCount; }
 
 export function Input(props: InputProps = {}, content?: string | number): VNode {
   assertProps('Input', props, PROPS, { allowDataAria: true });
@@ -70,6 +75,7 @@ export function Input(props: InputProps = {}, content?: string | number): VNode 
   const disabled = pickBool('Input', 'disabled', props.disabled);
   const readonly = pickBool('Input', 'readonly', props.readonly);
   const required = pickBool('Input', 'required', props.required);
+  const multiline = pickBool('Input', 'multiline', props.multiline);
   const invalid = Boolean(props.invalid) || Boolean(props.error);
   const onChange = pickFn<NonNullable<InputProps['onChange']>>('Input', 'onChange', props.onChange);
   const onBlur = pickFn<NonNullable<InputProps['onBlur']>>('Input', 'onBlur', props.onBlur);
@@ -78,23 +84,19 @@ export function Input(props: InputProps = {}, content?: string | number): VNode 
   if (props.error !== undefined && typeof props.error !== 'string') throw new TypeError('Input 属性 error 必须是字符串');
   if (props.label !== undefined && typeof props.label !== 'string') throw new TypeError('Input 属性 label 必须是字符串');
   const state = disabled ? 'disabled' : readonly ? 'readonly' : invalid ? 'invalid' : 'default';
-  const id = props.id;
+  // 有可读标签就必须建立 label→field 关联：没传 id 时生成一个，否则读屏念不出字段名。
+  const id = props.id ?? (props.label ? `input-${nextInstanceId()}` : undefined);
   const hintId = id && props.hint ? `${id}-hint` : undefined;
   const errorId = id && props.error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   const value = props.value !== undefined ? props.value : content !== undefined && content !== null ? String(content) : '';
 
-  const field = h('input', {
+  const common = {
     class: 'input__field',
-    type,
     id,
     name: props.name,
-    value,
     placeholder: props.placeholder,
     autocomplete: props.autocomplete,
-    min: props.min,
-    max: props.max,
-    step: props.step,
     required: required || undefined,
     disabled: disabled || undefined,
     readonly: readonly || undefined,
@@ -105,11 +107,15 @@ export function Input(props: InputProps = {}, content?: string | number): VNode 
     onChange,
     onBlur,
     onKeydown,
-  });
+  };
+  // 多行文本域用 textarea 承载同一份值与校验语义；单行保持 input + type。
+  const field = multiline
+    ? h('textarea', { ...common, value })
+    : h('input', { ...common, type, value, min: props.min, max: props.max, step: props.step });
 
   return h(
     'div',
-    { class: 'input', 'data-size': size, 'data-state': state, 'data-invalid': invalid ? 'true' : 'false' },
+    { class: 'input', 'data-size': size, 'data-state': state, 'data-invalid': invalid ? 'true' : 'false', ...(multiline ? { 'data-multiline': 'true' } : {}) },
     [
       props.label ? h('label', { class: 'input__label', for: id }, props.label) : null,
       field,

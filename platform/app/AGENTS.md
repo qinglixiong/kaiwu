@@ -7,4 +7,4 @@
 - 应用与模块直接消费 `platform/frontend/**` 的公开契约，不建第二套 Shell 或令牌副本。
 - 用户通过 Kaiwu 创建的产品保持独立仓库，不成为本目录模块。
 - 改动前读 `platform/app/README.md`、[ADR-0076](../../platform/governance/decisions/adr/ADR-0076-Kaiwu统一平台单应用形态与五区前端基线.md)、[ADR-0077](../../platform/governance/decisions/adr/ADR-0077-Kaiwu三层边界-平台能力-统一应用骨架-业务模块.md)。
-- 需要验证时按需手动运行：`npm run check`、`npm test` 或受影响的最小子集，不是每次改完的默认步骤。
+- 需要验证时按需手动运行：`npm run check`、`npm run test:scope` / `npm run test:one <文件>`，或受影响的最小用例，不是每次改完的默认步骤。

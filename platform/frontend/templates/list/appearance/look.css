@@ -1,0 +1,150 @@
+/* template-list · 列表页骨架外观：只写区域顺序、间距与多端折叠，只消费驾驶舱令牌 */
+:where(.template-list) {
+  --tpl-gap: var(--kw-s-space-section);
+  --tpl-header-gap: var(--kw-s-space-field);
+  --tpl-toolbar-gap: var(--kw-s-space-inline);
+  --tpl-toolbar-padding: var(--kw-s-space-field) var(--kw-s-space-card);
+  --tpl-toolbar-bg: var(--kw-s-color-surface-panel);
+  --tpl-toolbar-border: var(--kw-s-color-border-l1);
+  --tpl-radius: var(--kw-s-radius-card);
+  --tpl-collection-gap: var(--kw-s-space-field);
+  --tpl-state-min: 220px;
+  --tpl-state-padding: var(--kw-s-space-section);
+  --tpl-state-bg: var(--kw-s-color-surface-raised);
+  --tpl-skeleton-bg: var(--kw-s-color-surface-sunken);
+  --tpl-skeleton-radius: var(--kw-s-radius-control);
+  --tpl-footer-gap: var(--kw-s-space-inline);
+  --tpl-footer-padding: var(--kw-s-space-field) var(--kw-s-space-card);
+  --tpl-footer-bg: var(--kw-s-color-surface-panel);
+  --tpl-footer-border: var(--kw-s-color-border-l1);
+  --tpl-danger: var(--kw-s-color-state-danger);
+}
+
+.template-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tpl-gap);
+  min-inline-size: 0;
+}
+
+.template-list__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tpl-header-gap);
+  min-inline-size: 0;
+}
+
+.template-list__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--tpl-toolbar-gap);
+  padding: var(--tpl-toolbar-padding);
+  background: var(--tpl-toolbar-bg);
+  border: var(--kw-s-border-hairline) solid var(--tpl-toolbar-border);
+  border-radius: var(--tpl-radius);
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+
+.template-list__collection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tpl-collection-gap);
+  min-inline-size: 0;
+}
+
+.template-list__collection > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.template-list__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tpl-footer-gap);
+  padding: var(--tpl-footer-padding);
+  background: var(--tpl-footer-bg);
+  border: var(--kw-s-border-hairline) solid var(--tpl-footer-border);
+  border-radius: var(--tpl-radius);
+  box-sizing: border-box;
+}
+
+.template-list__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kw-s-space-field);
+  inline-size: 100%;
+  min-block-size: var(--tpl-state-min);
+  padding: var(--tpl-state-padding);
+  text-align: center;
+  background: var(--tpl-state-bg);
+  border: var(--kw-s-border-hairline) dashed var(--tpl-toolbar-border);
+  border-radius: var(--tpl-radius);
+  box-sizing: border-box;
+}
+
+.template-list__state-title {
+  margin: 0;
+  font: var(--kw-s-weight-heading) var(--kw-s-font-title)/var(--kw-s-leading-title) var(--kw-s-font-family-text);
+  color: var(--kw-s-color-label-primary);
+}
+
+.template-list__state.is-danger .template-list__state-title {
+  color: var(--tpl-danger);
+}
+
+.template-list__state-desc {
+  margin: 0;
+  max-inline-size: 46ch;
+  font: var(--kw-s-weight-body) var(--kw-s-font-body)/var(--kw-s-leading-body) var(--kw-s-font-family-text);
+  color: var(--kw-s-color-label-secondary);
+}
+
+.template-list__state-action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kw-s-space-inline);
+}
+
+.template-list__skeleton {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--kw-s-space-section);
+  border-radius: var(--tpl-skeleton-radius);
+  background: var(--tpl-skeleton-bg);
+}
+
+.template-list__sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 手机：工具条单列堆叠，批量操作条固定底栏 */
+@media (max-width: 768px) {
+  .template-list {
+    gap: var(--kw-s-space-field);
+  }
+  .template-list__toolbar {
+    padding: var(--kw-s-space-field);
+  }
+  .template-list__toolbar > * {
+    flex: 1 1 100%;
+  }
+  .template-list[data-state="batch"] .template-list__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-shadow: var(--kw-s-shadow-2);
+  }
+}

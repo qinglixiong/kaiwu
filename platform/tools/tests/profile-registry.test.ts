@@ -43,7 +43,7 @@ interface BrokenCase {
 }
 
 const BROKEN_CASES: readonly BrokenCase[] = [
-  { name: 'schema 版本不认识', document: (id) => ({ ...validDocument(id), schema: 'kaiwu.profile/9' }), expected: /schema 必须是 kaiwu\.profile\/1/ },
+  { name: 'schema 版本不认识', document: (id) => ({ ...validDocument(id), schema: 'kaiwu.profile/9' }), expected: /schema 必须是 kaiwu\.profile\/2/ },
   { name: '缺字段', document: (id) => { const doc = validDocument(id); delete doc.includeGate; return doc; }, expected: /缺少字段：includeGate/ },
   { name: '未定义字段', document: (id) => ({ ...validDocument(id), capabilities: [] }), expected: /存在未定义字段：capabilities/ },
   { name: '字段类型错误', document: (id) => ({ ...validDocument(id), includeGate: 'yes' }), expected: /includeGate 必须是布尔值/ },
@@ -160,7 +160,7 @@ test('拒绝 id 与目录名不一致、目录缺 profile.json、kind 跨 Profil
 });
 
 test('JSON 语法错误给出文件与原因，而不是静默跳过', async () => {
-  await withProfilesRoot({ demo: '{ "schema": "kaiwu.profile/1", }' }, async (profilesRoot, repoRoot) => {
+  await withProfilesRoot({ demo: '{ "schema": "kaiwu.profile/2", }' }, async (profilesRoot, repoRoot) => {
     assert.throws(
       () => loadProfileDefinitions({ profilesRoot, repoRoot }),
       (error: unknown) => {

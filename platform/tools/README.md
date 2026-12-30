@@ -20,6 +20,8 @@
 | 能力目录投影 | `asset-catalog.ts` | 从 `资产版本清单.json` 和能力包元数据生成 `能力资产目录.json`；投影不可手工编辑 |
 | 组合诊断（手动） | `check-all.ts` | 手动诊断工具，不是门禁：固定只跑「密钥不入库 + 类型检查」两项（秒级）；旧 `--fast/--full/--files/--project/--scope` 参数忽略；其余检查按需显式调用 |
 | 文档检查 | `check-docs.ts` | 只查入口文档存在与 Markdown 相对链接；不限制新增文档、不做文件白名单、ADR 编号或权威登记表校验 |
+| 会话状态体检（只读） | `status.ts` | 一次输出分支与主线关系、脏工作区、未合并分支、登记表基线与处置提示；不联网、不改文件 |
+| 施工档提示（只读） | `diff-risk.ts` | 按改动面给出 T0–T3 建议档位与依据，供执行者对照，防止自评低估；是提示不是判定，不阻断、不进检查；T4 需人工判断 |
 | 主题权威检索 | `control-plane.ts` | 按任务文本只读匹配主题 owner；不再作为文档强制校验的依赖 |
 | 项目检查 | `check-projects.ts` | 对指定或全体已登记独立项目执行项目级检查 |
 | 资产一致性 | `check-gate.ts`、`check-capabilities.ts` | 检查资产目录、登记、来源、版本、契约面与可退出性 |
@@ -50,7 +52,7 @@ node platform/tools/create-product.ts --help
 node platform/tools/check-all.ts --list
 ```
 
-没有默认检查或自动门禁：`npm run check`、`npm test`、`npm run check:docs`、`npm run contracts:check` 与项目检查都是按需手动诊断；需要时按风险选最小相关命令。根 `package.json` 是 npm scripts 的唯一命令真源。
+没有默认检查或自动门禁：`npm run check`、`npm run test:scope`、`npm run check:docs`、`npm run contracts:check` 与项目检查都是按需手动诊断；需要时按风险选最小相关命令。根 `package.json` 是 npm scripts 的唯一命令真源。
 
 ## 权威与维护
 

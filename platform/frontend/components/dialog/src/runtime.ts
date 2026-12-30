@@ -211,7 +211,7 @@ function renderVNode(node: unknown, raw = false, options: SerializeOptions = {})
 /**
  * 把一个 VNode（或 VNode 数组、字符串）序列化为 HTML 字符串。
  * @param {object|string|Array} node
- * @param {{ eventHandlers?: 'error'|'omit', allowRawText?: boolean }} [options]
+ * @param [options] 序列化选项对象：eventHandlers 取 'error'|'omit'，allowRawText 为布尔值
  *   默认 eventHandlers='error'（带事件属性直接报错）、allowRawText=false（原始文本需可信声明）
  */
 export function renderToHtml(node: unknown, options: SerializeOptions = {}): string {

@@ -114,6 +114,7 @@ async function main(): Promise<void> {
         spriteSymbols: document.querySelectorAll('[data-kaiwu-sprite] symbol').length,
         glyphTexts: shell ? Array.from(shell.querySelectorAll('*')).filter((el) => el.children.length === 0 && /[▦▤▣◫＋☰◐▲✖×]/.test(el.textContent ?? '')).map((el) => el.textContent) : [],
         navRows: navRows.length,
+        primaryRows: navRows.filter((row) => row.getAttribute('data-depth') === '0').length,
         navIcons: navRows.filter((row) => row.querySelector('svg.kw-icon use[href^="#icon-"]')).length,
         tabs: tabs.length,
         tabIcons: tabs.filter((tab) => tab.querySelector('.kw-tab-main svg.kw-icon use[href^="#icon-"]')).length,
@@ -139,7 +140,8 @@ async function main(): Promise<void> {
     check('外壳与导航全部使用 SVG 图标', home.svgIcons >= 15 && home.navIcons === home.navRows, `svg=${home.svgIcons}, nav=${home.navIcons}/${home.navRows}`);
     check('内联 sprite 已注入且按需裁剪', home.spriteSymbols >= 10, String(home.spriteSymbols));
     check('Shell 内没有字符图标', home.glyphTexts.length === 0 && FORBIDDEN_GLYPHS.test(JSON.stringify(home.glyphTexts)) === false, JSON.stringify(home.glyphTexts));
-    check('五个模块导航与分区容器完整', home.navRows === 5 && home.sections === 1, `nav=${home.navRows}, sections=${home.sections}`);
+    // 导航模型允许子树内嵌分组（ADR-20261229），顶层模块固定五个，子项按声明展开。
+    check('五个模块导航与分区容器完整', home.primaryRows === 5 && home.navRows > home.primaryRows && home.sections === 1, `primary=${home.primaryRows}, nav=${home.navRows}, sections=${home.sections}`);
     check('标签结构与驾驶舱一致（nav/aria-current、关闭钮带按钮态、单标签隐藏关闭全部）', home.tabs === 1 && home.tabIcons === home.tabs && home.tabNav && !home.tabCloseClass?.includes('is-ghost') === false && home.closeAll && home.closeAllHidden === true, JSON.stringify({ tabs: home.tabs, tabIcons: home.tabIcons, tabNav: home.tabNav, tabCloseClass: home.tabCloseClass, closeAllHidden: home.closeAllHidden }));
     check('Bottom 每项状态都有图标和文字', home.bottomItems >= 4 && home.bottomIcons === home.bottomItems, `${home.bottomIcons}/${home.bottomItems}`);
     check('侧栏底部账号栏存在', home.accountBar);
@@ -161,7 +163,8 @@ async function main(): Promise<void> {
     await desktop.page.waitForTimeout(180);
     const navAfter = await navRow.evaluate((node) => ({ background: getComputedStyle(node).backgroundColor }));
     check('导航行带 is-ghost 且 hover 有背景反馈、移出后恢复', navBefore.cls.includes('is-ghost') && navHover.background !== navBefore.background && navBefore.background === 'rgba(0, 0, 0, 0)' && navAfter.background === navBefore.background, JSON.stringify({ navBefore, navHover, navAfter }));
-    check('导航行排版符合平台字号/行高/控件高', navBefore.fontSize === '13px' && parseFloat(navBefore.lineHeight) >= 19 && navBefore.height === '28px', JSON.stringify(navBefore));
+    // 导航按最复杂信息量取紧凑密度（cockpit-tokens README：行高 24、字号 caption、行内 1.25）。
+    check('导航行排版符合平台紧凑密度（caption 字号 / 24 行高）', navBefore.fontSize === '12px' && parseFloat(navBefore.lineHeight) >= 15 && navBefore.height === '24px', JSON.stringify(navBefore));
     const typography = await desktop.page.evaluate(() => {
       const pick = (selector: string) => {
         const node = document.querySelector(selector);
@@ -191,7 +194,7 @@ async function main(): Promise<void> {
       return { before, hover, changed: before !== hover };
     }
     const hoverTargets: Record<string, { before: string; hover: string; changed: boolean }> = {};
-    for (const [label, selector] of Object.entries({ topAction: '[data-top-action="theme"]', account: '.kw-account-trigger', railToggle: '#rail-toggle', primary: '#page .kw-btn.is-primary' })) {
+    for (const [label, selector] of Object.entries({ topAction: '[data-top-action="theme"]', account: '.kw-account-trigger', railToggle: '#rail-toggle', primary: '#page .button[data-variant="solid"]' })) {
       hoverTargets[label] = await hoverDelta(selector);
     }
     check('顶栏动作/账号/折叠键/页面主按钮均有 hover 反馈', Object.values(hoverTargets).every((item) => item.changed), JSON.stringify(hoverTargets));
@@ -267,9 +270,9 @@ async function main(): Promise<void> {
     const singleTab = await desktop.page.evaluate(() => ({
       tabs: document.querySelectorAll('.kw-tab').length,
       closeAllHidden: document.querySelector<HTMLElement>('#tab-close-all')?.hidden,
-      hash: location.hash,
+      url: location.pathname + location.search,
     }));
-    check('关闭全部标签后只剩当前页且关闭全部按钮隐藏', singleTab.tabs === 1 && singleTab.closeAllHidden === true && singleTab.hash.length > 2, JSON.stringify(singleTab));
+    check('关闭全部标签后只剩当前页且关闭全部按钮隐藏', singleTab.tabs === 1 && singleTab.closeAllHidden === true && singleTab.url.length > 2, JSON.stringify(singleTab));
     await desktop.page.click('#account-trigger');
     await desktop.page.waitForTimeout(120);
     const accountMenu = await desktop.page.evaluate(() => ({
@@ -283,18 +286,18 @@ async function main(): Promise<void> {
     const accountClosed = await desktop.page.evaluate(() => ({ hidden: document.querySelector<HTMLElement>('#account-menu')?.hidden, expanded: document.querySelector('#account-trigger')?.getAttribute('aria-expanded') }));
     check('Esc 关闭账号菜单并归还焦点', accountClosed.hidden === true && accountClosed.expanded === 'false', JSON.stringify(accountClosed));
 
-    // 4. 直达路由：hash 打开 Studio，刷新保持
+    // 4. 直达路由：目录路径打开 Studio（ADR-20261230 D4），刷新保持
     const deep = await openPage({ width: 1440, height: 900 });
-    await deep.page.goto(base + '/#/studio.start', { waitUntil: 'networkidle' });
+    await deep.page.goto(base + '/studio/start/', { waitUntil: 'networkidle' });
     await deep.page.waitForTimeout(700);
     const deepState = await deep.page.evaluate(() => ({
       title: document.title,
-      hash: location.hash,
+      url: location.pathname,
       activeNav: document.querySelector('.kw-nav-row.is-active')?.textContent?.trim(),
       activeTab: document.querySelector('.kw-tab.is-active .kw-tab-name')?.textContent,
       page: document.querySelector('#page')?.textContent ?? '',
     }));
-    check('直达 hash 路由首屏即打开目标页面', deepState.hash === '#/studio.start' && deepState.activeNav === '创建应用' && deepState.activeTab === '创建应用' && deepState.title.includes('创建应用') && deepState.page.includes('创建应用'), JSON.stringify(deepState));
+    check('直达目录路径首屏即打开目标页面', deepState.url === '/studio/start/' && deepState.activeNav === '创建应用' && deepState.activeTab === '创建应用' && deepState.title.includes('创建应用') && deepState.page.includes('创建应用'), JSON.stringify(deepState));
     await deep.page.reload({ waitUntil: 'networkidle' });
     await deep.page.waitForTimeout(700);
     const refreshed = await deep.page.evaluate(() => ({
@@ -382,58 +385,335 @@ async function main(): Promise<void> {
     const backdropClosed = await mobile.page.evaluate(() => ({ drawerOpen: document.querySelector('#nav-drawer')?.getAttribute('data-open') }));
     check('点击抽屉遮罩可关闭', backdropClosed.drawerOpen === 'false', JSON.stringify(backdropClosed));
 
-    // 7. 资产体验中心：按 manifest.preview 自动发现故事，iframe 平行展示与整页预览
-    await desktop.page.goto(base + '/#/assets.catalog', { waitUntil: 'networkidle' });
-    await desktop.page.waitForTimeout(900);
-    const gallery = await desktop.page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>('.showcase-card'));
-      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.showcase-frame iframe'));
-      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.showcase-frame'));
+    // 7. 资产体验中心：应用内工作台（六层分类 / 故事 / 多端 / 主题，界面内连续预览，不跳新标签）
+    await desktop.page.goto(base + '/assets/catalog/', { waitUntil: 'networkidle' });
+    await desktop.page.waitForTimeout(700);
+    const catalogLanding = await desktop.page.evaluate(() => ({
+      url: location.pathname,
+      overview: Boolean(document.querySelector('[data-aw-ov-root]')),
+      workbench: Boolean(document.querySelector('[data-aw-root]')),
+      shellEntry: Array.from(document.querySelectorAll<HTMLAnchorElement>('#page a[href]'))
+        .map((a) => a.getAttribute('href') ?? '')
+        .find((href) => href.includes('asset=console')) ?? '',
+    }));
+    check('资产中心目录路径落地为总览（不是工作台），并给出进入工作台的目录链接', catalogLanding.url === '/assets/catalog/' && catalogLanding.overview && !catalogLanding.workbench && catalogLanding.shellEntry.startsWith('/assets/catalog/?'), JSON.stringify(catalogLanding));
+    await desktop.page.locator('#page a[href*="asset=console"]').first().click();
+    await desktop.page.waitForSelector('[data-aw-root]');
+    await desktop.page.waitForTimeout(700);
+    const workbenchEntry = await desktop.page.evaluate(() => ({
+      url: location.pathname + location.search,
+      tabHref: document.querySelector('.kw-tab.is-active .kw-tab-main')?.getAttribute('href') ?? '',
+    }));
+    check('总览点外壳卡片即以目录路径进入工作台（标签链接同一拼法、不整页刷新）', workbenchEntry.url.startsWith('/assets/catalog/?asset=console') && workbenchEntry.tabHref.startsWith('/assets/catalog/?') && !workbenchEntry.tabHref.includes('#/'), JSON.stringify(workbenchEntry));
+    const workbench = await desktop.page.evaluate(() => {
+      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe'));
+      const labels = (key: string): string[] => Array.from(document.querySelectorAll<HTMLElement>(`[data-kw-tabs="${key}"] [data-kw-tabs-value]`)).map((el) => String(el.dataset.kwTabsLabel));
       return {
-        cards: cards.length,
+        root: Boolean(document.querySelector('[data-aw-root]')),
+        title: document.querySelector('[data-aw-story-title]')?.textContent ?? '',
+        meta: document.querySelector('[data-aw-story-meta]')?.textContent ?? '',
+        sketchSlots: document.querySelectorAll('.aw-sketch-slot, .aw-sketch-region, .aw-sketch-chip').length,
+        endLabels: labels('aw-end-mode'),
+        themeLabels: labels('aw-theme'),
         frames: frames.length,
         frameSrcs: frames.map((frame) => frame.getAttribute('src')),
-        links: links.map((link) => ({ href: link.getAttribute('href'), target: link.getAttribute('target') })),
+        blankLinks: document.querySelectorAll('a[target="_blank"]').length,
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    check('资产体验中心按 stories 自动渲染平行画廊（3 个 Console 故事）', gallery.cards === 3 && gallery.frames === 3 && gallery.frameSrcs.every((src) => src?.startsWith('/assets/preview/console?story=')) && gallery.links.every((link) => link.target === '_blank' && link.href?.startsWith('/assets/preview/console?story=')) && gallery.overflow <= 1, JSON.stringify(gallery));
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const ready = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?story='));
-      if (ready.length === 3 && (await Promise.all(ready.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell'))).catch(() => false)))).every(Boolean)) break;
-      await desktop.page.waitForTimeout(150);
-    }
-    const previewFrames = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?story='));
-    check('画廊 iframe 已加载独立预览宿主', previewFrames.length === 3 && (await Promise.all(previewFrames.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell')))))).every(Boolean), String(previewFrames.length));
-    const mobileFrame = previewFrames.find((frame) => frame.url().includes('story=mobile-drawer'));
-    if (mobileFrame) await mobileFrame.waitForFunction(() => document.querySelector('#rail-toggle')?.getAttribute('aria-label') === '打开导航', undefined, { timeout: 3000 }).catch(() => undefined);
-    const mobileFrameState = mobileFrame ? await mobileFrame.evaluate(() => ({
+    check(
+      '资产体验中心为应用内工作台：区域骨架说明 + 端/主题页签 + 默认三端并排、无新标签跳转',
+      workbench.root
+        && workbench.title.includes('五区布局总览')
+        && workbench.meta.includes('Shell v') && workbench.meta.includes('overview')
+        && workbench.sketchSlots >= 5
+        && workbench.endLabels.join(',') === '并排,桌面,平板,手机'
+        && workbench.themeLabels.join(',') === '浅色,深色'
+        && workbench.frames === 3
+        && workbench.frameSrcs.every((src) => typeof src === 'string' && src.startsWith('/assets/preview/console?story=overview&theme=light&end='))
+        && ['desktop', 'tablet', 'mobile'].every((end) => workbench.frameSrcs.some((src) => typeof src === 'string' && src.endsWith('end=' + end)))
+        && workbench.blankLinks === 0
+        && workbench.overflow <= 1,
+      JSON.stringify(workbench),
+    );
+    const waitPreviewFrames = async (expected: number, query = '') => {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        const ready = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?') && frame.url().includes(query));
+        if (ready.length === expected && (await Promise.all(ready.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell'))).catch(() => false)))).every(Boolean)) break;
+        await desktop.page.waitForTimeout(150);
+      }
+      return desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/console?') && frame.url().includes(query));
+    };
+    const previewFrames = await waitPreviewFrames(3);
+    check('工作台 iframe 已加载三端独立预览宿主', previewFrames.length === 3 && (await Promise.all(previewFrames.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.kw-shell')))))).every(Boolean), String(previewFrames.length));
+    const mobileOverview = previewFrames.find((frame) => frame.url().includes('story=overview') && frame.url().includes('end=mobile'));
+    if (mobileOverview) await mobileOverview.waitForFunction(() => document.querySelector('#rail')?.parentElement?.id === 'nav-drawer-panel', undefined, { timeout: 3000 }).catch(() => undefined);
+    const mobileOverviewState = mobileOverview ? await mobileOverview.evaluate(() => ({
       shell: document.querySelectorAll('.kw-shell').length,
       inDrawer: document.querySelector('#rail')?.parentElement?.id === 'nav-drawer-panel',
-      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
       width: window.innerWidth,
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     })) : null;
-    check('窄屏故事以 390 视口独立渲染并进入抽屉模式', mobileFrameState !== null && mobileFrameState.shell === 1 && mobileFrameState.inDrawer && mobileFrameState.toggleLabel === '打开导航' && mobileFrameState.width === 390 && mobileFrameState.overflow <= 1, JSON.stringify(mobileFrameState));
-    await shot(desktop.page, 'assets-showcase-1440x900.png');
+    check('并排手机端按 390 视口独立渲染并进入抽屉布局', mobileOverviewState !== null && mobileOverviewState.shell === 1 && mobileOverviewState.inDrawer && mobileOverviewState.width === 390 && mobileOverviewState.overflow <= 1, JSON.stringify(mobileOverviewState));
+    await desktop.page.waitForTimeout(900);
+    await shot(desktop.page, 'assets-workbench-multi-1440x900.png');
 
-    await desktop.page.goto(base + '/assets/preview/console?story=overview&theme=light', { waitUntil: 'networkidle' });
-    await desktop.page.waitForTimeout(400);
-    check('整页预览路由直接渲染完整独立 Console 页面', (await desktop.page.locator('.kw-shell').count()) === 1 && (await desktop.page.locator('.kw-rail').count()) === 1);
-    const previewNav = desktop.page.locator('.kw-nav-row[data-route]:not(.is-active)').first();
-    const beforeNav = await previewNav.evaluate((node) => ({ bg: getComputedStyle(node).backgroundColor, cls: node.className }));
-    await previewNav.hover();
-    await desktop.page.waitForTimeout(150);
-    const hoverNav = await previewNav.evaluate((node) => getComputedStyle(node).backgroundColor);
-    check('预览宿主内的导航行同样具备 hover 状态反馈', beforeNav.cls.includes('is-ghost') && hoverNav !== beforeNav.bg, JSON.stringify({ beforeNav, hoverNav }));
-    await desktop.page.click('[data-top-action="theme"]');
-    await desktop.page.waitForTimeout(200);
-    const previewDark = await desktop.page.evaluate(() => ({ theme: document.documentElement.dataset.theme, label: document.querySelector('[data-top-action="theme"] .kw-toolbar-label')?.textContent, pressed: document.querySelector('[data-top-action="theme"]')?.getAttribute('aria-pressed') }));
-    check('预览宿主主题按钮可在浅色/深色间切换', previewDark.theme === 'cockpit-dark' && previewDark.label === '浅色' && previewDark.pressed === 'true', JSON.stringify(previewDark));
-    await shot(desktop.page, 'assets-preview-console-dark-1440x900.png');
-    await desktop.page.goto(base + '/assets/preview/console?story=overview&theme=light', { waitUntil: 'networkidle' });
+    const tabCountBeforeTheme = await desktop.page.locator('.kw-tab').count();
+    await desktop.page.click('[data-kw-tabs="aw-theme"] [data-kw-tabs-value="dark"]');
     await desktop.page.waitForTimeout(300);
-    await shot(desktop.page, 'assets-preview-console-light-1440x900.png');
+    await waitPreviewFrames(3, 'theme=dark');
+    const darkState = await desktop.page.evaluate(() => ({
+      url: location.pathname + location.search,
+      tabCount: document.querySelectorAll('.kw-tab').length,
+      tabHref: document.querySelector('.kw-tab.is-active .kw-tab-main')?.getAttribute('href'),
+      srcs: Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe')).map((frame) => frame.getAttribute('src')),
+      selected: document.querySelector('[data-kw-tabs="aw-theme"] [data-kw-tabs-value="dark"]')?.getAttribute('aria-selected'),
+    }));
+    check(
+      '工作台内切深色：原位刷新预览、URL 与当前标签同步且不复制标签',
+      darkState.selected === 'true'
+        && darkState.srcs.length === 3
+        && darkState.srcs.every((src) => typeof src === 'string' && src.includes('theme=dark'))
+        && darkState.url.includes('theme=dark')
+        && (darkState.tabHref ?? '').startsWith('/assets/catalog/?')
+        && (darkState.tabHref ?? '').includes('asset=console')
+        && (darkState.tabHref ?? '').includes('theme=dark')
+        && darkState.tabCount === tabCountBeforeTheme,
+      JSON.stringify(darkState),
+    );
+    await desktop.page.evaluate(async () => {
+      const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe'));
+      await Promise.all(frames.map((frame) => new Promise<void>((resolve) => {
+        const win = frame.contentWindow;
+        if (!win) { resolve(); return; }
+        win.requestAnimationFrame(() => win.requestAnimationFrame(() => setTimeout(resolve, 300)));
+      })));
+    });
+    await desktop.page.waitForTimeout(600);
+    await shot(desktop.page, 'assets-workbench-dark-1440x900.png');
+
+    await desktop.page.click('[data-kw-tabs="aw-end-mode"] [data-kw-tabs-value="mobile"]');
+    await desktop.page.waitForTimeout(300);
+    const singleEnd = await waitPreviewFrames(1, 'story=overview&theme=dark&end=mobile');
+    const singleState = await desktop.page.evaluate(() => ({
+      url: location.pathname + location.search,
+      frames: document.querySelectorAll('.aw-frame').length,
+      src: document.querySelector<HTMLIFrameElement>('.aw-frame iframe')?.getAttribute('src'),
+      selected: document.querySelector('[data-kw-tabs="aw-end-mode"] [data-kw-tabs-value="mobile"]')?.getAttribute('aria-selected'),
+    }));
+    check('工作台内切单端手机：只渲染手机端且 URL 同步', singleEnd.length === 1 && singleState.frames === 1 && singleState.selected === 'true' && singleState.url.includes('ends=mobile') && (singleState.src ?? '').includes('story=overview&theme=dark&end=mobile'), JSON.stringify(singleState));
+
+    // 故事切换走主导航子树（外壳 → console → 手机抽屉导航），与应用外壳同一套导航模型。
+    const expandNavGroup = async (id: string): Promise<void> => {
+      const row = desktop.page.locator(`[data-group="${id}"]`).first();
+      if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+      await desktop.page.waitForTimeout(200);
+    };
+    await expandNavGroup('assets.cat.app-shell');
+    await expandNavGroup('assets.asset.console');
+    await desktop.page.click('[data-nav="assets.story.console.mobile-drawer"]');
+    await desktop.page.waitForTimeout(400);
+    const drawerFrames = await waitPreviewFrames(1, 'story=mobile-drawer');
+    const drawerFrame = drawerFrames.find((frame) => frame.url().includes('story=mobile-drawer'));
+    if (drawerFrame) await drawerFrame.waitForFunction(() => document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open === 'true', undefined, { timeout: 3000 }).catch(() => undefined);
+    const drawerState = drawerFrame ? await drawerFrame.evaluate(() => ({
+      width: window.innerWidth,
+      open: document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open,
+      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
+      shell: document.querySelectorAll('.kw-shell').length,
+    })) : null;
+    const storySwitch = await desktop.page.evaluate(() => ({
+      title: document.querySelector('[data-aw-story-title]')?.textContent,
+      url: location.pathname + location.search,
+      tabHref: document.querySelector('.kw-tab.is-active .kw-tab-main')?.getAttribute('href'),
+      activeNav: document.querySelector('.kw-nav-row[aria-current="page"]')?.getAttribute('data-nav'),
+    }));
+    check(
+      '工作台内切手机抽屉故事：默认展开抽屉、标题与 URL/标签原位同步',
+      drawerState !== null && drawerState.width === 390 && drawerState.open === 'true' && drawerState.toggleLabel === '关闭导航' && drawerState.shell === 1
+        && storySwitch.title === '手机抽屉导航' && storySwitch.activeNav === 'assets.story.console.mobile-drawer'
+        && storySwitch.url === '/assets/catalog/?asset=console&story=mobile-drawer'
+        && storySwitch.tabHref === '/assets/catalog/?asset=console&story=mobile-drawer',
+      JSON.stringify({ drawerState, storySwitch }),
+    );
+    await shot(desktop.page, 'assets-workbench-mobile-drawer-1440x900.png');
+
+    await desktop.page.reload({ waitUntil: 'networkidle' });
+    await desktop.page.waitForSelector('[data-aw-root]');
+    await desktop.page.waitForTimeout(700);
+    const restored = await desktop.page.evaluate(() => ({
+      title: document.querySelector('[data-aw-story-title]')?.textContent,
+      frames: document.querySelectorAll('.aw-frame').length,
+      src: document.querySelector<HTMLIFrameElement>('.aw-frame iframe')?.getAttribute('src'),
+      pressed: document.querySelector('[data-kw-tabs="aw-end-mode"] [data-kw-tabs-value="mobile"]')?.getAttribute('aria-selected'),
+    }));
+    check('刷新工作台保持故事/端/主题原位', restored.title === '手机抽屉导航' && restored.frames === 1 && restored.pressed === 'true' && (restored.src ?? '').includes('story=mobile-drawer&theme=light&end=mobile'), JSON.stringify(restored));
+
+    await desktop.page.setViewportSize({ width: 390, height: 844 });
+    await desktop.page.goto(base + '/assets/preview/console?story=mobile-drawer&theme=light&end=mobile', { waitUntil: 'networkidle' });
+    await desktop.page.waitForTimeout(500);
+    const standalone = await desktop.page.evaluate(() => ({
+      shell: document.querySelectorAll('.kw-shell').length,
+      width: window.innerWidth,
+      open: document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open,
+      toggleLabel: document.querySelector('#rail-toggle')?.getAttribute('aria-label'),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    check('独立预览宿主（内部调试入口）按端与故事渲染手机抽屉并默认展开', standalone.shell === 1 && standalone.width === 390 && standalone.open === 'true' && standalone.toggleLabel === '关闭导航' && standalone.overflow <= 1, JSON.stringify(standalone));
+
+    // 8. topnav 已注册布局资产：资产中心三端预览 + 顶栏分组菜单 + 手机抽屉
+    await desktop.page.setViewportSize({ width: 1440, height: 900 });
+    const waitTopnavFrames = async (expected: number, query = '') => {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        const ready = desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/topnav?') && frame.url().includes(query));
+        if (ready.length === expected && (await Promise.all(ready.map((frame) => frame.evaluate(() => Boolean(document.querySelector('.tn-shell'))).catch(() => false)))).every(Boolean)) break;
+        await desktop.page.waitForTimeout(150);
+      }
+      return desktop.page.frames().filter((frame) => frame.url().includes('/assets/preview/topnav?') && frame.url().includes(query));
+    };
+    const settleTopnavFrames = async () => {
+      await desktop.page.evaluate(async () => {
+        const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>('.aw-frame iframe'));
+        await Promise.all(frames.map((frame) => new Promise<void>((resolve) => {
+          const win = frame.contentWindow;
+          if (!win) { resolve(); return; }
+          win.requestAnimationFrame(() => win.requestAnimationFrame(() => setTimeout(resolve, 300)));
+        })));
+      });
+      await desktop.page.waitForTimeout(600);
+    };
+    await desktop.page.goto(base + '/assets/catalog/?asset=topnav&story=overview&theme=light', { waitUntil: 'networkidle' });
+    await desktop.page.waitForSelector('[data-aw-root]');
+    const topnavFrames = await waitTopnavFrames(3, 'story=overview');
+    const topnavFrameState = await Promise.all(topnavFrames.map((frame) => frame.evaluate(() => ({
+      src: location.pathname + location.search,
+      shell: Boolean(document.querySelector('.tn-shell')),
+      rail: Boolean(document.querySelector('.kw-rail')),
+      tabs: Boolean(document.querySelector('.kw-tabbar')),
+      bottom: Boolean(document.querySelector('.kw-bottom-wrap')),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    })).catch(() => null)));
+    check(
+      '资产中心 topnav 三端故事可预览：顶栏壳无侧栏/标签带/底栏且无横向溢出',
+      topnavFrames.length === 3
+        && topnavFrameState.every((state) => state !== null && state.shell && !state.rail && !state.tabs && !state.bottom && state.overflow <= 1)
+        && ['end=desktop', 'end=tablet', 'end=mobile'].every((end) => topnavFrameState.some((state) => state !== null && state.src.includes(end))),
+      JSON.stringify(topnavFrameState),
+    );
+    await settleTopnavFrames();
+    await shot(desktop.page, 'assets-workbench-topnav-1440x900.png');
+
+    await expandNavGroup('assets.cat.app-shell');
+    await expandNavGroup('assets.asset.topnav');
+    await desktop.page.click('[data-nav="assets.story.topnav.navigation-menu"]');
+    const topnavMenuFrames = await waitTopnavFrames(2, 'story=navigation-menu');
+    const topnavMenuState = await Promise.all(topnavMenuFrames.map((frame) => frame.evaluate(() => ({
+      trigger: document.querySelector('[data-tn-menu-trigger][aria-expanded="true"]')?.textContent?.trim() ?? '',
+      panelOpen: document.querySelector('[data-tn-menu-trigger]')?.parentElement?.querySelector<HTMLElement>('.tn-menu-panel')?.hidden === false,
+      states: document.querySelectorAll('.is-planned, .is-disabled').length,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    })).catch(() => null)));
+    check(
+      '工作台 topnav 分组菜单故事在桌面/平板渲染，展开态与规划/禁用项可见',
+      topnavMenuFrames.length === 2 && topnavMenuState.every((state) => state !== null && state.trigger.includes('资产') && state.panelOpen && state.states >= 2 && state.overflow <= 1),
+      JSON.stringify(topnavMenuState),
+    );
+    await settleTopnavFrames();
+    await shot(desktop.page, 'assets-workbench-topnav-menu-1440x900.png');
+
+    await desktop.page.click('[data-nav="assets.story.topnav.mobile-drawer"]');
+    const topnavDrawerFrames = await waitTopnavFrames(1, 'story=mobile-drawer');
+    const topnavDrawerFrame = topnavDrawerFrames[0];
+    if (topnavDrawerFrame) await topnavDrawerFrame.waitForFunction(() => document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open === 'true', undefined, { timeout: 3000 }).catch(() => undefined);
+    const topnavDrawerState = topnavDrawerFrame ? await topnavDrawerFrame.evaluate(() => ({
+      width: window.innerWidth,
+      open: document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open,
+      desktopNavHidden: getComputedStyle(document.querySelector('.tn-nav') as Element).display === 'none',
+      toggleVisible: (document.querySelector('#nav-toggle') as HTMLElement | null)?.offsetParent !== null,
+      links: document.querySelectorAll('#nav-drawer-panel .kw-nav-row[data-route]').length,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    })) : null;
+    check(
+      '工作台 topnav 手机抽屉故事按 390 宽默认展开，主导航移入抽屉',
+      topnavDrawerFrames.length === 1 && topnavDrawerState !== null && topnavDrawerState.width === 390 && topnavDrawerState.open === 'true' && topnavDrawerState.desktopNavHidden && topnavDrawerState.toggleVisible && topnavDrawerState.links >= 5 && topnavDrawerState.overflow <= 1,
+      JSON.stringify(topnavDrawerState),
+    );
+    await settleTopnavFrames();
+    await shot(desktop.page, 'assets-workbench-topnav-mobile-drawer-1440x900.png');
+
+    // 9. 统一应用按项目切布局：/?layout=topnav 桌面顶栏主导航，无侧栏；390 宽主导航进抽屉
+    await desktop.page.goto(base + '/assets/catalog/?layout=topnav', { waitUntil: 'networkidle' });
+    await desktop.page.waitForSelector('[data-shell-layout="topnav"]');
+    await desktop.page.waitForSelector('[data-aw-ov-root]');
+    await desktop.page.waitForTimeout(400);
+    const liveTopnavDesktop = await desktop.page.evaluate(() => {
+      const nav = document.querySelector('#nav-main') as HTMLElement | null;
+      const toggle = document.querySelector('#nav-toggle') as HTMLElement | null;
+      return {
+        shell: document.querySelectorAll('.tn-shell').length,
+        rails: document.querySelectorAll('.kw-rail').length,
+        tabs: document.querySelectorAll('.kw-tabbar').length,
+        bottom: document.querySelectorAll('.kw-bottom-wrap').length,
+        navVisible: nav !== null && nav.offsetParent !== null,
+        navLinks: nav ? nav.querySelectorAll('.kw-nav-row[data-route]').length : 0,
+        activeGroup: document.querySelector('#nav-main [data-group][class*="has-active"]')?.getAttribute('data-group') ?? '',
+        toggleVisible: toggle !== null && toggle.offsetParent !== null,
+        activeNav: document.querySelector('#nav-main .kw-nav-row[aria-current="page"]')?.getAttribute('data-route'),
+        pageReady: Boolean(document.querySelector('[data-aw-ov-root]')),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    check(
+      '统一应用切 topnav 桌面端：主导航位于顶栏、无侧栏/标签带/底栏，当前路由高亮',
+      liveTopnavDesktop.shell === 1 && liveTopnavDesktop.rails === 0 && liveTopnavDesktop.tabs === 0 && liveTopnavDesktop.bottom === 0
+        && liveTopnavDesktop.navVisible && liveTopnavDesktop.navLinks === 4 && !liveTopnavDesktop.toggleVisible
+        && liveTopnavDesktop.activeGroup === 'nav.assets' && liveTopnavDesktop.pageReady && liveTopnavDesktop.overflow <= 1,
+      JSON.stringify(liveTopnavDesktop),
+    );
+    await desktop.page.waitForTimeout(400);
+    await shot(desktop.page, 'app-topnav-desktop-1440x900.png');
+
+    await desktop.page.click('#account-trigger');
+    await desktop.page.waitForTimeout(150);
+    const topnavAccountMenu = await desktop.page.evaluate(() => {
+      const menu = document.querySelector<HTMLElement>('#account-menu');
+      const rect = menu?.getBoundingClientRect();
+      return {
+        hidden: menu?.hidden ?? true,
+        expanded: document.querySelector('#account-trigger')?.getAttribute('aria-expanded'),
+        width: Math.round(rect?.width ?? 0),
+        height: Math.round(rect?.height ?? 0),
+        inViewport: rect ? rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight : false,
+        items: menu?.querySelectorAll('[role="menuitem"]').length ?? 0,
+      };
+    });
+    check('顶栏账号菜单可展开且完整落在视口内', topnavAccountMenu.hidden === false && topnavAccountMenu.expanded === 'true' && topnavAccountMenu.items === 2 && topnavAccountMenu.width > 100 && topnavAccountMenu.height > 40 && topnavAccountMenu.inViewport, JSON.stringify(topnavAccountMenu));
+    await desktop.page.keyboard.press('Escape');
+
+    await desktop.page.setViewportSize({ width: 390, height: 844 });
+    await desktop.page.goto(base + '/assets/catalog/?layout=topnav', { waitUntil: 'networkidle' });
+    await desktop.page.waitForSelector('[data-shell-layout="topnav"]');
+    await desktop.page.waitForTimeout(400);
+    await desktop.page.click('#nav-toggle');
+    await desktop.page.waitForTimeout(350);
+    const liveTopnavMobile = await desktop.page.evaluate(() => ({
+      width: window.innerWidth,
+      open: document.querySelector<HTMLElement>('#nav-drawer')?.dataset.open,
+      desktopNavHidden: getComputedStyle(document.querySelector('.tn-nav') as Element).display === 'none',
+      toggleVisible: (document.querySelector('#nav-toggle') as HTMLElement | null)?.offsetParent !== null,
+      toggleLabel: document.querySelector('#nav-toggle')?.getAttribute('aria-label'),
+      drawerLinks: document.querySelectorAll('#nav-drawer-panel .kw-nav-row[data-route]').length,
+      rails: document.querySelectorAll('.kw-rail').length,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    }));
+    check(
+      '统一应用切 topnav 手机端：顶栏只留菜单按钮，主导航进入抽屉可开关',
+      liveTopnavMobile.width === 390 && liveTopnavMobile.open === 'true' && liveTopnavMobile.desktopNavHidden && liveTopnavMobile.toggleVisible
+        && liveTopnavMobile.toggleLabel === '关闭主导航' && liveTopnavMobile.drawerLinks >= 4 && liveTopnavMobile.rails === 0 && liveTopnavMobile.overflow <= 1,
+      JSON.stringify(liveTopnavMobile),
+    );
+    await shot(desktop.page, 'app-topnav-mobile-drawer-390x844.png');
+    await desktop.page.setViewportSize({ width: 1440, height: 900 });
 
     check('浏览器控制台与页面无错误', consoleErrors.length === 0, JSON.stringify(consoleErrors));
 

@@ -1,0 +1,16 @@
+{
+  "schema": "kaiwu.brand/1",
+  "id": "kaiwu",
+  "name": "开物",
+  "internationalName": "Kaiwu",
+  "fullName": "开物 Kaiwu",
+  "mark": {
+    "iconId": "layout-grid",
+    "description": "平台品牌标识图标"
+  },
+  "shell": {
+    "homeRoute": "workspace.overview",
+    "railTitle": "开物 · 本地",
+    "projectSwitcherLabel": "开物 · 本地"
+  }
+}

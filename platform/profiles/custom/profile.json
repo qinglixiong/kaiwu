@@ -1,7 +1,7 @@
 {
-  "schema": "kaiwu.profile/1",
+  "schema": "kaiwu.profile/2",
   "id": "custom",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "templateId": "custom",
   "templateVersion": "1.3.0",
   "templateRoot": "templates/profiles/custom",

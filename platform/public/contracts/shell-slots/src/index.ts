@@ -1,0 +1,569 @@
+/**
+ * 标准语义槽位契约（kaiwu.shell-slots/1）的纯字典、布局声明校验、区域绑定解析与切壳预检。
+ * 语义槽位跨项目/布局固定；物理区域与呈现形态由布局声明，绑定进区域，不进入槽位名称。
+ */
+export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/1' as const;
+
+export const SHELL_SLOT_GROUPS = ['global', 'navigation', 'content'] as const;
+export type ShellSlotGroup = (typeof SHELL_SLOT_GROUPS)[number];
+
+export interface ShellSlotGroupDefinition {
+  id: ShellSlotGroup;
+  label: string;
+  description: string;
+}
+
+export const SHELL_GROUP_DEFINITIONS: readonly ShellSlotGroupDefinition[] = Object.freeze([
+  { id: 'global', label: '全局', description: '跨页面的全局入口与顶层容器' },
+  { id: 'navigation', label: '导航', description: '主导航树、顶栏全局动作与页面标签' },
+  { id: 'content', label: '内容', description: '当前页面的页头、主内容、详情与底栏状态' },
+]);
+
+export interface ShellSlotDefinition {
+  id: ShellSlotId;
+  group: ShellSlotGroup;
+  label: string;
+  description: string;
+  /** 平台底线槽位：布局必须 provided，或显式 degraded 到最终 provided 的槽位。 */
+  baseline: boolean;
+  order: number;
+}
+
+export const SHELL_SLOT_IDS = [
+  'project-switcher',
+  'brand',
+  'notifications',
+  'user-menu',
+  'overlay',
+  'primary-nav',
+  'topbar',
+  'tabs',
+  'page-header',
+  'main',
+  'detail-panel',
+  'footer',
+] as const;
+export type ShellSlotId = (typeof SHELL_SLOT_IDS)[number];
+
+export const SHELL_SLOT_DEFINITIONS: readonly ShellSlotDefinition[] = Object.freeze([
+  { id: 'project-switcher', group: 'global', label: '项目切换', description: '项目切换入口与当前项目标识', baseline: true, order: 10 },
+  { id: 'brand', group: 'global', label: '品牌标识', description: '产品名称、标识与入口', baseline: true, order: 20 },
+  { id: 'notifications', group: 'global', label: '通知', description: '消息与通知入口（可选增强）', baseline: false, order: 30 },
+  { id: 'user-menu', group: 'global', label: '用户菜单', description: '账号入口：头像/身份、「设置」与退出登录', baseline: true, order: 40 },
+  { id: 'overlay', group: 'global', label: '浮层', description: '弹窗、提示、抽屉与设置模态框等顶层浮层容器', baseline: true, order: 50 },
+  { id: 'primary-nav', group: 'navigation', label: '主导航', description: '模块与页面导航树（固定语义，不限定视觉位置与形态）', baseline: true, order: 10 },
+  { id: 'topbar', group: 'navigation', label: '顶栏', description: '全局操作区（主题、折叠、工具入口）', baseline: true, order: 20 },
+  { id: 'tabs', group: 'navigation', label: '页签', description: '已打开页面标签条与关闭动作（可选增强）', baseline: false, order: 30 },
+  { id: 'page-header', group: 'content', label: '页头', description: '页面标题、面包屑与页面级动作区', baseline: true, order: 10 },
+  { id: 'main', group: 'content', label: '主内容', description: '当前页面的主内容容器（必填槽位）', baseline: true, order: 20 },
+  { id: 'detail-panel', group: 'content', label: '右侧详情', description: '右栏/抽屉式详情面板（可选增强）', baseline: false, order: 30 },
+  { id: 'footer', group: 'content', label: '底栏', description: '状态信息与版本等底栏内容（可选增强）', baseline: false, order: 40 },
+]);
+
+const SLOT_BY_ID: Readonly<Record<ShellSlotId, ShellSlotDefinition>> = Object.freeze(
+  Object.fromEntries(SHELL_SLOT_DEFINITIONS.map((definition) => [definition.id, definition])) as Record<ShellSlotId, ShellSlotDefinition>,
+);
+
+export const BASELINE_SLOTS: readonly ShellSlotId[] = Object.freeze(SHELL_SLOT_DEFINITIONS.filter((item) => item.baseline).map((item) => item.id));
+
+export const SHELL_FEATURES = [
+  'rail-collapse',
+  'drawer',
+  'tabs',
+  'project-switcher',
+  'right-overlay',
+  'bottom-status',
+  'theme-toggle',
+  'dock-bar',
+  'flush-layout',
+  'keyboard-shortcuts',
+  'motion-reduce',
+  'settings-center',
+] as const;
+export type ShellFeatureId = (typeof SHELL_FEATURES)[number];
+export const BASELINE_FEATURES: readonly ShellFeatureId[] = Object.freeze(['theme-toggle', 'motion-reduce', 'settings-center']);
+
+export const SHELL_CAPABILITY_STATES = ['provided', 'degraded', 'unsupported'] as const;
+export type ShellCapabilityState = (typeof SHELL_CAPABILITY_STATES)[number];
+
+export const SHELL_BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
+export type ShellBreakpoint = (typeof SHELL_BREAKPOINTS)[number];
+
+export const SHELL_REGION_ROLES = ['side', 'header', 'tabs', 'content', 'footer', 'overlay', 'drawer', 'custom'] as const;
+export type ShellRegionRole = (typeof SHELL_REGION_ROLES)[number];
+
+/** 区域角色在框架里的排布语义：所有外壳共用一套读法，展示层不必为每套外壳写特例。
+ *  - layer：inline 参与主排列占一格；floating 叠在主排列之上。
+ *  - axis：inline 区域的走向；column 独占一列并纵向铺满，row 与同类区域依次堆叠。
+ *  - edge：贴哪条边；start 为阅读起点一侧，end 为末端一侧。
+ */
+export interface ShellRegionRolePlacement {
+  layer: 'inline' | 'floating';
+  axis?: 'column' | 'row';
+  edge: 'start' | 'end';
+}
+
+export const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, ShellRegionRolePlacement>> = Object.freeze({
+  side: { layer: 'inline', axis: 'column', edge: 'start' },
+  header: { layer: 'inline', axis: 'row', edge: 'start' },
+  tabs: { layer: 'inline', axis: 'row', edge: 'start' },
+  content: { layer: 'inline', axis: 'row', edge: 'start' },
+  footer: { layer: 'inline', axis: 'row', edge: 'start' },
+  overlay: { layer: 'floating', edge: 'end' },
+  drawer: { layer: 'floating', edge: 'start' },
+  custom: { layer: 'inline', axis: 'row', edge: 'start' },
+} as Record<ShellRegionRole, ShellRegionRolePlacement>);
+
+export const SHELL_ADAPTER_KINDS = ['native', 'web-component', 'iframe'] as const;
+export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
+
+export interface ShellRegionDefinition {
+  id: string;
+  label: string;
+  role: ShellRegionRole;
+  description?: string;
+}
+
+/** 槽位落到某个物理区域时的呈现形态由布局定义；页面与业务模块不感知。 */
+export interface ShellSlotPlacement {
+  region: string;
+  presentation: string;
+  order?: number;
+}
+
+export interface ShellSlotBinding {
+  default: ShellSlotPlacement;
+  desktop?: ShellSlotPlacement;
+  tablet?: ShellSlotPlacement;
+  mobile?: ShellSlotPlacement;
+}
+
+export type ShellDegradationMode = 'inline' | 'replace';
+
+export interface ShellDegradation {
+  target: string;
+  mode: ShellDegradationMode;
+}
+
+export interface ShellSlotCapability {
+  state: ShellCapabilityState;
+  degradation?: ShellDegradation;
+  binding?: ShellSlotBinding;
+}
+
+export interface ShellFeatureCapability {
+  state: ShellCapabilityState;
+  degradation?: ShellDegradation;
+}
+
+export interface ShellLayoutDeclaration {
+  schema: 'kaiwu.shell-slots/1';
+  layout: string;
+  version: string;
+  title: string;
+  description?: string;
+  adapter?: ShellAdapterKind;
+  regions: readonly ShellRegionDefinition[];
+  slots: Readonly<Record<ShellSlotId, ShellSlotCapability>>;
+  features: Readonly<Record<ShellFeatureId, ShellFeatureCapability>>;
+}
+
+export interface ShellContractValidationResult {
+  ok: boolean;
+  errors: readonly string[];
+}
+
+export interface ShellPageRequirement {
+  id: string;
+  title?: string;
+  requires?: readonly ShellSlotId[];
+  requiresFeatures?: readonly string[];
+}
+
+export interface ShellProjectProfile {
+  id?: string;
+  layout: string;
+  pages: readonly ShellPageRequirement[];
+}
+
+export interface ShellPreflightDiagnostic {
+  code: 'unknown-slot' | 'unsupported-slot' | 'unknown-feature' | 'unsupported-feature' | 'invalid-profile';
+  pageId?: string;
+  item: string;
+  message: string;
+}
+
+export interface ShellPreflightWarning {
+  code: 'degraded-slot' | 'degraded-feature';
+  pageId?: string;
+  item: string;
+  target: string;
+  message: string;
+}
+
+export interface ShellPreflightResult {
+  ok: boolean;
+  layout: string;
+  diagnostics: readonly ShellPreflightDiagnostic[];
+  warnings: readonly ShellPreflightWarning[];
+}
+
+export interface ResolvedShellSlot {
+  slot: ShellSlotId;
+  state: ShellCapabilityState;
+  /** 最终提供实际承载的槽位；unsupported 或断链时为 null。 */
+  resolvedSlot: ShellSlotId | null;
+  /** 解析链，含初始槽位；显式降级时长度大于 1。 */
+  chain: readonly ShellSlotId[];
+}
+
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
+function isSlotId(value: unknown): value is ShellSlotId {
+  return typeof value === 'string' && (SHELL_SLOT_IDS as readonly string[]).includes(value);
+}
+
+function isFeatureId(value: unknown): value is ShellFeatureId {
+  return typeof value === 'string' && (SHELL_FEATURES as readonly string[]).includes(value);
+}
+
+export function shellSlotDefinition(slot: ShellSlotId): ShellSlotDefinition {
+  return SLOT_BY_ID[slot];
+}
+
+function validateDegradation(value: unknown, at: string, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`${at} 必须是对象`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'target' && key !== 'mode') errors.push(`${at}.${key} 不是允许的字段`);
+  }
+  if (typeof value.target !== 'string' || !SLUG.test(value.target)) errors.push(`${at}.target 必须是 kebab-case 标识`);
+  if (value.mode !== 'inline' && value.mode !== 'replace') errors.push(`${at}.mode 必须是 inline 或 replace`);
+}
+
+function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`${at} 必须是对象`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'region' && key !== 'presentation' && key !== 'order') errors.push(`${at}.${key} 不是允许的字段`);
+  }
+  if (typeof value.region !== 'string' || !regionIds.has(value.region)) errors.push(`${at}.region 必须是已声明的物理区域`);
+  if (typeof value.presentation !== 'string' || !SLUG.test(value.presentation)) errors.push(`${at}.presentation 必须是 kebab-case 标识`);
+  if (value.order !== undefined && !isPositiveInteger(value.order)) errors.push(`${at}.order 必须是正整数`);
+}
+
+function validateBinding(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`${at} 必须是对象`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'default' && !(SHELL_BREAKPOINTS as readonly string[]).includes(key)) errors.push(`${at}.${key} 不是允许的断点字段`);
+  }
+  if (value.default === undefined) errors.push(`${at}.default 必填`);
+  else validatePlacement(value.default, `${at}.default`, regionIds, errors);
+  for (const breakpoint of SHELL_BREAKPOINTS) {
+    if (value[breakpoint] !== undefined) validatePlacement(value[breakpoint], `${at}.${breakpoint}`, regionIds, errors);
+  }
+}
+
+function validateCapabilityShape(value: unknown, at: string, errors: string[]): value is ShellSlotCapability {
+  if (!isRecord(value)) {
+    errors.push(`${at} 必须是对象`);
+    return false;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'state' && key !== 'degradation' && key !== 'binding') errors.push(`${at}.${key} 不是允许的字段`);
+  }
+  if (typeof value.state !== 'string' || !(SHELL_CAPABILITY_STATES as readonly string[]).includes(value.state)) {
+    errors.push(`${at}.state 必须是 provided/degraded/unsupported`);
+    return false;
+  }
+  return true;
+}
+
+export function validateShellLayout(value: unknown): ShellContractValidationResult {
+  const errors: string[] = [];
+  if (!isRecord(value)) return { ok: false, errors: ['layout 声明必须是对象'] };
+  if (value.schema !== SHELL_SLOTS_SCHEMA_ID) errors.push(`schema 必须是 ${SHELL_SLOTS_SCHEMA_ID}`);
+  if (typeof value.layout !== 'string' || !SLUG.test(value.layout)) errors.push('layout 必须是 kebab-case 标识');
+  if (typeof value.version !== 'string' || !SEMVER.test(value.version)) errors.push('version 必须是 SemVer');
+  if (typeof value.title !== 'string' || !value.title.trim()) errors.push('title 不能为空');
+  if (value.description !== undefined && typeof value.description !== 'string') errors.push('description 必须是字符串');
+  if (value.adapter !== undefined && (typeof value.adapter !== 'string' || !(SHELL_ADAPTER_KINDS as readonly string[]).includes(value.adapter))) {
+    errors.push('adapter 必须是 native/web-component/iframe');
+  }
+
+  const regionIds = new Set<string>();
+  if (!Array.isArray(value.regions) || value.regions.length === 0) {
+    errors.push('regions 必须是非空数组');
+  } else {
+    value.regions.forEach((region: unknown, index: number) => {
+      const at = `regions[${index}]`;
+      if (!isRecord(region)) { errors.push(`${at} 必须是对象`); return; }
+      for (const key of Object.keys(region)) {
+        if (key !== 'id' && key !== 'label' && key !== 'role' && key !== 'description') errors.push(`${at}.${key} 不是允许的字段`);
+      }
+      if (typeof region.id !== 'string' || !SLUG.test(region.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
+      else if (regionIds.has(region.id)) errors.push(`${at}.id 重复：${region.id}`);
+      else regionIds.add(region.id);
+      if (typeof region.label !== 'string' || !region.label.trim()) errors.push(`${at}.label 不能为空`);
+      if (typeof region.role !== 'string' || !(SHELL_REGION_ROLES as readonly string[]).includes(region.role)) {
+        errors.push(`${at}.role 必须是 ${SHELL_REGION_ROLES.join('/')}`);
+      }
+      if (region.description !== undefined && typeof region.description !== 'string') errors.push(`${at}.description 必须是字符串`);
+    });
+  }
+
+  const slots = isRecord(value.slots) ? value.slots : undefined;
+  if (!slots) errors.push('slots 必须是对象并覆盖 12 个标准槽位');
+  if (slots) {
+    for (const key of Object.keys(slots)) {
+      if (!isSlotId(key)) errors.push(`slots 含未知槽位：${key}`);
+    }
+  }
+  for (const slotId of SHELL_SLOT_IDS) {
+    const raw = slots?.[slotId];
+    if (raw === undefined) {
+      errors.push(`slots 缺少标准槽位：${slotId}`);
+      continue;
+    }
+    const at = `slots.${slotId}`;
+    if (!validateCapabilityShape(raw, at, errors)) continue;
+    if (raw.state === 'provided') {
+      if (raw.degradation !== undefined) errors.push(`${at} state=provided 不得声明 degradation`);
+      if (raw.binding === undefined) errors.push(`${at} state=provided 必须声明 binding`);
+      else validateBinding(raw.binding, `${at}.binding`, regionIds, errors);
+    } else if (raw.state === 'degraded') {
+      if (raw.degradation === undefined) errors.push(`${at} state=degraded 必须声明 degradation`);
+      else validateDegradation(raw.degradation, `${at}.degradation`, errors);
+      if (raw.binding !== undefined) errors.push(`${at} state=degraded 不得自行声明 binding，应复用降级目标槽位的绑定`);
+    } else {
+      if (raw.degradation !== undefined) errors.push(`${at} state=unsupported 不得声明 degradation`);
+      if (raw.binding !== undefined) errors.push(`${at} state=unsupported 不得声明 binding`);
+    }
+  }
+
+  const features = isRecord(value.features) ? value.features : undefined;
+  if (!features) errors.push('features 必须是对象并覆盖固定壳能力目录');
+  if (features) {
+    for (const key of Object.keys(features)) {
+      if (!isFeatureId(key)) errors.push(`features 含未知能力：${key}`);
+    }
+  }
+  for (const featureId of SHELL_FEATURES) {
+    const raw = features?.[featureId];
+    if (raw === undefined) {
+      errors.push(`features 缺少固定壳能力：${featureId}`);
+      continue;
+    }
+    const at = `features.${featureId}`;
+    if (!isRecord(raw)) { errors.push(`${at} 必须是对象`); continue; }
+    for (const key of Object.keys(raw)) {
+      if (key !== 'state' && key !== 'degradation') errors.push(`${at}.${key} 不是允许的字段`);
+    }
+    if (typeof raw.state !== 'string' || !(SHELL_CAPABILITY_STATES as readonly string[]).includes(raw.state)) {
+      errors.push(`${at}.state 必须是 provided/degraded/unsupported`);
+      continue;
+    }
+    if (raw.state === 'degraded') {
+      if (raw.degradation === undefined) errors.push(`${at} state=degraded 必须声明 degradation`);
+      else validateDegradation(raw.degradation, `${at}.degradation`, errors);
+    } else if (raw.degradation !== undefined) {
+      errors.push(`${at} state=${raw.state} 不得声明 degradation`);
+    }
+  }
+
+  if (errors.length === 0) {
+    const layout = value as unknown as ShellLayoutDeclaration;
+    for (const slotId of SHELL_SLOT_IDS) {
+      const resolved = resolveShellSlotIn(layout, slotId);
+      const baseline = shellSlotDefinition(slotId).baseline;
+      if (resolved.resolvedSlot === null && (baseline || resolved.state === 'degraded')) {
+        const requirement = baseline ? '平台底线槽位' : '降级槽位';
+        errors.push(`slots.${slotId} ${requirement}未解析到 provided 目标（state=${resolved.state}）`);
+      }
+    }
+    for (const featureId of SHELL_FEATURES) {
+      const resolved = resolveShellFeature(layout, featureId);
+      const baseline = BASELINE_FEATURES.includes(featureId);
+      if (resolved.resolvedBy === null && (baseline || resolved.state === 'degraded')) {
+        const requirement = baseline ? '平台底线能力' : '降级壳能力';
+        errors.push(`features.${featureId} ${requirement}未解析到 provided 目标`);
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+function resolveShellSlotIn(layout: ShellLayoutDeclaration, slot: ShellSlotId): ResolvedShellSlot {
+  const chain: ShellSlotId[] = [slot];
+  const seen = new Set<ShellSlotId>([slot]);
+  let current: ShellSlotId = slot;
+  for (;;) {
+    const capability = layout.slots[current];
+    if (!capability || capability.state === 'unsupported') {
+      return { slot, state: capability?.state ?? 'unsupported', resolvedSlot: null, chain };
+    }
+    if (capability.state === 'provided') return { slot, state: 'provided', resolvedSlot: current, chain };
+    const target = capability.degradation?.target;
+    if (!isSlotId(target) || seen.has(target)) {
+      return { slot, state: 'degraded', resolvedSlot: null, chain };
+    }
+    seen.add(target);
+    chain.push(target);
+    current = target;
+  }
+}
+
+/** 显式降级解析：返回最终提供实际承载的槽位；循环、断链或 unsupported 时 resolvedSlot 为 null。 */
+export function resolveShellSlot(layout: ShellLayoutDeclaration, slot: ShellSlotId): ResolvedShellSlot {
+  return resolveShellSlotIn(layout, slot);
+}
+
+/** 取某断点下槽位的生效位置：先解析降级链，再按断点覆盖回退 default。 */
+export function placementFor(layout: ShellLayoutDeclaration, slot: ShellSlotId, breakpoint: ShellBreakpoint = 'desktop'): ShellSlotPlacement | null {
+  const resolved = resolveShellSlotIn(layout, slot);
+  if (resolved.resolvedSlot === null) return null;
+  const binding = layout.slots[resolved.resolvedSlot]?.binding;
+  if (!binding) return null;
+  return binding[breakpoint] ?? binding.default;
+}
+
+export interface ShellRegionSlotEntry {
+  slot: ShellSlotId;
+  resolvedSlot: ShellSlotId;
+  region: string;
+  presentation: string;
+  order: number;
+}
+
+/** 物理区域在某断点下实际承接的槽位清单（按 order / 词典顺序排序），供布局适配器装配。 */
+export function slotsInRegion(layout: ShellLayoutDeclaration, regionId: string, breakpoint: ShellBreakpoint = 'desktop'): ShellRegionSlotEntry[] {
+  const entries: Array<ShellRegionSlotEntry & { rank: number }> = [];
+  SHELL_SLOT_DEFINITIONS.forEach((definition, index) => {
+    const resolved = resolveShellSlotIn(layout, definition.id);
+    // 显式降级槽位复用目标槽位的绑定，不重复占一个渲染位。
+    if (resolved.resolvedSlot !== definition.id) return;
+    const placement = placementFor(layout, definition.id, breakpoint);
+    if (!placement || placement.region !== regionId) return;
+    entries.push({
+      slot: definition.id,
+      resolvedSlot: resolved.resolvedSlot,
+      region: placement.region,
+      presentation: placement.presentation,
+      order: placement.order ?? definition.order,
+      rank: index,
+    });
+  });
+  entries.sort((a, b) => (a.order - b.order) || (a.rank - b.rank));
+  return entries.map(({ rank: _rank, ...entry }) => entry);
+}
+
+export interface ResolvedShellFeature {
+  feature: ShellFeatureId;
+  state: ShellCapabilityState;
+  resolvedBy: string | null;
+  targetKind: 'feature' | 'slot' | null;
+  chain: readonly string[];
+}
+
+function resolveShellFeature(layout: ShellLayoutDeclaration, featureId: ShellFeatureId): ResolvedShellFeature {
+  const chain: string[] = [featureId];
+  const seen = new Set<string>([featureId]);
+  let current: string = featureId;
+  for (;;) {
+    const capability = layout.features[current as ShellFeatureId];
+    if (!capability) {
+      if (isSlotId(current)) {
+        const resolvedSlot = resolveShellSlotIn(layout, current);
+        if (resolvedSlot.resolvedSlot !== null) {
+          return { feature: featureId, state: 'degraded', resolvedBy: resolvedSlot.resolvedSlot, targetKind: 'slot', chain };
+        }
+      }
+      return { feature: featureId, state: 'unsupported', resolvedBy: null, targetKind: null, chain };
+    }
+    if (capability.state === 'unsupported') {
+      return { feature: featureId, state: 'unsupported', resolvedBy: null, targetKind: null, chain };
+    }
+    if (capability.state === 'provided') {
+      return { feature: featureId, state: chain.length > 1 ? 'degraded' : 'provided', resolvedBy: current, targetKind: 'feature', chain };
+    }
+    const target = capability.degradation?.target;
+    if (typeof target !== 'string' || !SLUG.test(target) || seen.has(target)) {
+      return { feature: featureId, state: 'degraded', resolvedBy: null, targetKind: null, chain };
+    }
+    if (!isFeatureId(target) && !isSlotId(target)) {
+      return { feature: featureId, state: 'degraded', resolvedBy: null, targetKind: null, chain };
+    }
+    seen.add(target);
+    chain.push(target);
+    current = target;
+  }
+}
+
+/** 切壳/切布局预检：页面所需槽位与壳能力必须解析到 provided 目标；不满足明确阻断，降级给出显式提示。 */
+export function preflightShellSwitch(target: ShellLayoutDeclaration, profile: ShellProjectProfile): ShellPreflightResult {
+  const diagnostics: ShellPreflightDiagnostic[] = [];
+  const warnings: ShellPreflightWarning[] = [];
+  const layoutCheck = validateShellLayout(target);
+  if (!layoutCheck.ok) {
+    diagnostics.push({ code: 'invalid-profile', item: target.layout, message: `目标布局声明无效：${layoutCheck.errors.join('；')}` });
+    return { ok: false, layout: target.layout, diagnostics, warnings };
+  }
+  if (!Array.isArray(profile.pages) || profile.pages.length === 0) {
+    diagnostics.push({ code: 'invalid-profile', item: profile.id ?? '', message: '项目 Profile 至少需要一个页面需求' });
+    return { ok: false, layout: target.layout, diagnostics, warnings };
+  }
+  const seenPages = new Set<string>();
+  for (const page of profile.pages) {
+    if (!page || typeof page.id !== 'string' || !page.id.trim()) {
+      diagnostics.push({ code: 'invalid-profile', pageId: String(page?.id ?? ''), item: 'pages', message: '页面需求缺少 id' });
+      continue;
+    }
+    if (seenPages.has(page.id)) {
+      diagnostics.push({ code: 'invalid-profile', pageId: page.id, item: page.id, message: `页面需求 id 重复：${page.id}` });
+      continue;
+    }
+    seenPages.add(page.id);
+    for (const slot of page.requires ?? []) {
+      if (!isSlotId(slot)) {
+        diagnostics.push({ code: 'unknown-slot', pageId: page.id, item: String(slot), message: `页面 ${page.id} 需要未知槽位：${String(slot)}` });
+        continue;
+      }
+      const resolved = resolveShellSlotIn(target, slot);
+      if (resolved.resolvedSlot === null) {
+        diagnostics.push({ code: 'unsupported-slot', pageId: page.id, item: slot, message: `页面 ${page.id} 需要的槽位 ${slot} 在布局 ${target.layout} 中不可用` });
+      } else if (resolved.chain.length > 1) {
+        warnings.push({ code: 'degraded-slot', pageId: page.id, item: slot, target: resolved.resolvedSlot, message: `页面 ${page.id} 的槽位 ${slot} 显式降级为 ${resolved.resolvedSlot}` });
+      }
+    }
+    for (const feature of page.requiresFeatures ?? []) {
+      if (!isFeatureId(feature)) {
+        diagnostics.push({ code: 'unknown-feature', pageId: page.id, item: String(feature), message: `页面 ${page.id} 需要未知壳能力：${String(feature)}` });
+        continue;
+      }
+      const resolved = resolveShellFeature(target, feature);
+      if (resolved.resolvedBy === null) {
+        diagnostics.push({ code: 'unsupported-feature', pageId: page.id, item: feature, message: `页面 ${page.id} 需要的壳能力 ${feature} 在布局 ${target.layout} 中不可用` });
+      } else if (resolved.chain.length > 1) {
+        warnings.push({ code: 'degraded-feature', pageId: page.id, item: feature, target: resolved.resolvedBy, message: `页面 ${page.id} 的壳能力 ${feature} 显式降级为 ${resolved.resolvedBy}` });
+      }
+    }
+  }
+  return { ok: diagnostics.length === 0, layout: target.layout, diagnostics, warnings };
+}

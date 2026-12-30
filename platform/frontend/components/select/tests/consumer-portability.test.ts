@@ -33,6 +33,16 @@ function copyAsset(target: string): void {
     const source = path.join(PKG, file);
     if (fs.existsSync(source)) fs.copyFileSync(source, path.join(target, file));
   }
+  // 依赖闭包带入的跨包公开面文件（平台统一触发契约），按原相对结构拷入副本；拷源码走时一并带走即可运行。
+  const manifest = JSON.parse(fs.readFileSync(path.join(PKG, 'manifest.json'), 'utf8')) as {
+    dependencyClosure?: { includes?: string[] };
+  };
+  for (const rel of manifest.dependencyClosure?.includes ?? []) {
+    const abs = path.resolve(PKG, rel);
+    const dest = path.join(target, path.relative(PKG, abs));
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(abs, dest);
+  }
 }
 
 async function launchBrowser(): Promise<import('playwright').Browser | null> {
@@ -61,6 +71,14 @@ describe('S05/S06 clean consumer：仅复制 select 资产即可在 React/Vue �
       copyAsset(assetDir);
       assert.equal(fs.existsSync(path.join(assetDir, 'node_modules')), false, '资产副本不得打包框架依赖');
       const copiedSources = listFiles(assetDir).filter((file) => /\.(ts|d\.ts)$/.test(file));
+      const copiedManifest = JSON.parse(fs.readFileSync(path.join(assetDir, 'manifest.json'), 'utf8')) as {
+        dependencyClosure?: { includes?: string[] };
+      };
+      for (const rel of copiedManifest.dependencyClosure?.includes ?? []) {
+        const abs = path.resolve(assetDir, rel);
+        assert.equal(fs.existsSync(abs), true, `依赖闭包文件必须随副本带入：${rel}`);
+        copiedSources.push(abs);
+      }
       for (const file of copiedSources) {
         const text = fs.readFileSync(file, 'utf8');
         assert.equal(text.includes('platform/'), false, `${path.relative(temp, file)} 不得引用平台仓库路径`);

@@ -31,8 +31,11 @@ export interface DialogBehaviorState {
   closeCount: number;
 }
 
-const PROPS: readonly string[] = ['open', 'title', 'size', 'closable', 'dismissible', 'footer', 'id', 'onClose', 'aria-label'];
+const PROPS: readonly string[] = ['open', 'title', 'size', 'closable', 'dismissible', 'footer', 'id', 'onClose', 'onOpenChange', 'focusReturnTo', 'aria-label'];
 const SIZES: readonly DialogSize[] = Object.freeze(['sm', 'md', 'lg']);
+
+let instanceCount = 0;
+function nextInstanceId(): number { instanceCount += 1; return instanceCount; }
 
 export function Dialog(props: DialogProps = {}, content?: unknown): VNode {
   assertProps('Dialog', props, PROPS);
@@ -41,7 +44,8 @@ export function Dialog(props: DialogProps = {}, content?: unknown): VNode {
   const closable = props.closable === undefined ? true : pickBool('Dialog', 'closable', props.closable);
   const onClose = pickFn<NonNullable<DialogProps['onClose']>>('Dialog', 'onClose', props.onClose);
   if (!props.title && !props['aria-label']) throw new Error('Dialog 必须提供可读标题：title 或 aria-label');
-  const titleId = props.id ? `${props.id}-title` : undefined;
+  // 可访问名称必须有落点：没传 id 时给标题生成一个稳定 id，避免 aria-labelledby 指向空。
+  const titleId = props.title ? `${props.id ?? `dialog-${nextInstanceId()}`}-title` : undefined;
   const body = content === undefined || content === null ? '' : content;
   return h(
     'div',
@@ -59,9 +63,13 @@ export function Dialog(props: DialogProps = {}, content?: unknown): VNode {
     [
       h('div', { class: 'dialog__overlay', 'aria-hidden': 'true' }),
       h('div', { class: 'dialog__surface' }, [
-        props.title ? h('div', { class: 'dialog__header' }, h('h2', { class: 'dialog__title', id: titleId }, props.title)) : null,
-        closable
-          ? h('button', { type: 'button', class: 'dialog__close', 'aria-label': '关闭', onClick: () => onClose?.() }, '×')
+        props.title || closable
+          ? h('div', { class: `dialog__header${props.title ? '' : ' is-actions-only'}` }, [
+            props.title ? h('h2', { class: 'dialog__title', id: titleId }, props.title) : null,
+            closable
+              ? h('button', { type: 'button', class: 'dialog__close', 'aria-label': '关闭', onClick: () => onClose?.() }, '×')
+              : null,
+          ])
           : null,
         h('div', { class: 'dialog__body' }, body),
         props.footer ? h('div', { class: 'dialog__footer' }, props.footer) : null,

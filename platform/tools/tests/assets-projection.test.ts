@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { loadAppContext } from '../../app/context.ts';
+import { modulePageHtml } from '../../app/react-page.ts';
+import { navigationRegistry, renderModulePage } from '../../app/registry.ts';
+import { assetsModule } from '../../modules/assets/index.ts';
+
+test('资产中心声明投影：槽位目录、外壳、组件、主题与契约都直接投影现行声明', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-assets-proj-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    const reg = navigationRegistry(ctx);
+    assert.deepEqual(reg.diagnostics, [], '资产中心动态导航声明不应有诊断');
+    const navIds = [...reg.sections[0]!.items].flatMap((item) => item.children ?? []).map((item) => item.id);
+    assert.ok(navIds.includes('assets.cat.slot'));
+    assert.ok(navIds.includes('assets.cat.component'));
+    assert.ok(navIds.includes('assets.cat.theme'));
+    assert.ok(navIds.includes('assets.cat.contract'));
+
+    const page = (params: Record<string, string> = {}) => modulePageHtml(renderModulePage(assetsModule.pages['assets.catalog']!, ctx, params));
+    const slots = page();
+    assert.ok(slots.includes('槽位目录'));
+    assert.ok(!slots.includes('项平台能力资产'), '资产中心内容区不再插入多余的页头说明');
+    assert.ok(slots.includes('primary-nav') && slots.includes('detail-panel') && slots.includes('user-menu'));
+    const slotDetail = page({ slot: 'primary-nav' });
+    assert.ok(slotDetail.includes('console') && slotDetail.includes('topnav'));
+    assert.ok(slotDetail.includes('side-panel') && slotDetail.includes('menubar'));
+    const brandDetail = page({ slot: 'brand' });
+    assert.ok(brandDetail.includes('品牌标识') && brandDetail.includes('开物 Kaiwu'));
+    assert.ok(brandDetail.includes('在界面中的位置') && brandDetail.includes('技术信息（专业查看）'));
+    assert.equal(brandDetail.includes('品牌色来自主题'), false, '品牌标识槽位不再重复展示主题色卡');
+    assert.ok(brandDetail.includes('project-switcher') && brandDetail.includes('side-switcher') && brandDetail.includes('project-menu'));
+    assert.ok(brandDetail.includes('kaiwu.brand.json'));
+
+    const shell = page({ asset: 'console', story: 'overview' });
+    assert.ok(shell.includes('外壳声明投影') && shell.includes('物理区域') && shell.includes('槽位绑定'));
+    assert.ok(shell.includes('data-kw-tabs="aw-end-mode"') && shell.includes('data-kw-tabs="aw-theme"'), '工作台端/主题切换也使用标准 Tabs 组件');
+    assert.ok(shell.includes('导航承载能力'));
+    assert.ok(shell.includes('aw-sketch-column') && shell.includes('aw-sketch-flow'), '侧列与内容列分开画，不是把区域平铺成一排');
+    assert.ok(shell.includes('aw-sketch-float is-overlay is-end'), '浮层按贴边叠在内容之上，不再另起一行');
+    assert.ok(/data-region="side"[\s\S]{0,400}?aw-sketch-chip/.test(shell), '区域里要写清落在这个位置的槽位');
+    assert.ok(/data-region="content"[\s\S]{0,400}?页头/.test(shell), '内容区要标出页头与主内容');
+    const navSlot = page({ slot: 'primary-nav' });
+    assert.ok(navSlot.includes('aw-sketch-chip is-focus">主导航'), '当前槽位在骨架里高亮');
+
+    const component = page({ component: 'table' });
+    assert.ok(component.includes('状态矩阵') && component.includes('--table-bg') && component.includes('选中'), '状态矩阵按人话展示状态，令牌依赖收在技术折叠里');
+
+    const theme = page({ 'theme-id': 'cockpit-theme' });
+    assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
+    assert.ok(/class="[^"]*kw-row kw-tabs[^"]*" data-kw-tabs="theme-type"/.test(theme), '类型页签使用标准 Tabs 组件与标准行容器');
+    assert.ok(theme.includes('data-kw-tabs-value="color"') && theme.includes('data-kw-tabs-value="space"') && theme.includes('data-kw-tabs-value="font"'));
+    assert.ok(/data-kw-tabs="color-family"/.test(theme), '颜色按语义家族提供二级 Tabs');
+    assert.ok(theme.includes('data-kw-tabs-value="surface"') && theme.includes('data-kw-tabs-value="text"') && theme.includes('data-kw-tabs-value="state"'));
+    assert.ok(theme.includes('data-kw-tabs-grid'), '页签组件带网格快速选择入口（弹层由 React 交互按需渲染）');
+    assert.ok(theme.includes('role="tablist"') && theme.includes('role="tabpanel"'));
+    assert.ok(theme.includes('data-kw-tabs-panel="theme-type"') && theme.includes('data-kw-tabs-panel="color-family"'));
+    assert.ok(theme.includes('aw-token-color') && theme.includes('aw-token-bar') && theme.includes('aw-token-font-family'));
+    assert.ok(theme.includes('--kw-s-color-surface-canvas') && theme.includes('--kw-s-space-card'));
+    assert.ok(theme.includes('对 AI 说') && theme.includes('data-copy-prompt="使用驾驶舱主题的深色模式"'));
+    assert.equal(theme.includes('换主题会发生什么'), false, '主题页只投影变量声明，不放叙述性流程文案');
+
+    const contract = page({ contract: 'shell-slots' });
+    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/1'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

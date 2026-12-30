@@ -1,0 +1,36 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "topnav",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.3.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
+    "createTopnavShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；TopnavShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
+    "renderTopnavShell(model, icon) / renderTopnavTopActions(items, icon)（标准顶栏 + 内容区 HTML 装配：顶栏主导航与分组菜单、项目切换、账号菜单、窄屏抽屉、右浮层）",
+
+    "appearance/navigation.json（kaiwu.navigation-layout/1：menubar 主导航、局部导航根菜单承载能力）",
+    "TopnavNavContext / renderTopnavNav / renderTopnavDrawerNav / renderTopnavBreadcrumb（局部导航根菜单、抽屉返回与内容区面包屑）",
+    "TopnavNavItem.href（局部导航带稳定参数的页面项跳转）",
+    "递归分组菜单面板与事件委托运行时（导航片段替换后交互保持）"
+  ],
+  "dependencies": [
+    "cockpit-tokens"
+  ],
+  "thirdPartyDependencies": [],
+  "sourceProvenance": [
+    "Kaiwu 统一应用外壳：顶栏 + 内容区布局（header / content / overlay / drawer）",
+    "platform/public/contracts/shell-slots（kaiwu.shell-slots/1 固定语义槽位与布局区域绑定）"
+  ],
+  "maturity": {
+    "level": "evidence-backed",
+    "evidence": "统一应用真实浏览器验收与资产中心应用内预览（不维护静态 HTML）",
+    "verifiedAt": "2026-12-30",
+    "coveredBy": "node platform/app/evidence.ts（真实浏览器：顶栏布局切换、三端并排资产预览、无横向溢出）；node platform/frontend/evidence/run.ts 不枚举本包，因无独立静态证据页"
+  },
+  "preview": {
+    "stories": "stories/topnav-shell.json"
+  }
+}

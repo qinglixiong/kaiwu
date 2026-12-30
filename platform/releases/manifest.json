@@ -2,8 +2,8 @@
   "schema": "kaiwu.release/1",
   "version": "0.1.2",
   "cliVersion": "0.1.2",
-  "generatedAt": "2026-12-28T18:07:19.942Z",
-  "templatesSha256": "14b291cd19f19c608951c319b574c3ee9343ad192c876479221cf877ceff4da4",
+  "generatedAt": "2026-12-30T03:19:43.603Z",
+  "templatesSha256": "499926ed765a2787c354e6112b073448351678c4f21b3a970c10c31d5978c47d",
   "assets": [
     {
       "asset": "ai-dev-control-plane",
@@ -12,33 +12,48 @@
     },
     {
       "asset": "asset-preview",
-      "version": "0.1.0",
-      "sha256": "42806a2039ecfd34c6deb2cf1bb9b6b80b5153ee4764fb29ad570aa419955f6c"
+      "version": "0.2.0",
+      "sha256": "847099b65391823df9b122badb12019a628734b55ca89470c67197a4c19a8bca"
     },
     {
       "asset": "base-primitives",
       "version": "0.1.2",
-      "sha256": "f8912ba31702954f38aee9998863406b386eec35ebd614676967339f09a8e97c"
+      "sha256": "01d8ebfeaabb081e472a642a918c9500e077fad4945aa89e02dd032d5397dc7f"
     },
     {
       "asset": "button",
+      "version": "0.5.0",
+      "sha256": "30d61c9cc901b4fbc8783605b1d9522ec123633c05c45ca8613779c936dca5b2"
+    },
+    {
+      "asset": "cascade-dropdown",
+      "version": "0.3.0",
+      "sha256": "79e4aa481456c6b12efa9887aa613e30f0c10a4f72c59ed9a903737a18302e64"
+    },
+    {
+      "asset": "cascade-nav",
+      "version": "0.3.0",
+      "sha256": "f4c999cdb95f173047804ae9c54c7a02c832d0d08b8d8c4dd83c7a6185185c56"
+    },
+    {
+      "asset": "checkbox",
       "version": "0.2.0",
-      "sha256": "69e8030f60436d9ccf86a38bf732726c49c8d28965c2286ac204f06704ad5295"
+      "sha256": "58547e4425c57376430bc64bb1330939f60a39d7b876fd33e09ed4cdcfd450af"
     },
     {
       "asset": "cockpit-theme",
-      "version": "0.1.1",
-      "sha256": "1dfe1a4713b8fdec153c03c45a6a10e091b7e44f03a97029c4986563689fc5d2"
+      "version": "0.2.0",
+      "sha256": "a3efbd6bcd91c8d7feab103a190089a037946aa1f4086a7b06b89a839158f957"
     },
     {
       "asset": "cockpit-tokens",
-      "version": "0.2.0",
-      "sha256": "3c1971dc36acb49b273c6b3c7a3210e58863a90e3d11c4d508cf0ff071513488"
+      "version": "0.3.1",
+      "sha256": "cb6e5b20ca29a19d3283a60ceb94dca1933ec96fdda3dea5b35b3514d4e86e31"
     },
     {
       "asset": "console",
-      "version": "0.6.0",
-      "sha256": "3ae6fa1be142ab710c58d908adf4b90f5bc9f4242287fc810037720de30dcc64"
+      "version": "0.10.0",
+      "sha256": "629237af95aabebfbe253dabcb1f79d4609eef3dd966046b4c51f6bbd5f52b90"
     },
     {
       "asset": "contract-helpers",
@@ -57,8 +72,8 @@
     },
     {
       "asset": "dialog",
-      "version": "0.2.0",
-      "sha256": "96c7b84ca2f43188bb4d1a9ba87a6ba371b81e7f9763524b38aa6f740db1ba5b"
+      "version": "0.5.0",
+      "sha256": "0fff4f46e8984c5bb54fd0f6797484b89f185fd56b3a0cc8255999b013e148f4"
     },
     {
       "asset": "file-store",
@@ -72,23 +87,33 @@
     },
     {
       "asset": "input",
-      "version": "0.2.0",
-      "sha256": "71f075d6fc8021b761a907f180064850ffa76b16ff8426e43d9dffc37daab79b"
+      "version": "0.5.0",
+      "sha256": "fbcabbef178fee6cd411af542d0d9eca67a8f54014ea504c0ee6017faa6cd9d6"
+    },
+    {
+      "asset": "navigation",
+      "version": "0.1.0",
+      "sha256": "cc5f21b6dcf940025768a45753ce5fa2954bdc9347a0074a5aecc17e4465f658"
     },
     {
       "asset": "project-gate",
-      "version": "0.5.1",
-      "sha256": "e3bb22d178f4d1624b45545eff925974f885b185597ae20995028d2baac6db0b"
+      "version": "0.5.2",
+      "sha256": "52db37b3b4e3951b47cc6a5f022373d531ecba2527e56b818dfd1da1f3d5d5de"
     },
     {
       "asset": "select",
-      "version": "0.3.0",
-      "sha256": "93ea7e6e81e200a0cb869d98e0654b6d373bcbcc5c18ca243fe7847e5deabee6"
+      "version": "0.6.0",
+      "sha256": "d1b52d8b7dc1f7c3b6c3b26aa92d044eed9e08688475e26972e387dafe6aa568"
     },
     {
       "asset": "shared-types",
       "version": "0.2.0",
       "sha256": "cbdb4cae31c67cb5c7234c20155e14062524fde5155f5528da7d1eb6d7c1c87b"
+    },
+    {
+      "asset": "shell-slots",
+      "version": "0.2.0",
+      "sha256": "66ed018916953aca885ed2370e16f35fcd321dd38b41f6e54a4c4f716954eadd"
     },
     {
       "asset": "sqlite-store",
@@ -106,14 +131,39 @@
       "sha256": "f0ea610bccdbeebe79b30f1adb8913bdba4ab774d76b462bd5d47135b193a835"
     },
     {
-      "asset": "table",
+      "asset": "switch",
       "version": "0.2.0",
-      "sha256": "1dcea293030e95bf5aa400bd69e2fcd22f5c22a7e2562d30c26bd51de2757fcf"
+      "sha256": "2c4c073e5f97446599f56511cb02560b9bb83992d3509a25a2dfa3e17b77d8ba"
+    },
+    {
+      "asset": "table",
+      "version": "0.5.0",
+      "sha256": "b80ded609751cfe835e899390009b369b66ed2824850df9602f3e374e579c712"
+    },
+    {
+      "asset": "tabs",
+      "version": "0.4.0",
+      "sha256": "8cac5052fb6ff3457ab03a11317a7bf9a7c4c3515fb7687ecaf30ac3cede59f1"
+    },
+    {
+      "asset": "template-list",
+      "version": "0.2.0",
+      "sha256": "f3093732b9db1e34b541600e7a43334332303ac2480fbe6e3cacc9b2e4fc33ae"
     },
     {
       "asset": "toast",
+      "version": "0.5.0",
+      "sha256": "a9d6389c7698a9d99948b789b85d268f6f4593e2436f26670704aa68b77b6607"
+    },
+    {
+      "asset": "topnav",
+      "version": "0.3.0",
+      "sha256": "7f09eb7567606e6de5a9334271e31a03d52b6d848730304f484fd55fe55d9961"
+    },
+    {
+      "asset": "trigger-contract",
       "version": "0.2.0",
-      "sha256": "3e81f850dc663a3fa8f312c0928bc1de8f44f2ee9a6f8f087042f733b42c5623"
+      "sha256": "2fd3843cb614f3b396da27f6b0415c6218207dfa71ecd6455d330d8936c6b3f5"
     },
     {
       "asset": "ts-node",
@@ -134,52 +184,52 @@
   "profiles": [
     {
       "id": "browser-web-app",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.0",
-      "semanticDigest": "01f5f1d8c3c8c1c1d70451bfb8f5f96a89198f268c1a1e6c014094ce08488293"
+      "semanticDigest": "bdd8c7316645b2aea780f286a4fe27b539c91621d64bcc38bad4a7a55894c13e"
     },
     {
       "id": "cli",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.0",
-      "semanticDigest": "f72bb7418bf9e33f1f2d05a076ac134f7a146b38ee4fe4fe0bf42fa7b65c1030"
+      "semanticDigest": "0ff40adc1fcb3b084d41b6e2d1b4fa5571577bb70049197897892b7ac9303e68"
     },
     {
       "id": "cloudflare-worker",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.0",
-      "semanticDigest": "5aee249b6ca44791788a275e0a04e5ca98665ed7aaf67e2172d206364d4c801e"
+      "semanticDigest": "f9cb6682babbbe54b9cb369f722c4e068ebdf1a2dd57d3c6f065d542bcfe976e"
     },
     {
       "id": "custom",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.0",
-      "semanticDigest": "d21b2481d534ecae23d7acc2ce8bf83d67531803c80a2424a201ea8b9e9e6dc3"
+      "semanticDigest": "96dc5ec32670f460c39c365d02c044b1be0fa624b9f2deeaa3e64d6b0e88bb4d"
     },
     {
       "id": "full-stack-web-app",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.1",
-      "semanticDigest": "1ffbe01b68904103ac190e995038210ac09e7d6986facdb4b0286596d6fa28fd"
+      "semanticDigest": "b8bb2566c1a50a77d49c96858cc76af91d8d950d1981d26eba48168efe740be0"
     },
     {
       "id": "library",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.0",
-      "semanticDigest": "f564307cec2c331ef4c6a9494fdd5e06dcae79c730b571a52142b64fb40883d2"
+      "semanticDigest": "e15fc29801f9fbec259d3af22cabb17bab278921f9614570529b355b6e650de5"
     },
     {
       "id": "node-service",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "2.3.0",
-      "semanticDigest": "2ace5aed0caaa289a2b21f001f9809d1c0edd7d9b668da780c5e73146feb301e"
+      "semanticDigest": "285f807a5b098fb94da3a739d7e16c1064cb6ba4494a84253dd3880548da8493"
     },
     {
       "id": "static-site",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "templateVersion": "1.3.0",
-      "semanticDigest": "fee6cb16277516301231534b8260833de06bfa14fa26c741c52bd618edcef00f"
+      "semanticDigest": "07cb2244a3d5d69e052147d85730a6080d1319cc1100e6b41b71500495c7a733"
     }
   ],
-  "resourceDigest": "4447783fac1eb7a611529a6ed06f8f77ed4edb0f8c45344a2357dd79638ea85e"
+  "resourceDigest": "1e2b12dea8a32bceb3cde2b3e49f314f3577b8d5d6389504e15ddc248ef1eac7"
 }

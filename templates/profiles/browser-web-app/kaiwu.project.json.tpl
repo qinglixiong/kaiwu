@@ -3,7 +3,7 @@
   "projectId": "{{projectId}}",
   "name": "{{title}}",
   "kind": "application",
-  "description": "{{title}}：独立自包含产品骨架，零第三方运行依赖",
+  "description": "{{title}}：独立自包含产品骨架，消费平台组件资产与框架绑定，零第三方运行依赖",
   "modules": [],
   "packages": [],
   "locations": [
@@ -115,6 +115,24 @@
       "assetVersion": "{{aiDevControlPlaneVersion}}",
       "deliveryKind": "vendored-source",
       "provenanceRef": "prov-ai-dev-control-plane"
+    },
+    {
+      "assetId": "button",
+      "assetVersion": "0.5.0",
+      "deliveryKind": "vendored-source",
+      "provenanceRef": "prov-button"
+    },
+    {
+      "assetId": "dialog",
+      "assetVersion": "0.5.0",
+      "deliveryKind": "vendored-source",
+      "provenanceRef": "prov-dialog"
+    },
+    {
+      "assetId": "cockpit-tokens",
+      "assetVersion": "0.3.1",
+      "deliveryKind": "vendored-source",
+      "provenanceRef": "prov-cockpit-tokens"
     }
   ],
   "commands": [
@@ -197,7 +215,7 @@
   "metadata": {
     "kaiwu.product": {
       "maturity": "prototype",
-      "role": "{{title}}：独立自包含产品骨架，零第三方运行依赖",
+      "role": "{{title}}：独立自包含产品骨架，消费平台组件资产与框架绑定，零第三方运行依赖",
       "consumerSides": [
         "frontend"
       ],

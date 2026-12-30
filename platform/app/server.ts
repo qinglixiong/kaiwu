@@ -8,9 +8,17 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAppContext, resolveAppWorkspace } from './context.ts';
-import { appRegistry, bottomStatus, defaultRouteId, railNavItems, renderOverlay, renderRoute } from './registry.ts';
-import { renderShellDocument } from './render.ts';
-import { ASSET_ROUTES } from './assets.ts';
+import { appNavigation, appRegistry, bottomStatus, defaultRouteId, loadOverlay, moduleForRoute, renderModulePageData, renderRoute } from './registry.ts';
+import { createAppDocumentHost } from './host.ts';
+import { installConsoleModules } from './platform-modules.ts';
+import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, renderNavigationUpdate, renderShellDocument } from './render.ts';
+import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from './assets.ts';
+import type { ModulePageEntry, RenderMode } from './types.ts';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ReactToast } from './react-ui.ts';
+import { modulePageHtml } from './react-page.ts';
+import { loadShellLayout } from './shell.ts';
 import { renderShowcasePreview } from './showcase/index.ts';
 import {
   approveStudioEntries,
@@ -24,9 +32,12 @@ import {
 } from '../studio/core.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP_ROOT = HERE;
 const FRONTEND = path.resolve(HERE, '../frontend');
 export interface AppServerOptions {
   workspace?: string;
+  /** 应用实例声明的渲染时机；缺省 ssr。 */
+  renderMode?: RenderMode;
   port?: number;
   host?: string;
   cwd?: string;
@@ -45,20 +56,98 @@ function sendJson(res: http.ServerResponse, status: number, value: unknown): voi
   res.end(JSON.stringify(value));
 }
 
-function sendCss(res: http.ServerResponse, file: string): void {
+/** 已读入的样式表正文：按 (mtime, size) 复用，文件变动立即失效；只缓存资产路由命中的有限文件。 */
+const cssBodyCache = new Map<string, { mtimeMs: number; size: number; body: string }>();
+
+/** 静态样式表：带 ETag 的条件请求，命中时只回 304 不再读盘；本地开发改样式后刷新即生效。 */
+function sendCss(req: http.IncomingMessage, res: http.ServerResponse, file: string): void {
+  let stat: fs.Stats;
   try {
-    const css = fs.readFileSync(file, 'utf8');
-    res.writeHead(200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(css);
+    stat = fs.statSync(file);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('/* asset not found */');
+    return;
+  }
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const headers = {
+    'content-type': 'text/css; charset=utf-8',
+    'cache-control': 'no-cache',
+    etag,
+  };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  const cached = cssBodyCache.get(file);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    res.writeHead(200, headers);
+    res.end(cached.body);
+    return;
+  }
+  try {
+    const body = fs.readFileSync(file, 'utf8');
+    cssBodyCache.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, body });
+    res.writeHead(200, headers);
+    res.end(body);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('/* asset not found */');
   }
 }
 
+/**
+ * 客户端入口包（统一应用 / 资产预览）共用一条发送路径：优先用已构建产物，缺失时按需构建一次并缓存。
+ *
+ * `resources` 是发布包内的相对位置，`fallback` 是仓库开发态产物位置，`entry` 是缺省构建入口。
+ */
+async function sendClientBundle(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  options: AppServerOptions,
+  bundle: { resources: string; fallback: string; entry: string },
+): Promise<void> {
+  const resourcesRoot = options.resourcesRoot;
+  const candidates = [
+    resourcesRoot === undefined ? undefined : path.join(resourcesRoot, bundle.resources),
+    path.join(APP_ROOT, bundle.fallback),
+  ].filter((candidate): candidate is string => candidate !== undefined);
+  const existing = candidates.find((candidate) => fs.existsSync(candidate));
+  let file = existing;
+  if (file === undefined) {
+    // 仅开发态按需构建；发布包由打包阶段预生成，运行期不依赖 esbuild。
+    const { buildAppClient } = await import('../tools/build-app-client.ts');
+    const built = await buildAppClient({ outfile: candidates[candidates.length - 1] as string, entry: bundle.entry });
+    file = built.file;
+  }
+  const body = await fs.promises.readFile(file);
+  const etag = `"${body.byteLength.toString(16)}-${body.subarray(0, 12).toString('hex')}"`;
+  const headers = { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', etag };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(body);
+}
+
 function sendHtml(res: http.ServerResponse, status: number, html: string): void {
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end(html);
+}
+
+/** 动作反馈轻提示：结构由 Toast 组件公开入口序列化，统一应用宿主只负责插入与自动消失。 */
+function toastFor(tone: 'success' | 'danger', title: string, message: string): string {
+  return renderToStaticMarkup(React.createElement(ReactToast, {
+    tone, title, icon: tone === 'success' ? 'circle-check' : 'circle-alert',
+  }, message));
+}
+
+/** 动作失败响应：error 给调用方与表单错误位，toast 给页面级轻提示，两处同一文案。 */
+function sendActionError(res: http.ServerResponse, status: number, message: string): void {
+  sendJson(res, status, { error: message, toast: toastFor('danger', '操作失败', message) });
 }
 
 function readTextBody(req: http.IncomingMessage): Promise<string> {
@@ -93,6 +182,8 @@ async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
 }
 
 export function createAppServer(options: AppServerOptions = {}): AppServerHandle {
+  // 组合根：控制台应用清单在这里安装；产品入口已经装配过自己的清单就不覆盖。
+  installConsoleModules();
   const port = options.port ?? 4319;
   const host = options.host ?? '127.0.0.1';
   const workspaceRoot = resolveAppWorkspace(options.workspace, options.cwd ?? process.cwd());
@@ -104,12 +195,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       const url = new URL(req.url ?? '/', `http://${host}:${port}`);
       const pathname = decodeURIComponent(url.pathname);
       const method = req.method ?? 'GET';
-      const ctx = await loadAppContext({
-        ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }),
-        cwd: options.cwd ?? process.cwd(),
-        ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
-      });
 
+      // 静态资产与预览不依赖工作区上下文：先处理，避免为每个样式表请求重算整套应用上下文。
       if (method === 'GET' && pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
 
       const previewMatch = /^\/assets\/preview\/([a-z0-9-]+)$/.exec(pathname);
@@ -117,13 +204,30 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const result = renderShowcasePreview(previewMatch[1] as string, {
           story: url.searchParams.get('story'),
           theme: url.searchParams.get('theme'),
+          end: url.searchParams.get('end'),
         }, frontendDir);
         sendHtml(res, result.status, result.html);
         return;
       }
 
+      if (method === 'GET' && pathname === APP_CLIENT_ROUTE) {
+        await sendClientBundle(req, res, options, { resources: 'app/client.js', fallback: 'generated/client.js', entry: 'platform/app/client/index.ts' });
+        return;
+      }
+      if (method === 'GET' && pathname === PREVIEW_CLIENT_ROUTE) {
+        await sendClientBundle(req, res, options, { resources: 'app/preview-client.js', fallback: 'generated/preview-client.js', entry: 'platform/app/client/preview.ts' });
+        return;
+      }
+
       const assetRel = ASSET_ROUTES[pathname];
-      if (method === 'GET' && assetRel !== undefined) { sendCss(res, path.resolve(frontendDir, assetRel)); return; }
+      if (method === 'GET' && assetRel !== undefined) { sendCss(req, res, path.resolve(frontendDir, assetRel)); return; }
+
+      const ctx = await loadAppContext({
+        ...(workspaceRoot === undefined ? {} : { workspace: workspaceRoot }),
+        ...(options.renderMode === undefined ? {} : { renderMode: options.renderMode }),
+        cwd: options.cwd ?? process.cwd(),
+        ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
+      });
 
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, {
@@ -138,13 +242,53 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       }
 
       if (method === 'GET' && pathname === '/api/context') {
+        const navView = appNavigation(ctx, { routeId: defaultRouteId() });
+        const rail = navView.sections
+          .filter((section) => section.role === 'primary')
+          .flatMap((section) => section.items)
+          .filter((item) => item.target !== undefined)
+          .map((item) => ({ id: item.id, routeId: item.target!.routeId, label: item.labelKey }));
         sendJson(res, 200, {
           mode: ctx.mode,
           workspace: ctx.workspace ? { name: ctx.workspace.name, rootPath: ctx.workspace.rootPath, workspaceId: ctx.workspace.workspaceId, members: ctx.workspace.members.length, projects: ctx.workspace.members.filter((m) => m.kind === 'project').length } : null,
-          nav: { rail: railNavItems(ctx).map((item) => ({ id: item.id, routeId: item.routeId, label: item.labelKey })) },
+          nav: { rail, root: navView.root.mode },
           status: bottomStatus(ctx),
           counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length, showcase: ctx.showcase.length, showcaseStories: ctx.showcase.reduce((sum, item) => sum + item.stories.length, 0) },
         });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/navigation') {
+        const routeId = url.searchParams.get('route') ?? defaultRouteId();
+        if (!appRegistry().routes.has(routeId)) { sendJson(res, 404, { error: '没有找到这个路由：' + routeId }); return; }
+        const layoutId = url.searchParams.get('layout') ?? 'console';
+        const layout = loadShellLayout(layoutId, frontendDir);
+        if (!layout.layout) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
+        const params: Record<string, string> = {};
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
+        try {
+          sendJson(res, 200, renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir));
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/data') {
+        const pageEntry = (routeId: string): ModulePageEntry | undefined => moduleForRoute(routeId)?.pages[routeId];
+        const routeId = url.searchParams.get('route') ?? defaultRouteId();
+        if (!appRegistry().routes.has(routeId)) { sendJson(res, 404, { error: '没有找到这个路由：' + routeId }); return; }
+        const layoutId = url.searchParams.get('layout') ?? 'console';
+        if (loadShellLayout(layoutId, frontendDir).layout === null) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
+        const params: Record<string, string> = {};
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
+        const Page = pageEntry(routeId);
+        const loaded = Page === undefined ? null : renderModulePageData(Page, ctx, params);
+        if (loaded === null) {
+          sendJson(res, 409, { error: `路由 ${routeId} 没有页面登记，无法按数据渲染。`, route: routeId });
+          return;
+        }
+        sendJson(res, 200, { route: routeId, title: loaded.title, data: loaded.data, navigation: renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir) });
         return;
       }
 
@@ -154,15 +298,21 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           sendJson(res, 404, { error: '没有找到这个页面：' + routeId });
           return;
         }
+        const layoutId = url.searchParams.get('layout') ?? 'console';
         const params: Record<string, string> = {};
-        for (const [key, value] of url.searchParams.entries()) if (key !== 'route') params[key] = value;
+        for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
         const page = renderRoute(ctx, routeId, params);
-        sendJson(res, 200, { route: routeId, title: page.title, html: page.html });
+        try {
+          const navigation = renderNavigationUpdate(ctx, layoutId, routeId, params, frontendDir);
+          sendJson(res, 200, { route: routeId, title: page.title, html: modulePageHtml(page), navigation });
+        } catch (error) {
+          sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+        }
         return;
       }
 
       if (method === 'POST' && pathname === '/api/studio/drafts') {
-        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        if (!ctx.workspace) { sendActionError(res, 400, '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。'); return; }
         const body = await readFormBody(req);
         const requirement = (body.get('requirement') ?? '').trim();
         const requestedTemplate = (body.get('template') ?? '').trim();
@@ -173,65 +323,66 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
             ...(template === undefined ? {} : { template }),
           });
           writeStudioDraft(draftPath(ctx.workspace.rootPath, draft.name), draft);
-          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(draft.name)}` });
+          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(draft.name)}`, toast: toastFor('success', '已生成规划草案', '下一步：勾选认可的产品决策并填写批准人。') });
         } catch (error) {
-          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+          sendActionError(res, 400, error instanceof Error ? error.message : String(error));
         }
         return;
       }
 
       const appDraftPlan = /^\/api\/studio\/drafts\/([a-z0-9-]+)\/plan$/.exec(pathname);
       if (method === 'POST' && appDraftPlan) {
-        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        if (!ctx.workspace) { sendActionError(res, 400, '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。'); return; }
         const name = appDraftPlan[1] as string;
         const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
-        if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
+        if (!draft) { sendActionError(res, 404, '草稿不存在或已失效：' + name); return; }
         try {
           const payload = await readJsonBody(req) as { plan?: unknown } | null;
           const candidate = payload?.plan;
-          if (candidate === undefined) { sendJson(res, 400, { error: '请求体必须形如 {"plan": {...}}' }); return; }
+          if (candidate === undefined) { sendActionError(res, 400, '请求体必须形如 {"plan": {...}}'); return; }
           const next = replaceDraftPlan(draft, candidate as StudioPlan);
           writeStudioDraft(draftPath(ctx.workspace.rootPath, name), next);
-          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(name)}`, source: next.plan.source, milestones: next.plan.milestones.length });
+          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(name)}`, source: next.plan.source, milestones: next.plan.milestones.length, toast: toastFor('success', '技术规划已更新', `共 ${next.plan.milestones.length} 个里程碑，已写回草稿。`) });
         } catch (error) {
-          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+          sendActionError(res, 400, error instanceof Error ? error.message : String(error));
         }
         return;
       }
 
       const appDraftApprove = /^\/api\/studio\/drafts\/([a-z0-9-]+)\/approve$/.exec(pathname);
       if (method === 'POST' && appDraftApprove) {
-        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        if (!ctx.workspace) { sendActionError(res, 400, '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。'); return; }
         const name = appDraftApprove[1] as string;
         const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
-        if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
+        if (!draft) { sendActionError(res, 404, '草稿不存在或已失效：' + name); return; }
         const body = await readFormBody(req);
+        const ids = body.getAll('ids');
         try {
-          const approved = approveStudioEntries(draft.context, body.getAll('ids'), body.get('approvedBy') ?? '');
+          const approved = approveStudioEntries(draft.context, ids, body.get('approvedBy') ?? '');
           const next = { ...draft, context: approved, updatedAt: new Date().toISOString() };
           writeStudioDraft(draftPath(ctx.workspace.rootPath, name), next);
-          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(name)}` });
+          sendJson(res, 200, { ok: true, route: `studio.start?draft=${encodeURIComponent(name)}`, toast: toastFor('success', '已记录你的批准', `已批准 ${ids.length} 条产品决策，现在可以按规划创建项目。`) });
         } catch (error) {
-          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+          sendActionError(res, 400, error instanceof Error ? error.message : String(error));
         }
         return;
       }
 
       const appDraftCreate = /^\/api\/studio\/drafts\/([a-z0-9-]+)\/create$/.exec(pathname);
       if (method === 'POST' && appDraftCreate) {
-        if (!ctx.workspace) { sendJson(res, 400, { error: '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。' }); return; }
+        if (!ctx.workspace) { sendActionError(res, 400, '尚未打开本地工作区，请用 --workspace 指定已初始化的工作区。'); return; }
         const name = appDraftCreate[1] as string;
         const draft = readStudioDraft(draftPath(ctx.workspace.rootPath, name), source);
-        if (!draft) { sendJson(res, 404, { error: '草稿不存在或已失效：' + name }); return; }
+        if (!draft) { sendActionError(res, 404, '草稿不存在或已失效：' + name); return; }
         try {
           const created = await createStudioProjectFromDraft({
             workspaceRoot: ctx.workspace.rootPath,
             draft,
             ...(source === undefined ? {} : { source }),
           });
-          sendJson(res, 200, { ok: true, route: 'projects.list', projectId: created.project.manifest.projectId, memberId: created.project.memberId });
+          sendJson(res, 200, { ok: true, route: 'projects.list', projectId: created.project.manifest.projectId, memberId: created.project.memberId, toast: toastFor('success', '项目已创建', `${created.project.memberId} 已加入项目列表。`) });
         } catch (error) {
-          sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+          sendActionError(res, 400, error instanceof Error ? error.message : String(error));
         }
         return;
       }
@@ -239,14 +390,25 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'GET' && pathname === '/api/overlay') {
         const kind = url.searchParams.get('kind') ?? 'inspector';
         const resourceId = url.searchParams.get('resourceId') ?? '';
-        const overlay = renderOverlay(ctx, kind, resourceId);
-        sendJson(res, 200, { kind, resourceId, title: overlay.title, html: overlay.html });
+        const overlay = loadOverlay(ctx, kind, resourceId);
+        if (overlay === null) { sendJson(res, 404, { error: `没有找到资源 ${resourceId} 的 ${kind} 内容。` }); return; }
+        sendJson(res, 200, { kind, resourceId, title: overlay.title, data: overlay.data });
         return;
       }
 
-      if (method === 'GET' && pathname === '/') {
-        const routeId = url.searchParams.get('route') ?? undefined;
-        sendHtml(res, 200, renderShellDocument(ctx, { frontendDir, ...(routeId === undefined ? {} : { routeId }) }));
+      // 文档路由（ADR-20261230 D4）：判定集中在宿主入口，服务端只做 http 适配。
+      if (method === 'GET') {
+        const outcome = createAppDocumentHost(ctx, {
+          frontendDir,
+          layouts: LAYOUT_STYLESHEETS,
+          requireLayout: (layoutId) => loadShellLayout(layoutId, frontendDir).layout !== null,
+        }).resolve(url);
+        if (outcome.kind === 'redirect') {
+          res.writeHead(301, { location: outcome.location, 'cache-control': 'no-store' });
+          res.end();
+          return;
+        }
+        sendHtml(res, outcome.status, outcome.html);
         return;
       }
 
@@ -264,6 +426,11 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
   };
 }
 
+/** 解析 `--render-mode`：null 表示取值非法（调用方据此返回用法错误）。 */
+function parseRenderMode(value: string | undefined): RenderMode | null {
+  return value === 'static' || value === 'ssr' || value === 'csr' ? value : null;
+}
+
 function usage(): string {
   return [
     'Kaiwu 统一应用（五区 Shell · 本地模式）',
@@ -273,6 +440,7 @@ function usage(): string {
     '  --workspace  指定本地工作区（默认：KAIWU_APP_WORKSPACE → 当前目录向上查找 → ../Kaiwu）',
     '  --port       本地端口（默认 4319）',
     '  --host       监听地址（默认 127.0.0.1，仅本机）',
+    '  --render-mode 渲染时机：ssr（默认，首屏服务端渲染）| csr（首屏只出壳，数据由客户端拉取）| static（构建期出静态页）',
     '',
     '统一应用消费 platform/frontend 资产与 platform/modules 业务模块；不登录、不建账号。',
   ].join('\n');
@@ -283,6 +451,7 @@ export async function runAppCli(argv: readonly string[], options: { resourcesRoo
   let workspace: string | undefined;
   let port = Number(process.env.KAIWU_APP_PORT || 4319);
   let host = '127.0.0.1';
+  let renderMode: RenderMode | null | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] as string;
     if (arg === '--help' || arg === '-h') { console.log(usage()); return 0; }
@@ -292,12 +461,17 @@ export async function runAppCli(argv: readonly string[], options: { resourcesRoo
     if (arg.startsWith('--port=')) { port = Number(arg.slice('--port='.length)); continue; }
     if (arg === '--host') { host = argv[index + 1] ?? host; index += 1; continue; }
     if (arg.startsWith('--host=')) { host = arg.slice('--host='.length); continue; }
+    if (arg === '--render-mode') { renderMode = parseRenderMode(argv[index + 1]); index += 1; continue; }
+    if (arg.startsWith('--render-mode=')) { renderMode = parseRenderMode(arg.slice('--render-mode='.length)); continue; }
     console.error('未知参数：' + arg + '\n\n' + usage());
     return 2;
   }
   if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('--port 必须是 1-65535 的整数'); return 2; }
+  if (renderMode === null) { console.error('--render-mode 只接受 static / ssr / csr'); return 2; }
+  const declared = renderMode ?? undefined;
   const handle = createAppServer({
     ...(workspace === undefined ? {} : { workspace }),
+    ...(declared === undefined ? {} : { renderMode: declared }),
     ...(options.resourcesRoot === undefined ? {} : { resourcesRoot: options.resourcesRoot }),
     port,
     host,
@@ -307,6 +481,7 @@ export async function runAppCli(argv: readonly string[], options: { resourcesRoo
     handle.server.listen(port, host, () => resolve());
   });
   console.log(`[app] 已启动：http://${host}:${port}/`);
+  console.log(`[app] 渲染时机：${declared ?? 'ssr'}`);
   console.log(`[app] 工作区：${handle.workspaceRoot ?? '（未打开，可在页面提示中初始化后通过 --workspace 指定）'}`);
   console.log('[app] 仅监听本机回环地址；Ctrl+C 停止。');
   const shutdown = (): void => { handle.server.close(() => process.exit(0)); };

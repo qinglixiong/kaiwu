@@ -1,0 +1,13 @@
+{
+  "schema": "kaiwu.navigation-layout/1",
+  "layout": "console",
+  "primaryNav": {
+    "presentation": "side-panel",
+    "maxDepth": null,
+    "localNav": {
+      "state": "provided",
+      "presentation": "side-panel",
+      "maxDepth": null
+    }
+  }
+}

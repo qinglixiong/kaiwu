@@ -1,0 +1,6 @@
+{
+  "version": "0.4.0",
+  "source": "platform/frontend/components/tabs",
+  "contractSurface": true,
+  "removable": true
+}

@@ -24,6 +24,7 @@
 .input[data-invalid="true"] .input__field:focus-visible, .input[data-state="invalid"] .input__field:focus-visible { box-shadow: 0 0 0 var(--kw-p-border-2) color-mix(in srgb, var(--kw-s-color-state-danger) 28%, transparent); }
 .input[data-size="sm"] .input__field { --input-height: var(--kw-s-size-control-sm); }
 .input[data-size="lg"] .input__field { --input-height: var(--kw-s-size-control-lg); }
+.input[data-multiline="true"] .input__field { block-size: auto; min-block-size: 6rem; padding: var(--kw-s-space-field) var(--input-padding-x); resize: vertical; line-height: var(--kw-s-leading-body); }
 .input__hint, .input__error { margin: 0; font: var(--kw-s-weight-body) var(--kw-s-font-caption)/var(--kw-s-leading-caption) var(--kw-s-font-family-text); }
 .input__hint { color: var(--kw-s-color-label-tertiary); }
 .input__error { color: var(--kw-s-color-state-danger); }

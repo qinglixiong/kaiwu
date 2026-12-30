@@ -92,3 +92,16 @@ export declare function sortRows<T>(rows: T[], sorting: TableState['sorting'], c
 export declare function paginateRows<T>(rows: T[], pagination?: { pageIndex?: number; pageSize?: number }, total?: number): { pageIndex: number; pageSize: number; pageCount: number; total: number; start: number; end: number; rows: T[] };
 export declare function toggleRowSelection(selection: TableState['rowSelection'], key: string, options?: Record<string, unknown>): TableState['rowSelection'];
 export declare function toggleAllPageSelection(selection: TableState['rowSelection'], allKeys: string[], checked: boolean): TableState['rowSelection'];
+
+export interface ReactTableApi {
+  createElement(tag: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown;
+  useRef?<T>(initial: T): { current: T };
+  useState?<S>(initial: S | (() => S)): [S, (next: S | ((prev: S) => S)) => void];
+}
+export interface ReactTableProps extends TableProps {
+  onSortingChange?: (sorting: NonNullable<TableProps['sorting']>) => void;
+  onPaginationChange?: (pagination: NonNullable<TableProps['pagination']>) => void;
+  onRowSelectionChange?: (selection: NonNullable<TableProps['rowSelection']>) => void;
+}
+export declare function toReactTableNode(React: ReactTableApi, node: unknown, key?: string | number): unknown;
+export declare function createReactTableBinding(React: ReactTableApi): (props?: ReactTableProps) => unknown;

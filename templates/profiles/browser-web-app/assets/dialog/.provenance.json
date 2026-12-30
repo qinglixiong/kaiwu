@@ -1,0 +1,24 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "dialog",
+  "version": "0.5.0",
+  "date": "2026-12-29",
+  "source": "platform/frontend/components/dialog",
+  "sha256": "d2a09d7cc1b63e3aff6d2c725542a6a218720123342d8c827884ac3fe97ba2cd",
+  "side": "frontend",
+  "bucket": "frontend",
+  "kind": "components",
+  "files": 18,
+  "contractTests": [
+    "tests/component.test.ts",
+    "tests/react-binding.test.ts",
+    "tests/skin.test.ts",
+    "tests/uninstall.test.ts"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}

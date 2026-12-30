@@ -1,0 +1,101 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "topnav",
+  "version": "0.3.0",
+  "kind": "layout",
+  "category": "app-shell",
+  "title": "顶栏 Shell",
+  "description": "顶栏 + 内容区应用外壳：主导航、项目切换、全局动作与账号入口同处顶栏，下方通栏内容区；窄屏主导航收进抽屉，详情走右浮层。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "tablet": {
+      "label": "平板",
+      "width": 1024,
+      "height": 768
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "stories": [
+    {
+      "id": "overview",
+      "title": "顶栏布局总览",
+      "description": "同一顶栏壳在桌面、平板、手机三端并排展示：桌面主导航位于顶栏，窄屏收进抽屉，内容区保持通栏。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "overview",
+        "slots": [
+          "project-switcher",
+          "primary-nav",
+          "topbar",
+          "user-menu",
+          "page-header",
+          "main",
+          "detail-panel",
+          "overlay"
+        ]
+      }
+    },
+    {
+      "id": "navigation-menu",
+      "title": "顶栏分组菜单",
+      "description": "主导航分组展开为顶栏下拉菜单：激活子项、规划中与禁用项、徽标的固定状态示例（桌面与平板）。",
+      "ends": [
+        "desktop",
+        "tablet"
+      ],
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "states",
+        "slots": [
+          "project-switcher",
+          "primary-nav",
+          "topbar",
+          "user-menu"
+        ]
+      }
+    },
+    {
+      "id": "mobile-drawer",
+      "title": "手机抽屉导航",
+      "description": "手机端 390 宽下顶栏只保留菜单按钮、项目切换与账号入口，主导航进入移动抽屉并默认展开。",
+      "ends": [
+        "mobile"
+      ],
+      "defaultEnd": "mobile",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "mobile",
+        "slots": [
+          "primary-nav",
+          "topbar",
+          "project-switcher",
+          "user-menu",
+          "main",
+          "overlay"
+        ]
+      }
+    }
+  ]
+}

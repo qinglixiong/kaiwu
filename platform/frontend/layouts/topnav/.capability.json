@@ -1,0 +1,6 @@
+{
+  "version": "0.3.0",
+  "source": "platform/frontend/layouts/topnav",
+  "contractSurface": true,
+  "removable": true
+}

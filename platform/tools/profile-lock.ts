@@ -26,7 +26,7 @@ export const PROFILE_LOCK_SCHEMA = 'kaiwu.profile-lock/1';
 export { PROFILE_LOCK_FILE };
 
 /** 参与语义摘要的字段；顺序即摘要中的行顺序（computeDigest 还会按字段名排序）。 */
-const SEMANTIC_FIELDS = ['id', 'templateId', 'templateRoot', 'kinds', 'includeGate', 'projectKind'] as const;
+const SEMANTIC_FIELDS = ['id', 'templateId', 'templateRoot', 'kinds', 'includeGate', 'projectKind', 'renderMode'] as const;
 
 const LOCK_FIELDS: readonly string[] = ['schema', 'profiles'];
 const ENTRY_FIELDS: readonly string[] = ['version', 'semanticDigest'];

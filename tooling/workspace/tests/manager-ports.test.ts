@@ -49,7 +49,7 @@ test('createManagedProject 通过注入的 TemplateCatalog / ProjectContract 端
   const ports: ManagerPorts = {
     projectContract,
     templateCatalog: {
-      listProfiles: () => [{ kind: 'fake-kind', templateId: 'fake-template', templateVersion: '9.9.9', projectKind: 'other' }],
+      listProfiles: () => [{ kind: 'fake-kind', templateId: 'fake-template', templateVersion: '9.9.9', projectKind: 'other', renderMode: 'ssr' }],
       createProduct: async (input) => {
         captured.kind = input.kind;
         captured.out = input.out;
@@ -120,7 +120,7 @@ test('宿主身份由端口提供：开发适配器拒绝把项目建在平台�
       analyzeWorkspaceManifest: () => { throw new Error('unused'); },
     },
     templateCatalog: {
-      listProfiles: () => [{ kind: 'fake-kind', templateId: 'fake-template', templateVersion: '9.9.9', projectKind: 'other' }],
+      listProfiles: () => [{ kind: 'fake-kind', templateId: 'fake-template', templateVersion: '9.9.9', projectKind: 'other', renderMode: 'ssr' }],
       createProduct: async (input) => ({
         output: input.out,
         files: ['README.md'],

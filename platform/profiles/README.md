@@ -4,11 +4,11 @@
 （`platform/tools/create-product.ts`）通过 `platform/tools/profile-registry.ts` 读取，
 代码里不保存任何 Profile 内容；新增或修改 Profile 只改 JSON。
 
-## 字段（封闭定义，`kaiwu.profile/1`）
+## 字段（封闭定义，`kaiwu.profile/2`）
 
 | 字段 | 含义 |
 | --- | --- |
-| `schema` | 固定 `kaiwu.profile/1`，不认识即拒绝 |
+| `schema` | 固定 `kaiwu.profile/2`，不认识即拒绝 |
 | `id` | Profile 身份，必须与其所在目录名完全一致 |
 | `version` | Scaffold Profile 自身语义版本（SemVer `x.y.z`），门禁见下文「版本规则」 |
 | `templateId` / `templateVersion` | 模板身份与版本，原样写入生成物的 `templateProvenance` |
@@ -16,6 +16,7 @@
 | `kinds` | `--kind` 取值集合；同一 kind 全局只允许一个 Profile 声明 |
 | `includeGate` | 是否注入 `assets/project-gate` 能力副本 |
 | `projectKind` | 写入 `kaiwu.project.json` 的项目 kind，限 `application/service/library/cli/other` |
+| `renderMode` | 生成物的渲染时机，限 `static/ssr/csr`；不声明按 Profile id 缺省（`static-site` → `static`、`browser-web-app` → `csr`、其余 `ssr`） |
 
 出现未定义字段、缺字段、类型错误、id 与目录不一致、kind 重复、模板引用失效，都在加载时报错并指出具体文件。
 
@@ -23,7 +24,7 @@
 
 | 变化 | 要做的事 |
 | --- | --- |
-| Profile 语义：`id` / `templateId` / `templateRoot` / `kinds` / `includeGate` / `projectKind` | 必须提升 `version`，再 `node platform/tools/profile-lock.ts --update` |
+| Profile 语义：`id` / `templateId` / `templateRoot` / `kinds` / `includeGate` / `projectKind` / `renderMode` | 必须提升 `version`，再 `node platform/tools/profile-lock.ts --update` |
 | 纯模板内容（模板文件字节） | 只提升 `templateVersion`，不动 `version`，不需要更新 Lock |
 | 版本只允许前进 | 回退（含 `1.2.0` → `1.1.0`）在 Lock 门禁与版本门都失败 |
 | Profile 身份删除/改名 | 先 `--prune <old-id>` 显式移除旧条目，再新增；`--update` 不会静默丢弃 |

@@ -1,0 +1,22 @@
+{
+  "provenanceFormat": "kaiwu-copy-asset/1",
+  "asset": "cockpit-tokens",
+  "version": "0.3.1",
+  "date": "2026-12-29",
+  "source": "platform/frontend/tokens/cockpit-tokens",
+  "sha256": "cb6e5b20ca29a19d3283a60ceb94dca1933ec96fdda3dea5b35b3514d4e86e31",
+  "side": "frontend",
+  "bucket": "frontend",
+  "kind": "tokens",
+  "files": 14,
+  "contractTests": [
+    "tests/tokens.test.ts",
+    "tests/uninstall.test.ts"
+  ],
+  "admission": {
+    "versioned": true,
+    "contractSurface": true,
+    "removable": true
+  },
+  "upgrade": "explicit-sync"
+}
