@@ -150,3 +150,25 @@ export interface PageTemplateRealization {
   readonly knownGaps: readonly string[];
   readonly status: ModelStatus;
 }
+
+export interface ShellSlotDefinitionRealization {
+  readonly slotId: string;
+  readonly group: string;
+  readonly baseline: boolean;
+  readonly order: number;
+  readonly status: ModelStatus;
+}
+
+export interface SemanticTokenRealization {
+  readonly tokenName: string;
+  readonly cssVariable: string;
+  readonly tokenPackage: string;
+  readonly status: ModelStatus;
+}
+
+export interface ShellLayoutPackageRealization {
+  readonly layoutPackage: string;
+  readonly shellId: string;
+  readonly version: string;
+  readonly status: ModelStatus;
+}

@@ -8,11 +8,14 @@ import path from 'node:path';
 import { RENDERERS } from '../../app/renderers/index.ts';
 import { CLIENT_RUNTIMES } from '../../app/clients/index.ts';
 import { SHELL_ADAPTERS } from '../../app/shell-adapters/index.ts';
+import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
 import { implementationEdge, modelRef, realizationNode, type ModelEdge, type ModelFragment, type ModelNode, type ModelRef, type ModelStatus } from '../shared/index.ts';
 import type {
   ClientRuntimeRealization, ComponentBindingRealization, PageTemplateRealization,
   RendererRealization, ShellAdapterRealization, ThemeRealization,
+  ShellLayoutPackageRealization, ShellSlotDefinitionRealization, SemanticTokenRealization,
 } from './types.ts';
+import { DESIGN_TOKEN_SPECS } from './spec.ts';
 
 function toPosix(p: string): string {
   return p.split(path.sep).join('/');
@@ -174,6 +177,76 @@ export function loadFrontendRealizationFragment(repoRoot: string): ModelFragment
         status: specId ? info.status : 'reserved', source: { path: rel(repoRoot, manifestAbs) },
       }, model));
       if (specId) edges.push(implementationEdge(ref, modelRef('frontend', 'PageTemplate', specId)));
+    }
+  }
+
+  // 槽位目录实现：直接投影契约包 SHELL_SLOT_DEFINITIONS（同一槽位 id 的规范实现），消除“代码里有槽位却标暂无实现”的假差距。
+  for (const slot of [...SHELL_SLOT_DEFINITIONS].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    const ref = modelRef('frontend', 'ShellSlotDefinition', slot.id);
+    const model: ShellSlotDefinitionRealization = { slotId: slot.id, group: slot.group, baseline: slot.baseline, order: slot.order, status: 'available' };
+    nodes.push(realizationNode({
+      ref, label: `槽位目录实现 · ${slot.id}`, summary: `平台槽位契约已注册 ${slot.id}（${slot.group} 组，默认基线 ${slot.baseline ? '必含' : '可选'}）`,
+      businessMeaning: `外壳布局中可放置内容的标准槽位 ${slot.id} 在平台契约里已正式定义`,
+      useWhen: `外壳需要承载「${slot.id}」区域内容时按槽位契约消费`,
+      status: 'available', source: { path: 'platform/public/contracts/shell-slots/src/index.ts', selector: `SHELL_SLOT_DEFINITIONS[${slot.id}]` },
+    }, model));
+    if (slot.id.length > 0) {
+      edges.push(implementationEdge(ref, modelRef('frontend', 'ShellSlot', slot.id)));
+    }
+  }
+
+  // 语义令牌实现：把规范语义令牌名映射到 cockpit-tokens 包真实 CSS 变量，只有 CSS 文件里真实定义了该变量才判 available。
+  const cssRel = 'platform/frontend/tokens/cockpit-tokens/appearance/tokens.css';
+  const cssText = fs.existsSync(path.join(repoRoot, cssRel)) ? fs.readFileSync(path.join(repoRoot, cssRel), 'utf8') : '';
+  const canonicalTokenCssVar: Readonly<Record<string, string>> = {
+    'surface-base': '--kw-s-color-bg-base',
+    'surface-elevated': '--kw-s-color-bg-layer-2',
+    'text-primary': '--kw-s-color-label-primary',
+    'text-secondary': '--kw-s-color-label-secondary',
+    'border-subtle': '--kw-s-color-border-l1',
+    'action-primary-bg': '--kw-s-color-brand-fill',
+    'action-danger-bg': '--kw-s-color-state-danger',
+    'focus-ring': '--kw-s-color-focus-ring',
+    'space-control-inline': '--kw-s-space-inline',
+    'radius-control': '--kw-s-radius-control',
+    'font-body-size': '--kw-s-font-body',
+    'motion-fast': '--kw-s-motion-duration-fast',
+  };
+  const specTokenNames = new Set(DESIGN_TOKEN_SPECS.map((t) => t.tokenName));
+  for (const tokenName of [...specTokenNames].sort()) {
+    const cssVar = canonicalTokenCssVar[tokenName];
+    if (!cssVar) continue;
+    const defined = new RegExp(`(^|\\s)${cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`).test(cssText);
+    const status: ModelStatus = defined ? 'available' : 'reserved';
+    const ref = modelRef('frontend', 'SemanticToken', tokenName);
+    const model: SemanticTokenRealization = { tokenName, cssVariable: cssVar, tokenPackage: 'cockpit-tokens', status };
+    nodes.push(realizationNode({
+      ref, label: `令牌实现 · ${tokenName}（${cssVar}）`, summary: `cockpit-tokens 语义变量 ${cssVar} ${defined ? '已在样式文件中定义' : '尚未在样式文件中定义（预留）'}`,
+      businessMeaning: `语义令牌「${tokenName}」在主题令牌包里对应的真实 CSS 变量`,
+      useWhen: `组件样式消费 ${cssVar} 变量即自动继承主题配色/尺寸变化`,
+      status, source: { path: cssRel, selector: cssVar },
+    }, model));
+    edges.push(implementationEdge(ref, modelRef('frontend', 'DesignToken', tokenName)));
+  }
+
+  // 外壳布局包实现：扫描 platform/frontend/layouts 下有 manifest 的布局包，按目录名对应 Shell 规范并读取成熟度。
+  const layoutsRoot = path.join(repoRoot, 'platform/frontend/layouts');
+  const layoutToShell: Readonly<Record<string, string>> = { console: 'console-shell', topnav: 'topnav-shell' };
+  if (fs.existsSync(layoutsRoot)) {
+    for (const dir of Object.keys(layoutToShell).sort()) {
+      const manifestAbs = path.join(layoutsRoot, dir, 'manifest.json');
+      if (!isAvailableFile(manifestAbs)) continue;
+      const info = maturityInfo(readJsonSafe(manifestAbs));
+      const shellId = layoutToShell[dir]!;
+      const ref = modelRef('frontend', 'ShellLayout', dir);
+      const model: ShellLayoutPackageRealization = { layoutPackage: dir, shellId, version: info.version, status: info.status };
+      nodes.push(realizationNode({
+        ref, label: `外壳布局实现 · ${dir}`, summary: `外壳布局包 ${dir}（v${info.version}），成熟度 ${info.status}`,
+        businessMeaning: `落地外壳规范 ${shellId} 的真实布局结构与样式资产包`,
+        useWhen: info.status === 'available' ? `需要 ${shellId} 骨架时直接复用该布局包` : '布局包成熟度未达标，仅作预留',
+        status: info.status, source: { path: rel(repoRoot, manifestAbs) },
+      }, model));
+      edges.push(implementationEdge(ref, modelRef('frontend', 'Shell', shellId)));
     }
   }
 

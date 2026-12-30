@@ -14,6 +14,8 @@ export interface LearningJourneyItem {
   readonly summary: string;
   readonly businessMeaning: string;
   readonly implementationNote: string;
+  /** 主题条目跳转资产详情用的真实主题包 id（从可用 ThemePackage 实现解析，查不到为 null，绝不硬编码）。 */
+  readonly themeId: string | null;
 }
 
 export interface LearningJourneyStage {
@@ -109,6 +111,9 @@ export function projectLearningJourney(graph: ModelGraph): LearningJourney {
         const implementationNote = impls.length === 0
           ? '实现层：暂无实现节点（待补齐）'
           : `实现层：${available} 可用${reserved > 0 ? ` · ${reserved} 预留位` : ''}`;
+        const themeImpl = n.meta.ref.kind === 'Theme'
+          ? (impls.find((i) => i.meta.status === 'available') ?? impls[0])
+          : undefined;
         return {
           ref: n.meta.ref,
           kind: n.meta.ref.kind,
@@ -118,6 +123,7 @@ export function projectLearningJourney(graph: ModelGraph): LearningJourney {
           summary: n.meta.summary,
           businessMeaning: n.meta.businessMeaning,
           implementationNote,
+          themeId: themeImpl ? String((themeImpl.model as { themePackage?: string }).themePackage ?? themeImpl.meta.ref.name) : null,
         };
       });
 
