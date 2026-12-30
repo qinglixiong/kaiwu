@@ -15,6 +15,11 @@
       "name": "dialog",
       "kind": "assets",
       "source": "platform/frontend/components/dialog"
+    },
+    {
+      "name": "cockpit-tokens",
+      "kind": "assets",
+      "source": "platform/frontend/tokens/cockpit-tokens"
     }
   ]
 }

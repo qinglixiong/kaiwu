@@ -20,6 +20,9 @@ import { validateV2 } from './validate-v2.ts';
 import { validateLegacy, walkProject, validateSourcesAndSecrets, takeSymlinkNotes, checkAsset } from './checks.ts';
 import { validateProjectDeclaration as validateProjectDeclarationView } from './declaration.ts';
 
+/** 平台依赖目录：产品在这里按包依赖方式消费运行时与资产。 */
+const DEPENDENCY_ROOT = 'deps';
+
 export type {
   AssetManifest, AssetManifestEntry, Capability, CheckProjectDirOptions, GateAssetResult, GateProfile, GateProjectResult, ModuleDecl, Policy,
 } from './model.ts';
@@ -137,6 +140,12 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
       const cap = declared?.get(capId);
       if (cap?.deliveryMode === 'vendored-copy' && !existsDir(path.join(assetsRoot, capId))) {
         errors.push(`声明的 vendored-copy 能力不存在：assets/${capId}`);
+      }
+      if (cap?.deliveryMode === 'dependency') {
+        if (existsDir(path.join(assetsRoot, capId))) errors.push(`dependency 能力不应存在 assets/${capId} 副本，应只走 deps/`);
+        else if (!existsFile(path.join(root, DEPENDENCY_ROOT, 'assets', capId, 'entry.json'))) {
+          errors.push(`dependency 能力缺少依赖入口：deps/assets/${capId}/entry.json`);
+        }
       }
       if (cap?.deliveryMode === 'remote-adapter' && existsDir(path.join(assetsRoot, capId))) {
         errors.push(`remote-adapter 能力不应存在本地副本：assets/${capId}`);

@@ -1,10 +1,10 @@
 /**
  * 页面根组件：同一份组件在服务端由框架渲染成 HTML，在浏览器由框架 hydration 接管。
- * 组件结构与外观只消费 `assets/components/*` 的公开入口与 React 官方薄绑定。
+ * 组件结构与外观只通过 `#kaiwu/*` 消费平台依赖的公开入口与 React 官方薄绑定。
  */
 import * as React from 'react';
-import { createReactButtonBinding, type ReactButtonProps } from '../assets/button/index.ts';
-import { createReactDialogBinding, type ReactDialogProps } from '../assets/dialog/index.ts';
+import { createReactButtonBinding, type ReactButtonProps } from '#kaiwu/button';
+import { createReactDialogBinding, type ReactDialogProps } from '#kaiwu/dialog';
 
 /** 组件绑定返回的是节点结构，与 JSX 的元素类型只有运行时等价：这里统一收敛一个宽松的建节点入口。 */
 const h = React.createElement as unknown as (

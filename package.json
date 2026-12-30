@@ -40,6 +40,9 @@
     "vue": "3.5.48"
   },
   "imports": {
-    "#kaiwu/app-host": "./platform/app/product-host.ts"
+    "#kaiwu/app-host": "./platform/app/product-host.ts",
+    "#kaiwu/page-definition": "./platform/app/page-definition.ts",
+    "#kaiwu/button": "./platform/frontend/components/button/index.ts",
+    "#kaiwu/dialog": "./platform/frontend/components/dialog/index.ts"
   }
 }

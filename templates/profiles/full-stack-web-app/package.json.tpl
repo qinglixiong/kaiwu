@@ -20,6 +20,9 @@
     "react-dom": "19.3.1"
   },
   "imports": {
-    "#kaiwu/app-host": "./deps/app-runtime/entry/product-host.ts"
+    "#kaiwu/app-host": "./deps/app-runtime/entry/product-host.ts",
+    "#kaiwu/page-definition": "./deps/app-runtime/entry/page-definition.ts",
+    "#kaiwu/button": "./deps/assets/button/index.ts",
+    "#kaiwu/dialog": "./deps/assets/dialog/index.ts"
   }
 }

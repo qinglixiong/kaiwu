@@ -24,6 +24,7 @@ export const RUNTIME_ANCHOR = 'deps/app-runtime';
 /** 包对外入口：只暴露宿主、上下文、清单与客户端运行时，内部结构不对产品承诺。 */
 const PACKAGE_EXPORTS: Readonly<Record<string, string>> = {
   './host': './platform/app/host.ts',
+  './page-definition': './platform/app/page-definition.ts',
   './product-host': './platform/app/product-host.ts',
   './app-context': './platform/app/app-context.ts',
   './platform-modules': './platform/app/platform-modules.ts',

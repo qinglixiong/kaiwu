@@ -9,30 +9,34 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createProductAppHost, renderProductDocument, type ProductDocument } from '#kaiwu/app-host';
 import { build } from './build.ts';
-import { App, type AppData } from './src/app.ts';
-import { formatGreeting } from './src/shared.ts';
+import { createPageResolver } from '#kaiwu/page-definition';
+import { homeData, pages } from './src/pages.ts';
+import type { AppData } from './src/app.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
 
-/** 页面数据：服务端唯一来源，序列化后与首屏标记一起下发，客户端用同一份数据 hydration。 */
+/** 路由求值器：页面只声明 `load` 与 `view`，匹配、取数与拼装都由平台契约完成。 */
+const resolvePage = createPageResolver(pages, {
+  render: (node) => renderToStaticMarkup(node as React.ReactElement),
+  fallbackTitle: '{{title}}',
+});
+
+/** 首页数据：与页面声明同源，接口与健康检查不另写一份。 */
 export function appData(): AppData {
-  return { title: '{{title}}', greeting: formatGreeting('{{title}}'), serviceOk: true };
+  return homeData();
 }
 
 /** 一页文档：标题、首屏标记、同源数据与样式表；内容由产品决定，文档骨架由平台决定。 */
-export function pageDocument(data: AppData = appData()): ProductDocument {
-  return {
-    title: data.title,
-    markup: renderToStaticMarkup(React.createElement(App, data)),
-    data,
-    stylesheets: ['/components.css', '/styles.css'],
-  };
+export async function pageDocument(url: URL = new URL('/', 'http://localhost')): Promise<ProductDocument> {
+  const document = await resolvePage(url);
+  if (document === null) throw new Error(`没有匹配的页面声明：${url.pathname}`);
+  return document;
 }
 
 /** 渲染完整文档：不读占位模板，也不做字符串替换。 */
-export async function renderDocument(data: AppData = appData()): Promise<string> {
-  return renderProductDocument(pageDocument(data));
+export async function renderDocument(url: URL = new URL('/', 'http://localhost')): Promise<string> {
+  return renderProductDocument(await pageDocument(url));
 }
 
 async function main(): Promise<void> {
@@ -41,7 +45,7 @@ async function main(): Promise<void> {
   const host = process.env.HOST || '127.0.0.1';
   const handler = createProductAppHost({
     distDir: dist,
-    renderPage: async (url) => (url.pathname === '/' ? pageDocument() : null),
+    renderPage: resolvePage,
     api: {
       '/api/health': () => {
         const data = appData();
