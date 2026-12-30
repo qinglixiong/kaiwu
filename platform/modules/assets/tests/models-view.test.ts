@@ -28,8 +28,8 @@ test('运行与配置画布：只组合平台标准行容器与组件资产，�
     const { data, html } = await renderCanvas(ctx, { view: 'models' });
     assert.equal(data.title, '资产中心 · 运行与配置');
     assert.ok(html.includes('data-rcfg-root'));
-    assert.ok(html.includes('aw-ov-controls'));
-    assert.ok(html.includes('aw-ov-row'));
+    assert.ok(html.includes('data-rcfg-controls'));
+    assert.ok(html.includes('kw-inline'), '控制条消费平台标准行内容器 kw-inline');
     assert.ok(html.includes('kw-row kw-tabs'), '选择行必须消费标准 Tabs 资产的 kw-row 行容器');
     assert.ok(html.includes('aw-ov-stage'));
     assert.ok(html.includes('aw-ov-canvas'));
