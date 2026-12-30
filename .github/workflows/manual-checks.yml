@@ -1,5 +1,5 @@
 # 手动诊断：只在 GitHub 页面或 `gh workflow run manual-checks.yml` 显式触发，跑密钥不入库 + 类型检查（约 3 秒）。
-# 不随 PR 或 push 自动执行，不设为 required status check，不阻断合并；全量测试按需在本地 `npm test`。
+# 不随 PR 或 push 自动执行，不设为 required status check，不阻断合并；测试按影响范围在本地按需运行 `npm run test:scope` / `npm run test:one <文件>`。
 name: Manual Checks
 on:
   workflow_dispatch:
