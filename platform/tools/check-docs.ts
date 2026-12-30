@@ -2,7 +2,7 @@
 /**
  * 文档检查：校验入口文档、Markdown 相对链接、现行文档内联仓库路径与 ADR 索引覆盖。
  * - 核心入口文档存在，根 README 链接到架构与治理索引，CLAUDE.md 只转发 AGENTS.md；
- * - 全仓 Markdown（跳过生成目录与依赖目录）的相对链接均可解析；
+ * - 全仓 Markdown（跳过生成目录与依赖目录，只检查 Git 跟踪或未忽略的文件）的相对链接均可解析；
  * - 现行文档反引号里的仓库相对路径必须存在（历史记录、第三方 pstack 与本机配置除外）；
  * - 每个 ADR 文件都在 decisions/README.md 索引中有一条链接（accepted ADR 不改写，索引由本检查防漏登）。
  * 不限制新增文档，不做文件白名单、ADR 编号或主题权威登记表校验。
@@ -11,6 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -63,14 +64,14 @@ if (fs.existsSync(adrDir) && fs.existsSync(adrIndex)) {
   }
 }
 
-function collectMarkdown(dir: string, out: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(entry.name)) continue;
-    const child = path.join(dir, entry.name);
-    if (entry.isDirectory()) collectMarkdown(child, out);
-    else if (entry.name.endsWith('.md')) out.push(child);
-  }
-  return out;
+function collectMarkdown(): string[] {
+  const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  return listed
+    .split('\0')
+    .filter(Boolean)
+    .filter((rel) => !rel.split('/').some((part) => SKIP_DIRS.has(part)))
+    .map((rel) => path.join(REPO_ROOT, rel))
+    .filter((file) => fs.existsSync(file));
 }
 
 function inlineRepoPath(raw: string): string | null {
@@ -82,7 +83,7 @@ function inlineRepoPath(raw: string): string | null {
   return candidate;
 }
 
-const files = collectMarkdown(REPO_ROOT).sort();
+const files = collectMarkdown().sort();
 const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
 const inlineCodeRe = /`([^`\n]+)`/g;
 let checked = 0;
