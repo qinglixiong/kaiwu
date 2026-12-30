@@ -65,10 +65,16 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     const gateManifest = JSON.parse(await readFile(path.join(out, 'assets/project-gate/manifest.json'), 'utf8'));
     const gateProvenance = JSON.parse(await readFile(path.join(out, 'assets/project-gate/.provenance.json'), 'utf8'));
     assert.equal(gateManifest.schema, 'kaiwu.capability-manifest/1');
-    const templateProvenance = JSON.parse(await readFile(new URL('../../../templates/standalone/assets/project-gate/.provenance.json', import.meta.url), 'utf8'));
-    assert.equal(gateManifest.version, templateProvenance.version);
-    assert.equal(gateProvenance.version, templateProvenance.version);
-    assert.equal(gateProvenance.sha256, templateProvenance.sha256);
+    const versionRegistry = JSON.parse(await readFile(new URL('../../../platform/governance/standards/资产版本清单.json', import.meta.url), 'utf8'));
+    const registryEntry = (versionRegistry.entries as Array<{ asset: string; version: string; source: string }>).find((item) => item.asset === 'project-gate');
+    assert.equal(gateManifest.version, registryEntry?.version);
+    assert.equal(gateProvenance.version, registryEntry?.version);
+    assert.equal(gateProvenance.source, registryEntry?.source);
+    assert.match(gateProvenance.sha256, /^[a-f0-9]{64}$/);
+    const { readdirSync } = await import('node:fs');
+    const countFiles = (dir: URL): number => readdirSync(dir, { withFileTypes: true })
+      .reduce((total, item) => total + (item.isDirectory() ? countFiles(new URL(`${item.name}/`, dir)) : 1), 0);
+    assert.equal(gateProvenance.files, countFiles(new URL('../../../platform/public/test-suites/project-gate/', import.meta.url)));
     const agents = await readFile(path.join(out, 'AGENTS.md'), 'utf8');
     assert.match(agents, /Sample "Product"/);
     assert.doesNotMatch(agents, /\{\{(?:id|title|kind|projectGateVersion|aiDevControlPlaneVersion)\}\}/);
@@ -81,9 +87,9 @@ test('creates a standalone TypeScript-first product with a single S03 declaratio
     await assert.rejects(readFile(path.join(out, 'assets/ai-dev-control-plane/templates/任务卡.md')), { code: 'ENOENT' });
     const controlPlaneManifest = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/manifest.json'), 'utf8'));
     const controlPlaneProvenance = JSON.parse(await readFile(path.join(out, 'assets/ai-dev-control-plane/.provenance.json'), 'utf8'));
-    const controlPlaneTemplate = JSON.parse(await readFile(new URL('../../../templates/standalone/assets/ai-dev-control-plane/.provenance.json', import.meta.url), 'utf8'));
-    assert.equal(controlPlaneManifest.version, controlPlaneTemplate.version);
-    assert.equal(controlPlaneProvenance.sha256, controlPlaneTemplate.sha256);
+    const controlPlaneEntry = (versionRegistry.entries as Array<{ asset: string; version: string }>).find((item) => item.asset === 'ai-dev-control-plane');
+    assert.equal(controlPlaneManifest.version, controlPlaneEntry?.version);
+    assert.equal(controlPlaneProvenance.version, controlPlaneEntry?.version);
     await assert.rejects(readFile(path.join(out, 'package.json.tpl')));
   });
 });

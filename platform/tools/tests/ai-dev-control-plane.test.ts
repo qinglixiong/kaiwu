@@ -86,24 +86,20 @@ for (const kind of ['custom', 'node-service'] as const) {
   });
 }
 
-test('快照与资产源逐文件一致（除 .provenance.json），出处版本可核对', async () => {
-  const snapshot = path.resolve(import.meta.dirname, '../../../templates/standalone/assets/ai-dev-control-plane');
-  const assetManifest = JSON.parse(await readFile(path.resolve(import.meta.dirname, '../../../platform/governance/standards/资产版本清单.json'), 'utf8'));
-  const entry = (assetManifest.entries as Array<{ asset: string; version: string }>).find((item) => item.asset === 'ai-dev-control-plane');
-  assert.ok(entry, '资产版本清单必须登记 ai-dev-control-plane');
-  const snapProv = JSON.parse(await readFile(path.join(snapshot, '.provenance.json'), 'utf8'));
-  assert.equal(snapProv.version, entry.version);
-  assert.equal(snapProv.source, 'platform/public/ai-engineering/ai-dev-control-plane');
-  const { readdirSync, readFileSync, existsSync } = await import('node:fs');
-  const list = (dir: string, prefix = ''): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const rel = prefix ? `${prefix}/${e.name}` : e.name;
-    return e.isDirectory() ? list(path.join(dir, e.name), rel) : [rel];
-  }).sort();
-  const sourceFiles = list(SOURCE_ASSET);
-  const snapshotFiles = list(snapshot).filter((rel) => rel !== '.provenance.json');
-  assert.deepEqual(snapshotFiles, sourceFiles);
-  for (const rel of sourceFiles) {
-    assert.equal(readFileSync(path.join(snapshot, rel)).equals(readFileSync(path.join(SOURCE_ASSET, rel))), true, `快照漂移：${rel}`);
-  }
-  assert.equal(existsSync(path.join(SOURCE_ASSET, '.provenance.json')), false, '出处文件只属于安装副本，不提交进资产源');
+test('随包能力资产只有平台源一份，模板侧不再保存分发副本', async () => {
+  const { readdirSync, existsSync } = await import('node:fs');
+  const repo = path.resolve(import.meta.dirname, '../../..');
+  const copies: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'deps') continue;
+      if ((entry.name === 'project-gate' || entry.name === 'ai-dev-control-plane') && path.basename(dir) === 'assets') copies.push(full);
+      walk(full);
+    }
+  };
+  walk(path.join(repo, 'templates'));
+  assert.deepEqual(copies, [], '随包能力资产由平台源注入，模板与产品模板不得再存第二份源码');
+  assert.equal(existsSync(path.join(repo, 'templates/standalone/assets')), false);
 });
