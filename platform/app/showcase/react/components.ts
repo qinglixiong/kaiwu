@@ -3,13 +3,13 @@
  * 分工：资产包声明 stories（哪个组件、哪些端与主题、故事变体）；本层负责把同一份组件源码渲染成
  * 可运行页面，并按变体组合成"先看什么、再看什么"的样例——组件代码一变，预览跟着变，不复制外观数值。
  */
-import { ASSET_COMPONENT_STYLESHEETS } from '../assets.ts';
-import { renderIconSprite } from '../icons.ts';
+import { ASSET_COMPONENT_STYLESHEETS } from '../../assets.ts';
+import { renderIconSprite } from '../../icons.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReactCascadeDropdown, ReactTabs } from '../renderers/react/ui.ts';
-import { ReactButton, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactSwitch, ReactTable, ReactToast } from '../renderers/react/ui.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
+import { ReactCascadeDropdown, ReactTabs } from '../../renderers/react/ui.ts';
+import { ReactButton, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactSwitch, ReactTable, ReactToast } from '../../renderers/react/ui.ts';
+import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
 const h = React.createElement;
 const Button = ReactButton as unknown as React.ComponentType<Record<string, unknown>>;
 const Checkbox = ReactCheckbox as unknown as React.ComponentType<Record<string, unknown>>;

@@ -4,9 +4,9 @@
  * 目录装载留在 `category.ts`（服务端），本文件可在客户端复用同一份渲染。
  */
 import * as React from 'react';
-import type { CategoryDef, CategoryVariant } from './category.ts';
-import type { ShowcaseCatalogView } from './index.ts';
-import { linksHref, routePath, type RouteLinks } from '../links.ts';
+import type { CategoryDef, CategoryVariant } from '../model/category.ts';
+import type { ShowcaseCatalogView } from '../index.ts';
+import { linksHref, routePath, type RouteLinks } from '../../links.ts';
 
 const h = React.createElement;
 

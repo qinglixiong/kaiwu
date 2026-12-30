@@ -1,8 +1,8 @@
 /** 资产中心声明投影：直接从平台现行契约/布局/组件/主题/契约 manifest 读取，不维护第二份手写副本。 */
 import fs from 'node:fs';
 import path from 'node:path';
-import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
-import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
+import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number }
 export interface SlotProjection {
@@ -378,7 +378,7 @@ function loadThemes(frontendDir: string): ThemeProjection[] {
 
 function manifestDirs(frontendDir: string, resourcesRoot: string | undefined): string[] {
   const base = resourcesRoot === undefined
-    ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
+    ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..')
     : resourcesRoot;
   const roots = ['frontend', 'public/contracts', 'backend'].map((rel) => path.join(base, 'platform', rel));
   return roots.flatMap((root) => {
@@ -393,7 +393,7 @@ function stringsOf(raw: unknown): string[] {
 
 function loadContracts(frontendDir: string, resourcesRoot: string | undefined): ContractProjection[] {
   const contractsDir = resourcesRoot === undefined
-    ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../public/contracts')
+    ? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../public/contracts')
     : path.join(resourcesRoot, 'platform/public/contracts');
   const entries: fs.Dirent[] = readDir(contractsDir);
   // 依赖方只从各资产自己的 manifest.dependencies 里读，不从代码 import 猜。

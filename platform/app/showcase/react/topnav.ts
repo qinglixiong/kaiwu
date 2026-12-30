@@ -1,18 +1,18 @@
 /** 顶栏 + 内容区布局的平台预览渲染适配器：经 topnav React 官方绑定与组件 React 绑定渲染，不含第二套壳结构或样式。 */
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { TOPNAV_ASSET_STYLESHEETS } from '../assets.ts';
-import { renderIconSprite, resolveAppIconName } from '../icons.ts';
-import { createTopnavShellBinding, type TopnavShellReactModel } from '../../frontend/layouts/topnav/src/bindings/react.ts';
+import { TOPNAV_ASSET_STYLESHEETS } from '../../assets.ts';
+import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
+import { createTopnavShellBinding, type TopnavShellReactModel } from '../../../frontend/layouts/topnav/src/bindings/react.ts';
 import {
   type TopnavAccountMenuItem,
   type TopnavNavItem,
   type TopnavNavSection,
   type TopnavTopAction,
-} from '../../frontend/layouts/topnav/src/assembly.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../public/contracts/asset-preview/src/index.ts';
+} from '../../../frontend/layouts/topnav/src/assembly.ts';
+import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
 import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
-import { previewDocumentHtml } from './preview-document.ts';
+import { previewDocumentHtml } from '../model/preview-document.ts';
 
 const { TopnavShell } = createTopnavShellBinding(React);
 

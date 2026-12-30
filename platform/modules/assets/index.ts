@@ -2,9 +2,9 @@
  *
  * 页面本体在 `page.ts`（route module）；本文件只负责注册与导航子树，导航直接投影现行声明。
  */
-import { phrase } from '../../app/showcase/glossary.ts';
+import { phrase } from '../../app/showcase/model/glossary.ts';
 import type { ShowcaseCatalogView } from '../../app/showcase/index.ts';
-import { categoryCatalogPath, loadCategoryCatalog } from '../../app/showcase/category.ts';
+import { categoryCatalogPath, loadCategoryCatalog } from '../../app/showcase/model/category.ts';
 import type { NavigationNodeDef, NavigationSectionDef } from '../../public/contracts/navigation/src/index.ts';
 import type { AppContext, KaiwuModule } from '../../app/types.ts';
 import { assetsCatalog } from './page.ts';

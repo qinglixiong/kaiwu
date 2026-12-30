@@ -12,24 +12,14 @@ import {
   type AssetPreviewStory,
   type AssetPreviewTheme,
 } from '../../public/contracts/asset-preview/src/index.ts';
-import { createConsolePreviewRenderer } from './console.ts';
-import { createTopnavPreviewRenderer } from './topnav.ts';
 import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
-import { COMPONENT_PREVIEW_FACTORIES } from './components.ts';
-import { createTemplateListRenderer } from './templates.ts';
+import { REACT_PREVIEW_FACTORIES } from './react/factories.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FRONTEND_DIR = path.resolve(HERE, '../../frontend');
 
-type RendererFactory = (frontendDir: string) => AssetPreviewRenderer;
-
-/** 资产 id → 平台侧渲染适配器。资产包只声明 stories；具体渲染适配器不进入消费项目。 */
-const RENDERER_FACTORIES: Readonly<Record<string, RendererFactory>> = Object.freeze({
-  console: createConsolePreviewRenderer,
-  topnav: createTopnavPreviewRenderer,
-  'template-list': createTemplateListRenderer,
-  ...COMPONENT_PREVIEW_FACTORIES,
-});
+/** 资产 id → 平台侧渲染适配器，按渲染框架登记；Vue 位见 `./vue/index.ts`（保留位）。 */
+const RENDERER_FACTORIES = REACT_PREVIEW_FACTORIES;
 
 export interface ShowcaseEndView {
   id: AssetPreviewEnd;

@@ -7,8 +7,8 @@ import { memoized, memoizedAsync, trackPath, trackReadText } from './fs-track.ts
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
-import { loadAssetProjection } from './showcase/projection.ts';
-import { categoryCatalogPath, loadCategoryCatalog } from './showcase/category.ts';
+import { loadAssetProjection } from './showcase/model/projection.ts';
+import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
 import type {
   AppCatalogEntry,

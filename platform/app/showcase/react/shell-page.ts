@@ -1,7 +1,7 @@
 /** 外壳预览示例页的公共部件：内容只从组件公开入口的 React 绑定消费，容器类只属于演示页自己（.demo-*），不手写资产类名结构，也不内联样式覆盖。 */
 import * as React from 'react';
-import { createReactButtonBinding } from '../../frontend/components/button/index.ts';
-import { createReactTableBinding } from '../../frontend/components/table/index.ts';
+import { createReactButtonBinding } from '../../../frontend/components/button/index.ts';
+import { createReactTableBinding } from '../../../frontend/components/table/index.ts';
 
 const ReactButton = createReactButtonBinding(React as never) as unknown as React.ComponentType<Record<string, unknown>>;
 const ReactTable = createReactTableBinding(React as never) as unknown as React.ComponentType<Record<string, unknown>>;
