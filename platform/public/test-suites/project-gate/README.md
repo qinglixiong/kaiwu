@@ -20,7 +20,6 @@
 
 - **主声明**：`kaiwu.project.json`（`kaiwu.project/1`）。存在即按 S03 判定；同时存在 `project.config.json` 时只出一条 note，不参与判定。
 - **只读兼容**：项目没有 `kaiwu.project.json` 时，gate 才回退读取 `project.config.json`（`kaiwu.product/2` / 旧 `kaiwu.product/1` / `kaiwu.project-config/1`），只做安全（密钥/符号链接）与能力资产校验，并提示迁移。
-- 迁移步骤、九个外部独立产品的影响清单与验证方式见同目录 `MIGRATION.md`；草稿生成仍可用 `platform/tools/migrate-product-config.ts`。
 
 ## 契约面
 
@@ -28,4 +27,4 @@
 
 ## 退出方式
 
-产品侧删除 `assets/project-gate/` 并移除 `check.ts` 导入即可退出；不注册、不上报、不依赖其他能力包。`tests/uninstall.test.ts` 验证拷贝-删除后零残留。
+产品侧删除 `deps/tooling/project-gate/` 与锁文件中的对应条目、移除 `check.ts` 导入即可退出；不注册、不上报、不依赖其他能力包。`tests/uninstall.test.ts` 验证拷贝-删除后零残留。

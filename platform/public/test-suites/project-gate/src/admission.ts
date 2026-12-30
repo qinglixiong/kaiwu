@@ -93,7 +93,7 @@ export function checkProjectDir(dir: string, options: CheckProjectDirOptions = {
     }
     const compatObj = parsed.value;
     schema = typeof compatObj.schema === 'string' ? compatObj.schema : null;
-    notes.push(`兼容声明：未检测到 ${policy.projectDeclarationFile}，按 ${policy.projectManifestFile} 只读兼容；请按 S03 迁移（见 MIGRATION.md）`);
+    notes.push(`兼容声明：未检测到 ${policy.projectDeclarationFile}，按 ${policy.projectManifestFile} 只读兼容；请按 S03 迁移（草稿生成：node platform/tools/migrate-product-config.ts <项目目录>）`);
     if (schema === policy.productManifestSchema) {
       const compatView = validateV2(root, compatObj, policy, productSchema, options.productSchema, errors, notes);
       view = compatView;

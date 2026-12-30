@@ -45,7 +45,6 @@ function usage() {
     '',
     '  【项目与能力资产】',
     '  node kaiwu.ts product create --id <id> --title "<标题>" --out <独立产品目录> [--git-init]',
-    '  node kaiwu.ts create <id> --title "<标题>" --out <目录> [--no-verify]  # 兼容入口：在平台仓库之外生成最小样板',
     '  node kaiwu.ts build <项目>',
     '  node kaiwu.ts test <项目>',
     '  node kaiwu.ts context <项目>',
@@ -141,17 +140,6 @@ function main(argv: string[] = process.argv.slice(2)): number | null {
     const script = path.join(repoRoot, 'platform/tools/create-product.ts');
     const result = spawnSync(process.execPath, [script, ...rest.slice(1)], { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     return finish(result, 'product create');
-  }
-  if (command === 'create') {
-    console.warn('[kaiwu create] 兼容入口：只生成独立目录的最小样板；独立商业产品请使用 kaiwu product create --out <平台仓库之外路径>。');
-    const id = rest[0];
-    const title = flagValue(rest, '--title', id);
-    const root = flagValue(rest, '--out', flagValue(rest, '--root', undefined));
-    const created = core.createProject({ id, title, root });
-    console.log(`[kaiwu create] 已创建 ${created.dir}（${created.files.length} 个文件）`);
-    if (rest.includes('--no-verify')) return 0;
-    const checked = core.checkProject(created.dir);
-    return finish(checked, 'create/check');
   }
   if (command === 'build') return finish(core.buildProject(rest[0]), 'build');
   if (command === 'test') return finish(core.testProject(rest[0], rest.slice(1)), 'test');

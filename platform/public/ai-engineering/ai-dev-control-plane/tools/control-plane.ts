@@ -7,10 +7,10 @@
  * - 按任务关键词命中唯一权威文档，输出必读顺序与下一步；
  * - 不校验文档头状态行（那是平台侧约定，产品侧不强制）。
  *
- * 用法（在项目根执行）：
- *   node assets/ai-dev-control-plane/tools/control-plane.ts --task "<任务描述>" [--json]
- *   node assets/ai-dev-control-plane/tools/control-plane.ts --check
- *   node assets/ai-dev-control-plane/tools/control-plane.ts --root <项目目录> [--registry <相对路径>]
+ * 用法（工具按依赖投放在 <项目根>/deps/tooling/ai-dev-control-plane/<版本>/tools/）：
+ *   node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --task "<任务描述>" [--json]
+ *   node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --check
+ *   node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts --root <项目目录> [--registry <相对路径>]
  *
  * 退出码：0 通过 / 1 登记表校验失败 / 2 参数错误。纯只读，不写文件。
  */
@@ -25,8 +25,8 @@ export const TOPIC_STATUSES = ['accepted', 'proposed', 'contested'] as const;
 export const NON_AUTHORITATIVE_KINDS = ['evidence', 'planning-snapshot', 'reference', 'navigation', 'superseded'] as const;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-/** 资产安装位置固定为 <项目根>/assets/ai-dev-control-plane/tools/，向上三级即项目根。 */
-export const DEFAULT_PROJECT_ROOT = path.resolve(HERE, '../../..');
+/** 工具按依赖投放在 <项目根>/deps/tooling/<资产>/<版本>/tools/，向上五级即项目根；常规路径由 detectProjectRoot 先按项目声明定位。 */
+export const DEFAULT_PROJECT_ROOT = path.resolve(HERE, '../../../../..');
 
 export interface RegistryTopic {
   readonly id: string;
@@ -127,7 +127,7 @@ export function loadRegistry(root: string, registryFile: string = REGISTRY_FILE)
   if (!fs.existsSync(abs)) {
     return {
       registry: null,
-      errors: [`缺少主题权威登记表：${registryFile}（可从 assets/ai-dev-control-plane/registry.template.json 复制后按项目实际修改）`],
+      errors: [`缺少主题权威登记表：${registryFile}（可从 deps/tooling/ai-dev-control-plane/<版本>/registry.template.json 复制后按项目实际修改）`],
     };
   }
   let parsed: unknown;
@@ -296,7 +296,7 @@ function usage(): string {
   return [
     'ai-dev-control-plane：独立产品的 AI 开发控制面入口',
     '',
-    '用法：node assets/ai-dev-control-plane/tools/control-plane.ts [选项]',
+    '用法：node deps/tooling/ai-dev-control-plane/<版本>/tools/control-plane.ts [选项]',
     '',
     '  --task <文本>      按任务匹配主题权威文档；省略则列出全部主题',
     '  --check            只校验登记表与 owner 文档，不输出上下文',
