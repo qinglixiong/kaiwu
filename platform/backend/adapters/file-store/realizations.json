@@ -9,7 +9,7 @@
       "implements": [
         "backend/StoragePort/record-store"
       ],
-      "entrypoint": "platform/backend/adapters/file-store/src/file-store.ts",
+      "entrypoint": "platform/backend/adapters/file-store/src/index.ts",
       "summary": "本地 JSON 文件存储适配器：按记录键读写本机文件，满足 RecordStore 单键 CRUD 契约。",
       "version": "0.1.3"
     }

@@ -4,6 +4,7 @@ export {
   RealizationsDocumentSchema,
   TargetConfigSchema,
   ProductModelDocumentSchema,
+  ModelControlledManifestSchema,
 } from '../types/schema-literals.generated.ts';
 export type {
   ModelSystemCommonSchemaType,
@@ -11,12 +12,14 @@ export type {
   ProductModelDocument,
   RealizationsDocument,
   TargetConfig,
+  ModelControlledManifestDocument,
 } from '../types/index.ts';
 export type { ValidationResult } from './validate.ts';
 export {
   validateRealizationsDocument,
   validateTargetConfig,
   validateProductModelDocument,
+  validateModelControlledManifest,
 } from './validate.ts';
 export {
   TARGET_CONFIG_DIMENSIONS,

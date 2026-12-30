@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kaiwu:schema:model-system:model-controlled-manifest:1",
+  "title": "Kaiwu Model Controlled Manifest (kaiwu.model-controlled/1)",
+  "description": "Ownership manifest for generated skeleton files under .kaiwu/generated/. Only listed files with matching sha256 and marker may be overwritten or removed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "targetConfig",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kaiwu.model-controlled/1"
+    },
+    "targetConfig": {
+      "$ref": "urn:kaiwu:schema:model-system:target-config:1"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^\\.kaiwu/generated/[^/\\\\]+(?:/[^/\\\\]+)*\\.ts$",
+            "not": {
+              "pattern": "(^|/)\\.\\.?(/|$)"
+            }
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -16,7 +16,8 @@
     "package": {
       "type": "string",
       "minLength": 1,
-      "description": "Owning capability package id; realizations live beside the real code they declare."
+      "description": "Owning capability package id; realizations live beside the real code they declare.",
+      "pattern": "\\S"
     },
     "realizations": {
       "type": "array",
@@ -41,12 +42,14 @@
         "id": {
           "type": "string",
           "minLength": 1,
-          "description": "Realization id within its slot, e.g. react, vue, file-store."
+          "description": "Realization id within its slot, e.g. react, vue, file-store.",
+          "pattern": "\\S"
         },
         "slot": {
           "type": "string",
           "minLength": 1,
-          "description": "Target slot dimension, e.g. framework, renderMode, storage, deployTarget, host, client, shellAdapter, buildPreset, or a component-binding slot."
+          "description": "Target slot dimension, e.g. framework, renderMode, storage, deployTarget, host, client, shellAdapter, buildPreset, or a component-binding slot.",
+          "pattern": "\\S"
         },
         "status": {
           "$ref": "urn:kaiwu:schema:model-system:common:1#/$defs/lifecycleStatus"
@@ -64,11 +67,13 @@
         "entrypoint": {
           "type": "string",
           "minLength": 1,
-          "description": "Path to real entrypoint relative to repository root (or owning package when inside package)."
+          "description": "Path to real entrypoint relative to repository root (or owning package when inside package).",
+          "pattern": "\\S"
         },
         "summary": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "version": {
           "type": "string",
@@ -78,7 +83,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "\\S"
           }
         }
       }

@@ -1,5 +1,5 @@
 /** Public Storage Port API: types, contract identifiers and the shared conformance suite. */
-export type { RecordStore, RecordStoreFactory, StoredRow, StoreOptions } from './port.ts';
+export type { RecordStore, RecordStoreFactory, StoredRow, StoreOptions, StorageAdapterEnvironment, StorageAdapterFactory } from './port.ts';
 export { STORAGE_PORT_ID, STORAGE_PORT_VERSION } from './port.ts';
 export {
   runStoragePortConformance,

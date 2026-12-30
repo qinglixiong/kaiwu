@@ -1,0 +1,21 @@
+{
+  "schema": "kaiwu.model-controlled/1",
+  "targetConfig": {
+    "schema": "kaiwu.target-config/1",
+    "framework": "react",
+    "renderMode": "ssr",
+    "host": "node-http",
+    "client": "react",
+    "storage": "file-store"
+  },
+  "files": [
+    {
+      "path": ".kaiwu/generated/entry.ts",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "path": ".kaiwu/generated/storage.ts",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}
