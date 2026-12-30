@@ -46,15 +46,16 @@ function readPageData(): { target: TargetConfig; catalog: readonly ModelRealizat
 function measureVisibleHeight(iframe: HTMLIFrameElement, fallback: number): number {
   try {
     const doc = iframe.contentDocument;
-    const demo = doc?.querySelector('.demo-page');
-    if (!demo) return fallback;
-    if (demo.querySelector('.dialog, .menu-panel, .popover, [role="dialog"]')) return fallback;
+    const rootEl = doc?.getElementById('preview-root') ?? doc?.querySelector('.demo-page');
+    if (!rootEl || (rootEl.querySelector && rootEl.querySelector('.dialog, .menu-panel, .popover, [role="dialog"]'))) return fallback;
     let bottom = 0;
-    for (const child of Array.from(demo.children)) {
+    const rootTop = rootEl.getBoundingClientRect().top;
+    for (const child of Array.from(rootEl.children)) {
       const r = child.getBoundingClientRect();
-      if (r.bottom > bottom) bottom = r.bottom;
+      if (r.height > 0 && r.bottom - rootTop > bottom) bottom = r.bottom - rootTop;
     }
-    return bottom > 0 ? Math.min(fallback, Math.ceil(bottom + 24)) : fallback;
+    const measured = bottom > 0 ? bottom : rootEl.getBoundingClientRect().height;
+    return measured > 0 ? Math.min(fallback, Math.ceil(measured + 16)) : fallback;
   } catch {
     return fallback;
   }
