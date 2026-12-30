@@ -827,7 +827,7 @@
     },
     {
       "asset": "esbuild",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/public/build-presets/esbuild",
       "sourceExists": true,
       "legacySource": false,
@@ -837,10 +837,10 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/public/build-presets/esbuild/contract.d.ts",
-      "summary": "bundleEntry(input, options): Promise<BundleResult>（保留位：签名先定死，实现未到）",
+      "summary": "bundleEntry(input, options): Promise<BundleResult>（esbuild 打包：入口 + 产物路径 + format/platform/define/minify，产物体积回传）",
       "dependencies": [],
       "publicSurface": [
-        "bundleEntry(input, options): Promise<BundleResult>（保留位：签名先定死，实现未到）"
+        "bundleEntry(input, options): Promise<BundleResult>（esbuild 打包：入口 + 产物路径 + format/platform/define/minify，产物体积回传）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/public/build-presets/esbuild --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> esbuild",

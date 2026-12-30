@@ -359,12 +359,13 @@
     },
     {
       "asset": "esbuild",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "date": "2026-12-30",
       "source": "platform/public/build-presets/esbuild",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.2.0"
     },
     {
       "asset": "deploy-adapter-node-host",
