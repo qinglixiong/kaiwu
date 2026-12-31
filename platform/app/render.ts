@@ -13,6 +13,7 @@ import { preflightNavigation, type NavigationResolution, type NavigationTarget }
 import { RENDER_MODES } from './render-modes/index.ts';
 import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { renderDocumentEnvelope } from './document-envelope.ts';
+import { assertPageLayoutUsage } from './page-layout-usage.ts';
 import type { AppContext, AppRenderer, ShellContentTracks, ShellIconNode, ShellLayoutBinding } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
@@ -634,6 +635,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const resolved = clientOnly ? null : await renderRouteWithData(ctx, routeId, options.params);
   const pageTitle = resolved === null ? await renderRouteTitle(ctx, routeId, options.params) : resolved.page.title;
   const pageNode = resolved === null ? null : resolved.page.view;
+  assertPageLayoutUsage(resolved?.page ?? null);
   const pageLayoutId = pageLayoutOf(resolved?.page);
   const pageLoaded = resolved?.loaded ?? null;
   const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, route: routeId, title: pageLoaded.title, data: pageLoaded.data };
