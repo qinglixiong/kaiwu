@@ -102,3 +102,11 @@ export interface PageLayoutUsageCheck {
 }
 export declare function validatePageLayoutUsage(value: unknown): PageLayoutValidationResult;
 export declare function checkPageLayoutUsage(usage: PageLayoutUsage, layout: PageLayoutDeclaration): PageLayoutUsageCheck;
+
+export interface PageLayoutTracks {
+  breakpoint: PageLayoutBreakpoint | 'desktop';
+  regions: readonly { id: string; weight: number; track: string; scroll: PageRegionScroll }[];
+  columns: string;
+  hidden: readonly string[];
+}
+export declare function layoutTracks(layout: PageLayoutDeclaration, breakpoint?: PageLayoutBreakpoint | 'desktop'): PageLayoutTracks;
