@@ -197,15 +197,19 @@ interface OverviewAtlas {
   item?: string;
   selectedRegion?: string;
   regions?: Array<{ id: string; label: string; count: number }>;
+  tones?: Record<string, number>;
   slots?: Array<{ id: string; label?: string; regionId: string; state: string; selectors: string[] }>;
 }
+
+type OverviewSlotBox = { id: string; label: string; regionId: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number };
 
 /** 总览画布：桌面 1:1 / 设备画板缩放 + 骨架区域贴片（portal 渲染，组件持有节点）。 */
 export function AssetOverviewHost(): React.ReactElement | null {
   const [overlayTarget, setOverlayTarget] = React.useState<HTMLElement | null>(null);
   const [regions, setRegions] = React.useState<readonly OverviewRegion[]>([]);
   const [selectedRegionUi, setSelectedRegionUi] = React.useState('');
-  const [slotBoxes, setSlotBoxes] = React.useState<Array<{ id: string; label: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number }>>([]);
+  const [inspUi, setInspUi] = React.useState<'region' | 'slot'>('region');
+  const [slotBoxes, setSlotBoxes] = React.useState<OverviewSlotBox[]>([]);
   const [hoveredSlotId, setHoveredSlotId] = React.useState<string | null>(null);
   const [labelWires, setLabelWires] = React.useState<Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>>([]);
   const rootRef = React.useRef<HTMLElement | null>(null);
@@ -214,6 +218,10 @@ export function AssetOverviewHost(): React.ReactElement | null {
   const layerRef = React.useRef('whole');
   const metaRef = React.useRef<OverviewAtlas>({});
   const sigRef = React.useRef('');
+  const toneStyleOf = (regionId: string): React.CSSProperties | undefined => {
+    const tone = metaRef.current.tones?.[regionId];
+    return tone === undefined ? undefined : { '--ov-tone': `var(--kw-ov-tone-${tone})` } as React.CSSProperties;
+  };
 
   const draw = React.useCallback((): void => {
     const root = rootRef.current;
@@ -289,6 +297,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
       root?.getAttribute('data-aw-ov-layer') ?? '',
       root?.getAttribute('data-aw-ov-shell') ?? '',
       root?.getAttribute('data-aw-ov-region') ?? '',
+      root?.getAttribute('data-aw-ov-insp') ?? '',
       root?.getAttribute('data-aw-ov-top') ?? '',
       root?.getAttribute('data-aw-ov-end') ?? '',
       iframe?.getAttribute('src') ?? '',
@@ -302,6 +311,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     layerRef.current = root?.getAttribute('data-aw-ov-layer') ?? 'whole';
     const nextRegion = root?.getAttribute('data-aw-ov-region') ?? '';
     setSelectedRegionUi(nextRegion);
+    setInspUi(root?.getAttribute('data-aw-ov-insp') === 'slot' ? 'slot' : 'region');
     try {
       metaRef.current = dataText === '' ? {} : JSON.parse(dataText) as OverviewAtlas;
     } catch {
@@ -380,7 +390,11 @@ export function AssetOverviewHost(): React.ReactElement | null {
       const subRow = document.querySelector<HTMLElement>('[data-aw-ov-root] [data-ov-sub-row]');
       if (key === 'ov-top') {
         if (subRow !== null) subRow.hidden = false;
-        patchRouteParams({ view: 'overview', facet: value, item: '', layer: '', region: '' });
+        patchRouteParams({ view: 'overview', facet: value, item: '', layer: '', region: '', insp: '' });
+        return;
+      }
+      if (key === 'ov-insp') {
+        patchRouteParams({ view: 'overview', insp: value === 'region' ? '' : value, region: '' });
         return;
       }
       if (key === 'ov-shell') {
@@ -403,14 +417,14 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end', 'ov-insp'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
     const onRegion = (event: Event): void => {
       const value = (event as CustomEvent<{ region?: string }>).detail?.region;
       if (value === undefined) return;
-      patchRouteParams({ view: 'overview', region: value });
+      patchRouteParams({ view: 'overview', region: value, insp: '' });
     };
 
     const onClick = (event: MouseEvent): void => {
@@ -445,7 +459,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, []);
 
   React.useEffect(() => {
-    if (selectedRegionUi === '') { setSlotBoxes([]); setHoveredSlotId(null); return; }
+    if (inspUi === 'region' && selectedRegionUi === '') { setSlotBoxes([]); setHoveredSlotId(null); return; }
     let alive = true;
     const measure = (): void => {
       if (!alive) return;
@@ -455,7 +469,9 @@ export function AssetOverviewHost(): React.ReactElement | null {
       if (doc === null || box === null || box === undefined || box.width < 10) { setSlotBoxes([]); return; }
       const scale = scaleRef.current || 1;
       const win = doc.defaultView;
-      const all = (metaRef.current.slots ?? []).filter((slot) => slot.regionId === selectedRegionUi);
+      const all = inspUi === 'slot'
+        ? (metaRef.current.slots ?? [])
+        : (metaRef.current.slots ?? []).filter((slot) => slot.regionId === selectedRegionUi);
       const next = all.map((slot, idx) => {
         if (slot.state === 'unsupported') return null;
         let inner: { x: number; y: number; w: number; h: number } | null = null;
@@ -480,16 +496,18 @@ export function AssetOverviewHost(): React.ReactElement | null {
           break;
         }
         if (inner === null) return null;
-        return { id: slot.id, label: slot.label ?? slot.id, index: idx + 1, degraded: slot.state === 'degraded', x: inner.x * scale, y: inner.y * scale, w: inner.w * scale, h: inner.h * scale };
-      }).filter((item): item is { id: string; label: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number } => item !== null);
-      for (let i = 0; i < next.length; i++) {
-        const a = next[i];
-        if (a === null || a === undefined) continue;
-        for (let j = 0; j < next.length; j++) {
-          if (i === j) continue;
-          const b = next[j];
-          if (b === null || b === undefined) continue;
-          if (a.y < b.y - 4 && a.y + a.h > b.y - 4) a.h = Math.max(16, b.y - 6 - a.y);
+        return { id: slot.id, label: slot.label ?? slot.id, regionId: slot.regionId, index: idx + 1, degraded: slot.state === 'degraded', x: inner.x * scale, y: inner.y * scale, w: inner.w * scale, h: inner.h * scale };
+      }).filter((item): item is OverviewSlotBox => item !== null);
+      if (inspUi === 'region') {
+        for (let i = 0; i < next.length; i++) {
+          const a = next[i];
+          if (a === null || a === undefined) continue;
+          for (let j = 0; j < next.length; j++) {
+            if (i === j) continue;
+            const b = next[j];
+            if (b === null || b === undefined) continue;
+            if (a.y < b.y - 4 && a.y + a.h > b.y - 4) a.h = Math.max(16, b.y - 6 - a.y);
+          }
         }
       }
       setSlotBoxes((prev) => (prev.length === next.length && next.every((n, i) => {
@@ -502,7 +520,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const t2 = window.setTimeout(measure, 600);
     window.addEventListener('resize', measure);
     return () => { alive = false; window.clearTimeout(t1); window.clearTimeout(t2); window.removeEventListener('resize', measure); };
-  }, [selectedRegionUi, regions.length, overlayTarget]);
+  }, [selectedRegionUi, inspUi, regions.length, overlayTarget]);
 
   React.useEffect(() => {
     document.querySelectorAll('[data-ov-slot-item]').forEach((el) => {
@@ -511,14 +529,17 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, [hoveredSlotId, slotBoxes]);
 
   React.useEffect(() => {
-    if (selectedRegionUi === '' || slotBoxes.length === 0) { setLabelWires([]); return; }
+    if (slotBoxes.length === 0 || (inspUi === 'region' && selectedRegionUi === '')) { setLabelWires([]); return; }
     let raf = 0;
     let alive = true;
     const measure = (): void => {
       if (!alive) return;
       if (!document.hidden) {
         const next: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
-        for (const item of slotBoxes) {
+        const targets = inspUi === 'slot'
+          ? slotBoxes.filter((item) => item.id === hoveredSlotId)
+          : slotBoxes;
+        for (const item of targets) {
           const badge = document.querySelector(`[data-ov-slot-box="${CSS.escape(item.id)}"] .aw-ov-slot-badge`);
           const num = document.querySelector(`[data-ov-slot-item="${CSS.escape(item.id)}"] .aw-ov-slot-num`);
           if (badge === null || num === null) continue;
@@ -539,7 +560,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     };
     raf = window.requestAnimationFrame(measure);
     return () => { alive = false; window.cancelAnimationFrame(raf); };
-  }, [selectedRegionUi, slotBoxes]);
+  }, [selectedRegionUi, inspUi, slotBoxes, hoveredSlotId]);
 
   React.useEffect(() => {
     const onOver = (event: Event): void => {
@@ -562,16 +583,21 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, []);
 
   const layer = layerRef.current;
+  const hoveredBox = hoveredSlotId === null ? undefined : slotBoxes.find((item) => item.id === hoveredSlotId);
+  const focusRegion = inspUi === 'slot' ? (hoveredBox?.regionId ?? '') : selectedRegionUi;
   const pins = (overlayTarget !== null && regions.length > 0 && (layer === 'slot' || layer === 'shell')) ? (() => {
   return regions.map((region) => {
     if (layer === 'slot' && region.count === 0) return null;
+    const cls = focusRegion === ''
+      ? 'aw-ov-region-hot'
+      : (region.id === focusRegion ? 'aw-ov-region-hot is-region-focus' : 'aw-ov-region-hot is-region-dim');
     return React.createElement('button', {
-      key: region.id, type: 'button', className: selectedRegionUi !== '' && selectedRegionUi !== region.id ? 'aw-ov-region-hot is-region-dim' : 'aw-ov-region-hot',
+      key: region.id, type: 'button', className: cls,
       'data-ov-hot-region': region.id,
       'aria-pressed': selectedRegionUi === region.id ? 'true' : 'false',
       'aria-label': `${region.label}，${region.count} 个槽位`,
       title: `${region.label} · ${region.count} 个槽位`,
-      style: { left: `${Math.round(region.x)}px`, top: `${Math.round(region.y)}px`, width: `${Math.round(region.w)}px`, height: `${Math.round(region.h)}px` },
+      style: { left: `${Math.round(region.x)}px`, top: `${Math.round(region.y)}px`, width: `${Math.round(region.w)}px`, height: `${Math.round(region.h)}px`, ...toneStyleOf(region.id) },
       onClick: () => document.dispatchEvent(new CustomEvent('kw:ov-region', { detail: { region: selectedRegionUi === region.id ? '' : region.id } })),
     }, React.createElement('span', { className: 'aw-ov-region-tag' },
       React.createElement('b', null, region.label),
@@ -585,7 +611,8 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }
   if (overlayTarget !== null && slotBoxes.length > 0) {
     const focused = hoveredSlotId !== null;
-    const boxes = slotBoxes.map((item) => {
+    const visibleBoxes = inspUi === 'slot' ? slotBoxes.filter((item) => item.id === hoveredSlotId) : slotBoxes;
+    const boxes = visibleBoxes.map((item) => {
       const cls = focused
         ? (item.id === hoveredSlotId ? 'aw-ov-slot-box is-focus' : 'aw-ov-slot-box is-dim')
         : (item.degraded ? 'aw-ov-slot-box is-degraded' : 'aw-ov-slot-box');
@@ -593,7 +620,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
         key: item.id,
         className: cls,
         'data-ov-slot-box': item.id,
-        style: { left: `${Math.round(item.x)}px`, top: `${Math.round(item.y)}px`, width: `${Math.round(item.w)}px`, height: `${Math.round(item.h)}px`, zIndex: focused && item.id === hoveredSlotId ? 20 : 5 },
+        style: { left: `${Math.round(item.x)}px`, top: `${Math.round(item.y)}px`, width: `${Math.round(item.w)}px`, height: `${Math.round(item.h)}px`, zIndex: focused && item.id === hoveredSlotId ? 20 : 5, ...toneStyleOf(item.regionId) },
         onMouseEnter: () => setHoveredSlotId(item.id),
         onMouseLeave: () => setHoveredSlotId(null),
       }, React.createElement('span', { className: 'aw-ov-slot-badge' }, String(item.index)));

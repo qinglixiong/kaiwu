@@ -217,6 +217,41 @@ function inspector(ariaLabel: string, children: React.ReactNode): React.ReactEle
   return h('aside', { className: 'aw-ov-inspector', 'data-aw-ov-inspector': '', 'aria-label': ariaLabel }, children);
 }
 
+/** 分区色板容量：与 render.ts 的 --kw-ov-tone-0..9 一一对应。 */
+const REGION_TONE_COUNT = 10;
+
+/** FNV-1a：把分区身份稳定映射到色板槽位，避免按展示顺序取色导致新增分区时已有颜色集体换位。 */
+function regionToneHash(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % REGION_TONE_COUNT;
+}
+
+/** 按外壳声明顺序先到先占；哈希撞色时顺延到第一个空位，新增分区不重排已有分区的颜色。 */
+export function regionTones(regions: readonly { id: string }[]): Record<string, number> {
+  const used = new Set<number>();
+  const tones: Record<string, number> = {};
+  for (const region of regions) {
+    const preferred = regionToneHash(region.id);
+    if (used.size >= REGION_TONE_COUNT) {
+      tones[region.id] = preferred;
+      continue;
+    }
+    let tone = preferred;
+    while (used.has(tone)) tone = (tone + 1) % REGION_TONE_COUNT;
+    used.add(tone);
+    tones[region.id] = tone;
+  }
+  return tones;
+}
+
+function toneStyle(tone: number | undefined): React.CSSProperties | undefined {
+  return tone === undefined ? undefined : { '--ov-tone': `var(--kw-ov-tone-${tone})` } as React.CSSProperties;
+}
+
 function renderSlotInspector(placements: readonly OverviewSlot[], summary: OverviewSummary, selectedRegion: string, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF, selectedSlotId = ''): React.ReactElement {
   const visible = selectedRegion === '' ? placements : placements.filter((slot) => slot.regionId === selectedRegion);
   const items = visible.map((slot) => h('a', {
@@ -242,14 +277,68 @@ function renderSlotInspector(placements: readonly OverviewSlot[], summary: Overv
     h('div', { className: 'aw-ov-slots' }, items)));
 }
 
-function renderShellInspector(shell: ShellProjection, placements: readonly OverviewSlot[], summary: OverviewSummary, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF, selectedRegion = ''): React.ReactElement {
+function renderShellInspector(
+  shell: ShellProjection,
+  placements: readonly OverviewSlot[],
+  summary: OverviewSummary,
+  catalogHref: CatalogHref = DEFAULT_CATALOG_HREF,
+  selectedRegion = '',
+  insp: 'region' | 'slot' = 'region',
+  tones: Readonly<Record<string, number>> = {},
+): React.ReactElement {
+  const switcher = h('div', { className: 'aw-ov-insp-tabs', 'data-ov-insp-tabs': '' },
+    h(ReactTabs, {
+      level: 'secondary', tabsKey: 'ov-insp',
+      items: [{ id: 'region', label: '按分区' }, { id: 'slot', label: '按槽位' }],
+      value: insp, ariaLabel: '右侧详情视角', inline: true, disablePicker: true,
+      onChange: (value: string): void => {
+        if (typeof document === 'undefined') return;
+        document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-insp', value } }));
+      },
+    }));
+
+  if (insp === 'slot') {
+    const rows = placements
+      .map((slot, idx) => ({ slot, num: idx + 1 }))
+      .filter(({ slot }) => slot.state !== 'unsupported')
+      .map(({ slot, num }) => {
+        const metaText = slot.regionId
+          ? `${slot.regionLabel} · ${slot.presentationLabel}${slot.degradedToLabel ? ` · 并入 ${slot.degradedToLabel}` : ''}`
+          : '当前外壳没有可用落点';
+        return h('div', {
+          key: slot.id,
+          className: `aw-ov-slot-row${slot.state === 'degraded' ? ' is-degraded' : ''}`,
+          'data-ov-slot-item': slot.id,
+          'data-ov-slot-region': slot.regionId,
+          style: toneStyle(tones[slot.regionId]),
+        },
+          h('span', { className: 'aw-ov-slot-num' }, String(num)),
+          h('span', { className: 'aw-ov-slot-tone-dot', 'aria-hidden': 'true' }),
+          h('div', { className: 'aw-ov-slot-row-main' },
+            h('strong', null, slot.label),
+            h('span', { className: 'aw-ov-slot-row-meta' }, metaText)),
+          h('span', { className: `aw-ov-chip is-${slot.tone}` }, slot.stateLabel));
+      });
+    return inspector('全部槽位', h(React.Fragment, null,
+      h('header', { className: 'aw-ov-insp-head' },
+        h('div', null,
+          h('strong', null, '全部槽位'),
+          h('span', { className: 'aw-ov-insp-sub' }, `${rows.length} 个槽位 · ${summary.provided} 提供 / ${summary.degraded} 降级`)),
+        h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
+      switcher,
+      h('div', { className: 'aw-ov-slot-detail-list' }, rows)));
+  }
+
   const activeRegionMeta = selectedRegion !== '' ? shell.regions.find((region) => region.id === selectedRegion) : undefined;
   if (activeRegionMeta !== undefined) {
-    const regionSlots = placements.filter((slot) => slot.regionId === selectedRegion);
-    const selectedRegionLabel = shell.regions.find((region) => region.id === selectedRegion)?.label ?? selectedRegion;
+    const regionSlots = placements.filter((slot) => slot.regionId === selectedRegion && slot.state !== 'unsupported');
     const cards = regionSlots.map((slot, idx) => {
       const metaText = `${slot.presentationLabel || '当前外壳无落点'}${slot.degradedToLabel ? ` · 并入 ${slot.degradedToLabel}` : ''}`;
-      return h('div', { key: slot.id, className: 'aw-ov-slot-detail', 'data-ov-slot-item': slot.id },
+      return h('div', {
+        key: slot.id, className: `aw-ov-slot-detail${slot.state === 'degraded' ? ' is-degraded' : ''}`,
+        'data-ov-slot-item': slot.id,
+        style: toneStyle(tones[selectedRegion]),
+      },
         h('div', { className: 'aw-ov-slot-detail-head' },
           h('div', { className: 'aw-ov-slot-name' },
             h('span', { className: 'aw-ov-slot-num' }, String(idx + 1)),
@@ -257,38 +346,29 @@ function renderShellInspector(shell: ShellProjection, placements: readonly Overv
           h('span', { className: `aw-ov-chip is-${slot.tone}` }, slot.stateLabel)),
         h('div', { className: 'aw-ov-slot-detail-meta' }, metaText));
     });
-    return inspector(`${selectedRegionLabel}槽位明细`, h(React.Fragment, null,
+    return inspector(`${activeRegionMeta.label}槽位明细`, h(React.Fragment, null,
       h('header', { className: 'aw-ov-insp-head' },
         h('div', null,
-          h('strong', null, selectedRegionLabel),
+          h('strong', null, activeRegionMeta.label),
           h('span', { className: 'aw-ov-insp-sub' }, `${regionSlots.length} 个槽位`)),
         h('div', { className: 'aw-ov-insp-actions' },
           h('button', { type: 'button', className: 'aw-ov-clear', 'data-ov-region-clear': '' }, '全部'),
           h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情'))),
+      switcher,
       h('div', { className: 'aw-ov-slot-detail-list' }, cards)));
   }
 
-  const groups = shell.regions.map((region) => {
-    const regionSlots = placements.filter((slot) => slot.regionId === region.id);
-    return h('div', {
-      key: region.id, className: 'aw-ov-region-group', 'data-ov-pick-region': region.id,
-    },
-      h('div', { className: 'aw-ov-region-group-head' },
-        h('strong', null, region.label),
-        h('em', null, `${regionSlots.length} 个槽位`)),
-      regionSlots.length > 0
-        ? h('div', { className: 'aw-ov-region-chips' }, regionSlots.map((slot) => h('a', {
-            key: slot.id, className: `aw-ov-chip is-${slot.tone}`, href: catalogHref({ slot: slot.id }), title: `${slot.label} · ${slot.stateLabel}`,
-          }, slot.label)))
-        : null);
-  });
-  return inspector('区域与槽位', h(React.Fragment, null,
+  // 分区在画布上已有居中水印标注，右侧不再重复列分区清单；只给可操作引导与统计。
+  return inspector('外壳详情', h(React.Fragment, null,
     h('header', { className: 'aw-ov-insp-head' },
       h('div', null,
         h('strong', null, shell.title),
-        h('span', { className: 'aw-ov-insp-sub' }, `${shell.regions.length} 个区域 · ${placements.length} 个槽位`)),
+        h('span', { className: 'aw-ov-insp-sub' }, `${shell.regions.length} 个分区 · ${placements.length} 个槽位`)),
       h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
-    h('div', { className: 'aw-ov-region-list' }, groups)));
+    switcher,
+    h('div', { className: 'aw-ov-insp-idle' },
+      h('strong', null, '点画布上的分区查看槽位'),
+      h('p', null, `${summary.provided} 提供 · ${summary.degraded} 降级 · ${summary.unsupported} 不支持`))));
 }
 
 function renderPageTemplateInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
@@ -468,6 +548,7 @@ export function renderOverview(
   const activeTop: TopFacetDef = TOP_FACETS.find((item) => item.id === aliased) ?? TOP_FACETS[0];
   const layer = activeTop.layer;
   const selectedRegionParam = params.region ?? '';
+  const insp: 'region' | 'slot' = params.insp === 'slot' ? 'slot' : 'region';
   const item = params.item ?? '';
   const theme: AssetPreviewTheme = themes.includes(params.theme as AssetPreviewTheme)
     ? params.theme as AssetPreviewTheme
@@ -480,6 +561,7 @@ export function renderOverview(
     label: region.label,
     count: placements.filter((slot) => slot.regionId === region.id).length,
   }));
+  const tones = regionTones(shell.regions);
 
   // 槽位一级下选中某个槽位时自动聚焦其落点区域；显式 region 参数优先。
   const slotHit = layer === 'slot' && item ? placements.find((slot) => slot.id === item) : undefined;
@@ -570,7 +652,7 @@ export function renderOverview(
   const extras = layer === 'slot'
     ? renderSlotInspector(placements, summary, effectiveRegion, catalogHref, item)
       : layer === 'shell'
-        ? renderShellInspector(shell, placements, summary, catalogHref, selectedRegionParam)
+        ? renderShellInspector(shell, placements, summary, catalogHref, selectedRegionParam, insp, tones)
         : layer === 'page-template'
           ? renderPageTemplateInspector(projection, showcase, catalogHref)
           : layer === 'block'
@@ -580,10 +662,10 @@ export function renderOverview(
               : renderContractInspector(projection, catalogHref);
 
   const slotAnchors = placements.map((slot) => ({ id: slot.id, label: slot.label, regionId: slot.regionId, state: slot.state, selectors: SLOT_ANCHOR_SELECTORS[slot.id] ?? [] }));
-  const data = JSON.stringify({ regions: regionMeta, item, selectedRegion: selectedRegionParam, slots: slotAnchors }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ regions: regionMeta, tones, item, selectedRegion: selectedRegionParam, slots: slotAnchors }).replace(/</g, '\\u003c');
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
-    'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-theme': theme, 'aria-label': '资产总览',
+    'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-insp': insp, 'data-aw-ov-theme': theme, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
