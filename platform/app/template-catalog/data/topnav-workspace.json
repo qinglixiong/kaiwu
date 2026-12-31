@@ -7,6 +7,7 @@
     "shell": "topnav",
     "theme": "cockpit-theme",
     "themeMode": "light",
+    "pageLayout": "single",
     "pageTemplate": "template-list",
     "ends": ["desktop", "tablet", "mobile"]
   },

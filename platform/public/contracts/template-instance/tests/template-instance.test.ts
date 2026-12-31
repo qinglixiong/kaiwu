@@ -16,6 +16,7 @@ const dimensions: TemplateDimensions = {
   shell: new Set(['console', 'topnav']),
   theme: new Set(['cockpit-theme']),
   themeMode: new Set(['light', 'dark']),
+  pageLayout: new Set(['single', 'split-detail', 'two-column']),
   pageTemplate: new Set(['template-list']),
   end: new Set(['desktop', 'tablet', 'mobile']),
 };
@@ -25,7 +26,7 @@ function validInstance(): TemplateInstance {
     schema: TEMPLATE_INSTANCE_SCHEMA_ID,
     id: 'console-overview',
     title: '驾驶舱概览',
-    coordinates: { shell: 'console', theme: 'cockpit-theme', themeMode: 'light', pageTemplate: 'template-list', ends: ['desktop', 'tablet', 'mobile'] },
+    coordinates: { shell: 'console', theme: 'cockpit-theme', themeMode: 'light', pageLayout: 'single', pageTemplate: 'template-list', ends: ['desktop', 'tablet', 'mobile'] },
     content: {
       defaultCase: 'default',
       cases: [{ id: 'default', title: '默认案例', values: { title: '概览' } }],
