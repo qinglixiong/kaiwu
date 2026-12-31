@@ -16,6 +16,18 @@ const row = (id: string) => {
 };
 
 describe('资产中心的布局维度矩阵', () => {
+  it('插入点写在行上：往哪插、插在哪个区、接受什么、窄屏收不收，一眼能读完', () => {
+    const split = row('split-detail');
+    assert.deepEqual(split.insertionPoints.map((p) => `${p.id}@${p.region}:${p.accepts.join('/')}`), [
+      'primary-content@primary:内容',
+      'page-actions@primary:动作',
+      'contextual-detail@detail:从区内容',
+    ]);
+    assert.deepEqual(split.insertionPoints.find((p) => p.id === 'contextual-detail')?.hiddenOn, ['tablet', 'mobile'], '从区在窄屏收起，插入点也要跟着标');
+    assert.deepEqual(row('single').insertionPoints.map((p) => p.id), ['primary-content', 'page-actions']);
+    assert.deepEqual(row('two-column').insertionPoints.find((p) => p.id === 'primary-content')?.accepts, ['内容', '动作'], '动作也要能插在双栏主区');
+  });
+
   it('三套分区都在，列轨道与契约投影逐字一致（矩阵不得二次计算）', () => {
     assert.deepEqual(matrix.map((item) => item.layoutId), ['single', 'split-detail', 'two-column']);
     for (const item of matrix) {
