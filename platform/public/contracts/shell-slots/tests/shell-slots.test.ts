@@ -11,6 +11,8 @@ import {
   SHELL_SLOT_GROUPS,
   SHELL_SLOT_IDS,
   SHELL_SLOTS_SCHEMA_ID,
+  SHELL_SLOT_ANCHOR_ATTRIBUTE,
+  slotAnchorSelector,
   placementFor,
   preflightShellSwitch,
   resolveShellSlot,
@@ -53,6 +55,17 @@ function featureCapabilities() {
   ]));
 }
 
+function withAnchors(slots: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(slots).map(([id, cap]) => {
+    if (typeof cap !== 'object' || cap === null || Array.isArray(cap)) return [id, cap];
+    const record = cap as Record<string, unknown>;
+    if (record.state !== 'provided' || typeof record.binding !== 'object' || record.binding === null) return [id, cap];
+    const binding = record.binding as Record<string, unknown>;
+    if (typeof binding.default !== 'object' || binding.default === null) return [id, cap];
+    return [id, { ...record, binding: { ...binding, default: { ...(binding.default as Record<string, unknown>), anchor: id } } }];
+  }));
+}
+
 function validLayout(): ShellLayoutDeclaration {
   return {
     schema: SHELL_SLOTS_SCHEMA_ID,
@@ -69,7 +82,7 @@ function validLayout(): ShellLayoutDeclaration {
       { id: 'overlay', label: '浮层区', role: 'overlay' },
       { id: 'drawer', label: '抽屉区', role: 'drawer' },
     ],
-    slots: slotCapabilities() as unknown as ShellLayoutDeclaration['slots'],
+    slots: withAnchors(slotCapabilities()) as unknown as ShellLayoutDeclaration['slots'],
     features: featureCapabilities() as unknown as ShellLayoutDeclaration['features'],
   };
 }
@@ -85,7 +98,7 @@ function topnavLayout(): ShellLayoutDeclaration {
       { id: 'content', label: '内容区', role: 'content' },
       { id: 'overlay', label: '浮层区', role: 'overlay' },
     ],
-    slots: {
+    slots: withAnchors({
       ...base.slots,
       'project-switcher': { state: 'provided', binding: { default: { region: 'header', presentation: 'project-menu', order: 10 } } },
       'user-menu': { state: 'provided', binding: { default: { region: 'header', presentation: 'account-menu', order: 90 } } },
@@ -97,7 +110,7 @@ function topnavLayout(): ShellLayoutDeclaration {
       'detail-panel': { state: 'unsupported' },
       footer: { state: 'unsupported' },
       overlay: { state: 'provided', binding: { default: { region: 'overlay', presentation: 'layer-stack', order: 10 } } },
-    },
+    }) as unknown as ShellLayoutDeclaration['slots'],
   };
 }
 
@@ -117,6 +130,27 @@ describe('shell-slots 标准词典', () => {
     const schema = JSON.parse(fs.readFileSync(path.join(HERE, '../schemas/shell-slots.schema.json'), 'utf8')) as { $id: string; properties: { schema: { const: string } } };
     assert.equal(schema.properties.schema.const, SHELL_SLOTS_SCHEMA_ID);
     assert.equal(schema.$id, 'https://kaiwu.dev/schemas/shell-slots.schema.json');
+  });
+});
+
+describe('槽位 DOM 锚点契约', () => {
+  it('锚点属性与选择器由契约统一生成，展示层不手写映射', () => {
+    assert.equal(SHELL_SLOT_ANCHOR_ATTRIBUTE, 'data-kw-slot');
+    assert.equal(slotAnchorSelector('primary-nav'), '[data-kw-slot~="primary-nav"]');
+  });
+
+  it('provided 槽位缺 anchor 或 anchor 非法时点名槽位拒绝', () => {
+    const layout = validLayout() as unknown as Record<string, unknown>;
+    const slots = layout.slots as Record<string, Record<string, unknown>>;
+    const mainDefault = (slots['main']?.binding as Record<string, Record<string, unknown>>).default!;
+    const missing = { ...slots, main: { ...slots['main'], binding: { default: { region: mainDefault.region, presentation: mainDefault.presentation, order: mainDefault.order } } } };
+    const bad = validateShellLayout({ ...layout, slots: missing });
+    assert.equal(bad.ok, false);
+    assert.ok(bad.errors.some((error) => error.includes('slots.main') && error.includes('anchor')));
+    const illegal = { ...slots, main: { ...slots['main'], binding: { default: { ...mainDefault, anchor: 'bad anchor!' } } } };
+    const bad2 = validateShellLayout({ ...layout, slots: illegal });
+    assert.equal(bad2.ok, false);
+    assert.ok(bad2.errors.some((error) => error.includes('slots.main.binding.default.anchor')));
   });
 });
 
@@ -211,11 +245,11 @@ describe('layout 声明校验', () => {
 describe('槽位解析与区域绑定', () => {
   it('同一 primary-nav 在五区布局落侧栏，在顶栏布局落 header 菜单条，窄屏落抽屉', () => {
     const consoleLayout = validLayout();
-    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20 });
+    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20, anchor: 'primary-nav' });
     assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
 
     const topnav = topnavLayout();
-    assert.deepEqual(placementFor(topnav, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20 });
+    assert.deepEqual(placementFor(topnav, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20, anchor: 'primary-nav' });
     assert.equal(placementFor(topnav, 'tabs'), null);
   });
 

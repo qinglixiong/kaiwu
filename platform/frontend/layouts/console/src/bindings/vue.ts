@@ -291,9 +291,9 @@ const ConsoleShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
         vh('span', { className: 'kw-nav-label' }, switcher.label), icon('chevron-down', { size: 'xs', className: 'kw-project-chevron' }),
       ];
       brand = switcher.href
-        ? vh('a', { className: 'kw-btn is-ghost is-md kw-project-switch', href: switcher.href, 'aria-label': switcher.label }, inner)
-        : vh('button', { type: 'button', className: 'kw-btn is-ghost is-md kw-project-switch', 'aria-label': switcher.label, ...(switcher.items && switcher.items.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': String(switcherOpen.value), id: 'rail-switcher-btn', onClick: (e: Event) => { e.preventDefault(); e.stopPropagation(); switcherOpen.value = !switcherOpen.value; } } : {}) }, inner);
-    } else brand = vh('span', { className: 'kw-rail-title' }, model.railTitle);
+        ? vh('a', { className: 'kw-btn is-ghost is-md kw-project-switch', href: switcher.href, 'aria-label': switcher.label, 'data-kw-slot': 'project-switcher brand' }, inner)
+        : vh('button', { type: 'button', className: 'kw-btn is-ghost is-md kw-project-switch', 'aria-label': switcher.label, 'data-kw-slot': 'project-switcher brand', ...(switcher.items && switcher.items.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': String(switcherOpen.value), id: 'rail-switcher-btn', onClick: (e: Event) => { e.preventDefault(); e.stopPropagation(); switcherOpen.value = !switcherOpen.value; } } : {}) }, inner);
+    } else brand = vh('span', { className: 'kw-rail-title', 'data-kw-slot': 'brand' }, model.railTitle);
 
     const switcherMenu = switcher?.items && switcher.items.length > 0
       ? vh('div', { className: 'kw-top-more-menu kw-panel kw-rail-switcher-menu', id: 'rail-switcher-menu', role: 'menu', hidden: !switcherOpen.value },
@@ -312,11 +312,11 @@ const ConsoleShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
       vh('div', { className: 'kw-rail-head kw-row' }, brand, switcherMenu,
         vh('button', { type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-rail-close', id: 'rail-close', 'aria-label': labels.hideRail, title: labels.hideRail, onClick: (e: Event) => { e.preventDefault(); closeRail(); } }, icon('x', { size: 'sm' }))),
       vh('div', { className: 'kw-rail-scroll' },
-        vh('nav', { className: 'kw-nav', id: 'nav-main', 'aria-label': labels.primaryNav },
+        vh('nav', { className: 'kw-nav', id: 'nav-main', 'aria-label': labels.primaryNav, 'data-kw-slot': 'primary-nav' },
           model.navContext ? vh(NavContextComp, { context: model.navContext, icon }) : null,
           vh(NavSectionsComp, { sections: navSections, icon, expandedGroups: mergedExpanded, onToggleGroup: (id: string) => { expandedGroups.value = { ...expandedGroups.value, [id]: !(expandedGroups.value[id] ?? groupDefaults[id] === true) }; } }))),
       vh('div', { className: 'kw-rail-foot kw-account-bar', id: 'nav-footer' }, footerNav,
-        vh('button', { type: 'button', className: 'kw-btn is-ghost is-md kw-account-trigger', id: 'account-trigger', 'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle, ...(accountItems.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': String(accountOpen.value), onClick: (e: Event) => { e.preventDefault(); e.stopPropagation(); accountOpen.value = !accountOpen.value; } } : {}) },
+        vh('button', { type: 'button', className: 'kw-btn is-ghost is-md kw-account-trigger', id: 'account-trigger', 'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle, 'data-kw-slot': 'user-menu', ...(accountItems.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': String(accountOpen.value), onClick: (e: Event) => { e.preventDefault(); e.stopPropagation(); accountOpen.value = !accountOpen.value; } } : {}) },
           vh('span', { className: 'kw-account-avatar is-initial', 'aria-hidden': 'true' }, model.accountInitial), vh('span', { className: 'kw-nav-label' }, model.accountName), icon('chevron-down', { size: 'xs', className: 'kw-account-chevron' })),
         accountItems.length > 0 ? vh('div', { className: 'kw-top-more-menu kw-panel kw-account-menu', id: 'account-menu', role: 'menu', hidden: !accountOpen.value },
           accountItems.map((item, i) => item.href
@@ -345,19 +345,19 @@ const ConsoleShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
                 vh('div', { className: 'kw-topbar-lead', id: 'topbar-lead' },
                   vh('div', { className: 'kw-topbar-window-controls', 'aria-hidden': 'true' }),
                   vh('button', { type: 'button', className: 'kw-btn is-md is-ghost is-icon-only kw-topbar-toggle', id: 'rail-toggle', 'aria-label': railToggleLabel, title: railToggleLabel, 'aria-expanded': String(narrow.value ? drawerOpen.value : !collapsed.value), 'aria-controls': 'rail', onClick: (e: Event) => { e.preventDefault(); toggleRail(); } }, railToggleIcon)),
-                vh('div', { className: 'kw-top-center', id: 'top-actions' }, topActions),
+                vh('div', { className: 'kw-top-center', id: 'top-actions', 'data-kw-slot': 'topbar' }, topActions),
                 vh('div', { className: 'kw-topbar-actions' }, model.saveLabel ? vh('span', { className: 'kw-save-chip' }, model.saveLabel) : null))),
             vh('div', { className: 'kw-tabs kw-panel', 'data-region': 'tabstrip' },
               vh('div', { className: 'kw-tabbar kw-row' },
-                vh('nav', { className: 'kw-tabstrip', id: 'tabs', 'aria-label': labels.tabs }, renderTabs(model.tabs ?? [], icon)),
+                vh('nav', { className: 'kw-tabstrip', id: 'tabs', 'aria-label': labels.tabs, 'data-kw-slot': 'tabs' }, renderTabs(model.tabs ?? [], icon)),
                 vh('button', { type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close-all', id: 'tab-close-all', title: labels.closeAllTabs, 'aria-label': labels.closeAllTabs, hidden: (model.tabs ?? []).length <= 1, onClick: (e: Event) => { e.preventDefault(); emitShellEvent('kw:tabs-close-all'); } }, icon('trash-2', { size: 'sm' })))),
             vh('main', { className: 'kw-center kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
               model.navContext ? vh(ContentBreadcrumbComp, { context: model.navContext, icon }) : null,
               renderToolbar(model.toolbar ?? [], icon), renderViewToggle(model.viewToggle ?? []), vh('div', { id: 'page' }, model.page)),
             vh('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
-              vh('div', { className: 'kw-row' }, vh('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus }, renderStatuses(model.statuses ?? [], icon))))),
+              vh('div', { className: 'kw-row' }, vh('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus, 'data-kw-slot': 'footer' }, renderStatuses(model.statuses ?? [], icon))))),
           vh('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },
-            vh('aside', { className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title', ...(overlayWidth.value > 0 ? { style: { width: `${overlayWidth.value}px` } } : {}) },
+            vh('aside', { className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title', 'data-kw-slot': 'overlay detail-panel', ...(overlayWidth.value > 0 ? { style: { width: `${overlayWidth.value}px` } } : {}) },
               vh('div', { className: 'kw-right-handle', id: 'overlay-handle', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': labels.resizePanel,
                 onPointerDown: (event: PointerEvent) => {
                   const panel = document.getElementById('overlay-panel');

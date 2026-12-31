@@ -213,15 +213,15 @@ const TopnavShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
 
     const projectArea = ((): unknown => {
       const switcher = model.projectSwitcher;
-      if (!switcher) return vh('span', { className: 'tn-project-title', title: model.projectTitle }, model.projectTitle);
+      if (!switcher) return vh('span', { className: 'tn-project-title', title: model.projectTitle, 'data-kw-slot': 'project-switcher brand' }, model.projectTitle);
       const inner = [
         vh('span', { className: 'kw-project-mark', 'aria-hidden': 'true' }, icon(switcher.iconId ?? 'layout-grid', { size: 'sm' })),
         vh('span', { className: 'kw-nav-label' }, switcher.label), icon('chevron-down', { size: 'xs', className: 'kw-project-chevron' }),
       ];
-      if (switcher.href) return vh('a', { className: 'kw-btn is-ghost is-sm tn-project-switch', href: switcher.href, 'aria-label': `${labels.project}：${switcher.label}` }, inner);
+      if (switcher.href) return vh('a', { className: 'kw-btn is-ghost is-sm tn-project-switch', href: switcher.href, 'aria-label': `${labels.project}：${switcher.label}`, 'data-kw-slot': 'project-switcher brand' }, inner);
       const hasMenu = Boolean(switcher.items && switcher.items.length > 0);
       return vh('div', { className: 'tn-menu' },
-        vh('button', { type: 'button', className: 'kw-btn is-ghost is-sm tn-project-switch', id: 'project-switcher-btn', 'aria-label': `${labels.project}：${switcher.label}`, ...(hasMenu ? { 'aria-haspopup': 'menu', 'aria-expanded': String(openMenu.value === 'project-menu'), onClick: (e: Event) => { e.stopPropagation(); menu.toggle('project-menu'); } } : {}) }, inner),
+        vh('button', { type: 'button', className: 'kw-btn is-ghost is-sm tn-project-switch', id: 'project-switcher-btn', 'aria-label': `${labels.project}：${switcher.label}`, 'data-kw-slot': 'project-switcher brand', ...(hasMenu ? { 'aria-haspopup': 'menu', 'aria-expanded': String(openMenu.value === 'project-menu'), onClick: (e: Event) => { e.stopPropagation(); menu.toggle('project-menu'); } } : {}) }, inner),
         hasMenu ? vh('div', { className: 'tn-menu-panel kw-panel tn-menu-end', id: 'project-menu', role: 'menu', hidden: openMenu.value !== 'project-menu' },
           (switcher.items ?? []).map((item) => item.href
             ? vh('a', { key: item.id, className: `kw-menu-item${item.checked ? ' is-active' : ''}`, role: 'menuitemradio', 'aria-checked': String(item.checked === true), href: item.href }, item.label)
@@ -230,7 +230,7 @@ const TopnavShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
 
     const accountItems = model.accountMenuItems ?? [];
     const accountArea = vh('div', { className: 'tn-menu' },
-      vh('button', { type: 'button', className: 'kw-btn is-ghost is-sm tn-account-trigger', id: 'account-trigger', 'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle, ...(accountItems.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': String(openMenu.value === 'account-menu'), onClick: (e: Event) => { e.preventDefault(); e.stopPropagation(); menu.toggle('account-menu'); } } : {}) },
+      vh('button', { type: 'button', className: 'kw-btn is-ghost is-sm tn-account-trigger', id: 'account-trigger', 'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle, 'data-kw-slot': 'user-menu', ...(accountItems.length > 0 ? { 'aria-haspopup': 'menu', 'aria-expanded': String(openMenu.value === 'account-menu'), onClick: (e: Event) => { e.preventDefault(); e.stopPropagation(); menu.toggle('account-menu'); } } : {}) },
         vh('span', { className: 'kw-account-avatar is-initial', 'aria-hidden': 'true' }, model.accountInitial), vh('span', { className: 'kw-nav-label' }, model.accountName), icon('chevron-down', { size: 'xs', className: 'tn-chevron' })),
       accountItems.length > 0 ? vh('div', { className: 'tn-menu-panel kw-panel tn-menu-end', id: 'account-menu', role: 'menu', hidden: openMenu.value !== 'account-menu' },
         accountItems.map((item) => item.href
@@ -244,9 +244,9 @@ const TopnavShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
           vh('div', { className: 'tn-header-lead' },
             vh('button', { type: 'button', className: 'kw-btn is-ghost is-md is-icon-only tn-nav-toggle', id: 'nav-toggle', 'aria-label': drawerLabel, title: drawerLabel, 'aria-controls': 'nav-drawer', 'aria-expanded': String(drawerOpen.value), onClick: () => { drawerOpen.value = !drawerOpen.value; } }, icon('menu', { size: 'md' })),
             projectArea),
-          vh('nav', { className: 'tn-nav', id: 'nav-main', 'aria-label': labels.primaryNav, 'data-slot': 'primary-nav' }, desktopNav(sections, icon, model.navContext, menu)),
+          vh('nav', { className: 'tn-nav', id: 'nav-main', 'aria-label': labels.primaryNav, 'data-slot': 'primary-nav', 'data-kw-slot': 'primary-nav' }, desktopNav(sections, icon, model.navContext, menu)),
           vh('div', { className: 'tn-header-actions' },
-            vh('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作' }, renderTopActions(model.topActions ?? [], icon)),
+            vh('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作', 'data-kw-slot': 'topbar' }, renderTopActions(model.topActions ?? [], icon)),
             accountArea)),
         vh('main', { className: 'tn-content kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
           vh(BreadcrumbComp, { context: model.navContext, icon }), vh('div', { id: 'page' }, model.page)),
@@ -259,7 +259,7 @@ const TopnavShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
             vh('div', { className: 'tn-drawer-scroll', onClick: (event: Event) => { const t = event.target instanceof Element ? event.target : null; if (t !== null && t.closest('a[href]') !== null) drawerOpen.value = false; } },
               vh('nav', { className: 'tn-drawer-nav', 'aria-label': labels.primaryNav }, renderDrawerNav(sections, icon, model.navContext))))),
         vh('div', { className: 'tn-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },
-          vh('aside', { className: 'tn-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title', ...(panelWidth.value > 0 ? { style: { width: `${panelWidth.value}px` } } : {}) },
+          vh('aside', { className: 'tn-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title', 'data-kw-slot': 'overlay detail-panel', ...(panelWidth.value > 0 ? { style: { width: `${panelWidth.value}px` } } : {}) },
             vh('div', { className: 'tn-right-handle', id: 'overlay-handle', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': labels.resizePanel,
               onPointerDown: (event: PointerEvent) => {
                 const panel = document.getElementById('overlay-panel');

@@ -47,6 +47,13 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/模板/区�
     assert.ok(!html.includes('aw-ov-region-list') && !html.includes('data-ov-pick-region="side"'), '画布已标注分区，右侧不重复列分区清单');
     assert.ok(html.includes('点画布上的分区查看槽位'), '未选分区时给出可操作引导');
     assert.ok(html.includes('"tones"'), '分区色板映射随页面数据下发');
+    const payloadMatch = /<script type="application\/json" data-aw-ov-data="">([\s\S]*?)<\/script>/.exec(html);
+    assert.ok(payloadMatch, '总览下发锚点投影数据');
+    const payload = JSON.parse(payloadMatch[1]!) as { slots: Array<{ id: string; anchorSelector: string }> };
+    const anchorOf = (id: string): string => payload.slots.find((slot) => slot.id === id)?.anchorSelector ?? '';
+    assert.equal(anchorOf('primary-nav'), '[data-kw-slot~="primary-nav"]', '锚点选择器来自平台 data-kw-slot 契约');
+    assert.equal(anchorOf('brand'), '[data-kw-slot~="project-switcher"]', '降级槽位复用目标槽位的平台锚点');
+    assert.ok(!html.includes('.kw-project-switch') && !html.includes('#account-trigger'), '展示层不再手写 DOM 选择器字典');
     const sideDetail = await render({ view: 'overview', region: 'side' });
     assert.ok(sideDetail.includes('data-ov-slot-item="primary-nav"') && sideDetail.includes('aw-ov-slot-detail-list'), '选中分区后右侧信息主体切换为槽位明细列表');
     assert.ok(!sideDetail.includes('data-ov-slot-item="tabs"'), '侧边分区明细只含本分区的槽位');
@@ -62,6 +69,33 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/模板/区�
 
     const legacy = await render({ view: 'overview', facet: 'region' });
     assert.ok(legacy.includes('data-aw-ov-top="layout"'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('模板实例坐标闭环：换案例只改内容、换肤只改明暗坐标、非法坐标明确拒绝', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-ov-tpl-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    const render = async (params: Record<string, string>): Promise<string> => {
+      const data = await assetsCatalog.load(ctx, params);
+      return DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
+    };
+    const base = await render({ view: 'overview', instance: 'console-operations' });
+    assert.ok(base.includes('data-kw-tabs="ov-instance"') && base.includes('data-kw-tabs="ov-case"'), '总览提供模板实例与案例切换');
+    assert.ok(base.includes('data-aw-ov-fullscreen'), '授权允许时提供全屏试玩入口');
+    assert.ok(base.includes('外壳 侧边导航外壳') && base.includes('驾驶舱运营台'), '实例坐标与标题来自目录投影');
+
+    const dark = await render({ view: 'overview', instance: 'console-operations', theme: 'dark' });
+    assert.ok(dark.includes('data-aw-ov-theme="dark"'), '换肤只改 themeMode 坐标');
+    assert.ok(dark.includes('外壳 侧边导航外壳'), '换肤不改变外壳坐标');
+
+    const topnav = await render({ view: 'overview', instance: 'topnav-workspace', case: 'projects' });
+    assert.ok(topnav.includes('data-aw-ov-shell="topnav"') && topnav.includes('项目列表'), '换实例与案例可复现视图');
+
+    const invalid = await render({ view: 'overview', instance: 'console-operations', shell: 'ghost-shell' });
+    assert.ok(invalid.includes('data-aw-ov-instance-error') && invalid.includes('coordinates.shell'), '非法组合明确拒绝而非静默降级');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "template-instance",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.template-instance/1",
+    "TemplateInstance / TemplateCoordinates / TemplateDimensions / TemplateCase / TemplateProvenance",
+    "TEMPLATE_SOURCE_KINDS / TEMPLATE_ENTITLEMENTS / TEMPLATE_THEME_MODES / TEMPLATE_ENDS / SUPPORTED_TEMPLATE_CONTRACTS",
+    "validateTemplateInstance / validateTemplateCoordinates / recomposeCoordinates / allowsEntitlement / templateViewKey"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": []
+}

@@ -12,6 +12,7 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
+import type { TemplateInstance } from '../public/contracts/template-instance/src/index.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
 /** 产品品牌的最小声明：外壳标题、标记图标与来源都来自这里，不读平台品牌文件。 */
@@ -36,6 +37,8 @@ export interface AppContextSeed {
   catalog?: readonly AppCatalogEntry[];
   showcase?: readonly ShowcaseCatalogView[];
   projection?: AssetProjection;
+  templateInstances?: readonly TemplateInstance[];
+  templateErrors?: readonly string[];
   learningJourney?: LearningJourney;
   liveModelOverview?: LiveModelOverview;
   modelGraph?: ModelGraph;
@@ -90,6 +93,8 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     catalog: [...(seed.catalog ?? [])],
     showcase: [...(seed.showcase ?? [])],
     projection,
+    templateInstances: seed.templateInstances ?? [],
+    templateErrors: seed.templateErrors ?? [],
     learningJourney: seed.learningJourney ?? EMPTY_LEARNING_JOURNEY,
     liveModelOverview: seed.liveModelOverview ?? EMPTY_LIVE_MODEL_OVERVIEW,
     ...(seed.modelGraph === undefined ? {} : { modelGraph: seed.modelGraph }),

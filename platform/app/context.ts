@@ -8,6 +8,7 @@ import { listProductProfiles, type TemplateResourceSource } from '../tools/creat
 import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/model/projection.ts';
+import { dimensionsOf, loadTemplateInstances } from './template-catalog/index.ts';
 import { categoryCatalogPath, loadCategoryCatalog } from './showcase/model/category.ts';
 import { currentPageRequirements } from './page-requirements.ts';
 import { buildPlatformModelGraph } from '../model/graph.ts';
@@ -296,6 +297,8 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
   }
   const modelGraph = buildPlatformModelGraph(resourcesRoot ?? REPO_ROOT);
   const modelConformance = evaluateConformance(modelGraph);
+  const projection = loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements());
+  const templates = loadTemplateInstances('local-fs', dimensionsOf(projection));
   return {
     generatedAt: now ?? new Date().toISOString(),
     mode: 'local',
@@ -306,7 +309,9 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     profiles: readProfiles(resourcesRoot),
     catalog: readCatalog(resourcesRoot),
     showcase: showcaseCatalogViews(frontendDirOf(resourcesRoot)),
-    projection: loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements()),
+    projection,
+    templateInstances: templates.instances,
+    templateErrors: templates.errors,
     // 模型图读盘只在装配处发生一次：客户端可达的页面模块据此保持零 node 依赖。
     learningJourney: projectLearningJourney(modelGraph),
     liveModelOverview: projectLiveModelOverview({

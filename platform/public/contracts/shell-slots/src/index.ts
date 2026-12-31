@@ -124,11 +124,21 @@ export interface ShellRegionDefinition {
   description?: string;
 }
 
+/** 平台外壳在活样例 DOM 上标记槽位的标准属性；一个节点可承载多个语义槽位，用空格分隔。 */
+export const SHELL_SLOT_ANCHOR_ATTRIBUTE = 'data-kw-slot' as const;
+
+/** 由语义槽位 id 生成唯一且安全的 DOM 定位选择器，展示层不再手写第二份映射。 */
+export function slotAnchorSelector(slotId: string): string {
+  return `[${SHELL_SLOT_ANCHOR_ATTRIBUTE}~="${slotId}"]`;
+}
+
 /** 槽位落到某个物理区域时的呈现形态由布局定义；页面与业务模块不感知。 */
 export interface ShellSlotPlacement {
   region: string;
   presentation: string;
   order?: number;
+  /** 活样例 DOM 里的语义槽位标记值（kebab-case，默认等于槽位 id）；provided 槽位必填。 */
+  anchor?: string;
 }
 
 export interface ShellSlotBinding {
@@ -258,11 +268,12 @@ function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<st
     return;
   }
   for (const key of Object.keys(value)) {
-    if (key !== 'region' && key !== 'presentation' && key !== 'order') errors.push(`${at}.${key} 不是允许的字段`);
+    if (key !== 'region' && key !== 'presentation' && key !== 'order' && key !== 'anchor') errors.push(`${at}.${key} 不是允许的字段`);
   }
   if (typeof value.region !== 'string' || !regionIds.has(value.region)) errors.push(`${at}.region 必须是已声明的物理区域`);
   if (typeof value.presentation !== 'string' || !SLUG.test(value.presentation)) errors.push(`${at}.presentation 必须是 kebab-case 标识`);
   if (value.order !== undefined && !isPositiveInteger(value.order)) errors.push(`${at}.order 必须是正整数`);
+  if (value.anchor !== undefined && (typeof value.anchor !== 'string' || !SLUG.test(value.anchor))) errors.push(`${at}.anchor 必须是 kebab-case 标识`);
 }
 
 function validateBinding(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[]): void {
@@ -346,7 +357,13 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
     if (raw.state === 'provided') {
       if (raw.degradation !== undefined) errors.push(`${at} state=provided 不得声明 degradation`);
       if (raw.binding === undefined) errors.push(`${at} state=provided 必须声明 binding`);
-      else validateBinding(raw.binding, `${at}.binding`, regionIds, errors);
+      else {
+        validateBinding(raw.binding, `${at}.binding`, regionIds, errors);
+        const defaultPlacement = isRecord(raw.binding) ? raw.binding.default : undefined;
+        if (isRecord(defaultPlacement) && (typeof defaultPlacement.anchor !== 'string' || !SLUG.test(defaultPlacement.anchor))) {
+          errors.push(`${at} state=provided 的 binding.default.anchor 必填（活样例 DOM 的 data-kw-slot 标记）`);
+        }
+      }
     } else if (raw.state === 'degraded') {
       if (raw.degradation === undefined) errors.push(`${at} state=degraded 必须声明 degradation`);
       else validateDegradation(raw.degradation, `${at}.degradation`, errors);

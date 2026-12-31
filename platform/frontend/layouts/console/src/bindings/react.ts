@@ -341,16 +341,16 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
         icon('chevron-down', { size: 'xs', className: 'kw-project-chevron' }),
       ];
       brand = switcher.href
-        ? h('a', { className: 'kw-btn is-ghost is-md kw-project-switch', href: switcher.href, 'aria-label': switcher.label }, inner)
+        ? h('a', { className: 'kw-btn is-ghost is-md kw-project-switch', href: switcher.href, 'aria-label': switcher.label, 'data-kw-slot': 'project-switcher brand' }, inner)
         : h('button', {
-            type: 'button', className: 'kw-btn is-ghost is-md kw-project-switch', 'aria-label': switcher.label,
+            type: 'button', className: 'kw-btn is-ghost is-md kw-project-switch', 'aria-label': switcher.label, 'data-kw-slot': 'project-switcher brand',
             ...(switcher.items && switcher.items.length > 0 ? {
               'aria-haspopup': 'menu', 'aria-expanded': String(switcherOpen), id: 'rail-switcher-btn',
               onClick: (event: Event) => { event.preventDefault(); event.stopPropagation(); onToggleSwitcher(); },
             } : {}),
           }, inner);
     } else {
-      brand = h('span', { className: 'kw-rail-title' }, model.railTitle);
+      brand = h('span', { className: 'kw-rail-title', 'data-kw-slot': 'brand' }, model.railTitle);
     }
     const switcherMenu = switcher?.items && switcher.items.length > 0
       ? h('div', { className: 'kw-top-more-menu kw-panel kw-rail-switcher-menu', id: 'rail-switcher-menu', role: 'menu', hidden: !switcherOpen },
@@ -386,7 +386,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
   }): ConsoleReactNode {
     const items = model.accountMenuItems ?? [];
     const trigger = h('button', {
-      type: 'button', className: 'kw-btn is-ghost is-md kw-account-trigger', id: 'account-trigger',
+      type: 'button', className: 'kw-btn is-ghost is-md kw-account-trigger', id: 'account-trigger', 'data-kw-slot': 'user-menu',
       'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle,
       ...(items.length > 0 ? {
         'aria-haspopup': 'menu', 'aria-expanded': String(open),
@@ -641,7 +641,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
         onPickSwitcher: pickSwitcher, onCloseRail: closeRail,
       }),
       h('div', { className: 'kw-rail-scroll' },
-        h('nav', { className: 'kw-nav', id: 'nav-main', 'aria-label': labels.primaryNav },
+        h('nav', { className: 'kw-nav', id: 'nav-main', 'aria-label': labels.primaryNav, 'data-kw-slot': 'primary-nav' },
           model.navContext ? h(NavContextBlock, { context: model.navContext, icon: model.icon }) : null,
           h(NavSections, { sections: navSections, icon: model.icon, expandedGroups, onToggleGroup: toggleGroup }))),
       h(AccountBar, {
@@ -696,11 +696,11 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                     onFocus: () => openPreview(),
                     onBlur: () => schedulePreviewClose(),
                   }, railToggleIcon)),
-                h('div', { className: 'kw-top-center', id: 'top-actions' }, topActions),
+                h('div', { className: 'kw-top-center', id: 'top-actions', 'data-kw-slot': 'topbar' }, topActions),
                 h('div', { className: 'kw-topbar-actions' }, saveChip))),
             h('div', { className: 'kw-tabs kw-panel', 'data-region': 'tabstrip' },
               h('div', { className: 'kw-tabbar kw-row' },
-                h('nav', { className: 'kw-tabstrip', id: 'tabs', 'aria-label': labels.tabs }, tabs),
+                h('nav', { className: 'kw-tabstrip', id: 'tabs', 'aria-label': labels.tabs, 'data-kw-slot': 'tabs' }, tabs),
                 h('button', {
                   type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close-all', id: 'tab-close-all',
                   title: labels.closeAllTabs, 'aria-label': labels.closeAllTabs, hidden: model.tabs.length <= 1,
@@ -713,10 +713,10 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
               h('div', { id: 'page' }, model.page)),
             h('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               h('div', { className: 'kw-row' },
-                h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus }, statuses)))),
+                h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus, 'data-kw-slot': 'footer' }, statuses)))),
           h('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },
             h('aside', {
-              className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title',
+              className: 'kw-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title', 'data-kw-slot': 'overlay detail-panel',
               ...(overlayPanelStyle === undefined ? {} : { style: overlayPanelStyle }),
             },
               h('div', {

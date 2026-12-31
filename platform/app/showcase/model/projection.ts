@@ -4,7 +4,7 @@ import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
-export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number }
+export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number; anchor?: string }
 export interface SlotProjection {
   id: string; group: string; label: string; description: string; baseline: boolean;
   layouts: Array<{ layout: string; title: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
@@ -77,11 +77,15 @@ function readDir(dir: string): fs.Dirent[] {
 }
 function str(value: unknown, fallback = ''): string { return typeof value === 'string' ? value : fallback; }
 function bool(value: unknown): boolean { return value === true; }
-function bindingsOf(raw: unknown): Array<{ breakpoint: string; region: string; presentation: string; order?: number }> {
+function bindingsOf(raw: unknown): SlotBinding[] {
   if (!isRecord(raw)) return [];
   return Object.entries(raw).flatMap(([breakpoint, value]) => {
     if (!isRecord(value) || typeof value.region !== 'string' || typeof value.presentation !== 'string') return [];
-    return [{ breakpoint, region: value.region, presentation: value.presentation, ...(typeof value.order === 'number' ? { order: value.order } : {}) }];
+    return [{
+      breakpoint, region: value.region, presentation: value.presentation,
+      ...(typeof value.order === 'number' ? { order: value.order } : {}),
+      ...(typeof value.anchor === 'string' ? { anchor: value.anchor } : {}),
+    }];
   });
 }
 function cssProps(block: string): Map<string, string> {

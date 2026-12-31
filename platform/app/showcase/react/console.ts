@@ -24,20 +24,21 @@ body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-fon
 function demoPage(): React.ReactElement {
   return React.createElement('div', { className: 'demo-stack' },
     React.createElement('section', { className: 'kw-card' },
-      React.createElement('div', { className: 'demo-title' }, '概览'),
+      React.createElement('div', { className: 'demo-title', 'data-kw-slot': 'page-header' }, '概览'),
       React.createElement(ShellDemoActions, { actions: [
         { icon: 'plus', label: '新建' },
         { icon: 'download', label: '导出', variant: 'plain' },
         { icon: 'filter', label: '筛选', variant: 'text' },
         { icon: 'trash-2', label: '删除', variant: 'plain', tone: 'danger' },
       ] })),
-    React.createElement(ShellDemoTable, { rows: [
-      { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
-      { name: '客户交付门户', state: '正常', updated: '今天 08:46' },
-      { name: '官网视觉改版', state: '进行中', updated: '昨天 18:20' },
-      { name: '供应链价格台账', state: '正常', updated: '昨天 16:05' },
-      { name: '移动端工作台', state: '正常', updated: '12 月 28 日' },
-    ] }));
+    React.createElement('div', { 'data-kw-slot': 'main' },
+      React.createElement(ShellDemoTable, { rows: [
+        { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
+        { name: '客户交付门户', state: '正常', updated: '今天 08:46' },
+        { name: '官网视觉改版', state: '进行中', updated: '昨天 18:20' },
+        { name: '供应链价格台账', state: '正常', updated: '昨天 16:05' },
+        { name: '移动端工作台', state: '正常', updated: '12 月 28 日' },
+      ] })));
 }
 
 const SHELL_ICON_IDS: readonly string[] = [
