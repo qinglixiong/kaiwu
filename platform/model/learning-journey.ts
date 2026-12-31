@@ -60,7 +60,7 @@ const STAGE_BLUEPRINTS: readonly StageBlueprint[] = [
     title: '页面骨架怎么搭',
     question: '导航栏、侧边栏、内容区各放在哪里？列表页、表单页大概长什么结构？',
     kinds: ['Shell', 'ShellSlot', 'PageTemplate', 'ShellEmbedding'],
-    teaching: '应用外壳（Shell）规定整体框架，槽位（Slot）规定每块区域放什么导航或工具栏；页面模板规定一类页面的标准骨架。规范层先定义标准结构，外壳适配器（原生/Web Component/iframe）决定它嵌进什么宿主。',
+    teaching: '应用外壳（Shell）规定整体框架，槽位（Slot）规定每块区域放什么导航或工具栏；页面模板是一类页面的参考配方（示范用，不是装配契约）。规范层先定义标准结构，外壳适配器（原生/Web Component/iframe）决定它嵌进什么宿主。',
     changeLater: '同一套内容可以挂进不同外壳或嵌入式宿主；新增布局模板只需实现对应 PageTemplate 规范。',
   },
   {
