@@ -331,6 +331,24 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   titleOf(data: AssetsData): string {
     return data.title;
   },
+  /** 组件详情天然是主从：主区看活样例，从区看状态矩阵与依赖。 */
+  layoutOf(data: AssetsData): 'split-detail' | undefined {
+    return data.kind === 'component' ? 'split-detail' : undefined;
+  },
+  insertionsOf(data: AssetsData) {
+    return data.kind === 'component'
+      ? [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }] as const
+      : undefined;
+  },
+  detail(data: AssetsData): React.ReactNode {
+    if (data.kind !== 'component') return undefined;
+    const component = data.projection.components.find((item) => item.id === data.params['component']);
+    if (component === undefined) return undefined;
+    return renderAssetView(componentFacts(component, (next) => linksHref(data.links, next)), {
+      blocks: ['dependencies', 'table', 'provenance'],
+      variant: 'component-inspector',
+    });
+  },
   load(ctx: AppContext, params?: Readonly<Record<string, string>>): AssetsData {
     const query: Record<string, string> = { ...(params ?? {}) };
     const page = resolvePage(ctx, query);
@@ -364,7 +382,9 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       }
       case 'component': {
         const component = projection.components.find((item) => item.id === params['component']);
-        return component ? renderAssetView(componentFacts(component, catalogHref), { variant: 'component' }) : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
+        return component
+          ? renderAssetView(componentFacts(component, catalogHref), { blocks: ['identity', 'chips', 'preview', 'gaps'], variant: 'component' })
+          : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
       }
       case 'theme': {
         const theme = projection.themes.find((item) => item.id === params['theme-id']);

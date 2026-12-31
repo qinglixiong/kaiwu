@@ -602,7 +602,7 @@ export function pageLayoutOf(page: unknown): string {
   return (page as { layout?: string } | null | undefined)?.layout ?? 'single';
 }
 
-export function contentTracksFor(binding: ShellLayoutBinding, layoutId: string): ShellContentTracks | undefined {
+export function contentTracksFor(binding: ShellLayoutBinding, layoutId: string, detail?: unknown): ShellContentTracks | undefined {
   if (layoutId === 'single') return undefined;
   if (binding.consumesContentTracks !== true) {
     throw new Error(`布局 ${binding.layoutId} 尚未支持多区内容：页面声明了 ${layoutId}，该能力是保留位，选中即报错，不降级为单栏`);
@@ -611,7 +611,12 @@ export function contentTracksFor(binding: ShellLayoutBinding, layoutId: string):
     throw new Error(`未知的内容区分区 ${layoutId}：可选 ${PAGE_LAYOUT_IDS.join(' / ')}`);
   }
   const tracks = layoutTracks(pageLayoutById(layoutId as (typeof PAGE_LAYOUT_IDS)[number]));
-  return { layoutId, columns: tracks.columns, regions: tracks.regions.map((region) => ({ id: region.id, scroll: region.scroll })) };
+  return {
+    layoutId,
+    columns: tracks.columns,
+    regions: tracks.regions.map((region) => ({ id: region.id, scroll: region.scroll })),
+    ...(detail === undefined ? {} : { detail }),
+  };
 }
 
 export async function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): Promise<string> {
@@ -678,7 +683,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   for (const name of spriteIds) iconNames[name] = resolveAppIconName(name, frontendDir);
   for (const [id, name] of Object.entries(routeIcons)) iconNames[id] = name;
 
-  const contentTracks = contentTracksFor(binding, pageLayoutId);
+  const contentTracks = contentTracksFor(binding, pageLayoutId, resolved?.page.detail);
   const shellModel = binding.shellModel({
     brand,
     workspaceName: ctx.workspace?.name ?? '未打开工作区',

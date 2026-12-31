@@ -104,7 +104,7 @@ export interface TopnavContentTracks {
   columns: string;
   cells: readonly TopnavContentCell[];
   /** 从区内容（HTML）；省略时该区留空。 */
-  detailHtml?: string;
+  detail?: unknown;
 }
 
 export interface TopnavShellLabels {

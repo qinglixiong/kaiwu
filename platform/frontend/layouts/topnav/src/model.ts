@@ -25,7 +25,7 @@ export interface ShellModelInputLike {
     readonly layoutId: string;
     readonly columns: string;
     readonly regions: readonly { readonly id: string; readonly scroll: PageRegionScroll }[];
-    readonly detailHtml?: string;
+    readonly detail?: unknown;
   };
   readonly summaryItems: ReadonlyArray<{ level: string; stale: boolean; iconId: string; label: string; detail: string }>;
 }
@@ -110,7 +110,7 @@ function contentTracksModel(tracks: NonNullable<ShellModelInputLike['contentTrac
     layoutId: tracks.layoutId,
     columns: tracks.columns,
     cells: contentCells(tracks.regions as never).map((cell) => ({ region: cell.region, scroll: cell.scroll, content: cell.content })),
-    ...(tracks.detailHtml === undefined ? {} : { detailHtml: tracks.detailHtml }),
+    ...(tracks.detail === undefined ? {} : { detail: tracks.detail }),
   };
 }
 

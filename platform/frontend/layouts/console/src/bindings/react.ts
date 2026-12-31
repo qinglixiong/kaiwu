@@ -721,9 +721,9 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                     style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
                   }, cell.content === 'page'
                     ? [model.navContext ? h(ContentBreadcrumb, { context: model.navContext, icon: model.icon }) : null, toolbar, viewToggle, h('div', { id: 'page' }, model.page)]
-                    : (model.contentTracks?.detailHtml === undefined
+                    : (model.contentTracks?.detail === undefined
                       ? null
-                      : h('div', { className: 'kw-content-detail', dangerouslySetInnerHTML: { __html: model.contentTracks.detailHtml } })))))),
+                      : h('div', { className: 'kw-content-detail' }, model.contentTracks.detail as React.ReactNode)))))),
             h('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               h('div', { className: 'kw-row' },
                 h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus, 'data-kw-slot': 'footer' }, statuses)))),

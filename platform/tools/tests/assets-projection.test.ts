@@ -47,7 +47,12 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(navSlot.includes('aw-sketch-chip is-focus">主导航'), '当前槽位在骨架里高亮');
 
     const component = await page({ component: 'table' });
-    assert.ok(component.includes('状态矩阵') && component.includes('--table-bg') && component.includes('选中'), '状态矩阵按人话展示状态，令牌依赖收在技术折叠里');
+    assert.ok(component.includes('状态矩阵') && component.includes('选中'), '状态矩阵按人话展示状态');
+    // 组件详情是主从：令牌依赖与出处进从区检查器，主区只留身份、状态矩阵与活样例。
+    const componentPage = assetsModule.pages['assets.catalog']!;
+    const componentData = await componentPage.load(ctx, { component: 'table' });
+    const componentDetail = await modulePageHtml({ title: '组件详情 · 从区', view: componentPage.detail!(componentData as never) });
+    assert.ok(componentDetail.includes('--table-bg'), '令牌依赖没进从区检查器');
 
     const theme = await page({ 'theme-id': 'cockpit-theme' });
     assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
