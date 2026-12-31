@@ -1,8 +1,8 @@
 export declare const PAGE_LAYOUT_SCHEMA_ID: 'kaiwu.page-layout/1';
 export declare const PAGE_LAYOUT_IDS: readonly ['single', 'split-detail', 'two-column'];
 export type PageLayoutId = 'single' | 'split-detail' | 'two-column';
-export declare const PAGE_LAYOUT_REQUIREMENTS: readonly ['second-column', 'independent-scrolling', 'floating-layer', 'collapsible-region'];
-export type PageLayoutRequirement = 'second-column' | 'independent-scrolling' | 'floating-layer' | 'collapsible-region';
+export declare const PAGE_LAYOUT_REQUIREMENTS: readonly ['second-column', 'independent-scrolling', 'floating-layer'];
+export type PageLayoutRequirement = 'second-column' | 'independent-scrolling' | 'floating-layer';
 export declare const PAGE_REGION_ROLES: readonly ['primary', 'secondary', 'auxiliary'];
 export type PageRegionRole = 'primary' | 'secondary' | 'auxiliary';
 export declare const PAGE_REGION_WIDTHS: readonly ['narrow', 'medium', 'wide', 'fluid'];
@@ -69,3 +69,17 @@ export interface LayoutCompatibilityResult {
 }
 export declare function checkLayoutCompatibility(layout: PageLayoutDeclaration, shell: LayoutCompatibilityInput): LayoutCompatibilityResult;
 export declare function pageLayoutById(id: PageLayoutId): PageLayoutDeclaration;
+
+export declare const SHELL_LAYOUT_ANSWER_SCHEMA_ID: 'kaiwu.page-layout-answer/1';
+export interface ShellLayoutCapabilityAnswer {
+  requirement: PageLayoutRequirement;
+  basis: string;
+}
+export interface ShellLayoutAnswer {
+  schema: 'kaiwu.page-layout-answer/1';
+  shell: string;
+  answers: readonly ShellLayoutCapabilityAnswer[];
+}
+export declare function validateShellLayoutAnswer(value: unknown): PageLayoutValidationResult;
+export declare function shellProvides(answer: ShellLayoutAnswer): readonly PageLayoutRequirement[];
+export declare function checkShellLayoutAnswer(answer: ShellLayoutAnswer, layout: PageLayoutDeclaration): LayoutCompatibilityResult;

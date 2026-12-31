@@ -1,17 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SHELL_SLOT_IDS } from '../../shell-slots/src/index.ts';
 import { TEMPLATE_PAGE_LAYOUTS } from '../../template-instance/src/index.ts';
 import {
   PAGE_LAYOUT_DECLARATIONS,
   PAGE_LAYOUT_IDS,
   checkLayoutCompatibility,
+  checkShellLayoutAnswer,
   pageLayoutById,
   regionScroll,
+  shellProvides,
   validateDeclaredPageLayouts,
   validatePageLayoutDeclaration,
+  validateShellLayoutAnswer,
   visibleRegions,
 } from '../src/index.ts';
+
+const SHELLS = ['console', 'topnav'] as const;
+
+function readShellFile(shell: string, file: string): unknown {
+  return JSON.parse(readFileSync(new URL(`../../../../frontend/layouts/${shell}/appearance/${file}`, import.meta.url), 'utf8')) as unknown;
+}
 
 test('内置页面分区声明全部合规，且键与枚举一一对应', () => {
   assert.deepEqual(validateDeclaredPageLayouts(), { ok: true, errors: [] });
@@ -81,4 +91,54 @@ test('页面分区契约不出现任何外壳槽位名', () => {
   const serialized = JSON.stringify(PAGE_LAYOUT_DECLARATIONS);
   const leaked = SHELL_SLOT_IDS.filter((slotId) => serialized.includes(slotId));
   assert.deepEqual(leaked, [], `布局声明不得出现外壳槽位名，实际出现：${leaked.join('、')}`);
+});
+
+test('两套外壳的承载答复都合规，且依据指向它自己真实声明的区域', () => {
+  for (const shell of SHELLS) {
+    const answer = readShellFile(shell, 'layout-answer.json');
+    assert.deepEqual(validateShellLayoutAnswer(answer), { ok: true, errors: [] }, `${shell} 答复不合规`);
+    const declaration = readShellFile(shell, 'capabilities.json') as { regions: readonly { id: string }[] };
+    const regionIds = new Set(declaration.regions.map((region) => region.id));
+    for (const item of (answer as { answers: readonly { basis: string }[] }).answers) {
+      assert.ok(regionIds.has(item.basis), `${shell} 的答复依据「${item.basis}」不在该外壳区域声明中`);
+    }
+  }
+});
+
+test('两套外壳都能承载全部三套分区（真实答复驱动，不靠硬编码）', () => {
+  for (const shell of SHELLS) {
+    const answer = readShellFile(shell, 'layout-answer.json') as { schema: 'kaiwu.page-layout-answer/1'; shell: string; answers: readonly { requirement: 'second-column' | 'independent-scrolling' | 'floating-layer'; basis: string }[] };
+    for (const id of PAGE_LAYOUT_IDS) {
+      const result = checkShellLayoutAnswer({ ...answer, shell }, pageLayoutById(id));
+      assert.deepEqual(result, { ok: true, code: null, missing: [] }, `${shell} × ${id} 应当可装配`);
+    }
+  }
+});
+
+test('外壳答不出浮层时，主从布局被拒绝且给出精确缺失', () => {
+  const answer = {
+    schema: 'kaiwu.page-layout-answer/1' as const,
+    shell: 'narrow-test',
+    answers: [{ requirement: 'second-column' as const, basis: 'content' }],
+  };
+  const result = checkShellLayoutAnswer(answer, pageLayoutById('split-detail'));
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'incompatible-shell-layout');
+  assert.deepEqual(result.missing, ['independent-scrolling', 'floating-layer']);
+  assert.deepEqual(shellProvides(answer), ['second-column']);
+});
+
+test('答复校验：未知要求、重复答复、非区域 id 依据都拒绝', () => {
+  const base = { schema: 'kaiwu.page-layout-answer/1', shell: 'console' };
+  const unknown = validateShellLayoutAnswer({ ...base, answers: [{ requirement: 'multi-window', basis: 'content' }] });
+  assert.equal(unknown.ok, false);
+  assert.ok(unknown.errors.some((error) => error.includes('未知承载要求')));
+
+  const duplicated = validateShellLayoutAnswer({ ...base, answers: [{ requirement: 'second-column', basis: 'content' }, { requirement: 'second-column', basis: 'content' }] });
+  assert.equal(duplicated.ok, false);
+  assert.ok(duplicated.errors.some((error) => error.includes('重复答复')));
+
+  const badBasis = validateShellLayoutAnswer({ ...base, answers: [{ requirement: 'second-column', basis: '左边那条' }] });
+  assert.equal(badBasis.ok, false);
+  assert.ok(badBasis.errors.some((error) => error.includes('basis 必须是外壳区域 id')));
 });
