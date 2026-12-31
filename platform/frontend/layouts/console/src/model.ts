@@ -4,9 +4,16 @@
  */
 import type { NavigationResolution, NavigationTarget, ResolvedNavigationNode, ResolvedNavigationSection } from '../../../../public/contracts/navigation/src/index.ts';
 import { openTab } from './tabs.ts';
-import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavContext, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from './assembly.ts';
+import { contentCellsFromRegions } from './assembly.ts';
+import type { ConsoleAccountMenuItem, ConsoleContentTracks, ConsoleNavButton, ConsoleNavContext, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from './assembly.ts';
 
 export type NavHrefPolicy = (target: NavigationTarget) => string;
+
+export interface ShellContentTracks {
+  readonly layoutId: string;
+  readonly columns: string;
+  readonly regions: ReadonlyArray<{ readonly id: string; readonly scroll: 'scroll' | 'fixed' }>;
+}
 
 export interface ShellModelInputLike {
   readonly brand: { fullName: string; internationalName: string; projectSwitcherLabel?: string; railTitle?: string; markIconId?: string; homeRoute?: string };
@@ -19,6 +26,8 @@ export interface ShellModelInputLike {
   readonly routeIconId: string;
   readonly pageTitle: string;
   readonly pageNode: unknown;
+  /** 分区轨道投影；由管线按页面声明算好，布局只消费。 */
+  readonly contentTracks?: ShellContentTracks;
   readonly summaryItems: ReadonlyArray<{ level: string; stale: boolean; iconId: string; label: string; detail: string }>;
 }
 
@@ -81,6 +90,10 @@ export function consoleNavigationModel(view: NavigationResolution, hrefFor: NavH
   return { navSections: toConsoleNavSections(view.sections, hrefFor), ...(context === undefined ? {} : { navContext: context }), local: context !== undefined };
 }
 
+function contentTracksModel(tracks: ShellContentTracks): ConsoleContentTracks {
+  return { layoutId: tracks.layoutId, columns: tracks.columns, cells: contentCellsFromRegions(tracks.regions) };
+}
+
 export function buildConsoleShellModel(input: ShellModelInputLike): Record<string, unknown> {
   const { brand, nav, hrefFor } = input;
   const projectSwitcherLabel = brand.projectSwitcherLabel ?? brand.fullName;
@@ -108,6 +121,7 @@ export function buildConsoleShellModel(input: ShellModelInputLike): Record<strin
     active: tab.id === initialTabState.activeId,
   }));
   return {
+    ...(input.contentTracks === undefined ? {} : { contentTracks: contentTracksModel(input.contentTracks) }),
     appTitle: brand.fullName,
     documentTitle: brand.internationalName,
     workspaceName: input.workspaceName,

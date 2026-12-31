@@ -24,6 +24,7 @@ const topnavVue = createTopnavShellVueBinding();
 
 const consoleLayout: ShellLayoutBinding = {
   layoutId: 'console',
+  consumesContentTracks: true,
   framework: 'vue',
   assertPrimaryNavPlacement: assertConsolePrimaryNavSlot,
   navigationModel: (view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel =>

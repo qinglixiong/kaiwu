@@ -1,3 +1,4 @@
+import type { PageLayoutId } from '../public/contracts/page-layout/src/index.ts';
 /**
  * 页面声明契约：路由只声明 `load`（取数）与 `view`（纯视图函数），平台负责匹配、求值与文档拼装。
  *
@@ -28,6 +29,8 @@ export interface PageDefinition<Data> {
   readonly titleOf?: (data: Data) => string;
   /** 该页额外样式表（相对站点根）。 */
   readonly stylesheets?: readonly string[];
+  /** 该页内容区分区；缺省 single。要主从/双栏必须显式声明，外壳据此切格。 */
+  readonly layout?: PageLayoutId;
   /** 该页渲染时机；缺省跟随应用形态。 */
   readonly renderMode?: 'static' | 'ssr' | 'csr';
 }
