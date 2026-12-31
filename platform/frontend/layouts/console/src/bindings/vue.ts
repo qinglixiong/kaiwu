@@ -368,9 +368,9 @@ const ConsoleShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
                     style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
                   }, cell.content === 'page'
                     ? [model.navContext ? vh(ContentBreadcrumbComp, { context: model.navContext, icon }) : null, renderToolbar(model.toolbar ?? [], icon), renderViewToggle(model.viewToggle ?? []), vh('div', { id: 'page' }, model.page)]
-                    : (model.contentTracks?.detailHtml === undefined
+                    : (model.contentTracks?.detail === undefined
                       ? null
-                      : vh('div', { className: 'kw-content-detail', innerHTML: model.contentTracks.detailHtml })))))),
+                      : vh('div', { className: 'kw-content-detail' }, model.contentTracks.detail)))))),
             vh('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               vh('div', { className: 'kw-row' }, vh('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus, 'data-kw-slot': 'footer' }, renderStatuses(model.statuses ?? [], icon))))),
           vh('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },

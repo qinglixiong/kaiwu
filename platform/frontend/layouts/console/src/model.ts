@@ -13,6 +13,8 @@ export interface ShellContentTracks {
   readonly layoutId: string;
   readonly columns: string;
   readonly regions: ReadonlyArray<{ readonly id: string; readonly scroll: 'scroll' | 'fixed' }>;
+  /** 从区内容（框架无关节点）；省略时从区留空。 */
+  readonly detail?: unknown;
 }
 
 export interface ShellModelInputLike {
@@ -91,7 +93,12 @@ export function consoleNavigationModel(view: NavigationResolution, hrefFor: NavH
 }
 
 function contentTracksModel(tracks: ShellContentTracks): ConsoleContentTracks {
-  return { layoutId: tracks.layoutId, columns: tracks.columns, cells: contentCellsFromRegions(tracks.regions) };
+  return {
+    layoutId: tracks.layoutId,
+    columns: tracks.columns,
+    cells: contentCellsFromRegions(tracks.regions),
+    ...(tracks.detail === undefined ? {} : { detail: tracks.detail }),
+  };
 }
 
 export function buildConsoleShellModel(input: ShellModelInputLike): Record<string, unknown> {

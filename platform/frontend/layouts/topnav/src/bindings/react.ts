@@ -387,9 +387,9 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
                 style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
               }, cell.content === 'page'
                 ? [h(Breadcrumb, { context: model.navContext, icon: model.icon }), h('div', { id: 'page' }, model.page)]
-                : (model.contentTracks?.detailHtml === undefined
+                : (model.contentTracks?.detail === undefined
                   ? null
-                  : h('div', { className: 'kw-content-detail', dangerouslySetInnerHTML: { __html: model.contentTracks.detailHtml } })))))),
+                  : h('div', { className: 'kw-content-detail' }, model.contentTracks.detail as React.ReactNode)))))),
         h('div', {
           className: 'tn-drawer', id: 'nav-drawer', 'data-region': 'drawer',
           'data-open': String(drawerOpen), 'aria-hidden': String(!drawerOpen),

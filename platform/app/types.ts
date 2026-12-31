@@ -111,6 +111,8 @@ export interface ShellContentTracks {
   readonly layoutId: string;
   readonly columns: string;
   readonly regions: ReadonlyArray<{ readonly id: string; readonly scroll: 'scroll' | 'fixed' }>;
+  /** 从区内容（框架无关节点）；省略时从区留空。 */
+  readonly detail?: unknown;
 }
 
 export interface ShellModelInput {
@@ -234,6 +236,12 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   layout?: PageLayoutId;
   /** 该页要用哪些插入点、各放什么形态的内容；声明了非单栏分区时必须给，装配期校验。 */
   insertions?: readonly PageInsertion[];
+  /** 分区随数据变化时用它（与 `titleOf` 同一形状）：返回 undefined 即回落到 `layout`。 */
+  layoutOf?(data: Data): PageLayoutId | undefined;
+  /** 插入点随数据变化时的取值；缺省用 `insertions`。 */
+  insertionsOf?(data: Data): readonly PageInsertion[] | undefined;
+  /** 从区内容（框架无关节点，与主视图同族）；主从/双栏时可给，省略则该格留空。 */
+  detail?(data: Data): unknown;
   /** 可选：声明可在构建期静态求值的视图状态；静态导出据此展开，运行期仍按请求参数求值。 */
   states?(ctx: AppContext): readonly RouteViewState[];
 }
@@ -260,6 +268,8 @@ export interface ModulePageResult {
   layout?: PageLayoutId;
   /** 页面声明要用的插入点；与 `layout` 一起在装配期校验。 */
   insertions?: readonly PageInsertion[];
+  /** 从区内容：框架无关节点，由外壳渲染进从区格。 */
+  detail?: unknown;
 }
 
 /**

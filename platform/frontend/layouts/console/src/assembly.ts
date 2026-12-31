@@ -195,7 +195,7 @@ export interface ConsoleContentTracks {
   columns: string;
   cells: readonly ConsoleContentCell[];
   /** 从区内容（HTML）；省略时该区留空。 */
-  detailHtml?: string;
+  detail?: unknown;
 }
 
 /**
@@ -207,12 +207,12 @@ export function contentCellsFromRegions(regions: readonly { readonly id: string;
   return [...contentCells(regions)];
 }
 
-export function planContentTracks(layoutId: string, tracks: PageLayoutTracks, detailHtml?: string): ConsoleContentTracks | undefined {
+export function planContentTracks(layoutId: string, tracks: PageLayoutTracks, detail?: unknown): ConsoleContentTracks | undefined {
   if (tracks.regions.length < 2) return undefined;
   return {
     layoutId,
     columns: tracks.columns,
     cells: contentCellsFromRegions(tracks.regions),
-    ...(detailHtml === undefined ? {} : { detailHtml }),
+    ...(detail === undefined ? {} : { detail }),
   };
 }
