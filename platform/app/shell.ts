@@ -14,6 +14,15 @@ import {
   type ShellProjectProfile,
 } from '../public/contracts/shell-slots/src/index.ts';
 import { validateNavigationLayoutCapabilities, type NavigationLayoutCapabilities } from '../public/contracts/navigation/src/index.ts';
+import {
+  PAGE_LAYOUT_IDS,
+  checkShellLayoutAnswer,
+  pageLayoutById,
+  validateShellLayoutAnswer,
+  type PageLayoutId,
+  type PageLayoutRequirement,
+  type ShellLayoutAnswer,
+} from '../public/contracts/page-layout/src/index.ts';
 import { nativeShellAdapter, resolveShellAdapter, type ShellAdapter } from './shell-adapters/index.ts';
 import type { KaiwuModule } from './types.ts';
 
@@ -130,4 +139,40 @@ export function slotBoundToRegion(layout: ShellLayoutDeclaration, slot: Paramete
 /** 某物理区域在断点下的槽位承接清单（委托公开契约，集中供应用层消费）。 */
 export function regionSlots(layout: ShellLayoutDeclaration, regionId: string, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop') {
   return slotsInRegion(layout, regionId, breakpoint);
+}
+/* ── 布局承载：外壳按声明作答，装配入口在此处读它并把缺失摆到台面上 ── */
+
+/** 读取单套外壳的布局承载答复：layouts/<id>/appearance/layout-answer.json（kaiwu.page-layout-answer/1）。 */
+export function loadShellLayoutAnswer(layoutId: string, frontendDir: string): { answer: ShellLayoutAnswer | null; errors: readonly string[] } {
+  const file = path.join(frontendDir, 'layouts', layoutId, 'appearance', 'layout-answer.json');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(trackReadText(file)) as unknown;
+  } catch {
+    return { answer: null, errors: [`无法读取外壳承载答复：${file}`] };
+  }
+  const validation = validateShellLayoutAnswer(raw);
+  if (!validation.ok) return { answer: null, errors: validation.errors };
+  const answer = raw as ShellLayoutAnswer;
+  if (answer.shell !== layoutId) return { answer: null, errors: [`外壳目录 ${layoutId} 与答复 shell=${answer.shell} 不一致`] };
+  return { answer, errors: [] };
+}
+
+export interface ShellLayoutCarriage {
+  ok: boolean;
+  /** 逐分区的缺失承载要求；为空表示该分区可装配。 */
+  missing: Partial<Record<PageLayoutId, readonly PageLayoutRequirement[]>>;
+  errors: readonly string[];
+}
+
+/** 装配预检：这套外壳能不能承载平台已声明的每一套分区；缺什么逐条列出，不静默降级。 */
+export function checkShellCarriesLayouts(layoutId: string, frontendDir: string): ShellLayoutCarriage {
+  const loaded = loadShellLayoutAnswer(layoutId, frontendDir);
+  if (!loaded.answer) return { ok: false, missing: {}, errors: loaded.errors };
+  const missing: Partial<Record<PageLayoutId, readonly PageLayoutRequirement[]>> = {};
+  for (const id of PAGE_LAYOUT_IDS) {
+    const result = checkShellLayoutAnswer(loaded.answer, pageLayoutById(id));
+    if (!result.ok) missing[id] = result.missing;
+  }
+  return { ok: Object.keys(missing).length === 0, missing, errors: [] };
 }
