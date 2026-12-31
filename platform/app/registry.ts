@@ -130,7 +130,7 @@ export async function renderModulePage(
 ): Promise<ModulePageResult> {
   const data = await Page.load(ctx, params);
   const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
-  return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)));
+  return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)), Page.layout);
 }
 
 /** SSR 文档内部一次装载同时产出服务端视图与客户端载荷，避免同一请求把 Page.load 跑两遍。 */
@@ -147,7 +147,7 @@ export async function renderRouteWithData(
   const data = await Page.load(ctx, params);
   const title = pageTitle(Page, data);
   return {
-    page: pageResult(title, renderer.group(Page.view(data as never))),
+    page: pageResult(title, renderer.group(Page.view(data as never)), Page.layout),
     loaded: { title, data },
   };
 }

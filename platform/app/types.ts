@@ -1,3 +1,4 @@
+import type { PageLayoutId } from '../public/contracts/page-layout/src/index.ts';
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
@@ -226,6 +227,8 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   titleOf?(data: Data): string;
   load(ctx: AppContext, params?: Readonly<Record<string, string>>): Data | Promise<Data>;
   view(data: Data): unknown;
+  /** 该页内容区分区；省略即单栏。主从/双栏必须显式声明，外壳据此切格。 */
+  layout?: PageLayoutId;
   /** 可选：声明可在构建期静态求值的视图状态；静态导出据此展开，运行期仍按请求参数求值。 */
   states?(ctx: AppContext): readonly RouteViewState[];
 }
@@ -248,6 +251,8 @@ export interface RouteViewState {
 export interface ModulePageResult {
   title: string;
   view: unknown;
+  /** 页面声明的内容区分区；省略即单栏。 */
+  layout?: PageLayoutId;
 }
 
 /**

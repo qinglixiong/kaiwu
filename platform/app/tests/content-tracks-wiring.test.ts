@@ -5,12 +5,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { contentTracksFor, pageLayoutOf } from '../render.ts';
+import { pageResult } from '../page-result.ts';
 import type { ShellLayoutBinding } from '../types.ts';
 
 const binding = (layoutId: string, consumesContentTracks?: boolean): ShellLayoutBinding => ({
   layoutId,
   framework: 'test',
   ...(consumesContentTracks === undefined ? {} : { consumesContentTracks }),
+  navigation: () => ({ sections: [], breadcrumb: [], root: { labelKey: 'x' } }) as never,
   navigationModel: () => ({ navSections: undefined, local: false }),
   shellModel: () => ({}),
   shell: () => null,
@@ -40,5 +42,13 @@ describe('页面声明到分区轨道的接线', () => {
     assert.equal(pageLayoutOf(undefined), 'single');
     assert.equal(pageLayoutOf({ title: '概览' }), 'single');
     assert.equal(pageLayoutOf({ title: '概览', layout: 'split-detail' }), 'split-detail');
+  });
+
+  it('页面上游一路带下来：pageResult 的声明能被管线读到并算成轨道', () => {
+    const page = pageResult('概览', null, 'split-detail');
+    assert.equal(pageLayoutOf(page), 'split-detail');
+    assert.equal(contentTracksFor(binding('console', true), pageLayoutOf(page))?.columns, 'minmax(0, 2fr) minmax(0, 1fr)');
+    // 不声明就不带字段，壳拿到 undefined 走既有单栏
+    assert.equal(pageLayoutOf(pageResult('概览', null)), 'single');
   });
 });
