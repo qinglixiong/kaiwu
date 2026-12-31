@@ -12,6 +12,7 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
+import type { LayoutCarriage } from './layout-carriage.ts';
 import type { TemplateInstance } from '../public/contracts/template-instance/src/index.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
@@ -43,6 +44,7 @@ export interface AppContextSeed {
   liveModelOverview?: LiveModelOverview;
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
+  layoutCarriage?: LayoutCarriage;
   categoryCatalog?: CategoryCatalog;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
@@ -99,6 +101,7 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     liveModelOverview: seed.liveModelOverview ?? EMPTY_LIVE_MODEL_OVERVIEW,
     ...(seed.modelGraph === undefined ? {} : { modelGraph: seed.modelGraph }),
     ...(seed.modelRealizations === undefined ? {} : { modelRealizations: seed.modelRealizations }),
+    ...(seed.layoutCarriage === undefined ? {} : { layoutCarriage: seed.layoutCarriage }),
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
     studioDrafts: [],
     pendingStudioDrafts: [],

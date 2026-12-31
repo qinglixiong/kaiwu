@@ -12,9 +12,9 @@ import {
   pageLayoutById,
   type PageLayoutId,
   type PageLayoutRequirement,
-} from '../../public/contracts/page-layout/src/index.ts';
-import { DEFAULT_FRONTEND_DIR } from '../../app/icons.ts';
-import { checkShellCarriesLayouts } from '../../app/shell.ts';
+} from '../public/contracts/page-layout/src/index.ts';
+import { DEFAULT_FRONTEND_DIR } from './icons.ts';
+import { checkShellCarriesLayouts } from './shell.ts';
 
 /** 分区在界面上的说法：行业通用名，不自创。 */
 export const LAYOUT_LABELS: Readonly<Record<PageLayoutId, string>> = {
@@ -64,6 +64,26 @@ function retreatOf(layoutId: PageLayoutId): string {
     if (hidden.length > 0) parts.push(`${breakpoint}: ${hidden.join(' / ')}`);
   }
   return parts.join('，');
+}
+
+/** 页面可直接消费的成品：外壳清单与行同源产生，视图不再自己推外壳。 */
+export interface LayoutCarriage {
+  readonly shellIds: readonly string[];
+  readonly rows: readonly LayoutDimensionRow[];
+}
+
+/**
+ * 由外壳的真实绑定声明组装成品：外壳清单与「绑定是否已接线」都从绑定表读，
+ * 不维护第二份手写清单。
+ */
+export function buildLayoutCarriage(
+  shells: readonly { readonly shellId: string; readonly ready: boolean }[],
+  frontendDir: string = DEFAULT_FRONTEND_DIR,
+): LayoutCarriage {
+  const shellIds = shells.map((shell) => shell.shellId);
+  const readyByShell: Record<string, boolean> = {};
+  for (const shell of shells) readyByShell[shell.shellId] = shell.ready;
+  return { shellIds, rows: layoutCarriageMatrix(shellIds, frontendDir, readyByShell) };
 }
 
 /**

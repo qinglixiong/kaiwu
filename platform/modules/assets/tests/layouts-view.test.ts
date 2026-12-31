@@ -1,5 +1,5 @@
 /**
- * 布局维度画布：只看真渲染出来的东西。
+ * 布局维度画布：只看真渲染出来的东西，数据用真矩阵（不手搓行）。
  * 重点是三态在界面上确实分开了——把"待接线"画成"可装"，这页就失去意义。
  */
 import { describe, it } from 'node:test';
@@ -7,8 +7,12 @@ import assert from 'node:assert/strict';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LayoutsView } from '../layouts-view.ts';
+import { layoutCarriageMatrix } from '../../../app/layout-carriage.ts';
 
-const html = renderToStaticMarkup(LayoutsView({ readyByShell: { console: true, topnav: false } }) as never);
+const html = renderToStaticMarkup(LayoutsView({
+  shellIds: ['console', 'topnav'],
+  rows: layoutCarriageMatrix(['console', 'topnav'], undefined, { console: true, topnav: false }),
+}) as never);
 
 describe('资产中心的布局维度画布', () => {
   it('三套分区都上桌，列轨道与断点退回直接可读', () => {
@@ -30,7 +34,7 @@ describe('资产中心的布局维度画布', () => {
   it('缺承载时不吞掉原因：列出缺哪几项', () => {
     const blocked = renderToStaticMarkup(LayoutsView({
       shellIds: ['no-such-shell'],
-      readyByShell: {},
+      rows: layoutCarriageMatrix(['no-such-shell'], undefined, {}),
     }) as never);
     assert.ok(blocked.includes('答复缺失'), '答复读不到要说清是答复缺失，而不是笼统的装不了');
     assert.ok(blocked.includes('data-state="blocked"'));

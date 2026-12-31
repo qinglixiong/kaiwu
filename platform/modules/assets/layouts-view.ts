@@ -1,9 +1,11 @@
 /**
  * 「布局」维度画布：固定导航 + 画布的布局总览，行=分区，列=外壳。
- * 数据全部来自 layout-matrix（真文件投影）；本文件只负责画，不做任何判断。
+ *
+ * 只画，不算：矩阵在服务端装配处一次算出，这里收到的是已可序列化的行。
+ * 这样页面模块保持浏览器安全（不读盘），页面既能走服务端渲染也能进客户端包。
  */
 import * as React from 'react';
-import { layoutCarriageMatrix } from './layout-matrix.ts';
+import type { LayoutDimensionRow } from '../../app/layout-carriage.ts';
 
 const h = React.createElement;
 
@@ -25,14 +27,14 @@ function cellText(state: string, missing: readonly string[]): string {
   return `${STATE_LABELS[state] ?? state}：缺${missing.join('、')}`;
 }
 
-export interface LayoutsViewOptions {
-  readonly shellIds?: readonly string[];
-  readonly readyByShell?: Readonly<Record<string, boolean>>;
+export interface LayoutsViewProps {
+  /** 外壳清单与行数据同源：列头按它排，行里的格也按它排。 */
+  readonly shellIds: readonly string[];
+  readonly rows: readonly LayoutDimensionRow[];
 }
 
-export function LayoutsView(options: LayoutsViewOptions = {}): React.ReactElement {
-  const shellIds = options.shellIds ?? ['console', 'topnav'];
-  const rows = layoutCarriageMatrix(shellIds, undefined, options.readyByShell ?? {});
+export function LayoutsView(props: LayoutsViewProps): React.ReactElement {
+  const { shellIds, rows } = props;
 
   const head = h('tr', null,
     h('th', { scope: 'col' }, '分区'),
