@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 模板实例契约与目录源并列位
+- 新增公开契约 `kaiwu.template-instance/1`：平台侧只维护有限枚举的坐标维度（外壳、主题、明暗、页面结构、端）与组合校验，模板库侧以实例记录描述坐标 + 案例内容变量 + 来源/授权/内容寻址 + 契约版本；授权分级（浏览元数据 / 全屏试玩 / 导出源码）、源适配器并列位（`local-fs` 可用，`private-registry` 与 `hosted-catalog` 保留位由运行时注入凭证）与不兼容契约明确拒绝均由契约强制。
+
+### 槽位 DOM 锚点契约
+- `kaiwu.shell-slots/1` 布局声明的 `ShellSlotPlacement` 新增 `anchor` 字段与标准属性 `data-kw-slot`（`slotAnchorSelector`）：`provided` 槽位的 `binding.default.anchor` 由平台校验强制齐备，外壳装配在活样例 DOM 上打标；资产中心从声明投影定位槽位，删除页面层手写选择器字典。迁移：两套外壳 `appearance/capabilities.json` 的每个 `provided` 槽位补 `anchor`（默认等于槽位 id）。
+
 ### 模型体系切换与可移植接线（#282）
 
 - 受控骨架从 4 文件扩展为按执行阶段拆分的 8 个受控文件（`target`/`view`/`entry`/`storage`/`client`/`server`/`build`/`deploy.ts`），新增 `storage`（统一 `createStore`）、`shellAdapter`（`resolveShellAdapter`）、`client`（`mountKaiwuApp`/`mountVueApp`）、`host`（`startNodeHttpHost` 服务端 / `exportStaticPages` 静态导出）、`buildPreset`（esbuild / ts-node）与 `deployTarget`（Cloudflare `plan`）真实代码接线；`deploy.ts` 只产计划，执行须宿主注入授权上下文。

@@ -183,6 +183,15 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-sep{color:var(--kw-s-color-border-l3)}
 .aw-ov-endbar{display:flex;align-items:center;gap:var(--kw-s-space-half);flex:0 0 auto}
 .aw-ov-endbar .kw-row.kw-tabs{border-bottom:0}
+.aw-ov-instance-bar{flex:none;display:flex;align-items:center;gap:var(--kw-s-space-inline);flex-wrap:wrap;min-width:0;padding:var(--kw-s-space-half) var(--kw-s-space-field);border-bottom:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);background:var(--kw-s-color-surface-raised);font-size:var(--kw-s-font-caption)}
+.aw-ov-instance-bar .kw-row.kw-tabs{border-bottom:0}
+.aw-ov-rowkey{color:var(--kw-s-color-label-tertiary);white-space:nowrap}
+.aw-ov-instance-coord{color:var(--kw-s-color-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-ov-instance-note{color:var(--kw-s-color-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-ov-fullscreen{margin-inline-start:auto;color:var(--kw-s-color-link);text-decoration:none;white-space:nowrap;font-weight:var(--kw-s-weight-heading)}
+.aw-ov-fullscreen:hover{text-decoration:underline}
+.aw-ov-fullscreen.is-locked{color:var(--kw-s-color-label-tertiary);cursor:not-allowed}
+.aw-ov-instance-error{flex:1 0 100%;color:var(--kw-s-color-state-danger);font-weight:var(--kw-s-weight-heading)}
 .aw-ov-body{flex:1 1 auto;min-height:0;min-width:0;display:flex;overflow:hidden}
 .aw-ov-canvas{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:var(--kw-s-space-field);box-sizing:border-box;overflow:hidden;position:relative}
 .aw-ov-frame{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;max-width:100%;max-height:100%}

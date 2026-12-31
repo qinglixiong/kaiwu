@@ -35,7 +35,7 @@ function demoPage(): React.ReactElement {
   return React.createElement('div', { className: 'demo-stack' },
     React.createElement('header', { className: 'demo-head' },
       React.createElement('div', null,
-        React.createElement('h1', { className: 'demo-title' }, '概览')),
+        React.createElement('h1', { className: 'demo-title', 'data-kw-slot': 'page-header' }, '概览')),
       React.createElement(ShellDemoActions, { actions: [
         { icon: 'plus', label: '新建' },
         { icon: 'download', label: '导出', variant: 'plain' },
@@ -48,12 +48,13 @@ function demoPage(): React.ReactElement {
       ].map((stat) => React.createElement('div', { key: stat.label, className: 'kw-panel demo-stat' },
         React.createElement('div', { className: 'demo-stat-label' }, stat.label),
         React.createElement('div', { className: 'demo-stat-value' }, stat.value)))),
-    React.createElement(ShellDemoTable, { rows: [
-      { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
-      { name: '客户交付门户', state: '正常', updated: '昨天 18:40' },
-      { name: '官网视觉改版', state: '进行中', updated: '昨天 17:12' },
-      { name: '供应链价格台账', state: '正常', updated: '昨天 15:30' },
-    ] }));
+    React.createElement('div', { 'data-kw-slot': 'main' },
+      React.createElement(ShellDemoTable, { rows: [
+        { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
+        { name: '客户交付门户', state: '正常', updated: '昨天 18:40' },
+        { name: '官网视觉改版', state: '进行中', updated: '昨天 17:12' },
+        { name: '供应链价格台账', state: '正常', updated: '昨天 15:30' },
+      ] })));
 }
 
 const SHELL_ICON_IDS: readonly string[] = [

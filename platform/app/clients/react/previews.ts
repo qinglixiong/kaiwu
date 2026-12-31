@@ -198,7 +198,7 @@ interface OverviewAtlas {
   selectedRegion?: string;
   regions?: Array<{ id: string; label: string; count: number }>;
   tones?: Record<string, number>;
-  slots?: Array<{ id: string; label?: string; regionId: string; state: string; selectors: string[] }>;
+  slots?: Array<{ id: string; label?: string; regionId: string; state: string; anchorSelector: string }>;
 }
 
 type OverviewSlotBox = { id: string; label: string; regionId: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number };
@@ -401,6 +401,14 @@ export function AssetOverviewHost(): React.ReactElement | null {
         patchRouteParams({ view: 'overview', shell: value, item: '', region: '' });
         return;
       }
+      if (key === 'ov-instance') {
+        patchRouteParams({ view: 'overview', instance: value, case: '', shell: '', region: '', insp: '' });
+        return;
+      }
+      if (key === 'ov-case') {
+        patchRouteParams({ view: 'overview', case: value });
+        return;
+      }
       if (key === 'ov-theme') {
         patchRouteParams({ view: 'overview', theme: value });
         return;
@@ -417,7 +425,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end', 'ov-insp'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
@@ -475,7 +483,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
       const next = all.map((slot, idx) => {
         if (slot.state === 'unsupported') return null;
         let inner: { x: number; y: number; w: number; h: number } | null = null;
-        for (const sel of slot.selectors) {
+        for (const sel of slot.anchorSelector === '' ? [] : [slot.anchorSelector]) {
           const el = doc.querySelector(sel);
           if (el === null) continue;
           const st = win?.getComputedStyle(el);

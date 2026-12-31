@@ -256,7 +256,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
 
   function projectArea(model: TopnavShellReactModel, icon: TopnavReactIconRenderer, labels: TopnavShellLabels, menuState: TopnavMenuState): TopnavReactNode {
     const switcher = model.projectSwitcher;
-    if (!switcher) return h('span', { className: 'tn-project-title', title: model.projectTitle }, model.projectTitle);
+    if (!switcher) return h('span', { className: 'tn-project-title', title: model.projectTitle, 'data-kw-slot': 'project-switcher brand' }, model.projectTitle);
     const iconName = switcher.iconId ?? 'layout-grid';
     const inner = [
       h('span', { className: 'kw-project-mark', 'aria-hidden': 'true' }, icon(iconName, { size: 'sm' })),
@@ -264,12 +264,12 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
       icon('chevron-down', { size: 'xs', className: 'kw-project-chevron' }),
     ];
     if (switcher.href) {
-      return h('a', { className: 'kw-btn is-ghost is-sm tn-project-switch', href: switcher.href, 'aria-label': `${labels.project}：${switcher.label}` }, inner);
+      return h('a', { className: 'kw-btn is-ghost is-sm tn-project-switch', href: switcher.href, 'aria-label': `${labels.project}：${switcher.label}`, 'data-kw-slot': 'project-switcher brand' }, inner);
     }
     const hasMenu = Boolean(switcher.items && switcher.items.length > 0);
     const trigger = h('button', {
       type: 'button', className: 'kw-btn is-ghost is-sm tn-project-switch', id: 'project-switcher-btn',
-      'aria-label': `${labels.project}：${switcher.label}`,
+      'aria-label': `${labels.project}：${switcher.label}`, 'data-kw-slot': 'project-switcher brand',
       ...(hasMenu ? {
         'aria-haspopup': 'menu', 'aria-expanded': String(menuState.open === 'project-menu'),
         onClick: (event: Event): void => { event.stopPropagation(); menuState.toggle('project-menu'); },
@@ -288,7 +288,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
     const items = model.accountMenuItems ?? [];
     const trigger = h('button', {
       type: 'button', className: 'kw-btn is-ghost is-sm tn-account-trigger', id: 'account-trigger',
-      'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle,
+      'aria-label': `${labels.account}：${model.accountName}`, title: model.accountSubtitle, 'data-kw-slot': 'user-menu',
       ...(items.length > 0 ? {
         'aria-haspopup': 'menu', 'aria-expanded': String(menuState.open === 'account-menu'),
         onClick: (event: Event): void => { event.stopPropagation(); menuState.toggle('account-menu'); },
@@ -367,10 +367,10 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
               onClick: (): void => setDrawerOpen((prev) => !prev),
             }, model.icon('menu', { size: 'md' })),
             projectArea(model, model.icon, labels, menu)),
-          h('nav', { className: 'tn-nav', id: 'nav-main', 'aria-label': labels.primaryNav, 'data-slot': 'primary-nav' },
+          h('nav', { className: 'tn-nav', id: 'nav-main', 'aria-label': labels.primaryNav, 'data-slot': 'primary-nav', 'data-kw-slot': 'primary-nav' },
             desktopNav(sections, model.icon, model.navContext, menu)),
           h('div', { className: 'tn-header-actions' },
-            h('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作' }, TopActions({ items: model.topActions ?? [], icon: model.icon })),
+            h('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作', 'data-kw-slot': 'topbar' }, TopActions({ items: model.topActions ?? [], icon: model.icon })),
             accountArea(model, model.icon, labels, menu))),
         h('main', { className: 'tn-content kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
           h(Breadcrumb, { context: model.navContext, icon: model.icon }),
@@ -399,6 +399,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
         h('div', { className: 'tn-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },
           h('aside', {
             className: 'tn-right-panel', id: 'overlay-panel', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'overlay-title',
+            'data-kw-slot': 'overlay detail-panel',
             ...(panelWidth > 0 ? { style: { width: `${panelWidth}px` } } : {}),
           },
             h('div', {

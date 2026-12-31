@@ -19,6 +19,7 @@ import { renderAssetView } from '../../app/showcase/react/blocks.ts';
 import { renderCategoryPage } from '../../app/showcase/react/category-view.ts';
 import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/model/facts.ts';
 import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/react/overview.ts';
+import type { TemplateInstance } from '../../public/contracts/template-instance/src/index.ts';
 import { phrase } from '../../app/showcase/model/glossary.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
 import { linksHref, previewHref, routeLinks, type RouteLinks } from '../../app/links.ts';
@@ -55,6 +56,9 @@ export interface AssetsData {
   category: CategoryDef | null;
   /** 页面内链接出口（可序列化）：链接拼法只在 `links.ts` 一处，视图不拼 URL。 */
   links: RouteLinks;
+  /** 模板实例在服务端 load 阶段按源适配器装载，视图只消费纯数据。 */
+  templateInstances: readonly TemplateInstance[];
+  templateErrors: readonly string[];
   journey: LearningJourney;
   liveModelOverview: LiveModelOverview;
   /** 模型工作台当前选中规范的 ContextSlice 简报 Markdown（服务端装载时按真实模型图预计算）。 */
@@ -330,6 +334,8 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       showcase: withPreviewLinks(ctx, ctx.showcase),
       category: page.category,
       links: routeLinks(ctx, 'assets.catalog'),
+      templateInstances: ctx.templateInstances,
+      templateErrors: ctx.templateErrors,
       journey: ctx.learningJourney,
       liveModelOverview: ctx.liveModelOverview,
       ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
@@ -367,7 +373,9 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params);
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'overview':
-      default: return renderOverview(projection, data.showcase, params, catalogHref);
+      default: return renderOverview(projection, data.showcase, params, catalogHref, {
+        instances: data.templateInstances, errors: data.templateErrors,
+      });
     }
   },
 };

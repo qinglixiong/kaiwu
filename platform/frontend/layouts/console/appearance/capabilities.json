@@ -56,7 +56,8 @@
         "default": {
           "region": "side",
           "presentation": "side-switcher",
-          "order": 10
+          "order": 10,
+          "anchor": "project-switcher"
         }
       }
     },
@@ -76,7 +77,8 @@
         "default": {
           "region": "side",
           "presentation": "account-footer",
-          "order": 100
+          "order": 100,
+          "anchor": "user-menu"
         }
       }
     },
@@ -86,7 +88,8 @@
         "default": {
           "region": "overlay",
           "presentation": "layer-stack",
-          "order": 10
+          "order": 10,
+          "anchor": "overlay"
         }
       }
     },
@@ -96,7 +99,8 @@
         "default": {
           "region": "side",
           "presentation": "side-panel",
-          "order": 20
+          "order": 20,
+          "anchor": "primary-nav"
         },
         "mobile": {
           "region": "drawer",
@@ -111,7 +115,8 @@
         "default": {
           "region": "header",
           "presentation": "action-band",
-          "order": 10
+          "order": 10,
+          "anchor": "topbar"
         }
       }
     },
@@ -121,7 +126,8 @@
         "default": {
           "region": "tabstrip",
           "presentation": "tab-strip",
-          "order": 10
+          "order": 10,
+          "anchor": "tabs"
         }
       }
     },
@@ -131,7 +137,8 @@
         "default": {
           "region": "content",
           "presentation": "page-head",
-          "order": 10
+          "order": 10,
+          "anchor": "page-header"
         }
       }
     },
@@ -141,7 +148,8 @@
         "default": {
           "region": "content",
           "presentation": "page-body",
-          "order": 20
+          "order": 20,
+          "anchor": "main"
         }
       }
     },
@@ -151,7 +159,8 @@
         "default": {
           "region": "overlay",
           "presentation": "detail-inspector",
-          "order": 20
+          "order": 20,
+          "anchor": "detail-panel"
         }
       }
     },
@@ -161,7 +170,8 @@
         "default": {
           "region": "bottom",
           "presentation": "status-bar",
-          "order": 10
+          "order": 10,
+          "anchor": "footer"
         }
       }
     }

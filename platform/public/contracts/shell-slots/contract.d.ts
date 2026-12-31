@@ -104,10 +104,13 @@ export interface ShellRegionDefinition {
   role: ShellRegionRole;
   description?: string;
 }
+export declare const SHELL_SLOT_ANCHOR_ATTRIBUTE: 'data-kw-slot';
+export declare function slotAnchorSelector(slotId: string): string;
 export interface ShellSlotPlacement {
   region: string;
   presentation: string;
   order?: number;
+  anchor?: string;
 }
 export interface ShellSlotBinding {
   default: ShellSlotPlacement;

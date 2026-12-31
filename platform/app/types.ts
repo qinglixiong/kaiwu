@@ -2,6 +2,7 @@
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 import type { AssetProjection } from './showcase/model/projection.ts';
+import type { TemplateInstance } from '../public/contracts/template-instance/src/index.ts';
 import type { CategoryCatalog } from './showcase/model/category-model.ts';
 import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
@@ -176,6 +177,9 @@ export interface AppContext {
   showcase: ShowcaseCatalogView[];
   /** 资产中心声明投影：槽位、外壳、组件、主题与契约均直接读取平台现行声明文件。 */
   projection: AssetProjection;
+  /** 模板实例目录在上下文装配处按源适配器装载一次，页面模块只读纯数据（保持浏览器包零 node 依赖）。 */
+  templateInstances: readonly TemplateInstance[];
+  templateErrors: readonly string[];
   /** 教学主线：模型图在上下文装配处一次推出，页面只读结论，不自己读盘（保持页面模块浏览器安全）。 */
   learningJourney: LearningJourney;
   liveModelOverview: LiveModelOverview;

@@ -38,7 +38,8 @@
         "default": {
           "region": "header",
           "presentation": "project-menu",
-          "order": 10
+          "order": 10,
+          "anchor": "project-switcher"
         }
       }
     },
@@ -58,7 +59,8 @@
         "default": {
           "region": "header",
           "presentation": "account-menu",
-          "order": 60
+          "order": 60,
+          "anchor": "user-menu"
         }
       }
     },
@@ -68,7 +70,8 @@
         "default": {
           "region": "overlay",
           "presentation": "layer-stack",
-          "order": 10
+          "order": 10,
+          "anchor": "overlay"
         }
       }
     },
@@ -78,7 +81,8 @@
         "default": {
           "region": "header",
           "presentation": "menubar",
-          "order": 20
+          "order": 20,
+          "anchor": "primary-nav"
         },
         "mobile": {
           "region": "drawer",
@@ -93,7 +97,8 @@
         "default": {
           "region": "header",
           "presentation": "action-band",
-          "order": 40
+          "order": 40,
+          "anchor": "topbar"
         }
       }
     },
@@ -106,7 +111,8 @@
         "default": {
           "region": "content",
           "presentation": "page-head",
-          "order": 10
+          "order": 10,
+          "anchor": "page-header"
         }
       }
     },
@@ -116,7 +122,8 @@
         "default": {
           "region": "content",
           "presentation": "page-body",
-          "order": 20
+          "order": 20,
+          "anchor": "main"
         }
       }
     },
@@ -126,7 +133,8 @@
         "default": {
           "region": "overlay",
           "presentation": "detail-inspector",
-          "order": 20
+          "order": 20,
+          "anchor": "detail-panel"
         }
       }
     },

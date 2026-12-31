@@ -1,0 +1,41 @@
+{
+  "schema": "kaiwu.template-instance/1",
+  "id": "console-operations",
+  "title": "驾驶舱运营台",
+  "description": "侧边导航外壳 + 列表页模板的平台自有样例；换肤只改 themeMode 坐标，换案例只改内容变量。",
+  "coordinates": {
+    "shell": "console",
+    "theme": "cockpit-theme",
+    "themeMode": "light",
+    "pageTemplate": "template-list",
+    "ends": ["desktop", "tablet", "mobile"]
+  },
+  "content": {
+    "defaultCase": "overview",
+    "cases": [
+      {
+        "id": "overview",
+        "title": "项目概览",
+        "values": { "title": "概览", "subtitle": "产品研发工作区", "primaryAction": "新建", "caseNote": "五区驾驶舱总览" }
+      },
+      {
+        "id": "delivery",
+        "title": "客户交付",
+        "values": { "title": "客户交付", "subtitle": "交付项目集合", "primaryAction": "创建交付", "caseNote": "交付看板案例" }
+      }
+    ]
+  },
+  "provenance": {
+    "source": "local-fs",
+    "uri": "local://platform/app/template-catalog/data/console-operations.json",
+    "license": {
+      "owner": "Kaiwu 平台样例",
+      "entitlement": "preview",
+      "terms": "平台自有样例，可浏览元数据与全屏试玩；导出源码并实例化需商业授权。"
+    }
+  },
+  "contracts": {
+    "shellSlots": "kaiwu.shell-slots/1",
+    "assetPreview": "kaiwu.asset-preview/1"
+  }
+}

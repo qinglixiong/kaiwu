@@ -8,7 +8,11 @@ import * as React from 'react';
 import { ReactButton, ReactTabs } from '../../renderers/react/ui.ts';
 import type { CascadeOption } from '../../../frontend/components/cascade-nav/index.ts';
 import type { AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
-import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_SLOT_DEFINITIONS, slotAnchorSelector } from '../../../public/contracts/shell-slots/src/index.ts';
+import { allowsEntitlement } from '../../../public/contracts/template-instance/src/index.ts';
+import type { TemplateCoordinates, TemplateEnd, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
+import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
+import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding } from '../model/projection.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../index.ts';
 import { phrase, stateTone } from '../model/glossary.ts';
@@ -132,6 +136,7 @@ interface OverviewSlot {
   regionLabel: string;
   presentationLabel: string;
   order?: number;
+  anchor?: string;
   degradedToLabel: string;
 }
 
@@ -146,14 +151,25 @@ function toneOf(state: string): OverviewSlot['tone'] {
   return tone === 'positive' ? 'ok' : tone === 'caution' ? 'warn' : 'muted';
 }
 
-function pickBinding(entry: ShellProjection['slots'][number], endId: string): SlotBinding | undefined {
-  const bindings = entry.state === 'degraded' && entry.resolvedBindings && entry.resolvedBindings.length > 0
+function bindingsFor(entry: ShellProjection['slots'][number]): readonly SlotBinding[] {
+  return entry.state === 'degraded' && entry.resolvedBindings && entry.resolvedBindings.length > 0
     ? entry.resolvedBindings
     : entry.bindings;
+}
+
+function pickBinding(entry: ShellProjection['slots'][number], endId: string): SlotBinding | undefined {
+  const bindings = bindingsFor(entry);
   if (bindings.length === 0) return undefined;
   return bindings.find((binding) => binding.breakpoint === endId)
     ?? bindings.find((binding) => binding.breakpoint === 'default')
     ?? bindings[0];
+}
+
+/** 锚点是平台外壳声明的 DOM 标记，跨端不变；优先取当前端绑定，回落到声明的默认锚点。 */
+function pickAnchor(entry: ShellProjection['slots'][number], endId: string): string | undefined {
+  const bindings = bindingsFor(entry);
+  return pickBinding(entry, endId)?.anchor
+    ?? bindings.find((binding) => binding.breakpoint === 'default')?.anchor;
 }
 
 function placementsOf(projection: AssetProjection, shell: ShellProjection, endId: string): { slots: OverviewSlot[]; summary: OverviewSummary } {
@@ -166,6 +182,7 @@ function placementsOf(projection: AssetProjection, shell: ShellProjection, endId
     else if (entry.state === 'degraded') summary.degraded += 1;
     else summary.unsupported += 1;
     const binding = entry.state === 'unsupported' ? undefined : pickBinding(entry, endId);
+    const anchor = pickAnchor(entry, endId);
     const regionId = binding?.region ?? '';
     const degradedToLabel = entry.degradedTo ? (labels.get(entry.degradedTo) ?? entry.degradedTo) : '';
     return {
@@ -179,6 +196,7 @@ function placementsOf(projection: AssetProjection, shell: ShellProjection, endId
       regionLabel: regionId ? (regionLabels.get(regionId) ?? regionId) : '',
       presentationLabel: binding ? phrase('presentation', binding.presentation) : '',
       ...(binding?.order === undefined ? {} : { order: binding.order }),
+      ...(anchor === undefined ? {} : { anchor }),
       degradedToLabel,
     };
   });
@@ -197,21 +215,6 @@ function themeLabelOf(projection: AssetProjection, theme: AssetPreviewTheme): st
   const light = modes.find((mode) => !mode.id.endsWith('-dark'));
   return theme === 'dark' ? (dark?.label ?? '深色') : (light?.label ?? '浅色');
 }
-
-/** 槽位在预览画布内的 DOM 定位选择器（按序尝试第一个可见节点），用于把槽位明细与真实槽位位置拉线关联。 */
-const SLOT_ANCHOR_SELECTORS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  'project-switcher': ['.kw-project-switch', '.tn-project-switch', '.tn-project-title'],
-  brand: ['.kw-project-switch .kw-project-mark', '.kw-brand', '.tn-project-mark', '.kw-project-switch', '.tn-project-switch'],
-  'primary-nav': ['[data-slot="primary-nav"]', '#rail #nav-main', '#nav-main'],
-  'user-menu': ['#account-trigger', '.tn-account-trigger'],
-  topbar: ['#top-actions', '.tn-actions'],
-  tabs: ['#tabs', '.kw-tabstrip'],
-  'page-header': ['#page .kw-page-head', '#page .demo-title', '[data-region="content"] .kw-page-head'],
-  main: ['#page table', '#page .kw-table', '#page'],
-  footer: ['#bottom', '[data-region="bottom"]'],
-  overlay: ['#overlay-panel'],
-  'detail-panel': ['#overlay-panel'],
-});
 
 function inspector(ariaLabel: string, children: React.ReactNode): React.ReactElement {
   return h('aside', { className: 'aw-ov-inspector', 'data-aw-ov-inspector': '', 'aria-label': ariaLabel }, children);
@@ -526,8 +529,19 @@ export function renderOverview(
   showcase: readonly ShowcaseCatalogView[],
   params: Readonly<Record<string, string>> = {},
   catalogHref: CatalogHref = DEFAULT_CATALOG_HREF,
+  templateCatalog: { instances: readonly TemplateInstance[]; errors: readonly string[] } = { instances: [], errors: [] },
 ): React.ReactElement {
-  const initialShell = projection.shells.find((item) => item.id === params.shell) ?? projection.shells[0];
+  const dimensions = dimensionsOf(projection);
+  const coordinatesPatch: Partial<TemplateCoordinates> = {};
+  if (params.shell) coordinatesPatch.shell = params.shell;
+  if (params.theme) coordinatesPatch.themeMode = params.theme as TemplateThemeMode;
+  if (params.end) coordinatesPatch.ends = [params.end as TemplateEnd];
+  if (params.page) coordinatesPatch.pageTemplate = params.page;
+  const templateView = resolveTemplateView({
+    instances: templateCatalog.instances, dimensions,
+    instanceId: params.instance, caseId: params.case, coordinatesPatch,
+  });
+  const initialShell = projection.shells.find((item) => item.id === (templateView.coordinates?.shell ?? params.shell)) ?? projection.shells[0];
   if (!initialShell) {
     return h('section', { className: 'aw-ov-empty' },
       h('div', { className: 'kw-empty' }, h('p', null, '还没有登记应用外壳资产。')));
@@ -542,7 +556,7 @@ export function renderOverview(
     ?? ends.find((item) => item.id === story?.defaultEnd)
     ?? ends[0];
 
-  const shell = projection.shells.find((item) => item.id === params.shell) ?? initialShell;
+  const shell = initialShell;
   const rawFacetParam = params.facet ?? params.layer ?? '';
   const aliased = FACET_ALIASES[rawFacetParam] ?? rawFacetParam;
   const activeTop: TopFacetDef = TOP_FACETS.find((item) => item.id === aliased) ?? TOP_FACETS[0];
@@ -550,8 +564,9 @@ export function renderOverview(
   const selectedRegionParam = params.region ?? '';
   const insp: 'region' | 'slot' = params.insp === 'slot' ? 'slot' : 'region';
   const item = params.item ?? '';
-  const theme: AssetPreviewTheme = themes.includes(params.theme as AssetPreviewTheme)
-    ? params.theme as AssetPreviewTheme
+  const preferredTheme = params.theme ?? templateView.coordinates?.themeMode;
+  const theme: AssetPreviewTheme = themes.includes(preferredTheme as AssetPreviewTheme)
+    ? preferredTheme as AssetPreviewTheme
     : (story?.defaultTheme ?? 'light');
   const themeTitle = projection.themes[0]?.title ?? '主题';
   const themeLabel = themeLabelOf(projection, theme);
@@ -636,6 +651,39 @@ export function renderOverview(
   const frameSrc = story && initialEnd
     ? ((story.previewUrls[theme] && story.previewUrls[theme][initialEnd.id]) || story.previewUrl)
     : '';
+  const instance = templateView.instance;
+  const coords = templateView.coordinates;
+  const instanceErrors = [...templateCatalog.errors, ...templateView.errors];
+  const instanceBar = templateCatalog.instances.length === 0 ? null : h('div', { className: 'aw-ov-instance-bar', 'data-aw-ov-instances': '' },
+    h('span', { className: 'aw-ov-rowkey' }, '模板实例'),
+    h(ReactTabs, {
+      level: 'secondary', tabsKey: 'ov-instance',
+      items: templateCatalog.instances.map((item) => ({ id: item.id, label: item.title })),
+      value: instance?.id ?? '', ariaLabel: '模板实例', inline: true, disablePicker: true,
+      onChange: (value: string): void => {
+        if (typeof document === 'undefined') return;
+        document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-instance', value } }));
+      },
+    }),
+    instance ? h(ReactTabs, {
+      level: 'secondary', tabsKey: 'ov-case',
+      items: instance.content.cases.map((item) => ({ id: item.id, label: item.title })),
+      value: templateView.caseItem?.id ?? '', ariaLabel: '案例变体', inline: true, disablePicker: true,
+      onChange: (value: string): void => {
+        if (typeof document === 'undefined') return;
+        document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-case', value } }));
+      },
+    }) : null,
+    coords ? h('span', { className: 'aw-ov-instance-coord', 'data-aw-ov-coords': '' },
+      `外壳 ${shell.title} · 主题 ${projection.themes.find((item) => item.id === coords.theme)?.title ?? coords.theme} · ${coords.themeMode === 'dark' ? '深色' : '浅色'} · 结构 ${projection.pageTemplates.find((item) => item.id === coords.pageTemplate)?.title ?? coords.pageTemplate}`
+    ) : null,
+    templateView.caseItem?.values['caseNote'] ? h('span', { className: 'aw-ov-instance-note' }, templateView.caseItem.values['caseNote']) : null,
+    frameSrc !== '' && instance && allowsEntitlement(instance.provenance.license.entitlement, 'preview')
+      ? h('a', { className: 'aw-ov-fullscreen', 'data-aw-ov-fullscreen': '', href: frameSrc, target: '_blank', rel: 'noopener noreferrer' }, '全屏试玩')
+      : h('span', { className: 'aw-ov-fullscreen is-locked' }, '全屏试玩需授权'),
+    instanceErrors.length > 0
+      ? h('div', { className: 'aw-ov-instance-error', 'data-aw-ov-instance-error': '' }, instanceErrors.join('；'))
+      : null);
   const canvas = story && initialEnd
     ? h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
         h('div', { className: 'aw-ov-frame', 'data-aw-ov-frame': '' },
@@ -661,7 +709,10 @@ export function renderOverview(
               ? renderComponentInspector(projection, showcase, catalogHref)
               : renderContractInspector(projection, catalogHref);
 
-  const slotAnchors = placements.map((slot) => ({ id: slot.id, label: slot.label, regionId: slot.regionId, state: slot.state, selectors: SLOT_ANCHOR_SELECTORS[slot.id] ?? [] }));
+  const slotAnchors = placements.map((slot) => ({
+    id: slot.id, label: slot.label, regionId: slot.regionId, state: slot.state,
+    anchorSelector: slot.anchor === undefined ? '' : slotAnchorSelector(slot.anchor),
+  }));
   const data = JSON.stringify({ regions: regionMeta, tones, item, selectedRegion: selectedRegionParam, slots: slotAnchors }).replace(/</g, '\\u003c');
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
@@ -670,6 +721,7 @@ export function renderOverview(
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
       stagebar,
+      instanceBar,
       h('div', { className: 'aw-ov-body has-inspector' }, canvas, extras)),
     h('details', { className: 'aw-ov-directory', 'data-ov-chain-details': '' },
       h('summary', null, `资产链摘要 · ${summary.provided} 提供 / ${summary.degraded} 降级`),

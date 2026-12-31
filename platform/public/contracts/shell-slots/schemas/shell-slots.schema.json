@@ -166,6 +166,11 @@
           "type": "integer",
           "minimum": 1,
           "description": "同一物理区域内多个槽位的排序。"
+        },
+        "anchor": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "活样例 DOM 的 data-kw-slot 标记值；provided 槽位的 binding.default 必填，默认等于槽位 id。"
         }
       }
     },
