@@ -5,12 +5,15 @@
  * 不依赖 Node、DOM 或任何具体资产；商业资产目录与授权由外部源适配器提供，
  * 平台仓库只保留窄协议与自有样例，不持有私有资产清单或凭证。
  */
+import { PAGE_LAYOUT_IDS, type PageLayoutId } from '../../page-layout/src/index.ts';
+
 export const TEMPLATE_INSTANCE_SCHEMA_ID = 'kaiwu.template-instance/1' as const;
 export const TEMPLATE_SOURCE_KINDS = ['local-fs', 'private-registry', 'hosted-catalog'] as const;
 export const TEMPLATE_ENTITLEMENTS = ['metadata', 'preview', 'export'] as const;
 export const TEMPLATE_THEME_MODES = ['light', 'dark'] as const;
 export const TEMPLATE_ENDS = ['desktop', 'tablet', 'mobile'] as const;
-export const TEMPLATE_PAGE_LAYOUTS = ['single', 'split-detail', 'two-column'] as const;
+/** 页面分区维度不在此处定义：唯一事实源是页面布局契约，这里只做客串引用。 */
+export const TEMPLATE_PAGE_LAYOUTS = PAGE_LAYOUT_IDS;
 export const SUPPORTED_TEMPLATE_CONTRACTS = Object.freeze({
   shellSlots: 'kaiwu.shell-slots/1',
   assetPreview: 'kaiwu.asset-preview/1',
@@ -20,7 +23,7 @@ export type TemplateSourceKind = (typeof TEMPLATE_SOURCE_KINDS)[number];
 export type TemplateEntitlement = (typeof TEMPLATE_ENTITLEMENTS)[number];
 export type TemplateThemeMode = (typeof TEMPLATE_THEME_MODES)[number];
 export type TemplateEnd = (typeof TEMPLATE_ENDS)[number];
-export type TemplatePageLayout = (typeof TEMPLATE_PAGE_LAYOUTS)[number];
+export type TemplatePageLayout = PageLayoutId;
 
 export interface TemplateCoordinates {
   /** 外壳维度：由平台外壳能力声明派生，如 console / topnav。 */
