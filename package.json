@@ -11,6 +11,7 @@
   "scripts": {
     "check": "node platform/tools/check-all.ts",
     "check:docs": "node platform/tools/check-docs.ts",
+    "arch:check": "node platform/tools/arch-lint.ts",
     "typecheck": "node platform/tools/typecheck.ts",
     "contracts:generate": "node platform/tools/generate-contract-types.ts",
     "contracts:check": "node platform/tools/generate-contract-types.ts --check",
