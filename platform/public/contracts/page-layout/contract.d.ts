@@ -83,3 +83,22 @@ export interface ShellLayoutAnswer {
 export declare function validateShellLayoutAnswer(value: unknown): PageLayoutValidationResult;
 export declare function shellProvides(answer: ShellLayoutAnswer): readonly PageLayoutRequirement[];
 export declare function checkShellLayoutAnswer(answer: ShellLayoutAnswer, layout: PageLayoutDeclaration): LayoutCompatibilityResult;
+
+export declare const PAGE_LAYOUT_USAGE_SCHEMA_ID: 'kaiwu.page-layout-usage/1';
+export interface PageInsertion {
+  point: string;
+  kind: InsertionContentKind;
+}
+export interface PageLayoutUsage {
+  schema: 'kaiwu.page-layout-usage/1';
+  page: string;
+  layout: PageLayoutId;
+  insertions: readonly PageInsertion[];
+}
+export interface PageLayoutUsageCheck {
+  ok: boolean;
+  code: 'unknown-insertion-point' | 'unaccepted-content-kind' | 'missing-content-insertion' | null;
+  errors: readonly string[];
+}
+export declare function validatePageLayoutUsage(value: unknown): PageLayoutValidationResult;
+export declare function checkPageLayoutUsage(usage: PageLayoutUsage, layout: PageLayoutDeclaration): PageLayoutUsageCheck;
