@@ -1,4 +1,8 @@
-/** 五区 Console Shell 的模型类型（结构与渲染由 React 绑定产出）。 */
+/**
+ * 五区 Console Shell 的模型类型（结构与渲染由框架绑定产出）。
+ * 内容区分几条轨道、每格放什么由本文件定死，绑定只负责画。
+ */
+import type { PageLayoutTracks, PageRegionScroll } from '../../../../public/contracts/page-layout/src/index.ts';
 
 
 export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -139,6 +143,8 @@ export interface ConsoleShellModel {
   viewToggle?: readonly ConsoleViewToggleItem[];
   pageTitle: string;
   pageHtml: string;
+  /** 内容区分区轨道；省略时按单栏既有结构渲染，不制造零收益结构改动。 */
+  contentTracks?: ConsoleContentTracks;
   tabs: readonly ConsoleTabView[];
   statuses: readonly ConsoleStatusView[];
   /** 按顺序加载的壳与基础资产样式 URL。 */
@@ -174,4 +180,34 @@ export interface ConsoleShellLabels {
   overlay: string;
   moreActions: string;
   resizePanel: string;
+}
+
+/** 内容区一格：分区投影翻成外壳能直接画的格子。 */
+export interface ConsoleContentCell {
+  region: string;
+  scroll: PageRegionScroll;
+  /** page：承载页面主体；detail：承载从区内容。 */
+  content: 'page' | 'detail';
+}
+
+export interface ConsoleContentTracks {
+  layoutId: string;
+  columns: string;
+  cells: readonly ConsoleContentCell[];
+  /** 从区内容（HTML）；省略时该区留空。 */
+  detailHtml?: string;
+}
+
+/**
+ * 分区投影 → 内容区格子：首区放页面，其余放从区。
+ * 只剩一个可见区时不启用网格——单轨网格与既有结构等价，凭空加一层 DOM 只是噪音。
+ */
+export function planContentTracks(layoutId: string, tracks: PageLayoutTracks, detailHtml?: string): ConsoleContentTracks | undefined {
+  if (tracks.regions.length < 2) return undefined;
+  return {
+    layoutId,
+    columns: tracks.columns,
+    cells: tracks.regions.map((region, index) => ({ region: region.id, scroll: region.scroll, content: index === 0 ? 'page' : 'detail' })),
+    ...(detailHtml === undefined ? {} : { detailHtml }),
+  };
 }

@@ -8,6 +8,8 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createConsoleShellBinding } from '../src/bindings/react.ts';
 import type { ConsoleShellModel } from '../src/assembly.ts';
+import { planContentTracks } from '../src/assembly.ts';
+import { layoutTracks, pageLayoutById } from '../../../../public/contracts/page-layout/src/index.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.resolve(HERE, '..');
@@ -273,5 +275,30 @@ describe('console React 绑定独立消费者：浏览器 DOM 契约与 hydratio
     } finally {
       fs.rmSync(temp, { recursive: true, force: true });
     }
+  });
+
+  it('内容区按分区轨道切格：主从出两格、单栏保持既有结构、断点下退回单栏', () => {
+    assert.equal(planContentTracks('single', layoutTracks(pageLayoutById('single'))), undefined, '单区不该启用网格');
+
+    const plan = planContentTracks('split-detail', layoutTracks(pageLayoutById('split-detail')), '<p>从区</p>');
+    assert.deepEqual(plan?.cells.map((cell) => `${cell.region}:${cell.content}`), ['primary:page', 'detail:detail']);
+    assert.equal(plan?.columns, 'minmax(0, 2fr) minmax(0, 1fr)');
+
+    // tablet 下从区退出排布：没有第二个可见区，就该退回单栏既有结构，而不是留个空格子。
+    assert.equal(planContentTracks('split-detail', layoutTracks(pageLayoutById('split-detail'), 'tablet')), undefined);
+
+    const binding = createConsoleShellBinding(React);
+    const html = renderToStaticMarkup(React.createElement(binding.ConsoleShell as never, {
+      ...representativeModel(),
+      contentTracks: plan,
+      page: React.createElement('p', null, '页面内容'),
+      overlay: React.createElement('p', null, '浮层内容'),
+      icon: reactIcon,
+    }));
+    assert.ok(html.includes('data-kw-layout="split-detail"'), '缺少布局标记，外壳没消费轨道');
+    assert.ok(html.includes('data-layout-region="primary"'), '缺主区');
+    assert.ok(html.includes('data-layout-region="detail"'), '缺从区');
+    assert.ok(html.includes('<p>从区</p>'), '从区内容没进格子');
+    assert.equal((html.match(/id="page"/g) ?? []).length, 1, '页面主体只能落一格');
   });
 });

@@ -707,10 +707,23 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                   onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:tabs-close-all'); },
                 }, model.icon('trash-2', { size: 'sm' })))),
             h('main', { className: 'kw-center kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
-              model.navContext ? h(ContentBreadcrumb, { context: model.navContext, icon: model.icon }) : null,
-              toolbar,
-              viewToggle,
-              h('div', { id: 'page' }, model.page)),
+              model.contentTracks === undefined
+                ? [model.navContext ? h(ContentBreadcrumb, { context: model.navContext, icon: model.icon }) : null, toolbar, viewToggle, h('div', { id: 'page' }, model.page)]
+                : h('div', {
+                    className: 'kw-content-grid',
+                    'data-kw-layout': model.contentTracks.layoutId,
+                    style: { display: 'grid', gridTemplateColumns: model.contentTracks.columns, gap: 'var(--sh-gap)', minHeight: 0 },
+                  },
+                  model.contentTracks.cells.map((cell) => h('div', {
+                    key: cell.region,
+                    className: 'kw-content-region',
+                    'data-layout-region': cell.region,
+                    style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
+                  }, cell.content === 'page'
+                    ? [model.navContext ? h(ContentBreadcrumb, { context: model.navContext, icon: model.icon }) : null, toolbar, viewToggle, h('div', { id: 'page' }, model.page)]
+                    : (model.contentTracks?.detailHtml === undefined
+                      ? null
+                      : h('div', { className: 'kw-content-detail', dangerouslySetInnerHTML: { __html: model.contentTracks.detailHtml } })))))),
             h('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               h('div', { className: 'kw-row' },
                 h('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus, 'data-kw-slot': 'footer' }, statuses)))),
