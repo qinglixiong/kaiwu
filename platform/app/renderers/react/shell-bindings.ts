@@ -34,6 +34,7 @@ const consoleLayout: ShellLayoutBinding = {
 
 const topnavLayout: ShellLayoutBinding = {
   layoutId: 'topnav',
+  consumesContentTracks: true,
   framework: 'react',
   assertPrimaryNavPlacement: assertTopnavPrimaryNavSlot,
   navigationModel: (view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel =>

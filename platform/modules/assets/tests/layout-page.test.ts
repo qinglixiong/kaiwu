@@ -24,9 +24,9 @@ test('?view=layout 渲染布局矩阵：三套分区 × 各外壳三态，接线
     for (const marker of ['aw-layout-table', 'data-layout="split-detail"', 'data-layout="two-column"', '不退区']) {
       assert.ok(html.includes(marker), `矩阵页缺少 ${marker}`);
     }
-    // console 的绑定已消费轨道，topnav 还没有：两者不能画成同一个状态。
-    assert.ok(html.includes('data-state="ready"'), 'console 应为可装');
-    assert.ok(html.includes('data-state="contract-only"'), 'topnav 应为待接线（契约答了、绑定未接）');
+    // 两套外壳的绑定都已消费轨道，矩阵里就不该再出现「待接线」——状态跟实现走，不跟历史走。
+    assert.equal((html.match(/data-state="ready"/g) ?? []).length, 6, '三行 × 两套外壳都应为可装');
+    assert.ok(!html.includes('data-state="contract-only"'), '两套都已接线，不该再有待接线格子');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

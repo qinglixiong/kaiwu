@@ -2,7 +2,7 @@
  * 五区 Console Shell 的模型类型（结构与渲染由框架绑定产出）。
  * 内容区分几条轨道、每格放什么由本文件定死，绑定只负责画。
  */
-import type { PageLayoutTracks, PageRegionScroll } from '../../../../public/contracts/page-layout/src/index.ts';
+import { contentCells, type PageLayoutTracks, type PageRegionScroll } from '../../../../public/contracts/page-layout/src/index.ts';
 
 
 export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -204,7 +204,7 @@ export interface ConsoleContentTracks {
  */
 /** 区 → 格子的归属规则：首区放页面，其余放从区。一条规则只有一处，装配器与模型层共用。 */
 export function contentCellsFromRegions(regions: readonly { readonly id: string; readonly scroll: PageRegionScroll }[]): ConsoleContentCell[] {
-  return regions.map((region, index) => ({ region: region.id, scroll: region.scroll, content: index === 0 ? 'page' : 'detail' }));
+  return [...contentCells(regions)];
 }
 
 export function planContentTracks(layoutId: string, tracks: PageLayoutTracks, detailHtml?: string): ConsoleContentTracks | undefined {
