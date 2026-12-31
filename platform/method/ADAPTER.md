@@ -52,6 +52,14 @@
 | 多模型评审面板（Fable 5.2 / Opus 5.5 / Gemini 4） | 同一模型开多次**独立上下文**重跑，盲评选底座 | 降级，保留"独立裁判"语义，失去"不同盲区" |
 | `poteto-agent` / `comment-sicko` 作为独立代理类型 | 作为"角色提示词"由主会话或子代理扮演 | 降级：同一模型扮演，独立性弱于真异构 |
 
+`/correct` 与 `/no-comments` 在本环境的专属适配（上游原文不改）：
+
+| 上游 | 本环境落地 |
+|---|---|
+| `/correct` 最后把「规则 → 执行者」表维护在 agent instruction file | 本环境已有唯一规则 owner，不另建表：仓库级写 `platform/governance/standards/implementation-rules.md` 对应条目的「验证」，目录级写对应目录 `AGENTS.md`；执行者优先复用 `npm run arch:check`（架构/契约/标记）与按需测试命令，不接 PR CI 自动门禁 |
+| `/no-comments` 用 `Task(subagent_type: "comment-sicko")` 审当前 diff | 用本环境子代理工具并让它先读 `platform/method/pstack/agents/comment-sicko.md` 原文扮演（无子代理工具时主会话按该提示词逐条核对当前 diff） |
+| `/no-comments` 第 5 步把约束编码成类型/lint 前 `Wait for interactive approval`（等操作者批准） | 操作者无代码背景，编码选择属技术决策（根 `AGENTS.md`「技术选择自己定」）：**in-scope、可逆的类型/测试/lint 编码由技术主控自行批准并直接编码后删注释，不停下等操作者**；上游的交互确认只保留给触碰产品行为/对外契约或超出 diff 范围的改动（按上游记 open work 不顺手扩 scope） |
+
 ### 2. 指挥与循环
 
 | 上游 | 本环境 | 状态 |

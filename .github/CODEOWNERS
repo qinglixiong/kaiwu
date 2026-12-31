@@ -1,10 +1,7 @@
-# 共享源单写者 = 治理会话（@qinglixiong）。域实现归各并行会话，但下列共享路径改动必须治理评审。
-# 启用方式：Repo Settings → Rules/Branch protection → Require review from Code Owners。
+# 共享源单写者 = 治理会话（@qinglixiong）。域实现归各并行会话，但下列共享路径改动归属治理评审。
+# 启用方式（可选，当前 main 未强制开启）：Repo Settings → Rules/Branch protection → Require review from Code Owners。
+# 只列仓库内真实存在的共享单写源目录；路径不存在即视为失效条目必须清理。
 /platform/governance/ @qinglixiong
-/platform/design-system/A10_design_system/ @qinglixiong
-/platform/contracts/D08_port/contracts/ @qinglixiong
-/platform/contracts/B07_contract/contracts/ @qinglixiong
-/platform/delivery/I05_deploy/ @qinglixiong
-/platform/delivery/I08_pipeline/ @qinglixiong
+/platform/public/contracts/ @qinglixiong
 /.githooks/ @qinglixiong
 /.github/ @qinglixiong
