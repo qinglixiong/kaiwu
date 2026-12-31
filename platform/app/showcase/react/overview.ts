@@ -110,14 +110,17 @@ interface TopFacetDef {
   subTabsKey: 'ov-shell' | 'ov-item';
 }
 
-/** 一级资产大类：外壳（含骨架区域）→ 槽位 → 主题 → 模板 → 区块 → 组件 → 契约；主题族与自带明暗均在此序列内表达。 */
+/**
+ * 一级资产大类，按「体系 → 库 → 地基」排列，不按技术件平铺：
+ * 体系（应用外壳、槽位）空了应用就不成立；库（模板库、组件库、主题库）是每一级下的候选池，空了应用照常显示。
+ * 区块库暂不作一级入口：平台还没有 blocks/ 资产与首个真实区块，一级入口只会是空壳。
+ */
 const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
-  { id: 'layout', label: '外壳', layer: 'shell', subTabsKey: 'ov-shell' },
+  { id: 'layout', label: '应用外壳', layer: 'shell', subTabsKey: 'ov-shell' },
   { id: 'slot', label: '槽位', layer: 'slot', subTabsKey: 'ov-item' },
-  { id: 'theme', label: '主题', layer: 'theme', subTabsKey: 'ov-item' },
-  { id: 'page-template', label: '模板', layer: 'page-template', subTabsKey: 'ov-item' },
-  { id: 'block', label: '区块', layer: 'block', subTabsKey: 'ov-item' },
-  { id: 'component', label: '组件', layer: 'component', subTabsKey: 'ov-item' },
+  { id: 'page-template', label: '模板库', layer: 'page-template', subTabsKey: 'ov-item' },
+  { id: 'component', label: '组件库', layer: 'component', subTabsKey: 'ov-item' },
+  { id: 'theme', label: '主题库', layer: 'theme', subTabsKey: 'ov-item' },
   { id: 'contract', label: '契约', layer: 'contract', subTabsKey: 'ov-item' },
 ]);
 
