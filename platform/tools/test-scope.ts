@@ -9,6 +9,7 @@
  *   （`git diff --name-only -z --diff-filter=ACMR <base>...HEAD`）。
  * - 基线规则：显式 `--base <ref>` 时使用该 ref；未传 `--base` 时，若当前分支不是 `main`（也不是 detached `HEAD`）
  *   且存在 `origin/main`，自动以 `origin/main` 为基线（覆盖分支已提交 diff + 未提交改动）；否则只看未提交改动。
+ *   基线取自本地 `origin/main` 引用：分支跨过几轮 main 前进时应先 `git fetch origin main`，否则基线偏旧会漏选新增测试。
  * - 候选测试：合并 `TEST_ROOTS` 目录遍历与 `git ls-files --cached --others --exclude-standard` 发现的全部 `*.test.ts`
  *   （排除 `platform/method/pstack`、`node_modules`、`dist`、`generated`），保证 `TEST_ROOTS` 外的新测试不漏测。
  * - 依赖闭包：通过共享词法扫描（`import-specifiers.ts`）跟随相对 import 与 `package.json` `imports`（如 `#kaiwu/*`）。
