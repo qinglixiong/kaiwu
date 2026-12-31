@@ -147,7 +147,7 @@ test('统一应用：外壳提供轻提示区域，Studio 创建项目走 Dialog
       assert.equal(madeBody.route, 'projects.list');
       assert.ok(madeBody.toast.includes('项目已创建') && madeBody.toast.includes('dialog-blog'));
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   });
 });

@@ -134,6 +134,6 @@ test('web-store 在真实 Chrome 里通过同一份 conformance（双宿主闭�
     assert.ok(typed.checks.length >= 10);
   } finally {
     await browser.close();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
   }
 });

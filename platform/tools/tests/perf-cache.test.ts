@@ -74,7 +74,7 @@ test('应用服务：样式表走 ETag 条件请求，文档与接口仍不缓�
     const page = await fetch(base + '/api/page?route=workbench.home');
     assert.equal(page.headers.get('cache-control'), 'no-store');
   } finally {
-    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
   }
 });
 

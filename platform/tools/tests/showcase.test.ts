@@ -234,6 +234,6 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
     assert.equal(api.counts.showcase, views.length, '上下文统计的资产数应与自动发现一致');
     assert.equal(api.counts.showcaseStories, views.reduce((total, view) => total + view.stories.length, 0), '故事数应与各资产声明一致');
   } finally {
-    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
   }
 });

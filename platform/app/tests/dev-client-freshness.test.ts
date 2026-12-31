@@ -17,7 +17,7 @@ async function withServer<T>(options: { resourcesRoot?: string } = {}, run: (bas
   try {
     return await run(`http://127.0.0.1:${port}`);
   } finally {
-    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
   }
 }
 
