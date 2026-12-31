@@ -71,6 +71,35 @@ describe('topnav React 官方薄绑定（注入 React API）', () => {
       assert.ok(reactHtml.includes(marker), `React 输出缺少 ${marker}`);
     }
   });
+
+  it('内容区按分区轨道切格：主从出两格、无轨道时保持既有单栏结构', () => {
+    const binding = createTopnavShellBinding(React);
+    const html = renderToStaticMarkup(React.createElement(binding.TopnavShell as never, {
+      ...representativeModel(),
+      contentTracks: {
+        layoutId: 'split-detail',
+        columns: 'minmax(0, 2fr) minmax(0, 1fr)',
+        cells: [{ region: 'primary', scroll: 'scroll', content: 'page' }, { region: 'detail', scroll: 'fixed', content: 'detail' }],
+        detailHtml: '<p>从区</p>',
+      },
+      page: React.createElement('p', null, '页面内容'),
+      overlay: React.createElement('p', null, '浮层内容'),
+      icon: reactIcon,
+    }));
+    assert.ok(html.includes('data-kw-layout="split-detail"'), '缺少布局标记，外壳没消费轨道');
+    assert.ok(html.includes('data-layout-region="primary"'), '缺主区');
+    assert.ok(html.includes('data-layout-region="detail"'), '缺从区');
+    assert.ok(html.includes('<p>从区</p>'), '从区内容没进格子');
+    assert.equal((html.match(/id="page"/g) ?? []).length, 1, '页面主体只能落一格');
+
+    const single = renderToStaticMarkup(React.createElement(binding.TopnavShell as never, {
+      ...representativeModel(),
+      page: React.createElement('p', null, '页面内容'),
+      overlay: React.createElement('p', null, '浮层内容'),
+      icon: reactIcon,
+    }));
+    assert.ok(!single.includes('kw-content-grid'), '没有轨道时不该凭空加一层网格');
+  });
 });
 
 function listFiles(dir: string): string[] {

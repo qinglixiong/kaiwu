@@ -436,6 +436,13 @@ export function checkPageLayoutUsage(usage: PageLayoutUsage, layout: PageLayoutD
 
 /** 渲染投影：一套分区在某断点下要几条列轨道、每区怎么滚。
  *  外壳据此排布内容区，不得自己再算一遍比例；展示层只消费这份投影。 */
+export interface PageContentCell {
+  readonly region: string;
+  readonly scroll: PageRegionScroll;
+  /** page：承载页面主体；detail：承载从区内容。 */
+  readonly content: 'page' | 'detail';
+}
+
 export interface PageLayoutTracks {
   breakpoint: PageLayoutBreakpoint | 'desktop';
   /** 仍参与排布的区，按声明顺序。 */
@@ -450,6 +457,14 @@ export interface PageLayoutTracks {
  * 列轨道投影：权重转轨道、隐藏区剔除、滚动归属逐区落地。
  * 整页滚时所有区返回 scroll（由页面根滚动容器承担），逐区滚时按声明。
  */
+/**
+ * 区 → 内容格子的归属规则：首区放页面，其余放从区。
+ * 各外壳的内容区分格都按这一条走，不在每个外壳里各写一遍。
+ */
+export function contentCells(regions: readonly { readonly id: string; readonly scroll: PageRegionScroll }[]): readonly PageContentCell[] {
+  return regions.map((region, index) => ({ region: region.id, scroll: region.scroll, content: index === 0 ? 'page' : 'detail' }));
+}
+
 export function layoutTracks(layout: PageLayoutDeclaration, breakpoint: PageLayoutBreakpoint | 'desktop' = 'desktop'): PageLayoutTracks {
   const visible = visibleRegions(layout, breakpoint);
   const hidden = layout.regions.filter((region) => !visible.some((item) => item.id === region.id)).map((region) => region.id);

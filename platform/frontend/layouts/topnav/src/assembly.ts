@@ -79,6 +79,8 @@ export interface TopnavShellModel {
   topActions?: readonly TopnavTopAction[];
   pageTitle: string;
   pageHtml: string;
+  /** 内容区分区轨道；省略时按单栏既有结构渲染，不制造零收益结构改动。 */
+  contentTracks?: TopnavContentTracks;
   stylesheets: readonly string[];
   spriteHtml: string;
   /** 仅页面内容区需要的附加排版样式；壳样式不得写在这里。 */
@@ -89,6 +91,20 @@ export interface TopnavShellModel {
   overlayTitle?: string;
   overlayHtml?: string;
   labels?: Partial<TopnavShellLabels>;
+}
+
+export interface TopnavContentCell {
+  region: string;
+  scroll: 'scroll' | 'fixed';
+  content: 'page' | 'detail';
+}
+
+export interface TopnavContentTracks {
+  layoutId: string;
+  columns: string;
+  cells: readonly TopnavContentCell[];
+  /** 从区内容（HTML）；省略时该区留空。 */
+  detailHtml?: string;
 }
 
 export interface TopnavShellLabels {

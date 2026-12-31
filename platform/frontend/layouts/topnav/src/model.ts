@@ -3,7 +3,9 @@
  * 不 import React / Vue，也不反向依赖 platform/app；输出结构供 React 与 Vue 薄绑定共用。
  */
 import type { NavigationResolution, NavigationTarget, ResolvedNavigationNode, ResolvedNavigationSection } from '../../../../public/contracts/navigation/src/index.ts';
-import type { TopnavAccountMenuItem, TopnavNavContext, TopnavNavItem, TopnavNavSection, TopnavTopAction } from './assembly.ts';
+import { contentCells } from '../../../../public/contracts/page-layout/src/index.ts';
+import type { PageRegionScroll } from '../../../../public/contracts/page-layout/src/index.ts';
+import type { TopnavAccountMenuItem, TopnavContentTracks, TopnavNavContext, TopnavNavItem, TopnavNavSection, TopnavTopAction } from './assembly.ts';
 
 export type NavHrefPolicy = (target: NavigationTarget) => string;
 
@@ -18,6 +20,13 @@ export interface ShellModelInputLike {
   readonly routeIconId: string;
   readonly pageTitle: string;
   readonly pageNode: unknown;
+  /** 内容区分区轨道（由装配处投影后传入）；省略时按单栏渲染。 */
+  readonly contentTracks?: {
+    readonly layoutId: string;
+    readonly columns: string;
+    readonly regions: readonly { readonly id: string; readonly scroll: PageRegionScroll }[];
+    readonly detailHtml?: string;
+  };
   readonly summaryItems: ReadonlyArray<{ level: string; stale: boolean; iconId: string; label: string; detail: string }>;
 }
 
@@ -96,6 +105,15 @@ export function topnavNavigationModel(view: NavigationResolution, hrefFor: NavHr
   };
 }
 
+function contentTracksModel(tracks: NonNullable<ShellModelInputLike['contentTracks']>): TopnavContentTracks {
+  return {
+    layoutId: tracks.layoutId,
+    columns: tracks.columns,
+    cells: contentCells(tracks.regions as never).map((cell) => ({ region: cell.region, scroll: cell.scroll, content: cell.content })),
+    ...(tracks.detailHtml === undefined ? {} : { detailHtml: tracks.detailHtml }),
+  };
+}
+
 export function buildTopnavShellModel(input: ShellModelInputLike): Record<string, unknown> {
   const { brand, nav, hrefFor } = input;
   const projectSwitcherLabel = brand.projectSwitcherLabel ?? brand.fullName;
@@ -126,6 +144,7 @@ export function buildTopnavShellModel(input: ShellModelInputLike): Record<string
     ...(navModel.navContext === undefined ? {} : { navContext: navModel.navContext }),
     topActions,
     page: input.pageNode,
+    ...(input.contentTracks === undefined ? {} : { contentTracks: contentTracksModel(input.contentTracks) }),
     overlay: null,
   };
 }

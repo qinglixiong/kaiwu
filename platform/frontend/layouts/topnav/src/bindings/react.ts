@@ -373,8 +373,23 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
             h('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作', 'data-kw-slot': 'topbar' }, TopActions({ items: model.topActions ?? [], icon: model.icon })),
             accountArea(model, model.icon, labels, menu))),
         h('main', { className: 'tn-content kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
-          h(Breadcrumb, { context: model.navContext, icon: model.icon }),
-          h('div', { id: 'page' }, model.page)),
+          model.contentTracks === undefined
+            ? [h(Breadcrumb, { context: model.navContext, icon: model.icon }), h('div', { id: 'page' }, model.page)]
+            : h('div', {
+                className: 'kw-content-grid',
+                'data-kw-layout': model.contentTracks.layoutId,
+                style: { display: 'grid', gridTemplateColumns: model.contentTracks.columns, gap: 'var(--sh-gap)', minHeight: 0 },
+              },
+              model.contentTracks.cells.map((cell) => h('div', {
+                key: cell.region,
+                className: 'kw-content-region',
+                'data-layout-region': cell.region,
+                style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
+              }, cell.content === 'page'
+                ? [h(Breadcrumb, { context: model.navContext, icon: model.icon }), h('div', { id: 'page' }, model.page)]
+                : (model.contentTracks?.detailHtml === undefined
+                  ? null
+                  : h('div', { className: 'kw-content-detail', dangerouslySetInnerHTML: { __html: model.contentTracks.detailHtml } })))))),
         h('div', {
           className: 'tn-drawer', id: 'nav-drawer', 'data-region': 'drawer',
           'data-open': String(drawerOpen), 'aria-hidden': String(!drawerOpen),
