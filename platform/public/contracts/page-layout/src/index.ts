@@ -433,3 +433,33 @@ export function checkPageLayoutUsage(usage: PageLayoutUsage, layout: PageLayoutD
 
   return { ok: errors.length === 0, code, errors };
 }
+
+/** 渲染投影：一套分区在某断点下要几条列轨道、每区怎么滚。
+ *  外壳据此排布内容区，不得自己再算一遍比例；展示层只消费这份投影。 */
+export interface PageLayoutTracks {
+  breakpoint: PageLayoutBreakpoint | 'desktop';
+  /** 仍参与排布的区，按声明顺序。 */
+  regions: readonly { id: string; weight: number; track: string; scroll: PageRegionScroll }[];
+  /** 直接可用的 CSS 列轨道串，例如 "minmax(0, 2fr) minmax(0, 1fr)"。 */
+  columns: string;
+  /** 断点下退出排布的区，外壳可转入浮层承载。 */
+  hidden: readonly string[];
+}
+
+/**
+ * 列轨道投影：权重转轨道、隐藏区剔除、滚动归属逐区落地。
+ * 整页滚时所有区返回 scroll（由页面根滚动容器承担），逐区滚时按声明。
+ */
+export function layoutTracks(layout: PageLayoutDeclaration, breakpoint: PageLayoutBreakpoint | 'desktop' = 'desktop'): PageLayoutTracks {
+  const visible = visibleRegions(layout, breakpoint);
+  const hidden = layout.regions.filter((region) => !visible.some((item) => item.id === region.id)).map((region) => region.id);
+  // 只剩一个区时权重失去意义：统一成 1fr，避免产出 "minmax(0, 2fr)" 这种看似两栏的单栏轨道。
+  const single = visible.length === 1;
+  const regions = visible.map((region) => ({
+    id: region.id,
+    weight: single ? 1 : region.weight,
+    track: `minmax(0, ${single ? 1 : region.weight}fr)`,
+    scroll: regionScroll(layout, region.id, breakpoint),
+  }));
+  return { breakpoint, regions, columns: regions.map((region) => region.track).join(' '), hidden };
+}

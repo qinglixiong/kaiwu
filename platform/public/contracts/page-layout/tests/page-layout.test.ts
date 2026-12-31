@@ -9,6 +9,7 @@ import {
   checkLayoutCompatibility,
   checkPageLayoutUsage,
   checkShellLayoutAnswer,
+  layoutTracks,
   pageLayoutById,
   regionScroll,
   shellProvides,
@@ -188,4 +189,21 @@ test('页面使用声明自检：未知分区、重复插入点、未知形态�
   assert.ok(duplicated.errors.some((error) => error.includes('重复声明')));
   const badKind = validatePageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'primary-content', kind: 'video' }] });
   assert.ok(badKind.errors.some((error) => error.includes('不在平台内容形态内')));
+});
+
+test('列轨道投影：单栏一条、主从 2fr/1fr、双栏等分，断点下退出的区进 hidden', () => {
+  assert.equal(layoutTracks(pageLayoutById('single')).columns, 'minmax(0, 1fr)');
+  assert.equal(layoutTracks(pageLayoutById('split-detail')).columns, 'minmax(0, 2fr) minmax(0, 1fr)');
+  assert.equal(layoutTracks(pageLayoutById('two-column')).columns, 'minmax(0, 1fr) minmax(0, 1fr)');
+
+  const tablet = layoutTracks(pageLayoutById('split-detail'), 'tablet');
+  assert.equal(tablet.columns, 'minmax(0, 1fr)');
+  assert.deepEqual(tablet.hidden, ['detail']);
+  assert.deepEqual(tablet.regions.map((region) => region.id), ['primary']);
+});
+
+test('列轨道投影逐区落滚动：整页滚时每区都是 scroll，逐区滚时按声明', () => {
+  assert.deepEqual(layoutTracks(pageLayoutById('single')).regions.map((region) => region.scroll), ['scroll']);
+  assert.deepEqual(layoutTracks(pageLayoutById('two-column')).regions.map((region) => region.scroll), ['scroll', 'scroll']);
+  assert.deepEqual(layoutTracks(pageLayoutById('split-detail'), 'mobile').regions.map((region) => region.scroll), ['scroll']);
 });
