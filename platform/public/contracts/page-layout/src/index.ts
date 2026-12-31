@@ -1,0 +1,302 @@
+/**
+ * 页面布局契约（kaiwu.page-layout/1）：
+ * 内容区是唯一可固定的三件事——区域划分、滚动归属、可插入点。
+ *
+ * 布局只描述「给你几个区、各自占多少、谁滚、哪里能插东西」，
+ * 不描述内容长什么样（表格 / 看板 / 图纸由业务自由组合），
+ * 也不引用任何外壳的槽位名与物理区域名——外壳与布局只在装配器里相遇。
+ *
+ * 不依赖 Node、DOM 或任何具体资产。
+ */
+import { SHELL_SLOT_IDS } from '../../shell-slots/src/index.ts';
+
+export const PAGE_LAYOUT_SCHEMA_ID = 'kaiwu.page-layout/1' as const;
+
+/** 平台页面分区有限枚举：布局是封闭集合，实现可以多套，维度不可被实例扩充。 */
+export const PAGE_LAYOUT_IDS = ['single', 'split-detail', 'two-column'] as const;
+export type PageLayoutId = (typeof PAGE_LAYOUT_IDS)[number];
+
+/** 布局向外壳提出的中立承载要求；外壳用自己的能力声明回答，双方都不引用对方的名字。 */
+export const PAGE_LAYOUT_REQUIREMENTS = [
+  'second-column',
+  'independent-scrolling',
+  'floating-layer',
+  'collapsible-region',
+] as const;
+export type PageLayoutRequirement = (typeof PAGE_LAYOUT_REQUIREMENTS)[number];
+
+/** 内容区角色的封闭枚举：区名由布局自定，角色只用来表达主次。 */
+export const PAGE_REGION_ROLES = ['primary', 'secondary', 'auxiliary'] as const;
+export type PageRegionRole = (typeof PAGE_REGION_ROLES)[number];
+
+/** 区最小宽度档：页面不需要知道像素，只需要知道够不够放。 */
+export const PAGE_REGION_WIDTHS = ['narrow', 'medium', 'wide', 'fluid'] as const;
+export type PageRegionWidth = (typeof PAGE_REGION_WIDTHS)[number];
+
+export const PAGE_SCROLL_OWNERS = ['page', 'region'] as const;
+export type PageScrollOwner = (typeof PAGE_SCROLL_OWNERS)[number];
+export const PAGE_REGION_SCROLL = ['scroll', 'fixed'] as const;
+export type PageRegionScroll = (typeof PAGE_REGION_SCROLL)[number];
+
+/** 插入点接受的内容形态；业务在插入点装配自由组件树，平台到这一步停止约束。 */
+export const INSERTION_CONTENT_KINDS = ['content', 'actions', 'detail', 'notice'] as const;
+export type InsertionContentKind = (typeof INSERTION_CONTENT_KINDS)[number];
+
+export const PAGE_LAYOUT_BREAKPOINTS = ['tablet', 'mobile'] as const;
+export type PageLayoutBreakpoint = (typeof PAGE_LAYOUT_BREAKPOINTS)[number];
+
+export interface PageLayoutRegion {
+  /** 区名由布局自己定义，不得与外壳语义槽位重名。 */
+  id: string;
+  label: string;
+  role: PageRegionRole;
+  weight: number;
+  minWidth: PageRegionWidth;
+  collapsible: boolean;
+}
+
+export interface PageLayoutInsertionPoint {
+  id: string;
+  /** 插入点落在哪个区；必须是本布局声明过的区。 */
+  region: string;
+  accepts: readonly InsertionContentKind[];
+}
+
+export interface PageLayoutScroll {
+  owner: PageScrollOwner;
+  /** owner=region 时逐区声明；未声明的区沿用 fixed。 */
+  regions?: Readonly<Record<string, PageRegionScroll>>;
+}
+
+export interface PageLayoutBreakpointAdjustment {
+  breakpoint: PageLayoutBreakpoint;
+  /** 该断点下不参与排布的区域。 */
+  hiddenRegions?: readonly string[];
+}
+
+export interface PageLayoutDeclaration {
+  schema: 'kaiwu.page-layout/1';
+  id: PageLayoutId;
+  title: string;
+  description?: string;
+  regions: readonly PageLayoutRegion[];
+  scroll: PageLayoutScroll;
+  insertionPoints: readonly PageLayoutInsertionPoint[];
+  responsive: readonly PageLayoutBreakpointAdjustment[];
+  /** 需要外壳提供的承载能力；装配器比对，缺失即拒绝装配。 */
+  requires: readonly PageLayoutRequirement[];
+}
+
+export const PAGE_LAYOUT_DECLARATIONS: Readonly<Record<PageLayoutId, PageLayoutDeclaration>> = Object.freeze({
+  single: {
+    schema: PAGE_LAYOUT_SCHEMA_ID,
+    id: 'single',
+    title: '单栏',
+    description: '内容区只有一个区：表格、看板、图纸都放在这里，整页滚动。',
+    regions: [{ id: 'primary', label: '主内容', role: 'primary', weight: 1, minWidth: 'wide', collapsible: false }],
+    scroll: { owner: 'page' },
+    insertionPoints: [
+      { id: 'primary-content', region: 'primary', accepts: ['content'] },
+      { id: 'page-actions', region: 'primary', accepts: ['actions'] },
+    ],
+    responsive: [],
+    requires: [],
+  },
+  'split-detail': {
+    schema: PAGE_LAYOUT_SCHEMA_ID,
+    id: 'split-detail',
+    title: '主从',
+    description: '主内容与上下文化详情并排，两区各自滚动；窄屏时详情退出排布，转由外壳的浮层承载。',
+    regions: [
+      { id: 'primary', label: '主内容', role: 'primary', weight: 2, minWidth: 'wide', collapsible: false },
+      { id: 'detail', label: '上下文详情', role: 'secondary', weight: 1, minWidth: 'medium', collapsible: true },
+    ],
+    scroll: { owner: 'region', regions: { primary: 'scroll', detail: 'scroll' } },
+    insertionPoints: [
+      { id: 'primary-content', region: 'primary', accepts: ['content'] },
+      { id: 'page-actions', region: 'primary', accepts: ['actions'] },
+      { id: 'contextual-detail', region: 'detail', accepts: ['detail'] },
+    ],
+    responsive: [
+      { breakpoint: 'tablet', hiddenRegions: ['detail'] },
+      { breakpoint: 'mobile', hiddenRegions: ['detail'] },
+    ],
+    requires: ['second-column', 'independent-scrolling', 'floating-layer'],
+  },
+  'two-column': {
+    schema: PAGE_LAYOUT_SCHEMA_ID,
+    id: 'two-column',
+    title: '双栏',
+    description: '两个等宽区并排，各自滚动；适合一边是表单、一边是实时预览这类并列工作。',
+    regions: [
+      { id: 'primary', label: '左栏', role: 'primary', weight: 1, minWidth: 'medium', collapsible: false },
+      { id: 'secondary', label: '右栏', role: 'secondary', weight: 1, minWidth: 'medium', collapsible: false },
+    ],
+    scroll: { owner: 'region', regions: { primary: 'scroll', secondary: 'scroll' } },
+    insertionPoints: [
+      { id: 'primary-content', region: 'primary', accepts: ['content', 'actions'] },
+      { id: 'secondary-content', region: 'secondary', accepts: ['content'] },
+    ],
+    responsive: [{ breakpoint: 'mobile', hiddenRegions: ['secondary'] }],
+    requires: ['second-column', 'independent-scrolling'],
+  },
+} as Record<PageLayoutId, PageLayoutDeclaration>);
+
+export interface PageLayoutValidationResult {
+  ok: boolean;
+  errors: readonly string[];
+}
+
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+const SHELL_VOCABULARY: ReadonlySet<string> = new Set<string>(SHELL_SLOT_IDS);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+/** 布局声明自检：区唯一、权重为正、滚动与插入点只引用自己的区、不借用外壳词汇。 */
+export function validatePageLayoutDeclaration(value: unknown): PageLayoutValidationResult {
+  const errors: string[] = [];
+  if (!isRecord(value)) return { ok: false, errors: ['布局声明必须是对象'] };
+  if (value.schema !== PAGE_LAYOUT_SCHEMA_ID) errors.push(`schema 必须是 ${PAGE_LAYOUT_SCHEMA_ID}`);
+  if (typeof value.id !== 'string' || !(PAGE_LAYOUT_IDS as readonly string[]).includes(value.id)) {
+    errors.push(`id「${String(value.id)}」不在平台页面分区枚举内`);
+  }
+  if (!isNonEmptyString(value.title)) errors.push('title 必须非空');
+
+  const regionIds = new Set<string>();
+  if (!Array.isArray(value.regions) || value.regions.length === 0) {
+    errors.push('regions 必须非空');
+  } else {
+    for (const [index, region] of value.regions.entries()) {
+      const at = `regions[${index}]`;
+      if (!isRecord(region)) { errors.push(`${at} 必须是对象`); continue; }
+      if (typeof region.id !== 'string' || !SLUG.test(region.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
+      else if (SHELL_VOCABULARY.has(region.id)) errors.push(`${at}.id「${region.id}」与外壳语义槽位重名；布局不得借用外壳词汇`);
+      else if (regionIds.has(region.id)) errors.push(`${at}.id「${region.id}」重复`);
+      else regionIds.add(region.id);
+      if (!isNonEmptyString(region.label)) errors.push(`${at}.label 必须非空`);
+      if (!(PAGE_REGION_ROLES as readonly unknown[]).includes(region.role)) errors.push(`${at}.role 不在平台区角色内`);
+      if (typeof region.weight !== 'number' || !(region.weight > 0)) errors.push(`${at}.weight 必须为正数`);
+      if (!(PAGE_REGION_WIDTHS as readonly unknown[]).includes(region.minWidth)) errors.push(`${at}.minWidth 不在平台宽度档内`);
+      if (typeof region.collapsible !== 'boolean') errors.push(`${at}.collapsible 必须是布尔值`);
+    }
+  }
+
+  const scroll = value.scroll;
+  if (!isRecord(scroll)) {
+    errors.push('scroll 必须是对象');
+  } else {
+    if (!(PAGE_SCROLL_OWNERS as readonly unknown[]).includes(scroll.owner)) errors.push('scroll.owner 必须是 page 或 region');
+    if (scroll.owner === 'region') {
+      if (!isRecord(scroll.regions)) errors.push('scroll.owner=region 时必须逐区声明 regions');
+      else {
+        for (const [regionId, mode] of Object.entries(scroll.regions)) {
+          if (!regionIds.has(regionId)) errors.push(`scroll.regions 引用了不存在的区「${regionId}」`);
+          if (!(PAGE_REGION_SCROLL as readonly unknown[]).includes(mode)) errors.push(`scroll.regions.${regionId} 必须是 scroll 或 fixed`);
+        }
+      }
+    } else if (scroll.regions !== undefined) {
+      errors.push('scroll.owner=page 时不得声明逐区滚动');
+    }
+  }
+
+  const pointIds = new Set<string>();
+  if (!Array.isArray(value.insertionPoints) || value.insertionPoints.length === 0) {
+    errors.push('insertionPoints 必须非空');
+  } else {
+    for (const [index, point] of value.insertionPoints.entries()) {
+      const at = `insertionPoints[${index}]`;
+      if (!isRecord(point)) { errors.push(`${at} 必须是对象`); continue; }
+      if (typeof point.id !== 'string' || !SLUG.test(point.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
+      else if (pointIds.has(point.id)) errors.push(`${at}.id「${point.id}」重复`);
+      else pointIds.add(point.id);
+      if (typeof point.region !== 'string' || !regionIds.has(point.region)) errors.push(`${at}.region 必须是本布局声明过的区`);
+      if (!Array.isArray(point.accepts) || point.accepts.length === 0) errors.push(`${at}.accepts 必须非空`);
+      else for (const kind of point.accepts) {
+        if (!(INSERTION_CONTENT_KINDS as readonly unknown[]).includes(kind)) errors.push(`${at}.accepts 含未知内容形态「${String(kind)}」`);
+      }
+    }
+  }
+
+  if (!Array.isArray(value.responsive)) {
+    errors.push('responsive 必须是数组');
+  } else {
+    for (const [index, adjustment] of value.responsive.entries()) {
+      const at = `responsive[${index}]`;
+      if (!isRecord(adjustment)) { errors.push(`${at} 必须是对象`); continue; }
+      if (!(PAGE_LAYOUT_BREAKPOINTS as readonly unknown[]).includes(adjustment.breakpoint)) errors.push(`${at}.breakpoint 不在平台断点内`);
+      for (const regionId of (adjustment.hiddenRegions ?? []) as readonly unknown[]) {
+        if (typeof regionId !== 'string' || !regionIds.has(regionId)) errors.push(`${at}.hiddenRegions 引用了不存在的区「${String(regionId)}」`);
+      }
+    }
+  }
+
+  if (!Array.isArray(value.requires)) {
+    errors.push('requires 必须是数组');
+  } else {
+    for (const requirement of value.requires) {
+      if (!(PAGE_LAYOUT_REQUIREMENTS as readonly unknown[]).includes(requirement)) errors.push(`requires 含未知承载要求「${String(requirement)}」`);
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+/** 平台内置声明自检：任何一条不合规，契约在加载期即失败，不带病运行。 */
+export function validateDeclaredPageLayouts(): PageLayoutValidationResult {
+  const errors: string[] = [];
+  if (Object.keys(PAGE_LAYOUT_DECLARATIONS).length !== PAGE_LAYOUT_IDS.length) {
+    errors.push('PAGE_LAYOUT_DECLARATIONS 与 PAGE_LAYOUT_IDS 数量不一致');
+  }
+  for (const id of PAGE_LAYOUT_IDS) {
+    const declaration = PAGE_LAYOUT_DECLARATIONS[id];
+    if (!declaration) { errors.push(`缺少页面分区声明「${id}」`); continue; }
+    if (declaration.id !== id) errors.push(`PAGE_LAYOUT_DECLARATIONS.${id} 的 id 与键不一致`);
+    errors.push(...validatePageLayoutDeclaration(declaration).errors);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+/** 断点下生效的区域：被隐藏的区退出排布，其余保持声明顺序。 */
+export function visibleRegions(layout: PageLayoutDeclaration, breakpoint: PageLayoutBreakpoint | 'desktop' = 'desktop'): readonly PageLayoutRegion[] {
+  if (breakpoint === 'desktop') return layout.regions;
+  const hidden = new Set(layout.responsive.find((item) => item.breakpoint === breakpoint)?.hiddenRegions ?? []);
+  return layout.regions.filter((region) => !hidden.has(region.id));
+}
+
+/** 区在这一断点下的滚动归属；整页滚时统一返回 scroll。 */
+export function regionScroll(layout: PageLayoutDeclaration, regionId: string, breakpoint: PageLayoutBreakpoint | 'desktop' = 'desktop'): PageRegionScroll {
+  if (layout.scroll.owner === 'page') return 'scroll';
+  if (breakpoint !== 'desktop' && !visibleRegions(layout, breakpoint).some((region) => region.id === regionId)) return 'fixed';
+  return layout.scroll.regions?.[regionId] ?? 'fixed';
+}
+
+export interface LayoutCompatibilityInput {
+  /** 外壳声明它能提供的承载能力。 */
+  provided: readonly PageLayoutRequirement[];
+}
+
+export interface LayoutCompatibilityResult {
+  ok: boolean;
+  /** 不满足时给出稳定诊断码与缺失清单，供装配器阻断。 */
+  code: 'incompatible-shell-layout' | null;
+  missing: readonly PageLayoutRequirement[];
+}
+
+/** 外壳承载能力是否满足布局要求；缺失即拒绝装配，不静默降级。 */
+export function checkLayoutCompatibility(layout: PageLayoutDeclaration, shell: LayoutCompatibilityInput): LayoutCompatibilityResult {
+  const provided = new Set(shell.provided);
+  const missing = layout.requires.filter((requirement) => !provided.has(requirement));
+  return missing.length === 0
+    ? { ok: true, code: null, missing: [] }
+    : { ok: false, code: 'incompatible-shell-layout', missing };
+}
+
+export function pageLayoutById(id: PageLayoutId): PageLayoutDeclaration {
+  return PAGE_LAYOUT_DECLARATIONS[id];
+}

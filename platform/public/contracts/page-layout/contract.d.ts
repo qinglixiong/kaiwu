@@ -1,0 +1,71 @@
+export declare const PAGE_LAYOUT_SCHEMA_ID: 'kaiwu.page-layout/1';
+export declare const PAGE_LAYOUT_IDS: readonly ['single', 'split-detail', 'two-column'];
+export type PageLayoutId = 'single' | 'split-detail' | 'two-column';
+export declare const PAGE_LAYOUT_REQUIREMENTS: readonly ['second-column', 'independent-scrolling', 'floating-layer', 'collapsible-region'];
+export type PageLayoutRequirement = 'second-column' | 'independent-scrolling' | 'floating-layer' | 'collapsible-region';
+export declare const PAGE_REGION_ROLES: readonly ['primary', 'secondary', 'auxiliary'];
+export type PageRegionRole = 'primary' | 'secondary' | 'auxiliary';
+export declare const PAGE_REGION_WIDTHS: readonly ['narrow', 'medium', 'wide', 'fluid'];
+export type PageRegionWidth = 'narrow' | 'medium' | 'wide' | 'fluid';
+export declare const PAGE_SCROLL_OWNERS: readonly ['page', 'region'];
+export type PageScrollOwner = 'page' | 'region';
+export declare const PAGE_REGION_SCROLL: readonly ['scroll', 'fixed'];
+export type PageRegionScroll = 'scroll' | 'fixed';
+export declare const INSERTION_CONTENT_KINDS: readonly ['content', 'actions', 'detail', 'notice'];
+export type InsertionContentKind = 'content' | 'actions' | 'detail' | 'notice';
+export declare const PAGE_LAYOUT_BREAKPOINTS: readonly ['tablet', 'mobile'];
+export type PageLayoutBreakpoint = 'tablet' | 'mobile';
+
+export interface PageLayoutRegion {
+  id: string;
+  label: string;
+  role: PageRegionRole;
+  weight: number;
+  minWidth: PageRegionWidth;
+  collapsible: boolean;
+}
+export interface PageLayoutInsertionPoint {
+  id: string;
+  region: string;
+  accepts: readonly InsertionContentKind[];
+}
+export interface PageLayoutScroll {
+  owner: PageScrollOwner;
+  regions?: Readonly<Record<string, PageRegionScroll>>;
+}
+export interface PageLayoutBreakpointAdjustment {
+  breakpoint: PageLayoutBreakpoint;
+  hiddenRegions?: readonly string[];
+}
+export interface PageLayoutDeclaration {
+  schema: 'kaiwu.page-layout/1';
+  id: PageLayoutId;
+  title: string;
+  description?: string;
+  regions: readonly PageLayoutRegion[];
+  scroll: PageLayoutScroll;
+  insertionPoints: readonly PageLayoutInsertionPoint[];
+  responsive: readonly PageLayoutBreakpointAdjustment[];
+  requires: readonly PageLayoutRequirement[];
+}
+export declare const PAGE_LAYOUT_DECLARATIONS: Readonly<Record<PageLayoutId, PageLayoutDeclaration>>;
+
+export interface PageLayoutValidationResult {
+  ok: boolean;
+  errors: readonly string[];
+}
+export declare function validatePageLayoutDeclaration(value: unknown): PageLayoutValidationResult;
+export declare function validateDeclaredPageLayouts(): PageLayoutValidationResult;
+export declare function visibleRegions(layout: PageLayoutDeclaration, breakpoint?: PageLayoutBreakpoint | 'desktop'): readonly PageLayoutRegion[];
+export declare function regionScroll(layout: PageLayoutDeclaration, regionId: string, breakpoint?: PageLayoutBreakpoint | 'desktop'): PageRegionScroll;
+
+export interface LayoutCompatibilityInput {
+  provided: readonly PageLayoutRequirement[];
+}
+export interface LayoutCompatibilityResult {
+  ok: boolean;
+  code: 'incompatible-shell-layout' | null;
+  missing: readonly PageLayoutRequirement[];
+}
+export declare function checkLayoutCompatibility(layout: PageLayoutDeclaration, shell: LayoutCompatibilityInput): LayoutCompatibilityResult;
+export declare function pageLayoutById(id: PageLayoutId): PageLayoutDeclaration;

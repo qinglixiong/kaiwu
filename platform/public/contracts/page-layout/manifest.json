@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "page-layout",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.page-layout/1",
+    "PageLayoutDeclaration / PageLayoutRegion / PageLayoutInsertionPoint / PageLayoutScroll / PageLayoutBreakpointAdjustment",
+    "PAGE_LAYOUT_IDS / PAGE_LAYOUT_REQUIREMENTS / PAGE_REGION_ROLES / PAGE_REGION_WIDTHS / PAGE_SCROLL_OWNERS / PAGE_REGION_SCROLL / INSERTION_CONTENT_KINDS",
+    "PAGE_LAYOUT_DECLARATIONS / PAGE_LAYOUT_SCHEMA_ID",
+    "validatePageLayoutDeclaration / validateDeclaredPageLayouts / pageLayoutById",
+    "visibleRegions / regionScroll / checkLayoutCompatibility"
+  ],
+  "dependencies": ["shell-slots/1"],
+  "thirdPartyDependencies": []
+}
