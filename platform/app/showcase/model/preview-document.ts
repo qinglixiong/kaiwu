@@ -6,7 +6,8 @@
  */
 export interface PreviewDocumentInput {
   readonly title: string;
-  readonly theme: 'cockpit' | 'cockpit-dark';
+  /** data-theme 属性值，由主题族 + 明暗模式派生（如 cockpit / paper-dark / indigo）。 */
+  readonly theme: string;
   readonly stylesheets: readonly string[];
   readonly css: string;
   readonly spriteHtml: string;

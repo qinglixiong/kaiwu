@@ -45,7 +45,8 @@ export interface ThemeSubgroup { id: string; label: string; tokens: ThemeToken[]
 export interface ThemeGroup { id: string; label: string; tokens: ThemeToken[]; subgroups?: ThemeSubgroup[] }
 export interface ThemeProjection {
   id: string; title: string; version: string; kind: string; selector: string;
-  modes: Array<{ id: string; label: string }>;
+  /** 主题自带的明暗模式；id 是 data-theme 属性值，label 是界面显示名。 */
+  modes: Array<{ id: string; label: string; mode: 'light' | 'dark' }>;
   tokens: ThemeToken[]; groups: ThemeGroup[];
 }
 export interface ContractProjection {
@@ -335,49 +336,58 @@ function buildColorSubgroups(tokens: ThemeToken[]): ThemeSubgroup[] {
     };
   }).filter((family) => family.tokens.length > 0);
 }
+/** 主题族：扫描 frontend/themes/*，每套主题自带浅深明暗模式，只覆写语义令牌。 */
 function loadThemes(frontendDir: string): ThemeProjection[] {
   const tokensDir = path.join(frontendDir, 'tokens/cockpit-tokens/appearance');
   const tokensCss = (() => { try { return trackReadText(path.join(tokensDir, 'tokens.css')); } catch { return ''; } })();
   const textureCss = (() => { try { return trackReadText(path.join(tokensDir, 'texture.css')); } catch { return ''; } })();
-  const themeDir = path.join(frontendDir, 'themes/cockpit-theme');
-  const themeCss = (() => { try { return trackReadText(path.join(themeDir, 'appearance/theme.css')); } catch { return ''; } })();
-  if (!themeCss) return [];
+  const themeRoot = path.join(frontendDir, 'themes');
   const rawProps = new Map<string, string>([...bodyProps(tokensCss), ...bodyProps(textureCss)]);
   const semanticBase = new Map<string, string>();
   for (const [name, value] of [...bodyProps(tokensCss), ...bodyProps(allBlocks(tokensCss, /:root\s*\{([^}]*)\}/g)), ...bodyProps(allBlocks(textureCss, /:root\s*\{([^}]*)\}/g))]) if (name.startsWith('--kw-s-')) semanticBase.set(name, value);
   const tokenDark = allBlocks(tokensCss, /\[data-theme='cockpit-dark'\]\s*\{([^}]*)\}/g) + allBlocks(textureCss, /\[data-theme='cockpit-dark'\]\s*\{([^}]*)\}/g);
-  const selectorMatches = [...themeCss.matchAll(/\[data-theme='([^']+)'\]\s*\{([^}]*)\}/g)];
-  const lightBlock = selectorMatches[0]?.[2] ?? '';
-  const darkBlock = selectorMatches.find((item) => item[1]!.endsWith('-dark'))?.[2] ?? '';
-  const lightRaw = new Map<string, string>(bodyProps(lightBlock));
-  const darkRaw = new Map<string, string>(bodyProps(darkBlock));
-  for (const [name, value] of [...lightRaw, ...darkRaw]) rawProps.set(name, value);
-  const lightScope = new Map<string, string>([...semanticBase, ...lightRaw]);
-  const darkScope = new Map<string, string>([...semanticBase, ...bodyProps(tokenDark), ...darkRaw]);
-  const names = [...new Set([...lightRaw.keys(), ...darkRaw.keys(), ...semanticBase.keys()])].filter((name) => name.startsWith('--kw-s-')).sort();
-  const tokens: ThemeToken[] = names.map((name) => {
-    const lightRawValue = lightScope.get(name);
-    const darkRawValue = darkScope.get(name);
-    return {
-      name, group: tokenGroupOf(name), label: tokenLabelOf(name),
-      ...(lightRawValue !== undefined ? { light: resolveCssValue(lightRawValue, new Map([...rawProps, ...lightScope])) } : {}),
-      ...(darkRawValue !== undefined ? { dark: resolveCssValue(darkRawValue, new Map([...rawProps, ...darkScope])) } : {}),
-    };
-  });
-  const groups: ThemeGroup[] = TOKEN_GROUP_ORDER.map((definition) => {
-    const groupTokens = tokens.filter((token) => token.group === definition.id);
-    return {
-      ...definition,
-      tokens: groupTokens,
-      ...(definition.id === 'color' ? { subgroups: buildColorSubgroups(groupTokens) } : {}),
-    };
-  }).filter((group) => group.tokens.length > 0);
-  const modes = selectorMatches.map((match, index) => ({ id: match[1]!, label: match[1]!.endsWith('-dark') ? '深色' : index === 0 ? '浅色' : match[1]! }));
-  const manifest = readJson(path.join(themeDir, 'manifest.json'));
-  return [{
-    id: 'cockpit-theme', title: str(manifest?.title, '驾驶舱主题'), version: str(manifest?.version), kind: 'theme',
-    selector: 'data-theme', modes, tokens, groups,
-  }];
+  const list: ThemeProjection[] = [];
+  for (const entry of readDir(themeRoot).filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+    const themeDir = path.join(themeRoot, entry.name);
+    const manifest = readJson(path.join(themeDir, 'manifest.json'));
+    const themeCss = (() => { try { return trackReadText(path.join(themeDir, 'appearance/theme.css')); } catch { return ''; } })();
+    if (!manifest || !themeCss) continue;
+    const selectorMatches = [...themeCss.matchAll(/\[data-theme='([^']+)'\]\s*\{([^}]*)\}/g)];
+    if (selectorMatches.length === 0) continue;
+    const lightMatch = selectorMatches.find((item) => !item[1]!.endsWith('-dark')) ?? selectorMatches[0]!;
+    const darkMatch = selectorMatches.find((item) => item[1]!.endsWith('-dark'));
+    const lightRaw = new Map<string, string>(bodyProps(lightMatch[2]!));
+    const darkRaw = new Map<string, string>(bodyProps(darkMatch?.[2] ?? ''));
+    for (const [name, value] of [...lightRaw, ...darkRaw]) rawProps.set(name, value);
+    const lightScope = new Map<string, string>([...semanticBase, ...lightRaw]);
+    const darkScope = new Map<string, string>([...semanticBase, ...bodyProps(tokenDark), ...darkRaw]);
+    const names = [...new Set([...lightRaw.keys(), ...darkRaw.keys(), ...semanticBase.keys()])].filter((name) => name.startsWith('--kw-s-')).sort();
+    const tokens: ThemeToken[] = names.map((name) => {
+      const lightRawValue = lightScope.get(name);
+      const darkRawValue = darkScope.get(name);
+      return {
+        name, group: tokenGroupOf(name), label: tokenLabelOf(name),
+        ...(lightRawValue !== undefined ? { light: resolveCssValue(lightRawValue, new Map([...rawProps, ...lightScope])) } : {}),
+        ...(darkRawValue !== undefined ? { dark: resolveCssValue(darkRawValue, new Map([...rawProps, ...darkScope])) } : {}),
+      };
+    });
+    const groups: ThemeGroup[] = TOKEN_GROUP_ORDER.map((definition) => {
+      const groupTokens = tokens.filter((token) => token.group === definition.id);
+      return {
+        ...definition, tokens: groupTokens,
+        ...(definition.id === 'color' ? { subgroups: buildColorSubgroups(groupTokens) } : {}),
+      };
+    }).filter((group) => group.tokens.length > 0);
+    const modes = selectorMatches.map((match, index) => ({
+      id: match[1]!, mode: (match[1]!.endsWith('-dark') ? 'dark' : 'light') as 'light' | 'dark',
+      label: match[1]!.endsWith('-dark') ? '深色' : index === 0 ? '浅色' : match[1]!,
+    }));
+    list.push({
+      id: str(manifest.capability, entry.name), title: str(manifest.title, entry.name), version: str(manifest.version), kind: 'theme',
+      selector: 'data-theme', modes, tokens, groups,
+    });
+  }
+  return list;
 }
 
 function manifestDirs(frontendDir: string, resourcesRoot: string | undefined): string[] {
@@ -441,6 +451,13 @@ function loadBrand(frontendDir: string): BrandProjection {
     ...(typeof shell.projectSwitcherLabel === 'string' ? { projectSwitcherLabel: shell.projectSwitcherLabel } : {}),
     source: 'platform/frontend/brand/kaiwu.brand.json',
   };
+}
+
+/** 主题族 + 明暗模式 → data-theme 属性值；找不到时回落默认主题，不静默造值。 */
+export function themeAttributeOf(themes: readonly ThemeProjection[], themeId: string, mode: 'light' | 'dark'): string {
+  const theme = themes.find((item) => item.id === themeId) ?? themes[0];
+  const hit = theme?.modes.find((item) => item.mode === mode);
+  return hit?.id ?? (mode === 'dark' ? 'cockpit-dark' : 'cockpit');
 }
 
 export function loadAssetProjection(frontendDir: string, resourcesRoot?: string, pageRequirements: readonly PageRequirementView[] = []): AssetProjection {

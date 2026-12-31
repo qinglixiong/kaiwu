@@ -245,6 +245,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           story: url.searchParams.get('story'),
           theme: url.searchParams.get('theme'),
           end: url.searchParams.get('end'),
+          themeFamily: url.searchParams.get('themeFamily'),
+          case: url.searchParams.get('case'),
         }, frontendDir);
         sendHtml(res, result.status, result.html);
         return;

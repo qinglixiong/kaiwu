@@ -31,9 +31,9 @@ test('Console 资产声明为 kaiwu.shell-slots/1 并通过契约校验，语义
   assert.equal(layout.schema, 'kaiwu.shell-slots/1');
   assert.equal(layout.layout, 'console');
   assert.deepEqual(layout.regions.map((region) => region.id), ['side', 'header', 'tabstrip', 'content', 'bottom', 'overlay', 'drawer']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20 });
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20, anchor: 'primary-nav' });
   assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
-  assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', presentation: 'action-band', order: 10 });
+  assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', presentation: 'action-band', order: 10, anchor: 'topbar' });
   assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'desktop'), true);
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'drawer', 'mobile'), true);
@@ -75,7 +75,7 @@ test('topnav 布局资产已注册为 kaiwu.shell-slots/1，同一份平台 Prof
   assert.equal(layout.schema, 'kaiwu.shell-slots/1');
   assert.equal(layout.layout, 'topnav');
   assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'content', 'overlay', 'drawer']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20 });
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20, anchor: 'primary-nav' });
   assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
   assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'header', 'desktop'), true);

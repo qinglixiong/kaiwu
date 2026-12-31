@@ -1,0 +1,128 @@
+/* ============================================================
+   paper 纸墨皮肤：暖纸白 / 建筑墨黑 / 朱砂强调（明 / 暗两套）
+   只覆写语义颜色与字体令牌；圆角、控件档、图标档属于几何，皮肤不得覆盖。
+   ============================================================ */
+
+/* ---------- paper-light ---------- */
+[data-theme='paper'] {
+  --kw-s-font-family-text: 'Georgia', 'Songti SC', 'Noto Serif CJK SC', 'PingFang SC', serif;
+  --kw-s-color-surface-canvas: #f6f2e9;
+  --kw-s-color-surface-panel: #fffdf8;
+  --kw-s-color-surface-raised: #fffdf8;
+  --kw-s-color-surface-sunken: #ece6da;
+
+  --kw-s-color-brand-fill: #b4472c;
+  --kw-s-color-brand-hover: #9c3b23;
+  --kw-s-color-brand-active: #7d2d1a;
+  --kw-s-color-brand-soft: #f9ebe4;
+  --kw-s-color-brand-soft-hover: #f4ddd2;
+  --kw-s-color-label-brand: #b4472c;
+  --kw-s-color-border-focus: #b4472c;
+  --kw-s-color-border-brand: #b4472c;
+  --kw-s-color-label-on-brand: #fffdf8;
+
+  --kw-s-color-bg-base: #fbf8f1;
+  --kw-s-color-bg-layer-1: #fffdf8;
+  --kw-s-color-bg-layer-2: #faf6ec;
+  --kw-s-color-bg-layer-3: #f0eadf;
+  --kw-s-color-bg-sunken: #ece6da;
+  --kw-s-color-bg-hover: rgb(40 32 24 / 5%);
+  --kw-s-color-bg-active: rgb(40 32 24 / 9%);
+  --kw-s-color-bg-selected: #f9ebe4;
+  --kw-s-color-input-fill: #fffdf8;
+  --kw-s-color-bubble-fill: #f0eadf;
+
+  --kw-s-color-label-primary: #1e1b18;
+  --kw-s-color-label-secondary: #4c453d;
+  --kw-s-color-label-tertiary: #6f675d;
+  --kw-s-color-label-caption: #938a7e;
+  --kw-s-color-label-disabled: #c2b9aa;
+  --kw-s-color-menu-icon: #6f675d;
+
+  --kw-s-color-border-l1: var(--kw-s-border-hairline-1);
+  --kw-s-color-border-l2: var(--kw-s-border-hairline-2);
+  --kw-s-color-border-l3: var(--kw-s-border-hairline-4);
+
+  --kw-s-color-state-danger: #b8332d;
+  --kw-s-color-state-danger-hover: #d1443c;
+  --kw-s-color-state-danger-soft: #fbeae8;
+  --kw-s-color-state-success: #3c6b4b;
+  --kw-s-color-state-success-soft: #eaf2ea;
+  --kw-s-color-state-warning: #8a5c12;
+  --kw-s-color-state-warning-soft: #fcf3e0;
+  --kw-s-color-state-info: #2c5b7a;
+  --kw-s-color-state-info-soft: #e8f1f6;
+
+  --kw-s-shadow-1: var(--kw-c-shell-elevation-1);
+  --kw-s-shadow-2: var(--kw-c-shell-elevation-2);
+  --kw-s-shadow-3: var(--kw-c-shell-elevation-3);
+
+  --kw-s-color-surface-popover: #fffdf8;
+  --kw-s-color-surface-popover-solid: #fffdf8;
+  --kw-s-color-menu-fill: #fffdf8;
+  --kw-s-color-send-fill: #b4472c;
+  --kw-s-color-send-hover: #9c3b23;
+  --kw-s-color-link: #b4472c;
+}
+
+/* ---------- paper-dark ---------- */
+[data-theme='paper-dark'] {
+  --kw-s-font-family-text: 'Georgia', 'Songti SC', 'Noto Serif CJK SC', 'PingFang SC', serif;
+  --kw-s-color-surface-canvas: #171513;
+  --kw-s-color-surface-panel: #221f1c;
+  --kw-s-color-surface-raised: #292521;
+  --kw-s-color-surface-sunken: #100f0d;
+
+  --kw-s-color-brand-fill: #e47454;
+  --kw-s-color-brand-hover: #ef8a6d;
+  --kw-s-color-brand-active: #f6a68e;
+  --kw-s-color-brand-soft: #35221c;
+  --kw-s-color-brand-soft-hover: #432a22;
+  --kw-s-color-label-brand: #f2a186;
+  --kw-s-color-border-focus: #e47454;
+  --kw-s-color-border-brand: #e47454;
+  --kw-s-color-label-on-brand: #1e1410;
+
+  --kw-s-color-bg-base: #171513;
+  --kw-s-color-bg-layer-1: #221f1c;
+  --kw-s-color-bg-layer-2: #292521;
+  --kw-s-color-bg-layer-3: #302b26;
+  --kw-s-color-bg-sunken: #100f0d;
+  --kw-s-color-bg-hover: rgb(255 248 236 / 6%);
+  --kw-s-color-bg-active: rgb(255 248 236 / 10%);
+  --kw-s-color-bg-selected: #35221c;
+  --kw-s-color-input-fill: #292521;
+  --kw-s-color-bubble-fill: #302b26;
+
+  --kw-s-color-label-primary: #f2ece1;
+  --kw-s-color-label-secondary: #c7bdb0;
+  --kw-s-color-label-tertiary: #998f83;
+  --kw-s-color-label-caption: #7f766b;
+  --kw-s-color-label-disabled: #5b534b;
+  --kw-s-color-menu-icon: #998f83;
+
+  --kw-s-color-border-l1: var(--kw-s-border-hairline-2);
+  --kw-s-color-border-l2: var(--kw-s-border-hairline-3);
+  --kw-s-color-border-l3: var(--kw-s-border-hairline-4);
+
+  --kw-s-color-state-danger: #f2756b;
+  --kw-s-color-state-danger-hover: #f9948b;
+  --kw-s-color-state-danger-soft: #3a211f;
+  --kw-s-color-state-success: #86c79a;
+  --kw-s-color-state-success-soft: #1f3024;
+  --kw-s-color-state-warning: #f0c46b;
+  --kw-s-color-state-warning-soft: #342b18;
+  --kw-s-color-state-info: #86bddb;
+  --kw-s-color-state-info-soft: #1b2c36;
+
+  --kw-s-shadow-1: var(--kw-c-shell-elevation-1);
+  --kw-s-shadow-2: var(--kw-c-shell-elevation-2);
+  --kw-s-shadow-3: var(--kw-c-shell-elevation-3);
+
+  --kw-s-color-surface-popover: #292521;
+  --kw-s-color-surface-popover-solid: #292521;
+  --kw-s-color-menu-fill: #292521;
+  --kw-s-color-send-fill: #e47454;
+  --kw-s-color-send-hover: #ef8a6d;
+  --kw-s-color-link: #f2a186;
+}

@@ -19,6 +19,7 @@ import { renderAssetView } from '../../app/showcase/react/blocks.ts';
 import { renderCategoryPage } from '../../app/showcase/react/category-view.ts';
 import { componentFacts, contractFacts, shellFacts, slotCardFacts, slotFacts, themeFacts } from '../../app/showcase/model/facts.ts';
 import { renderOverview, renderSlotCoverageMatrix, type CatalogHref } from '../../app/showcase/react/overview.ts';
+import { renderTemplateLibrary } from '../../app/showcase/react/library.ts';
 import type { TemplateInstance } from '../../public/contracts/template-instance/src/index.ts';
 import { phrase } from '../../app/showcase/model/glossary.ts';
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../public/contracts/asset-preview/src/index.ts';
@@ -40,6 +41,7 @@ export type AssetPageKind =
   | 'category'
   | 'slot-catalog'
   | 'overview'
+  | 'library'
   | 'journey'
   | 'models'
   | 'not-found';
@@ -265,6 +267,7 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
   if (params['view'] === 'journey') return { kind: 'journey', title: '资产中心 · 开发主线', hint: '', category: null };
   if (params['view'] === 'models') return { kind: 'models', title: '资产中心 · 运行与配置', hint: '', category: null };
   if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
+  if (params['view'] === 'library') return { kind: 'library', title: '资产中心 · 模板库', hint: '', category: null };
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
 }
 
@@ -372,6 +375,9 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
       case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params);
       case 'not-found': return renderNotFound(data.title, data.hint);
+      case 'library': return renderTemplateLibrary(
+        projection, data.showcase, data.templateInstances, data.templateErrors, catalogHref, params,
+      );
       case 'overview':
       default: return renderOverview(projection, data.showcase, params, catalogHref, {
         instances: data.templateInstances, errors: data.templateErrors,

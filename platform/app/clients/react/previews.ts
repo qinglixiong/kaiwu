@@ -413,6 +413,10 @@ export function AssetOverviewHost(): React.ReactElement | null {
         patchRouteParams({ view: 'overview', theme: value });
         return;
       }
+      if (key === 'ov-theme-family') {
+        patchRouteParams({ view: 'overview', themeFamily: value });
+        return;
+      }
       if (key === 'ov-item') {
         patchRouteParams({ view: 'overview', item: value === '__all' ? '' : value });
         return;
@@ -425,7 +429,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
@@ -453,13 +457,23 @@ export function AssetOverviewHost(): React.ReactElement | null {
       }
     };
 
+    const onOpenLibrary = (): void => {
+      // 进入模板库是新的一屏：清空总览的坐标/筛选参数，避免把上一屏的主题族或外壳误当作模板库筛选条件。
+      patchRouteParams({
+        view: 'library', facet: '', layer: '', shell: '', themeFamily: '', theme: '',
+        end: '', region: '', insp: '', item: '', instance: '', case: '', page: '',
+      });
+    };
+
     document.addEventListener('kw:ov-toggle-sub', onToggleSub);
+    document.addEventListener('kw:ov-open-library', onOpenLibrary);
     document.addEventListener('kw:tabs-change', onTabsChange);
     document.addEventListener('kw:ov-region', onRegion);
     document.addEventListener('click', onClick);
 
     return () => {
       document.removeEventListener('kw:ov-toggle-sub', onToggleSub);
+      document.removeEventListener('kw:ov-open-library', onOpenLibrary);
       document.removeEventListener('kw:tabs-change', onTabsChange);
       document.removeEventListener('kw:ov-region', onRegion);
       document.removeEventListener('click', onClick);

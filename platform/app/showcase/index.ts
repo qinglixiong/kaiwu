@@ -13,6 +13,8 @@ import {
   type AssetPreviewTheme,
 } from '../../public/contracts/asset-preview/src/index.ts';
 import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
+import { loadAssetProjection } from './model/projection.ts';
+import { dimensionsOf, loadTemplateInstances } from '../template-catalog/index.ts';
 import { previewFactoriesFor, DEFAULT_PREVIEW_FRAMEWORK } from './preview-renderers.ts';
 import type { RendererFactory } from './react/factories.ts';
 
@@ -207,10 +209,21 @@ function previewError(title: string, message: string): ShowcasePreviewResult {
   };
 }
 
+/** 案例内容变量只来自已登记实例；未登记案例明确返回空，不伪造变量。 */
+function resolveCaseValues(caseId: string, frontendDir: string): Readonly<Record<string, string>> | undefined {
+  const projection = loadAssetProjection(frontendDir);
+  const { instances } = loadTemplateInstances('local-fs', dimensionsOf(projection));
+  for (const instance of instances) {
+    const hit = instance.content.cases.find((item) => item.id === caseId);
+    if (hit) return hit.values;
+  }
+  return undefined;
+}
+
 /** 通用预览宿主：按 asset + story + theme + end 调用平台渲染适配器，返回独立整页 HTML（不包应用壳）。 */
 export function renderShowcasePreview(
   assetId: string,
-  query: { story?: string | null; theme?: string | null; end?: string | null },
+  query: { story?: string | null; theme?: string | null; end?: string | null; themeFamily?: string | null; case?: string | null },
   frontendDir: string = DEFAULT_FRONTEND_DIR,
   framework: string = DEFAULT_PREVIEW_FRAMEWORK,
 ): ShowcasePreviewResult {
@@ -232,7 +245,22 @@ export function renderShowcasePreview(
     return { ...previewError('预览端不支持', `资产 ${assetId} 故事 ${story.id} 不支持端：${query.end ?? ''}`), status: 400 };
   }
   const theme = (query.theme ?? fallbackTheme) as AssetPreviewTheme;
+  const projection = loadAssetProjection(frontendDir);
+  const themeFamilies = projection.themes;
+  const themeFamily = query.themeFamily ?? themeFamilies[0]?.id ?? 'cockpit-theme';
+  if (!themeFamilies.some((item) => item.id === themeFamily)) {
+    return { ...previewError('预览主题族不支持', `没有登记主题族：${themeFamily}`), status: 400 };
+  }
   const factory = previewFactoriesFor(framework)[assetId];
   if (!factory) return previewError('预览不可用', `缺少资产 ${assetId} 的平台预览渲染适配器`);
-  return { status: 200, html: factory(frontendDir)(story, { theme, end }) };
+  const caseValues = query.case === null || query.case === undefined
+    ? undefined
+    : resolveCaseValues(query.case, frontendDir);
+  return {
+    status: 200,
+    html: factory(frontendDir)(story, {
+      theme, end, themeFamily,
+      ...(caseValues === undefined ? {} : { caseValues }),
+    }),
+  };
 }

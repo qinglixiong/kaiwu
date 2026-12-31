@@ -1,6 +1,7 @@
 {
   "schema": "kaiwu.capability-manifest/1",
   "capability": "cockpit-theme",
+  "title": "驾驶舱主题",
   "bucket": "frontend",
   "kind": "themes",
   "side": "frontend",

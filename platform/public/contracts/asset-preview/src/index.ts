@@ -55,6 +55,10 @@ export interface AssetPreviewCatalog {
 export interface AssetPreviewRenderOptions {
   theme: AssetPreviewTheme;
   end: AssetPreviewEnd;
+  /** 主题族；缺省为平台默认 cockpit。每套主题自带浅深明暗模式。 */
+  themeFamily?: string;
+  /** 案例内容变量覆盖；只改文案与数据，不改结构坐标。 */
+  caseValues?: Readonly<Record<string, string>>;
 }
 
 /** 返回完整独立 HTML 文档（不含应用壳），由通用预览宿主通过隔离 iframe/整页路由提供。 */
@@ -171,10 +175,12 @@ export function validateAssetPreviewCatalog(value: unknown): AssetPreviewValidat
   return { ok: errors.length === 0, errors };
 }
 
-export function assetPreviewUrl(asset: string, storyId?: string, options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd } = {}): string {
+export function assetPreviewUrl(asset: string, storyId?: string, options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd; themeFamily?: string; caseId?: string } = {}): string {
   const params: string[] = [];
   if (storyId) params.push(`story=${encodeURIComponent(storyId)}`);
   if (options.theme) params.push(`theme=${encodeURIComponent(options.theme)}`);
+  if (options.themeFamily) params.push(`themeFamily=${encodeURIComponent(options.themeFamily)}`);
+  if (options.caseId) params.push(`case=${encodeURIComponent(options.caseId)}`);
   if (options.end) params.push(`end=${encodeURIComponent(options.end)}`);
   return `/assets/preview/${encodeURIComponent(asset)}${params.length ? `?${params.join('&')}` : ''}`;
 }

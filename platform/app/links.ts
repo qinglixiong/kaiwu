@@ -87,10 +87,11 @@ export function linksHref(links: RouteLinks, params: RouteParams = {}): string {
 }
 
 /** 预览状态索引键：资产 + 规范化查询（与 `assetPreviewUrl` 的拼法一致）。 */
-export function previewStateKey(asset: string, storyId: string | undefined, options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd }): string {
+export function previewStateKey(asset: string, storyId: string | undefined, options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd; themeFamily?: string }): string {
   const params: string[] = [];
   if (storyId !== undefined) params.push(`story=${storyId}`);
   if (options.theme !== undefined) params.push(`theme=${options.theme}`);
+  if (options.themeFamily !== undefined) params.push(`themeFamily=${options.themeFamily}`);
   if (options.end !== undefined) params.push(`end=${options.end}`);
   return params.length === 0 ? asset : `${asset}?${params.join('&')}`;
 }
@@ -103,7 +104,7 @@ export function previewHref(
   ctx: AppContext,
   asset: string,
   storyId?: string,
-  options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd } = {},
+  options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd; themeFamily?: string } = {},
 ): string {
   if (RENDER_MODES[ctx.renderMode].usesStaticIndex) {
     const exported = ctx.staticPreviews?.get(previewStateKey(asset, storyId, options));
