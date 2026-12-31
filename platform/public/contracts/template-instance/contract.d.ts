@@ -7,12 +7,15 @@ export declare const TEMPLATE_THEME_MODES: readonly ['light', 'dark'];
 export type TemplateThemeMode = 'light' | 'dark';
 export declare const TEMPLATE_ENDS: readonly ['desktop', 'tablet', 'mobile'];
 export type TemplateEnd = 'desktop' | 'tablet' | 'mobile';
+export declare const TEMPLATE_PAGE_LAYOUTS: readonly ['single', 'split-detail', 'two-column'];
+export type TemplatePageLayout = 'single' | 'split-detail' | 'two-column';
 export declare const SUPPORTED_TEMPLATE_CONTRACTS: Readonly<{ shellSlots: 'kaiwu.shell-slots/1'; assetPreview: 'kaiwu.asset-preview/1' }>;
 
 export interface TemplateCoordinates {
   shell: string;
   theme: string;
   themeMode: TemplateThemeMode;
+  pageLayout: TemplatePageLayout;
   pageTemplate: string;
   ends: readonly TemplateEnd[];
 }
@@ -41,6 +44,7 @@ export interface TemplateDimensions {
   shell: ReadonlySet<string>;
   theme: ReadonlySet<string>;
   themeMode: ReadonlySet<TemplateThemeMode>;
+  pageLayout: ReadonlySet<TemplatePageLayout>;
   pageTemplate: ReadonlySet<string>;
   end: ReadonlySet<TemplateEnd>;
 }

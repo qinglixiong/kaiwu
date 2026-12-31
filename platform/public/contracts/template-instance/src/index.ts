@@ -10,6 +10,7 @@ export const TEMPLATE_SOURCE_KINDS = ['local-fs', 'private-registry', 'hosted-ca
 export const TEMPLATE_ENTITLEMENTS = ['metadata', 'preview', 'export'] as const;
 export const TEMPLATE_THEME_MODES = ['light', 'dark'] as const;
 export const TEMPLATE_ENDS = ['desktop', 'tablet', 'mobile'] as const;
+export const TEMPLATE_PAGE_LAYOUTS = ['single', 'split-detail', 'two-column'] as const;
 export const SUPPORTED_TEMPLATE_CONTRACTS = Object.freeze({
   shellSlots: 'kaiwu.shell-slots/1',
   assetPreview: 'kaiwu.asset-preview/1',
@@ -19,6 +20,7 @@ export type TemplateSourceKind = (typeof TEMPLATE_SOURCE_KINDS)[number];
 export type TemplateEntitlement = (typeof TEMPLATE_ENTITLEMENTS)[number];
 export type TemplateThemeMode = (typeof TEMPLATE_THEME_MODES)[number];
 export type TemplateEnd = (typeof TEMPLATE_ENDS)[number];
+export type TemplatePageLayout = (typeof TEMPLATE_PAGE_LAYOUTS)[number];
 
 export interface TemplateCoordinates {
   /** 外壳维度：由平台外壳能力声明派生，如 console / topnav。 */
@@ -27,6 +29,8 @@ export interface TemplateCoordinates {
   theme: string;
   /** 主题明暗维度：来自平台预览契约的有限枚举。 */
   themeMode: TemplateThemeMode;
+  /** 页面分区维度：内容区分格策略，来自平台页面分区有限枚举（single / split-detail / two-column）。 */
+  pageLayout: TemplatePageLayout;
   /** 页面结构维度：由平台页面模板清单派生，如 template-list。 */
   pageTemplate: string;
   /** 端维度：来自平台预览契约的有限枚举。 */
@@ -72,6 +76,7 @@ export interface TemplateDimensions {
   shell: ReadonlySet<string>;
   theme: ReadonlySet<string>;
   themeMode: ReadonlySet<TemplateThemeMode>;
+  pageLayout: ReadonlySet<TemplatePageLayout>;
   pageTemplate: ReadonlySet<string>;
   end: ReadonlySet<TemplateEnd>;
 }
@@ -102,6 +107,9 @@ export function validateTemplateCoordinates(value: unknown, dimensions: Template
   else if (!dimensions.theme.has(value.theme)) errors.push(`coordinates.theme「${value.theme}」不在平台主题维度内`);
   if (typeof value.themeMode !== 'string' || !dimensions.themeMode.has(value.themeMode as TemplateThemeMode)) {
     errors.push(`coordinates.themeMode「${String(value.themeMode)}」不在平台明暗维度内`);
+  }
+  if (typeof value.pageLayout !== 'string' || !dimensions.pageLayout.has(value.pageLayout as TemplatePageLayout)) {
+    errors.push(`coordinates.pageLayout「${String(value.pageLayout)}」不在平台页面分区维度内`);
   }
   if (!nonEmptySlug(value.pageTemplate)) errors.push('coordinates.pageTemplate 必须是 kebab-case 标识');
   else if (!dimensions.pageTemplate.has(value.pageTemplate)) errors.push(`coordinates.pageTemplate「${value.pageTemplate}」不在平台页面模板维度内`);
@@ -195,6 +203,7 @@ export function templateViewKey(coordinates: TemplateCoordinates, caseId: string
     `shell=${coordinates.shell}`,
     `theme=${coordinates.theme}`,
     `mode=${coordinates.themeMode}`,
+    `layout=${coordinates.pageLayout}`,
     `page=${coordinates.pageTemplate}`,
     `ends=${[...coordinates.ends].sort().join(',')}`,
     `case=${caseId}`,

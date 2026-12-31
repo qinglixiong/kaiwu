@@ -4,6 +4,7 @@
  */
 import { ASSET_PREVIEW_ENDS, ASSET_PREVIEW_THEMES } from '../../public/contracts/asset-preview/src/index.ts';
 import {
+  TEMPLATE_PAGE_LAYOUTS,
   recomposeCoordinates,
   type TemplateCase,
   type TemplateCoordinates,
@@ -19,6 +20,7 @@ export function dimensionsOf(projection: AssetProjection): TemplateDimensions {
     shell: new Set(projection.shells.map((shell) => shell.id)),
     theme: new Set(projection.themes.map((theme) => theme.id)),
     themeMode: new Set(ASSET_PREVIEW_THEMES),
+    pageLayout: new Set(TEMPLATE_PAGE_LAYOUTS),
     pageTemplate: new Set(projection.pageTemplates.map((template) => template.id)),
     end: new Set(ASSET_PREVIEW_ENDS),
   };
