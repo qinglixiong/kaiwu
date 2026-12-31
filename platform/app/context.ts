@@ -19,6 +19,8 @@ import { evaluateConformance } from '../model/engine/conformance.ts';
 import { solveComposition } from '../model/engine/solve.ts';
 import type { AppIntent } from '../model/composition/types.ts';
 import { resolveAppShape } from './app-shapes/index.ts';
+import { buildLayoutCarriage } from './layout-carriage.ts';
+import { REACT_SHELL_BINDINGS } from './renderers/react/shell-bindings.ts';
 import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
   AppCatalogEntry,
@@ -324,6 +326,14 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     }),
     modelGraph,
     modelRealizations: collectRealizationCatalog(resourcesRoot ?? REPO_ROOT).items.map((i) => i.realization),
+    // 布局矩阵同样只在这里读盘：外壳清单与「绑定是否已按轨道切格」都取自绑定登记，
+    // 页面模块因此拿到的是可序列化结论，不必自己读文件。
+    layoutCarriage: buildLayoutCarriage(
+      Object.values(REACT_SHELL_BINDINGS).map((binding) => ({
+        shellId: binding.layoutId,
+        ready: binding.consumesContentTracks === true,
+      })),
+    ),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,

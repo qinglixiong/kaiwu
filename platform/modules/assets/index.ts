@@ -144,6 +144,14 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
           target: { routeId: 'assets.catalog', params: { view: 'overview' } },
         },
         {
+          id: 'assets.layout',
+          kind: 'page',
+          labelKey: '布局',
+          iconId: 'chart-column',
+          order: 14,
+          target: { routeId: 'assets.catalog', params: { view: 'layout' } },
+        },
+        {
           id: 'assets.models',
           kind: 'page',
           labelKey: '运行与配置',

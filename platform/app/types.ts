@@ -9,6 +9,7 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
+import type { LayoutCarriage } from './layout-carriage.ts';
 import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;
@@ -198,6 +199,8 @@ export interface AppContext {
   /** 全量模型图与共址实现声明：上下文装配处一次读盘，页面模块只消费纯数据（保持浏览器包零 node 依赖）。 */
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
+  /** 布局维度矩阵：外壳能否装下某套分区的三态结论，装配处一次算出，页面只画。 */
+  layoutCarriage?: LayoutCarriage;
   /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
   categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];

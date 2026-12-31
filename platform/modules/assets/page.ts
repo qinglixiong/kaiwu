@@ -11,6 +11,8 @@ import type { ModelGraph } from '../../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../../public/contracts/model-system/src/index.ts';
 import { renderRuntimeConfigView } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
+import { LayoutsView } from './layouts-view.ts';
+import type { LayoutCarriage } from '../../app/layout-carriage.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/model/projection.ts';
@@ -44,6 +46,7 @@ export type AssetPageKind =
   | 'library'
   | 'journey'
   | 'models'
+  | 'layout'
   | 'not-found';
 
 export interface AssetsData {
@@ -66,6 +69,8 @@ export interface AssetsData {
   /** 模型工作台当前选中规范的 ContextSlice 简报 Markdown（服务端装载时按真实模型图预计算）。 */
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
+  /** 布局维度矩阵：装配处已算好并提供，视图只画。 */
+  layoutCarriage?: LayoutCarriage;
 }
 
 interface Selection {
@@ -266,6 +271,7 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
   }
   if (params['view'] === 'journey') return { kind: 'journey', title: '资产中心 · 开发主线', hint: '', category: null };
   if (params['view'] === 'models') return { kind: 'models', title: '资产中心 · 运行与配置', hint: '', category: null };
+  if (params['view'] === 'layout') return { kind: 'layout', title: '资产中心 · 布局', hint: '', category: null };
   if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
   if (params['view'] === 'library') return { kind: 'library', title: '资产中心 · 模板库', hint: '', category: null };
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
@@ -343,6 +349,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       liveModelOverview: ctx.liveModelOverview,
       ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
       ...(ctx.modelRealizations ? { modelRealizations: ctx.modelRealizations } : {}),
+      ...(ctx.layoutCarriage ? { layoutCarriage: ctx.layoutCarriage } : {}),
     };
   },
   view(data: AssetsData): React.ReactNode {
@@ -374,6 +381,9 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
       case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params);
+      case 'layout': return data.layoutCarriage
+        ? h(LayoutsView, { shellIds: data.layoutCarriage.shellIds, rows: data.layoutCarriage.rows })
+        : renderNotFound('布局矩阵不可用', '装配处没有提供布局矩阵。');
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'library': return renderTemplateLibrary(
         projection, data.showcase, data.templateInstances, data.templateErrors, catalogHref, params,

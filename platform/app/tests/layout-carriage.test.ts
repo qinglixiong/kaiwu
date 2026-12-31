@@ -4,9 +4,9 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutCarriageMatrix } from '../layout-matrix.ts';
-import { layoutTracks, pageLayoutById } from '../../../public/contracts/page-layout/src/index.ts';
-import { DEFAULT_FRONTEND_DIR } from '../../../app/icons.ts';
+import { layoutCarriageMatrix } from '../layout-carriage.ts';
+import { layoutTracks, pageLayoutById } from '../../public/contracts/page-layout/src/index.ts';
+import { DEFAULT_FRONTEND_DIR } from '../icons.ts';
 
 const matrix = layoutCarriageMatrix(['console', 'topnav'], DEFAULT_FRONTEND_DIR, { console: true, topnav: false });
 const row = (id: string) => {
