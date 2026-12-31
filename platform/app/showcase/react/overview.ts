@@ -10,7 +10,9 @@ import type { CascadeOption } from '../../../frontend/components/cascade-nav/ind
 import type { AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS, slotAnchorSelector } from '../../../public/contracts/shell-slots/src/index.ts';
 import { allowsEntitlement } from '../../../public/contracts/template-instance/src/index.ts';
-import type { TemplateCoordinates, TemplateEnd, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
+import { PAGE_LAYOUT_IDS } from '../../../public/contracts/page-layout/src/index.ts';
+import type { TemplateCoordinates, TemplateEnd, TemplatePageLayout, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
+import { LAYOUT_LABELS } from '../../layout-carriage.ts';
 import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
 import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding, ThemeToken } from '../model/projection.ts';
@@ -100,8 +102,8 @@ export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHre
 
 /* ---------------- 总览：真实外壳骨架上的分层可视化 ---------------- */
 
-type OverviewLayer = 'theme' | 'slot' | 'shell' | 'page-template' | 'block' | 'component' | 'contract';
-type TopFacetId = 'layout' | 'slot' | 'theme' | 'page-template' | 'block' | 'component' | 'contract';
+type OverviewLayer = 'app' | 'theme' | 'slot' | 'shell' | 'page-template' | 'block' | 'component' | 'contract';
+type TopFacetId = 'app' | 'layout' | 'slot' | 'theme' | 'page-template' | 'block' | 'component' | 'contract';
 
 interface TopFacetDef {
   id: TopFacetId;
@@ -116,6 +118,7 @@ interface TopFacetDef {
  * 区块库暂不作一级入口：平台还没有 blocks/ 资产与首个真实区块，一级入口只会是空壳。
  */
 const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
+  { id: 'app', label: '应用', layer: 'app', subTabsKey: 'ov-item' },
   { id: 'layout', label: '应用外壳', layer: 'shell', subTabsKey: 'ov-shell' },
   { id: 'slot', label: '槽位', layer: 'slot', subTabsKey: 'ov-item' },
   { id: 'page-template', label: '模板库', layer: 'page-template', subTabsKey: 'ov-item' },
@@ -422,6 +425,27 @@ function renderPlannedInspector(title: string, items: readonly string[], section
     h('div', { className: 'aw-ov-region-list' }, list)));
 }
 
+interface AppDimension {
+  key: string;
+  ariaLabel: string;
+  items: readonly { id: string; label: string }[];
+  value: string;
+}
+
+/** 「应用」一级的右侧检查器：把当前应用在五个封闭维度上的当前值与可换数量摊开，切换只改一维。 */
+function renderAppInspector(dimensions: readonly AppDimension[]): React.ReactElement {
+  const list = dimensions.map((dim) => h('div', { key: dim.key, className: 'aw-ov-region-item', 'data-aw-ov-dim': dim.key },
+    h('span', { className: 'aw-ov-region-item-head' },
+      h('strong', null, dim.ariaLabel),
+      h('em', null, `${dim.items.length} 可换`)),
+    h('span', { className: 'aw-ov-insp-sub' }, `当前 ${dim.items.find((item) => item.id === dim.value)?.label ?? dim.value}`)));
+  return inspector('应用维度', h(React.Fragment, null,
+    h('header', { className: 'aw-ov-insp-head' },
+      h('div', null, h('strong', null, '应用'), h('span', { className: 'aw-ov-insp-sub' }, '五个封闭维度的当前值'))),
+    h('p', { className: 'aw-ov-shell-desc' }, '切换只改这一维，其余维度保持当前值；换整个应用去模板库。'),
+    ...list));
+}
+
 function renderComponentInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const items = projection.components.map((component) => {
     const view = showcase.find((item) => item.asset === component.id);
@@ -529,6 +553,7 @@ function facetItems(
     case 'block': return PLANNED_BLOCKS.map((id) => ({ id, label: id }));
     case 'component': return projection.components.map((component) => ({ id: component.id, label: component.title }));
     case 'contract': return projection.contracts.map((contract) => ({ id: contract.id, label: contract.schemaId ?? contract.id }));
+    case 'app': return [];
   }
 }
 
@@ -582,6 +607,7 @@ export function renderOverview(
   if (params.theme) coordinatesPatch.themeMode = params.theme as TemplateThemeMode;
   if (params.end) coordinatesPatch.ends = [params.end as TemplateEnd];
   if (params.page) coordinatesPatch.pageTemplate = params.page;
+  if (params.pageLayout) coordinatesPatch.pageLayout = params.pageLayout as TemplatePageLayout;
   // 未从模板库选中实例时，预览区展示平台活样例；只有显式选中某套实例才载入其实例坐标与案例内容变量。
   const templateView = params.instance === undefined || params.instance === ''
     ? { ok: true, errors: [] as readonly string[], coordinates: undefined, instance: undefined, caseItem: undefined }
@@ -637,6 +663,7 @@ export function renderOverview(
   const endId = initialEnd?.id ?? 'desktop';
   const subItems: { id: string; label: string }[] = (() => {
     switch (activeTop.id) {
+      case 'app': return [];
       case 'layout': return projection.shells.map((item) => ({ id: item.id, label: item.title }));
       case 'slot': return [{ id: '__all', label: '全部槽位' }, ...facetItems('slot', projection, shell, themes, endId)];
       case 'theme': return facetItems('theme', projection, shell, themes, endId);
@@ -652,6 +679,22 @@ export function renderOverview(
     }
   })();
 
+  const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
+  const pageLayoutId: TemplatePageLayout = templateView.coordinates?.pageLayout
+    ?? (params.pageLayout as TemplatePageLayout | undefined)
+    ?? 'single';
+  const pageTemplateId = templateView.coordinates?.pageTemplate ?? params.page ?? (projection.pageTemplates[0]?.id ?? '');
+  /**
+   * 「应用」一级的维度条：五个封闭维度各是一组候选，当前值即该应用已应用的那一项。
+   * 候选只从平台声明派生（外壳投影 / 页面形态投影 / 分区契约 / 主题族 / 主题自带明暗），实例不能扩充维度。
+   */
+  const appDimensions: readonly AppDimension[] = [
+    { key: 'ov-dim-shell', ariaLabel: '应用外壳', items: projection.shells.map((item) => ({ id: item.id, label: item.title })), value: shell.id },
+    { key: 'ov-dim-page', ariaLabel: '页面分区', items: PAGE_LAYOUT_IDS.map((id) => ({ id, label: LAYOUT_LABELS[id] })), value: pageLayoutId },
+    { key: 'ov-dim-template', ariaLabel: '页面形态', items: projection.pageTemplates.map((item) => ({ id: item.id, label: item.title })), value: pageTemplateId },
+    { key: 'ov-dim-theme', ariaLabel: '主题族', items: projection.themes.map((item) => ({ id: item.id, label: item.title })), value: themeFamily },
+    { key: 'ov-dim-mode', ariaLabel: '明暗', items: themeItems, value: theme },
+  ];
   const controls = h('div', { className: 'aw-ov-controls', 'data-aw-ov-controls': '' },
     h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '0' },
       h(ReactTabs, {
@@ -673,7 +716,18 @@ export function renderOverview(
           document.dispatchEvent(new CustomEvent('kw:ov-open-library'));
         },
       }, '模板库')),
-    h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '' },
+    activeTop.id === 'app'
+      ? h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '', 'data-aw-ov-dims': '' },
+          ...appDimensions.map((dim) => h(ReactTabs, {
+            key: dim.key,
+            level: 'secondary', tabsKey: dim.key, items: dim.items, value: dim.value,
+            ariaLabel: dim.ariaLabel, inline: true, disablePicker: true,
+            onChange: (value: string): void => {
+              if (typeof document === 'undefined') return;
+              document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: dim.key, value } }));
+            },
+          })))
+      : h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '' },
       h(ReactTabs, {
         level: 'secondary', tabsKey: activeTop.id === 'theme' ? 'ov-theme-family' : activeTop.subTabsKey,
         items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
@@ -685,7 +739,6 @@ export function renderOverview(
         },
       })));
 
-  const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
   const deviceIcons: Readonly<Record<string, string>> = Object.freeze({
     desktop: 'M3 4h18v11H3zM8 19h8M12 15v4',
     tablet: 'M6 3h12v18H6zM11 18h2',
@@ -745,7 +798,9 @@ export function renderOverview(
     : h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
         h('div', { className: 'kw-empty' }, h('p', null, catalog ? '这套外壳还没有登记可运行的活样例故事。' : '没有找到这套外壳的活样例。')));
 
-  const extras = layer === 'theme'
+  const extras = layer === 'app'
+    ? renderAppInspector(appDimensions)
+    : layer === 'theme'
     ? renderThemeInspector(projection, themeFamily, catalogHref)
     : layer === 'slot'
       ? renderSlotInspector(placements, summary, effectiveRegion, catalogHref, item)
@@ -767,7 +822,7 @@ export function renderOverview(
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
     'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-insp': insp, 'data-aw-ov-theme': theme,
-    'data-aw-ov-theme-family': themeFamily, 'aria-label': '资产总览',
+    'data-aw-ov-theme-family': themeFamily, 'data-aw-ov-page-layout': pageLayoutId, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
