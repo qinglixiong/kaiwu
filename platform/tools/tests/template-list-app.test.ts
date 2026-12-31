@@ -82,7 +82,7 @@ test('列表页模板：资产总览投影读取声明（区域/状态/多端/�
       assert.equal(css.status, 200);
       assert.match(css.headers.get('content-type') ?? '', /text\/css/);
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

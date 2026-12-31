@@ -161,7 +161,7 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       const assets = await (await fetch(base + '/api/page?route=assets.catalog')).json() as { html: string };
       assert.ok(assets.html.includes('console'));
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   });
 });
@@ -240,7 +240,7 @@ test('统一应用 Studio：从需求生成带技术规划的草稿，显式批�
       assert.equal(ctx.counts.pendingStudioDrafts, 0);
       assert.equal(ctx.workspace.projects, 1);
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   });
 });
@@ -373,7 +373,7 @@ test('统一应用 Studio：AI 技术主控可提交定制规划，校验后替�
       assert.ok(contextFile.entries.some((entry) => entry.id === 'task-slice-3'), '定制规划的里程碑应写入项目上下文');
       assert.ok(contextFile.acceptance.some((item) => item.id === 'acc-slice-3'));
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   });
 });
@@ -449,7 +449,7 @@ test('统一应用路径路由：一个路由一个目录，三种形态共用�
       const missing = await fetch(base + '/no/such/route/');
       assert.equal(missing.status, 404, '未知路径明确 404，不静默回落到首页');
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   });
 });
@@ -494,7 +494,7 @@ test('统一应用可按项目切换布局：topnav 主导航落顶栏且无侧�
       const badHtml = await bad.text();
       assert.ok(badHtml.includes('不支持的布局') && badHtml.includes('console') && badHtml.includes('topnav'));
     } finally {
-      await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+      await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }
   });
 });

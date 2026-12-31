@@ -84,7 +84,7 @@ test('统一应用 HTTP 导航接口：页面切换返回导航片段，深链�
     assert.ok(/data-nav="nav\.workbench"[^>]*aria-current="page"/.test(globalNav.primaryHtml));
     assert.equal(globalNav.breadcrumbHtml, '', '主导航页面不输出内容区面包屑');
   } finally {
-    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
