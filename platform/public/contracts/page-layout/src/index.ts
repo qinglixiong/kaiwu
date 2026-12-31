@@ -21,7 +21,6 @@ export const PAGE_LAYOUT_REQUIREMENTS = [
   'second-column',
   'independent-scrolling',
   'floating-layer',
-  'collapsible-region',
 ] as const;
 export type PageLayoutRequirement = (typeof PAGE_LAYOUT_REQUIREMENTS)[number];
 
@@ -299,4 +298,58 @@ export function checkLayoutCompatibility(layout: PageLayoutDeclaration, shell: L
 
 export function pageLayoutById(id: PageLayoutId): PageLayoutDeclaration {
   return PAGE_LAYOUT_DECLARATIONS[id];
+}
+
+/**
+ * 外壳对布局承载要求的答复契约（kaiwu.page-layout-answer/1）：
+ * 答复是外壳侧的一份数据，字段与词表归本契约，外壳实现不持有第二份类型。
+ */
+export const SHELL_LAYOUT_ANSWER_SCHEMA_ID = 'kaiwu.page-layout-answer/1' as const;
+
+export interface ShellLayoutCapabilityAnswer {
+  requirement: PageLayoutRequirement;
+  /** 结构依据：必须引用该外壳真实声明的区域 id（如 content / overlay），用于机器复核答复不凭空许诺。 */
+  basis: string;
+}
+
+export interface ShellLayoutAnswer {
+  schema: 'kaiwu.page-layout-answer/1';
+  shell: string;
+  answers: readonly ShellLayoutCapabilityAnswer[];
+}
+
+/** 答复自检：外壳标识合法、答复不为空、要求不重复且都在平台词表内、每条附结构依据。 */
+export function validateShellLayoutAnswer(value: unknown): PageLayoutValidationResult {
+  const errors: string[] = [];
+  if (!isRecord(value)) return { ok: false, errors: ['外壳答复必须是对象'] };
+  if (value.schema !== SHELL_LAYOUT_ANSWER_SCHEMA_ID) errors.push(`schema 必须是 ${SHELL_LAYOUT_ANSWER_SCHEMA_ID}`);
+  if (typeof value.shell !== 'string' || !SLUG.test(value.shell)) errors.push('shell 必须是 kebab-case 标识');
+  if (!Array.isArray(value.answers) || value.answers.length === 0) {
+    errors.push('answers 必须非空');
+    return { ok: errors.length === 0, errors };
+  }
+  const seen = new Set<string>();
+  for (const [index, answer] of value.answers.entries()) {
+    const at = `answers[${index}]`;
+    if (!isRecord(answer)) { errors.push(`${at} 必须是对象`); continue; }
+    if (!(PAGE_LAYOUT_REQUIREMENTS as readonly unknown[]).includes(answer.requirement)) {
+      errors.push(`${at}.requirement 含未知承载要求「${String(answer.requirement)}」`);
+    } else if (seen.has(answer.requirement as string)) {
+      errors.push(`${at}.requirement「${String(answer.requirement)}」重复答复`);
+    } else {
+      seen.add(answer.requirement as string);
+    }
+    if (typeof answer.basis !== 'string' || !SLUG.test(answer.basis)) errors.push(`${at}.basis 必须是外壳区域 id`);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+/** 答复提供了哪些承载要求；判定只看这一份投影，不读外壳实现。 */
+export function shellProvides(answer: ShellLayoutAnswer): readonly PageLayoutRequirement[] {
+  return answer.answers.map((item) => item.requirement);
+}
+
+/** 按某套外壳的答复判定它能否承载该布局；缺失即拒绝，不静默降级。 */
+export function checkShellLayoutAnswer(answer: ShellLayoutAnswer, layout: PageLayoutDeclaration): LayoutCompatibilityResult {
+  return checkLayoutCompatibility(layout, { provided: shellProvides(answer) });
 }

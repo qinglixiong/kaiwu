@@ -1,0 +1,9 @@
+{
+  "schema": "kaiwu.page-layout-answer/1",
+  "shell": "topnav",
+  "answers": [
+    { "requirement": "second-column", "basis": "content" },
+    { "requirement": "independent-scrolling", "basis": "content" },
+    { "requirement": "floating-layer", "basis": "overlay" }
+  ]
+}
