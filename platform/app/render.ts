@@ -230,6 +230,16 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-region-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--kw-s-space-half)}
 .aw-ov-region-hot.is-region-dim{opacity:.38;border-color:var(--kw-s-color-border-l2);background:transparent}
 .aw-ov-region-hot.is-region-dim .aw-ov-region-tag{opacity:.4}
+.aw-ov-label-wires{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:58;overflow:visible}
+.aw-ov-label-wire-g{transition:opacity .16s ease}
+.aw-ov-label-wire-g.is-dim{opacity:.14}
+.aw-ov-label-wire{fill:none;stroke:var(--kw-s-color-brand-fill);stroke-width:1.25;stroke-linecap:round;opacity:.6}
+.aw-ov-label-wire-draw{stroke-dasharray:1;animation:aw-ov-wire-grow .4s cubic-bezier(.22,1,.36,1) both}
+.aw-ov-label-wire-g.is-active .aw-ov-label-wire{stroke-width:2.2;opacity:1}
+.aw-ov-label-wire-flow{fill:none;stroke:#ffffff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.05 .95;animation:aw-ov-wire-flow 1.4s linear infinite}
+.aw-ov-label-wire-dot{fill:var(--kw-s-color-brand-fill);stroke:#ffffff;stroke-width:1.2}
+@keyframes aw-ov-wire-grow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes aw-ov-wire-flow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .aw-ov-slot-layer{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5}
 .aw-ov-slot-box{position:absolute;box-sizing:border-box;border:1.5px solid var(--kw-s-color-brand-fill);border-radius:var(--kw-s-radius-small);background:color-mix(in srgb,var(--kw-s-color-brand-fill) 5%,transparent);pointer-events:auto;cursor:pointer;transition:opacity .16s ease, background .16s ease, border-width .1s ease;animation:aw-ov-box-in .22s ease-out both}
 .aw-ov-slot-box.is-degraded{border-style:dashed;border-color:var(--kw-s-color-state-warning);background:color-mix(in srgb,var(--kw-s-color-brand-fill) 3%,transparent)}

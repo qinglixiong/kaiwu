@@ -207,6 +207,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
   const [selectedRegionUi, setSelectedRegionUi] = React.useState('');
   const [slotBoxes, setSlotBoxes] = React.useState<Array<{ id: string; label: string; index: number; degraded: boolean; x: number; y: number; w: number; h: number }>>([]);
   const [hoveredSlotId, setHoveredSlotId] = React.useState<string | null>(null);
+  const [labelWires, setLabelWires] = React.useState<Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>>([]);
   const rootRef = React.useRef<HTMLElement | null>(null);
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
   const scaleRef = React.useRef(1);
@@ -510,6 +511,37 @@ export function AssetOverviewHost(): React.ReactElement | null {
   }, [hoveredSlotId, slotBoxes]);
 
   React.useEffect(() => {
+    if (selectedRegionUi === '' || slotBoxes.length === 0) { setLabelWires([]); return; }
+    let raf = 0;
+    let alive = true;
+    const measure = (): void => {
+      if (!alive) return;
+      if (!document.hidden) {
+        const next: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
+        for (const item of slotBoxes) {
+          const badge = document.querySelector(`[data-ov-slot-box="${CSS.escape(item.id)}"] .aw-ov-slot-badge`);
+          const num = document.querySelector(`[data-ov-slot-item="${CSS.escape(item.id)}"] .aw-ov-slot-num`);
+          if (badge === null || num === null) continue;
+          const br = badge.getBoundingClientRect();
+          const nr = num.getBoundingClientRect();
+          if (br.width < 2 || nr.width < 2) continue;
+          const numLeft = (nr.left + nr.width / 2) < (br.left + br.width / 2);
+          const x1 = numLeft ? br.left : br.right;
+          const x2 = numLeft ? nr.right : nr.left;
+          next.push({ id: item.id, x1, y1: br.top + br.height / 2, x2, y2: nr.top + nr.height / 2 });
+        }
+        setLabelWires((prev) => (prev.length === next.length && next.every((n, i) => {
+          const p = prev[i];
+          return p !== undefined && p.id === n.id && Math.abs(p.x1 - n.x1) < 0.5 && Math.abs(p.y1 - n.y1) < 0.5 && Math.abs(p.x2 - n.x2) < 0.5 && Math.abs(p.y2 - n.y2) < 0.5;
+        }) ? prev : next));
+      }
+      raf = window.requestAnimationFrame(measure);
+    };
+    raf = window.requestAnimationFrame(measure);
+    return () => { alive = false; window.cancelAnimationFrame(raf); };
+  }, [selectedRegionUi, slotBoxes]);
+
+  React.useEffect(() => {
     const onOver = (event: Event): void => {
       const target = event.target instanceof Element ? event.target : null;
       const card = target?.closest('[data-ov-slot-item]');
@@ -567,6 +599,25 @@ export function AssetOverviewHost(): React.ReactElement | null {
       }, React.createElement('span', { className: 'aw-ov-slot-badge' }, String(item.index)));
     });
     nodes.push(createPortal(React.createElement('div', { className: 'aw-ov-slot-layer' }, boxes), overlayTarget));
+  }
+  if (labelWires.length > 0 && typeof document !== 'undefined') {
+    const groups = labelWires.map((link) => {
+      const { x1, y1, x2, y2 } = link;
+      const dir = x2 >= x1 ? 1 : -1;
+      const dx = Math.max(40, Math.abs(x2 - x1) * 0.48);
+      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dir * dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dir * dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      const active = hoveredSlotId !== null && hoveredSlotId === link.id;
+      const gCls = hoveredSlotId !== null ? (active ? 'aw-ov-label-wire-g is-active' : 'aw-ov-label-wire-g is-dim') : 'aw-ov-label-wire-g';
+      return React.createElement('g', { key: link.id, className: gCls },
+        React.createElement('path', { className: hoveredSlotId === null ? 'aw-ov-label-wire aw-ov-label-wire-draw' : 'aw-ov-label-wire', d, pathLength: 1 }),
+        active ? React.createElement('path', { className: 'aw-ov-label-wire-flow', d, pathLength: 1 }) : null,
+        React.createElement('circle', { className: 'aw-ov-label-wire-dot', cx: x1, cy: y1, r: 2.5 }),
+        React.createElement('circle', { className: 'aw-ov-label-wire-dot', cx: x2, cy: y2, r: 2.8 }));
+    });
+    nodes.push(createPortal(
+      React.createElement('svg', { className: 'aw-ov-label-wires', 'aria-hidden': 'true', key: `lw-${selectedRegionUi}` }, groups),
+      document.body,
+    ));
   }
   return React.createElement(React.Fragment, null, nodes) as unknown as React.ReactElement;
 }
