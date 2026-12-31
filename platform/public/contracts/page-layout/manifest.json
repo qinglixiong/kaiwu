@@ -15,7 +15,10 @@
     "visibleRegions / regionScroll / checkLayoutCompatibility",
     "kaiwu.page-layout-answer/1",
     "ShellLayoutAnswer / ShellLayoutCapabilityAnswer",
-    "validateShellLayoutAnswer / shellProvides / checkShellLayoutAnswer"
+    "validateShellLayoutAnswer / shellProvides / checkShellLayoutAnswer",
+    "kaiwu.page-layout-usage/1",
+    "PageLayoutUsage / PageInsertion / PageLayoutUsageCheck",
+    "validatePageLayoutUsage / checkPageLayoutUsage"
   ],
   "dependencies": ["shell-slots/1"],
   "thirdPartyDependencies": []

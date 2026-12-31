@@ -7,12 +7,14 @@ import {
   PAGE_LAYOUT_DECLARATIONS,
   PAGE_LAYOUT_IDS,
   checkLayoutCompatibility,
+  checkPageLayoutUsage,
   checkShellLayoutAnswer,
   pageLayoutById,
   regionScroll,
   shellProvides,
   validateDeclaredPageLayouts,
   validatePageLayoutDeclaration,
+  validatePageLayoutUsage,
   validateShellLayoutAnswer,
   visibleRegions,
 } from '../src/index.ts';
@@ -141,4 +143,49 @@ test('答复校验：未知要求、重复答复、非区域 id 依据都拒绝'
   const badBasis = validateShellLayoutAnswer({ ...base, answers: [{ requirement: 'second-column', basis: '左边那条' }] });
   assert.equal(badBasis.ok, false);
   assert.ok(badBasis.errors.some((error) => error.includes('basis 必须是外壳区域 id')));
+});
+
+test('页面用插入点说话：单栏接住内容与页级操作，主间接住上下文详情', () => {
+  const single = pageLayoutById('single');
+  assert.deepEqual(
+    checkPageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'primary-content', kind: 'content' }, { point: 'page-actions', kind: 'actions' }] }, single),
+    { ok: true, code: null, errors: [] },
+  );
+
+  const split = pageLayoutById('split-detail');
+  assert.deepEqual(
+    checkPageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-detail', layout: 'split-detail', insertions: [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }] }, split),
+    { ok: true, code: null, errors: [] },
+  );
+});
+
+test('同一份页面声明换分区仍成立：声明里没有外壳名，也没有像素', () => {
+  const usage = { schema: 'kaiwu.page-layout-usage/1' as const, page: 'order-detail', layout: 'split-detail' as const, insertions: [{ point: 'primary-content', kind: 'content' as const }] };
+  for (const id of PAGE_LAYOUT_IDS) {
+    const result = checkPageLayoutUsage({ ...usage, layout: id }, pageLayoutById(id));
+    assert.equal(result.ok, true, `${id} 下页面声明应当成立：${result.errors.join('；')}`);
+  }
+});
+
+test('插入点不存在、形态不被接受、缺内容形态三种拒绝各有稳定诊断码', () => {
+  const single = pageLayoutById('single');
+
+  const unknown = checkPageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'contextual-detail', kind: 'content' }] }, single);
+  assert.equal(unknown.code, 'unknown-insertion-point');
+  assert.ok(unknown.errors.some((error) => error.includes('不在分区「single」提供的插入点内')));
+
+  const rejected = checkPageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'page-actions', kind: 'content' }] }, single);
+  assert.equal(rejected.code, 'unaccepted-content-kind');
+  assert.ok(rejected.errors.some((error) => error.includes('不接受内容形态「content」')));
+
+  const noContent = checkPageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'page-actions', kind: 'actions' }] }, single);
+  assert.equal(noContent.code, 'missing-content-insertion');
+});
+
+test('页面使用声明自检：未知分区、重复插入点、未知形态都拒绝', () => {
+  assert.equal(validatePageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'masonry', insertions: [{ point: 'primary-content', kind: 'content' }] }).ok, false);
+  const duplicated = validatePageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'primary-content', kind: 'content' }, { point: 'primary-content', kind: 'content' }] });
+  assert.ok(duplicated.errors.some((error) => error.includes('重复声明')));
+  const badKind = validatePageLayoutUsage({ schema: 'kaiwu.page-layout-usage/1', page: 'order-list', layout: 'single', insertions: [{ point: 'primary-content', kind: 'video' }] });
+  assert.ok(badKind.errors.some((error) => error.includes('不在平台内容形态内')));
 });

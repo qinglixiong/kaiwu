@@ -353,3 +353,83 @@ export function shellProvides(answer: ShellLayoutAnswer): readonly PageLayoutReq
 export function checkShellLayoutAnswer(answer: ShellLayoutAnswer, layout: PageLayoutDeclaration): LayoutCompatibilityResult {
   return checkLayoutCompatibility(layout, { provided: shellProvides(answer) });
 }
+
+/**
+ * 页面使用布局的声明（kaiwu.page-layout-usage/1）：
+ * 页面只说「我用哪套分区、把内容放进哪个插入点、放的是什么形态」，
+ * 不说外壳、不说槽位名、不说像素——换外壳时这份声明一个字都不用改。
+ */
+export const PAGE_LAYOUT_USAGE_SCHEMA_ID = 'kaiwu.page-layout-usage/1' as const;
+
+export interface PageInsertion {
+  /** 插入点 id，必须由所选分区声明提供。 */
+  point: string;
+  kind: InsertionContentKind;
+}
+
+export interface PageLayoutUsage {
+  schema: 'kaiwu.page-layout-usage/1';
+  page: string;
+  layout: PageLayoutId;
+  /** 页面实际装配点；至少一条，且同一个插入点不得重复声明。 */
+  insertions: readonly PageInsertion[];
+}
+
+export interface PageLayoutUsageCheck {
+  ok: boolean;
+  /** 稳定诊断码，供装配器阻断时复用。 */
+  code: 'unknown-insertion-point' | 'unaccepted-content-kind' | 'missing-content-insertion' | null;
+  errors: readonly string[];
+}
+
+/** 声明自检：形状与词表；与布局的对应关系交给 checkPageLayoutUsage。 */
+export function validatePageLayoutUsage(value: unknown): PageLayoutValidationResult {
+  const errors: string[] = [];
+  if (!isRecord(value)) return { ok: false, errors: ['页面使用声明必须是对象'] };
+  if (value.schema !== PAGE_LAYOUT_USAGE_SCHEMA_ID) errors.push(`schema 必须是 ${PAGE_LAYOUT_USAGE_SCHEMA_ID}`);
+  if (typeof value.page !== 'string' || !SLUG.test(value.page)) errors.push('page 必须是 kebab-case 标识');
+  if (typeof value.layout !== 'string' || !(PAGE_LAYOUT_IDS as readonly string[]).includes(value.layout)) {
+    errors.push(`layout「${String(value.layout)}」不在平台页面分区枚举内`);
+  }
+  if (!Array.isArray(value.insertions) || value.insertions.length === 0) {
+    errors.push('insertions 必须非空');
+    return { ok: errors.length === 0, errors };
+  }
+  const seen = new Set<string>();
+  for (const [index, insertion] of value.insertions.entries()) {
+    const at = `insertions[${index}]`;
+    if (!isRecord(insertion)) { errors.push(`${at} 必须是对象`); continue; }
+    if (typeof insertion.point !== 'string' || !SLUG.test(insertion.point)) errors.push(`${at}.point 必须是 kebab-case 标识`);
+    else if (seen.has(insertion.point)) errors.push(`${at}.point「${insertion.point}」重复声明`);
+    else seen.add(insertion.point);
+    if (!(INSERTION_CONTENT_KINDS as readonly unknown[]).includes(insertion.kind)) errors.push(`${at}.kind 不在平台内容形态内`);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+/** 页面声明是否被该分区接住：插入点必须存在、形态必须被该点接受、至少有一条内容形态。 */
+export function checkPageLayoutUsage(usage: PageLayoutUsage, layout: PageLayoutDeclaration): PageLayoutUsageCheck {
+  const points = new Map(layout.insertionPoints.map((point) => [point.id, point]));
+  const errors: string[] = [];
+  let code: PageLayoutUsageCheck['code'] = null;
+
+  for (const insertion of usage.insertions) {
+    const point = points.get(insertion.point);
+    if (!point) {
+      errors.push(`插入点「${insertion.point}」不在分区「${layout.id}」提供的插入点内`);
+      code = code ?? 'unknown-insertion-point';
+      continue;
+    }
+    if (!point.accepts.includes(insertion.kind)) {
+      errors.push(`插入点「${insertion.point}」不接受内容形态「${insertion.kind}」（接受：${point.accepts.join('、')}）`);
+      code = code ?? 'unaccepted-content-kind';
+    }
+  }
+
+  if (!usage.insertions.some((insertion) => insertion.kind === 'content')) {
+    errors.push(`分区「${layout.id}」下页面必须至少声明一条 content 形态，否则内容区无处承载`);
+    code = code ?? 'missing-content-insertion';
+  }
+
+  return { ok: errors.length === 0, code, errors };
+}
