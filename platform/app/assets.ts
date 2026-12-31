@@ -26,6 +26,8 @@ const STYLESHEETS: readonly StylesheetEntry[] = Object.freeze([
   { url: '/assets/texture.css', file: 'tokens/cockpit-tokens/appearance/texture.css' },
   { url: '/assets/shell-geometry.css', file: 'tokens/cockpit-tokens/appearance/shell-geometry.generated.css' },
   { url: '/assets/theme.css', file: 'themes/cockpit-theme/appearance/theme.css' },
+  { url: '/assets/theme-paper.css', file: 'themes/paper-theme/appearance/theme.css' },
+  { url: '/assets/theme-indigo.css', file: 'themes/indigo-theme/appearance/theme.css' },
   { url: '/assets/surface.css', file: 'primitives/base-primitives/appearance/surface.css' },
   { url: '/assets/base-button.css', file: 'primitives/base-primitives/appearance/button.css' },
   { url: '/assets/button.css', file: 'components/button/appearance/look.css' },

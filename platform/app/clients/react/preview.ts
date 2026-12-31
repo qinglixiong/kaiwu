@@ -21,6 +21,8 @@ interface PreviewTopAction {
 interface PreviewPayload {
   layout: 'console' | 'topnav';
   theme: string;
+  /** 主题族；每套主题自带浅深模式，data-theme 由主题族与当前明暗派生。 */
+  themeFamily?: string;
   model: Record<string, unknown>;
   topActions: PreviewTopAction[];
   iconNames: Record<string, string>;
@@ -29,7 +31,10 @@ interface PreviewPayload {
   overlayMarkup: string;
 }
 
-const DARK = 'cockpit-dark';
+/** 主题族 → data-theme 属性：与服务端预览文档同一派生规则，不硬编码单一主题。 */
+function themeAttributeOf(family: string, dark: boolean): string {
+  return `${family.replace(/-theme$/, '')}${dark ? '-dark' : ''}`;
+}
 
 declare global {
   interface Window {
@@ -62,13 +67,12 @@ function themeActions(actions: readonly PreviewTopAction[], dark: boolean): Prev
     : action);
 }
 
-function applyTheme(dark: boolean): void {
-  document.documentElement.dataset.theme = dark ? DARK : 'cockpit';
-}
-
 function Preview({ payload }: { payload: PreviewPayload }): React.ReactElement {
-  const [dark, setDark] = React.useState(payload.theme === DARK);
-  React.useEffect(() => { applyTheme(dark); }, [dark]);
+  const family = payload.themeFamily ?? 'cockpit-theme';
+  const [dark, setDark] = React.useState(payload.theme.endsWith('-dark'));
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = themeAttributeOf(family, dark);
+  }, [family, dark]);
   React.useEffect(() => {
     const onClick = (event: Event): void => {
       const target = event.target instanceof Element ? event.target.closest('[data-top-action="theme"]') : null;

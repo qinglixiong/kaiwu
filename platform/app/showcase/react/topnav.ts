@@ -31,11 +31,11 @@ body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-fon
 `;
 
 /** 示例内容区：表面用公共表面原语 .kw-card / .kw-panel，按钮与表格由组件 React 绑定产出，容器类只用 .demo-*。 */
-function demoPage(): React.ReactElement {
+function demoPage(caseValues?: Readonly<Record<string, string>>): React.ReactElement {
   return React.createElement('div', { className: 'demo-stack' },
     React.createElement('header', { className: 'demo-head' },
       React.createElement('div', null,
-        React.createElement('h1', { className: 'demo-title', 'data-kw-slot': 'page-header' }, '概览')),
+        React.createElement('h1', { className: 'demo-title', 'data-kw-slot': 'page-header' }, caseValues?.title ?? '概览')),
       React.createElement(ShellDemoActions, { actions: [
         { icon: 'plus', label: '新建' },
         { icon: 'download', label: '导出', variant: 'plain' },
@@ -152,7 +152,8 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
     const topActions = (model.topActions ?? []).map((action) => action.id === 'theme'
       ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
       : action);
-    const theme = dark ? 'cockpit-dark' : 'cockpit';
+    const family = options.themeFamily ?? 'cockpit-theme';
+    const theme = `${family.replace(/-theme$/, '')}${dark ? '-dark' : ''}`;
     // 状态故事默认展开第一个带子项的分组菜单：分组菜单带展开箭头与状态项，是壳层菜单的完整形态。
     const groupSection = (model.navSections ?? []).find((section) => (section.items ?? []).some((item) => (item.children ?? []).length > 0));
     const firstGroup = groupSection === undefined ? undefined : (groupSection.items ?? []).find((item) => (item.children ?? []).length > 0);
@@ -167,7 +168,7 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
       ...stateProps,
       topActions,
       theme,
-      page: demoPage(),
+      page: demoPage(options.caseValues),
       overlay,
       icon,
     }));
@@ -184,11 +185,12 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
       payload: {
         layout: 'topnav',
         theme,
+        themeFamily: family,
         model: { ...model, ...stateProps },
         topActions,
         iconNames,
         // 预览载荷是 JSON：页面内容以标记形式传，客户端把它包成节点交给外壳。
-        pageMarkup: renderToStaticMarkup(demoPage()),
+        pageMarkup: renderToStaticMarkup(demoPage(options.caseValues)),
         overlayMarkup: renderToStaticMarkup(overlay),
       },
     });

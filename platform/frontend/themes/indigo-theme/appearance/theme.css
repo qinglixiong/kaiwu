@@ -1,0 +1,126 @@
+/* ============================================================
+   indigo 深海皮肤：冷雾白 / 深靛 / 靛蓝强调（明 / 暗两套）
+   只覆写语义颜色令牌；圆角、控件档、图标档属于几何，皮肤不得覆盖。
+   ============================================================ */
+
+/* ---------- indigo-light ---------- */
+[data-theme='indigo'] {
+  --kw-s-color-surface-canvas: #f1f4f9;
+  --kw-s-color-surface-panel: #ffffff;
+  --kw-s-color-surface-raised: #ffffff;
+  --kw-s-color-surface-sunken: #e3e9f4;
+
+  --kw-s-color-brand-fill: #3b5bdb;
+  --kw-s-color-brand-hover: #2f4bc0;
+  --kw-s-color-brand-active: #24399a;
+  --kw-s-color-brand-soft: #eaf0ff;
+  --kw-s-color-brand-soft-hover: #dce6ff;
+  --kw-s-color-label-brand: #3b5bdb;
+  --kw-s-color-border-focus: #3b5bdb;
+  --kw-s-color-border-brand: #3b5bdb;
+  --kw-s-color-label-on-brand: #ffffff;
+
+  --kw-s-color-bg-base: #f7f9fd;
+  --kw-s-color-bg-layer-1: #ffffff;
+  --kw-s-color-bg-layer-2: #fafbfe;
+  --kw-s-color-bg-layer-3: #eef2f9;
+  --kw-s-color-bg-sunken: #e3e9f4;
+  --kw-s-color-bg-hover: rgb(20 36 72 / 5%);
+  --kw-s-color-bg-active: rgb(20 36 72 / 8%);
+  --kw-s-color-bg-selected: #eaf0ff;
+  --kw-s-color-input-fill: #ffffff;
+  --kw-s-color-bubble-fill: #eef2f9;
+
+  --kw-s-color-label-primary: #16233d;
+  --kw-s-color-label-secondary: #43516d;
+  --kw-s-color-label-tertiary: #66748f;
+  --kw-s-color-label-caption: #8b97ae;
+  --kw-s-color-label-disabled: #bcc5d6;
+  --kw-s-color-menu-icon: #66748f;
+
+  --kw-s-color-border-l1: var(--kw-s-border-hairline-1);
+  --kw-s-color-border-l2: var(--kw-s-border-hairline-2);
+  --kw-s-color-border-l3: var(--kw-s-border-hairline-4);
+
+  --kw-s-color-state-danger: #d64550;
+  --kw-s-color-state-danger-hover: #e65b65;
+  --kw-s-color-state-danger-soft: #fdecef;
+  --kw-s-color-state-success: #2b7a62;
+  --kw-s-color-state-success-soft: #e7f5f0;
+  --kw-s-color-state-warning: #946300;
+  --kw-s-color-state-warning-soft: #fdf6e3;
+  --kw-s-color-state-info: #2467b0;
+  --kw-s-color-state-info-soft: #e7f2fc;
+
+  --kw-s-shadow-1: var(--kw-c-shell-elevation-1);
+  --kw-s-shadow-2: var(--kw-c-shell-elevation-2);
+  --kw-s-shadow-3: var(--kw-c-shell-elevation-3);
+
+  --kw-s-color-surface-popover: #ffffff;
+  --kw-s-color-surface-popover-solid: #ffffff;
+  --kw-s-color-menu-fill: #ffffff;
+  --kw-s-color-send-fill: #3b5bdb;
+  --kw-s-color-send-hover: #2f4bc0;
+  --kw-s-color-link: #3b5bdb;
+}
+
+/* ---------- indigo-dark ---------- */
+[data-theme='indigo-dark'] {
+  --kw-s-color-surface-canvas: #0c1322;
+  --kw-s-color-surface-panel: #141e33;
+  --kw-s-color-surface-raised: #1a2740;
+  --kw-s-color-surface-sunken: #080e1a;
+
+  --kw-s-color-brand-fill: #7c9cff;
+  --kw-s-color-brand-hover: #96b1ff;
+  --kw-s-color-brand-active: #b4c8ff;
+  --kw-s-color-brand-soft: #1b2a52;
+  --kw-s-color-brand-soft-hover: #233666;
+  --kw-s-color-label-brand: #a8beff;
+  --kw-s-color-border-focus: #96b1ff;
+  --kw-s-color-border-brand: #7c9cff;
+  --kw-s-color-label-on-brand: #0b1328;
+
+  --kw-s-color-bg-base: #0c1322;
+  --kw-s-color-bg-layer-1: #141e33;
+  --kw-s-color-bg-layer-2: #1a2740;
+  --kw-s-color-bg-layer-3: #20304c;
+  --kw-s-color-bg-sunken: #080e1a;
+  --kw-s-color-bg-hover: rgb(220 232 255 / 6%);
+  --kw-s-color-bg-active: rgb(220 232 255 / 10%);
+  --kw-s-color-bg-selected: #1b2a52;
+  --kw-s-color-input-fill: #1a2740;
+  --kw-s-color-bubble-fill: #20304c;
+
+  --kw-s-color-label-primary: #e8eef8;
+  --kw-s-color-label-secondary: #aebbd3;
+  --kw-s-color-label-tertiary: #8190ad;
+  --kw-s-color-label-caption: #657492;
+  --kw-s-color-label-disabled: #455373;
+  --kw-s-color-menu-icon: #8190ad;
+
+  --kw-s-color-border-l1: var(--kw-s-border-hairline-2);
+  --kw-s-color-border-l2: var(--kw-s-border-hairline-3);
+  --kw-s-color-border-l3: var(--kw-s-border-hairline-4);
+
+  --kw-s-color-state-danger: #ff7a83;
+  --kw-s-color-state-danger-hover: #ff98a0;
+  --kw-s-color-state-danger-soft: #3a2029;
+  --kw-s-color-state-success: #6dd6b0;
+  --kw-s-color-state-success-soft: #18352f;
+  --kw-s-color-state-warning: #ffd275;
+  --kw-s-color-state-warning-soft: #352c18;
+  --kw-s-color-state-info: #7cc2ff;
+  --kw-s-color-state-info-soft: #152c42;
+
+  --kw-s-shadow-1: var(--kw-c-shell-elevation-1);
+  --kw-s-shadow-2: var(--kw-c-shell-elevation-2);
+  --kw-s-shadow-3: var(--kw-c-shell-elevation-3);
+
+  --kw-s-color-surface-popover: #1a2740;
+  --kw-s-color-surface-popover-solid: #1a2740;
+  --kw-s-color-menu-fill: #1a2740;
+  --kw-s-color-send-fill: #7c9cff;
+  --kw-s-color-send-hover: #96b1ff;
+  --kw-s-color-link: #a8beff;
+}

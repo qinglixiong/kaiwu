@@ -13,7 +13,7 @@ import { allowsEntitlement } from '../../../public/contracts/template-instance/s
 import type { TemplateCoordinates, TemplateEnd, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
 import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
 import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
-import type { AssetProjection, ShellProjection, SlotBinding } from '../model/projection.ts';
+import type { AssetProjection, ShellProjection, SlotBinding, ThemeToken } from '../model/projection.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../index.ts';
 import { phrase, stateTone } from '../model/glossary.ts';
 import { linksHref, routePath, type RouteLinks } from '../../links.ts';
@@ -101,7 +101,7 @@ export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHre
 /* ---------------- 总览：真实外壳骨架上的分层可视化 ---------------- */
 
 type OverviewLayer = 'theme' | 'slot' | 'shell' | 'page-template' | 'block' | 'component' | 'contract';
-type TopFacetId = 'layout' | 'slot' | 'page-template' | 'block' | 'component' | 'contract';
+type TopFacetId = 'layout' | 'slot' | 'theme' | 'page-template' | 'block' | 'component' | 'contract';
 
 interface TopFacetDef {
   id: TopFacetId;
@@ -110,10 +110,11 @@ interface TopFacetDef {
   subTabsKey: 'ov-shell' | 'ov-item';
 }
 
-/** 一级资产大类（行业设计系统层级）：外壳（含骨架区域）→ 槽位 → 模板 → 区块 → 组件 → 契约；主题作为全局皮肤放在画布工具条。 */
+/** 一级资产大类：外壳（含骨架区域）→ 槽位 → 主题 → 模板 → 区块 → 组件 → 契约；主题族与自带明暗均在此序列内表达。 */
 const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
   { id: 'layout', label: '外壳', layer: 'shell', subTabsKey: 'ov-shell' },
   { id: 'slot', label: '槽位', layer: 'slot', subTabsKey: 'ov-item' },
+  { id: 'theme', label: '主题', layer: 'theme', subTabsKey: 'ov-item' },
   { id: 'page-template', label: '模板', layer: 'page-template', subTabsKey: 'ov-item' },
   { id: 'block', label: '区块', layer: 'block', subTabsKey: 'ov-item' },
   { id: 'component', label: '组件', layer: 'component', subTabsKey: 'ov-item' },
@@ -121,7 +122,7 @@ const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
 ]);
 
 const FACET_ALIASES: Readonly<Record<string, TopFacetId>> = Object.freeze({
-  outer: 'layout', shells: 'layout', shell: 'layout', region: 'layout', theme: 'layout', whole: 'layout', tokens: 'layout', slots: 'slot',
+  outer: 'layout', shells: 'layout', shell: 'layout', region: 'layout', whole: 'layout', tokens: 'theme', slots: 'slot',
 });
 
 
@@ -209,11 +210,16 @@ function placementsOf(projection: AssetProjection, shell: ShellProjection, endId
   return { slots, summary };
 }
 
-function themeLabelOf(projection: AssetProjection, theme: AssetPreviewTheme): string {
-  const modes = projection.themes[0]?.modes ?? [];
-  const dark = modes.find((mode) => mode.id.endsWith('-dark'));
-  const light = modes.find((mode) => !mode.id.endsWith('-dark'));
-  return theme === 'dark' ? (dark?.label ?? '深色') : (light?.label ?? '浅色');
+function themeLabelOf(projection: AssetProjection, theme: AssetPreviewTheme, familyId?: string): string {
+  const family = projection.themes.find((item) => item.id === familyId) ?? projection.themes[0];
+  const modes = family?.modes ?? [];
+  return modes.find((mode) => mode.mode === theme)?.label ?? (theme === 'dark' ? '深色' : '浅色');
+}
+
+/** 主题族的三枚代表色：品牌、画布、面板，用于主题卡片与检查器色标。 */
+function themeSwatches(tokens: readonly ThemeToken[]): readonly string[] {
+  const wanted = ['--kw-s-color-brand-fill', '--kw-s-color-surface-canvas', '--kw-s-color-surface-panel'];
+  return wanted.map((name) => tokens.find((token) => token.name === name)?.light ?? 'transparent');
 }
 
 function inspector(ariaLabel: string, children: React.ReactNode): React.ReactElement {
@@ -507,7 +513,7 @@ function facetItems(
   endId: string,
 ): CascadeOption[] {
   switch (facet) {
-    case 'theme': return themes.map((id) => ({ id, label: themeLabelOf(projection, id) }));
+    case 'theme': return projection.themes.map((item) => ({ id: item.id, label: item.title }));
     case 'slot': return placementsOf(projection, shell, endId).slots.map((slot) => ({ id: slot.id, label: slot.label }));
     case 'shell': return shell.regions.map((region) => ({ id: region.id, label: region.label }));
     case 'page-template': {
@@ -521,6 +527,42 @@ function facetItems(
     case 'component': return projection.components.map((component) => ({ id: component.id, label: component.title }));
     case 'contract': return projection.contracts.map((contract) => ({ id: contract.id, label: contract.schemaId ?? contract.id }));
   }
+}
+
+/** 主题检查器：列出全部真实主题族及其自带明暗模式，点选即把主题族加载到预览画布。 */
+function renderThemeInspector(
+  projection: AssetProjection,
+  activeFamily: string,
+  catalogHref: CatalogHref = DEFAULT_CATALOG_HREF,
+): React.ReactElement {
+  const families = projection.themes;
+  const rows = families.map((family) => {
+    const swatches = themeSwatches(family.tokens);
+    const active = family.id === activeFamily;
+    return h('div', {
+      key: family.id, className: `aw-ov-theme-card${active ? ' is-active' : ''}`,
+      'data-ov-theme-family': family.id, 'aria-current': active ? 'true' : undefined,
+      onClick: (): void => {
+        if (typeof document === 'undefined') return;
+        document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-theme-family', value: family.id } }));
+      },
+    },
+      h('div', { className: 'aw-ov-theme-swatches', 'aria-hidden': 'true' },
+        ...swatches.map((color, index) => h('i', { key: index, style: { background: color } }))),
+      h('div', { className: 'aw-ov-theme-main' },
+        h('strong', null, family.title),
+        h('span', { className: 'aw-ov-theme-meta' },
+          `${family.modes.map((mode) => mode.label).join(' / ')} · ${family.tokens.length} 项语义令牌`)),
+      h('a', {
+        className: 'aw-ov-theme-link', href: catalogHref({ 'theme-id': family.id }),
+        onClick: (event: MouseEvent): void => event.stopPropagation(),
+      }, '令牌'));
+  });
+  return inspector('主题族', h('div', { className: 'aw-ov-theme-inspector', 'data-aw-ov-theme-inspector': '' },
+    h('div', { className: 'aw-ov-insp-head' },
+      h('strong', null, `主题族 · ${families.length} 套`),
+      h('span', { className: 'aw-ov-insp-sub' }, '每套自带浅深模式；换主题只换视觉令牌，不改外壳与槽位')),
+    h('div', { className: 'aw-ov-theme-list' }, ...rows)));
 }
 
 /** 资产总览：逐级胶囊收拢导航（第 1 行展开第 2 行、第 2 行展开第 3 行）+ 真实外壳骨架画布。 */
@@ -537,10 +579,13 @@ export function renderOverview(
   if (params.theme) coordinatesPatch.themeMode = params.theme as TemplateThemeMode;
   if (params.end) coordinatesPatch.ends = [params.end as TemplateEnd];
   if (params.page) coordinatesPatch.pageTemplate = params.page;
-  const templateView = resolveTemplateView({
-    instances: templateCatalog.instances, dimensions,
-    instanceId: params.instance, caseId: params.case, coordinatesPatch,
-  });
+  // 未从模板库选中实例时，预览区展示平台活样例；只有显式选中某套实例才载入其实例坐标与案例内容变量。
+  const templateView = params.instance === undefined || params.instance === ''
+    ? { ok: true, errors: [] as readonly string[], coordinates: undefined, instance: undefined, caseItem: undefined }
+    : resolveTemplateView({
+      instances: templateCatalog.instances, dimensions,
+      instanceId: params.instance, caseId: params.case, coordinatesPatch,
+    });
   const initialShell = projection.shells.find((item) => item.id === (templateView.coordinates?.shell ?? params.shell)) ?? projection.shells[0];
   if (!initialShell) {
     return h('section', { className: 'aw-ov-empty' },
@@ -568,8 +613,12 @@ export function renderOverview(
   const theme: AssetPreviewTheme = themes.includes(preferredTheme as AssetPreviewTheme)
     ? preferredTheme as AssetPreviewTheme
     : (story?.defaultTheme ?? 'light');
-  const themeTitle = projection.themes[0]?.title ?? '主题';
-  const themeLabel = themeLabelOf(projection, theme);
+  const themeFamily = params.themeFamily !== undefined && projection.themes.some((item) => item.id === params.themeFamily)
+    ? params.themeFamily
+    : (templateView.instance?.coordinates.theme ?? projection.themes[0]?.id ?? 'cockpit-theme');
+  const activeTheme = projection.themes.find((item) => item.id === themeFamily) ?? projection.themes[0];
+  const themeTitle = activeTheme?.title ?? '主题';
+  const themeLabel = themeLabelOf(projection, theme, themeFamily);
   const { slots: placements, summary } = placementsOf(projection, shell, initialEnd?.id ?? 'desktop');
   const regionMeta = shell.regions.map((region) => ({
     id: region.id,
@@ -587,6 +636,7 @@ export function renderOverview(
     switch (activeTop.id) {
       case 'layout': return projection.shells.map((item) => ({ id: item.id, label: item.title }));
       case 'slot': return [{ id: '__all', label: '全部槽位' }, ...facetItems('slot', projection, shell, themes, endId)];
+      case 'theme': return facetItems('theme', projection, shell, themes, endId);
       default: return facetItems(layer, projection, shell, themes, endId);
     }
   })();
@@ -594,6 +644,7 @@ export function renderOverview(
     switch (activeTop.id) {
       case 'layout': return shell.id;
       case 'slot': return slotHit ? slotHit.id : '__all';
+      case 'theme': return themeFamily;
       default: return item || subItems[0]?.id || '';
     }
   })();
@@ -611,79 +662,73 @@ export function renderOverview(
           if (typeof document === 'undefined') return;
           document.dispatchEvent(new CustomEvent('kw:ov-toggle-sub'));
         },
-      })),
+      }),
+      h('button', {
+        type: 'button', className: 'aw-ov-library-btn', 'data-aw-ov-library': '',
+        onClick: (): void => {
+          if (typeof document === 'undefined') return;
+          document.dispatchEvent(new CustomEvent('kw:ov-open-library'));
+        },
+      }, '模板库')),
     h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '' },
       h(ReactTabs, {
-        level: 'secondary', tabsKey: activeTop.subTabsKey, items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
+        level: 'secondary', tabsKey: activeTop.id === 'theme' ? 'ov-theme-family' : activeTop.subTabsKey,
+        items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
         inline: true, disablePicker: true,
         onChange: (value: string): void => {
           if (typeof document === 'undefined') return;
-          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: activeTop.subTabsKey, value } }));
+          const key = activeTop.id === 'theme' ? 'ov-theme-family' : activeTop.subTabsKey;
+          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key, value } }));
         },
       })));
 
-  const endItems = ends.map((entry) => ({ id: entry.id, label: entry.label }));
-  const themeItems = themes.map((id) => ({ id, label: themeLabelOf(projection, id) }));
+  const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
+  const deviceIcons: Readonly<Record<string, string>> = Object.freeze({
+    desktop: 'M3 4h18v11H3zM8 19h8M12 15v4',
+    tablet: 'M6 3h12v18H6zM11 18h2',
+    mobile: 'M8 2h8v20H8zM11 18.5h2',
+  });
+  const deviceButtons = ends.map((entry) => h('button', {
+    key: entry.id, type: 'button', className: `aw-ov-device-btn${entry.id === initialEnd?.id ? ' is-active' : ''}`,
+    'data-ov-device': entry.id, 'data-kw-tabs': 'ov-end', 'aria-label': entry.label, 'aria-pressed': String(entry.id === initialEnd?.id),
+    title: entry.label,
+    onClick: (): void => {
+      if (typeof document === 'undefined') return;
+      document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-end', value: entry.id } }));
+    },
+  }, h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
+    h('path', { d: deviceIcons[entry.id] ?? deviceIcons['desktop']! }))));
+  const baseFrameSrc = story && initialEnd
+    ? ((story.previewUrls[theme] && story.previewUrls[theme][initialEnd.id]) || story.previewUrl)
+    : '';
+  const frameParams = [
+    ...(themeFamily !== projection.themes[0]?.id ? [`themeFamily=${encodeURIComponent(themeFamily)}`] : []),
+    ...(params.case ? [`case=${encodeURIComponent(params.case)}`] : []),
+  ];
+  const frameSrc = baseFrameSrc === '' || frameParams.length === 0
+    ? baseFrameSrc
+    : `${baseFrameSrc}${baseFrameSrc.includes('?') ? '&' : '?'}${frameParams.join('&')}`;
+  const instance = templateView.instance;
+  const instanceErrors = [...templateCatalog.errors, ...templateView.errors];
   const stagebar = h('div', { className: 'aw-ov-stagebar' },
     h('div', { className: 'aw-ov-context', 'data-aw-ov-context': '' },
       h('strong', null, shell.title),
-      h('span', { className: 'aw-ov-version' }, `v${shell.version}`)),
+      h('span', { className: 'aw-ov-version' }, `v${shell.version}`),
+      h('span', { className: 'aw-ov-sep' }, '·'),
+      h('span', null, themeTitle),
+      instance ? h('span', { className: 'aw-ov-loaded-instance', 'data-aw-ov-loaded-instance': instance.id }, instance.title) : null),
     h('div', { className: 'aw-ov-endbar' },
-      h('span', { className: 'aw-ov-rowkey' }, '主题'),
       h(ReactTabs, {
-          level: 'secondary', tabsKey: 'ov-theme', items: themeItems, value: theme, ariaLabel: '主题皮肤', inline: true, disablePicker: true,
+        level: 'secondary', tabsKey: 'ov-theme', items: themeItems, value: theme, ariaLabel: '主题明暗模式', inline: true, disablePicker: true,
         onChange: (value: string): void => {
           if (typeof document === 'undefined') return;
           document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-theme', value } }));
         },
       }),
-      endItems.length > 0 ? h('span', { className: 'aw-ov-rowkey' }, '端') : null,
-      endItems.length > 0
-        ? h(ReactTabs, {
-          level: 'secondary', tabsKey: 'ov-end', items: endItems, value: initialEnd?.id ?? '', ariaLabel: '预览端', inline: true, disablePicker: true,
-            onChange: (value: string): void => {
-              if (typeof document === 'undefined') return;
-              document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-end', value } }));
-            },
-          })
-        : null));
-
-  const frameSrc = story && initialEnd
-    ? ((story.previewUrls[theme] && story.previewUrls[theme][initialEnd.id]) || story.previewUrl)
-    : '';
-  const instance = templateView.instance;
-  const coords = templateView.coordinates;
-  const instanceErrors = [...templateCatalog.errors, ...templateView.errors];
-  const instanceBar = templateCatalog.instances.length === 0 ? null : h('div', { className: 'aw-ov-instance-bar', 'data-aw-ov-instances': '' },
-    h('span', { className: 'aw-ov-rowkey' }, '模板实例'),
-    h(ReactTabs, {
-      level: 'secondary', tabsKey: 'ov-instance',
-      items: templateCatalog.instances.map((item) => ({ id: item.id, label: item.title })),
-      value: instance?.id ?? '', ariaLabel: '模板实例', inline: true, disablePicker: true,
-      onChange: (value: string): void => {
-        if (typeof document === 'undefined') return;
-        document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-instance', value } }));
-      },
-    }),
-    instance ? h(ReactTabs, {
-      level: 'secondary', tabsKey: 'ov-case',
-      items: instance.content.cases.map((item) => ({ id: item.id, label: item.title })),
-      value: templateView.caseItem?.id ?? '', ariaLabel: '案例变体', inline: true, disablePicker: true,
-      onChange: (value: string): void => {
-        if (typeof document === 'undefined') return;
-        document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-case', value } }));
-      },
-    }) : null,
-    coords ? h('span', { className: 'aw-ov-instance-coord', 'data-aw-ov-coords': '' },
-      `外壳 ${shell.title} · 主题 ${projection.themes.find((item) => item.id === coords.theme)?.title ?? coords.theme} · ${coords.themeMode === 'dark' ? '深色' : '浅色'} · 结构 ${projection.pageTemplates.find((item) => item.id === coords.pageTemplate)?.title ?? coords.pageTemplate}`
-    ) : null,
-    templateView.caseItem?.values['caseNote'] ? h('span', { className: 'aw-ov-instance-note' }, templateView.caseItem.values['caseNote']) : null,
-    frameSrc !== '' && instance && allowsEntitlement(instance.provenance.license.entitlement, 'preview')
-      ? h('a', { className: 'aw-ov-fullscreen', 'data-aw-ov-fullscreen': '', href: frameSrc, target: '_blank', rel: 'noopener noreferrer' }, '全屏试玩')
-      : h('span', { className: 'aw-ov-fullscreen is-locked' }, '全屏试玩需授权'),
-    instanceErrors.length > 0
-      ? h('div', { className: 'aw-ov-instance-error', 'data-aw-ov-instance-error': '' }, instanceErrors.join('；'))
-      : null);
+      ends.length > 0 ? h('div', { className: 'aw-ov-devices', role: 'group', 'aria-label': '预览端' }, ...deviceButtons) : null,
+      frameSrc !== '' && (!instance || allowsEntitlement(instance.provenance.license.entitlement, 'preview'))
+        ? h('a', { className: 'aw-ov-fullscreen', 'data-aw-ov-fullscreen': '', href: frameSrc, target: '_blank', rel: 'noopener noreferrer' }, '全屏试玩')
+        : h('span', { className: 'aw-ov-fullscreen is-locked' }, '全屏试玩需授权')));
   const canvas = story && initialEnd
     ? h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
         h('div', { className: 'aw-ov-frame', 'data-aw-ov-frame': '' },
@@ -697,8 +742,10 @@ export function renderOverview(
     : h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
         h('div', { className: 'kw-empty' }, h('p', null, catalog ? '这套外壳还没有登记可运行的活样例故事。' : '没有找到这套外壳的活样例。')));
 
-  const extras = layer === 'slot'
-    ? renderSlotInspector(placements, summary, effectiveRegion, catalogHref, item)
+  const extras = layer === 'theme'
+    ? renderThemeInspector(projection, themeFamily, catalogHref)
+    : layer === 'slot'
+      ? renderSlotInspector(placements, summary, effectiveRegion, catalogHref, item)
       : layer === 'shell'
         ? renderShellInspector(shell, placements, summary, catalogHref, selectedRegionParam, insp, tones)
         : layer === 'page-template'
@@ -716,12 +763,15 @@ export function renderOverview(
   const data = JSON.stringify({ regions: regionMeta, tones, item, selectedRegion: selectedRegionParam, slots: slotAnchors }).replace(/</g, '\\u003c');
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
-    'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-insp': insp, 'data-aw-ov-theme': theme, 'aria-label': '资产总览',
+    'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-insp': insp, 'data-aw-ov-theme': theme,
+    'data-aw-ov-theme-family': themeFamily, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },
       stagebar,
-      instanceBar,
+      instanceErrors.length > 0
+        ? h('div', { className: 'aw-ov-instance-error', 'data-aw-ov-instance-error': '' }, instanceErrors.join('；'))
+        : null,
       h('div', { className: 'aw-ov-body has-inspector' }, canvas, extras)),
     h('details', { className: 'aw-ov-directory', 'data-ov-chain-details': '' },
       h('summary', null, `资产链摘要 · ${summary.provided} 提供 / ${summary.degraded} 降级`),
