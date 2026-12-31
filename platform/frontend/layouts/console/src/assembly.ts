@@ -202,12 +202,17 @@ export interface ConsoleContentTracks {
  * 分区投影 → 内容区格子：首区放页面，其余放从区。
  * 只剩一个可见区时不启用网格——单轨网格与既有结构等价，凭空加一层 DOM 只是噪音。
  */
+/** 区 → 格子的归属规则：首区放页面，其余放从区。一条规则只有一处，装配器与模型层共用。 */
+export function contentCellsFromRegions(regions: readonly { readonly id: string; readonly scroll: PageRegionScroll }[]): ConsoleContentCell[] {
+  return regions.map((region, index) => ({ region: region.id, scroll: region.scroll, content: index === 0 ? 'page' : 'detail' }));
+}
+
 export function planContentTracks(layoutId: string, tracks: PageLayoutTracks, detailHtml?: string): ConsoleContentTracks | undefined {
   if (tracks.regions.length < 2) return undefined;
   return {
     layoutId,
     columns: tracks.columns,
-    cells: tracks.regions.map((region, index) => ({ region: region.id, scroll: region.scroll, content: index === 0 ? 'page' : 'detail' })),
+    cells: contentCellsFromRegions(tracks.regions),
     ...(detailHtml === undefined ? {} : { detailHtml }),
   };
 }

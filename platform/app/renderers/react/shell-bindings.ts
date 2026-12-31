@@ -15,6 +15,7 @@ const topnavReact = createTopnavShellBinding(React);
 
 const consoleLayout: ShellLayoutBinding = {
   layoutId: 'console',
+  consumesContentTracks: true,
   framework: 'react',
   assertPrimaryNavPlacement: assertConsolePrimaryNavSlot,
   navigationModel: (view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel =>

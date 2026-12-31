@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { memoizedAsync } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
+import { PAGE_LAYOUT_IDS, layoutTracks, pageLayoutById } from '../public/contracts/page-layout/src/index.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
@@ -12,7 +13,7 @@ import { preflightNavigation, type NavigationResolution, type NavigationTarget }
 import { RENDER_MODES } from './render-modes/index.ts';
 import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { renderDocumentEnvelope } from './document-envelope.ts';
-import type { AppContext, AppRenderer, ShellIconNode } from './types.ts';
+import type { AppContext, AppRenderer, ShellContentTracks, ShellIconNode, ShellLayoutBinding } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
   'package',
@@ -594,6 +595,24 @@ function clientPayload(
 }
 
 /** 唯一 Render Pipeline 的壳文档装配：AppShape 解析 → load 求值 → 模型装配 → 能力预检 → 薄绑定 → 序列化 → Document Envelope。 */
+/** 页面声明的分区 → 中性轨道投影。未支持多区的布局被选中即报错：保留位不许静默退回单栏。 */
+export function pageLayoutOf(page: unknown): string {
+  // 模块页契约目前只暴露 title/view；layout 字段落地后这里自动生效，缺省仍是单栏。
+  return (page as { layout?: string } | null | undefined)?.layout ?? 'single';
+}
+
+export function contentTracksFor(binding: ShellLayoutBinding, layoutId: string): ShellContentTracks | undefined {
+  if (layoutId === 'single') return undefined;
+  if (binding.consumesContentTracks !== true) {
+    throw new Error(`布局 ${binding.layoutId} 尚未支持多区内容：页面声明了 ${layoutId}，该能力是保留位，选中即报错，不降级为单栏`);
+  }
+  if (!(PAGE_LAYOUT_IDS as readonly string[]).includes(layoutId)) {
+    throw new Error(`未知的内容区分区 ${layoutId}：可选 ${PAGE_LAYOUT_IDS.join(' / ')}`);
+  }
+  const tracks = layoutTracks(pageLayoutById(layoutId as (typeof PAGE_LAYOUT_IDS)[number]));
+  return { layoutId, columns: tracks.columns, regions: tracks.regions.map((region) => ({ id: region.id, scroll: region.scroll })) };
+}
+
 export async function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): Promise<string> {
   const renderer = rendererOf(ctx);
   const registry = appRegistry();
@@ -615,6 +634,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const resolved = clientOnly ? null : await renderRouteWithData(ctx, routeId, options.params);
   const pageTitle = resolved === null ? await renderRouteTitle(ctx, routeId, options.params) : resolved.page.title;
   const pageNode = resolved === null ? null : resolved.page.view;
+  const pageLayoutId = pageLayoutOf(resolved?.page);
   const pageLoaded = resolved?.loaded ?? null;
   const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, route: routeId, title: pageLoaded.title, data: pageLoaded.data };
 
@@ -656,6 +676,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   for (const name of spriteIds) iconNames[name] = resolveAppIconName(name, frontendDir);
   for (const [id, name] of Object.entries(routeIcons)) iconNames[id] = name;
 
+  const contentTracks = contentTracksFor(binding, pageLayoutId);
   const shellModel = binding.shellModel({
     brand,
     workspaceName: ctx.workspace?.name ?? '未打开工作区',
@@ -667,6 +688,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
     routeIconId: activeIconId,
     pageTitle,
     pageNode,
+    ...(contentTracks === undefined ? {} : { contentTracks }),
     summaryItems: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
   });
   const bodyMarkup = await renderer.hydrate(binding.shell({ ...shellModel, icon: shellIconFor(renderer, frontendDir) }));

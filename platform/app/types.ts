@@ -104,6 +104,13 @@ export interface ShellNavigationModel {
 }
 
 /** 外壳模型输入：由渲染管线准备好的框架无关上下文、导航与页面节点。 */
+/** 分区轨道的中性投影：只放列轨道与每区滚动归属，不放任何框架或外壳概念。 */
+export interface ShellContentTracks {
+  readonly layoutId: string;
+  readonly columns: string;
+  readonly regions: ReadonlyArray<{ readonly id: string; readonly scroll: 'scroll' | 'fixed' }>;
+}
+
 export interface ShellModelInput {
   readonly brand: { fullName: string; internationalName: string; projectSwitcherLabel?: string; railTitle?: string; markIconId?: string; homeRoute?: string };
   readonly workspaceName: string;
@@ -115,6 +122,8 @@ export interface ShellModelInput {
   readonly routeIconId: string;
   readonly pageTitle: string;
   readonly pageNode: unknown;
+  /** 页面声明的分区轨道（框架无关投影）；省略时按布局既有单栏结构渲染。 */
+  readonly contentTracks?: ShellContentTracks;
   readonly summaryItems: ReadonlyArray<{ level: string; stale: boolean; iconId: string; label: string; detail: string }>;
 }
 
@@ -127,6 +136,8 @@ export interface ShellLayoutBinding {
   readonly framework: string;
   /** 由统一导航解析结果装配本布局的片段模型。 */
   navigationModel(view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel;
+  /** 本布局是否消费分区轨道。保留位（未到）的布局必须声明缺省，选中多区即报错，不静默退回单栏。 */
+  readonly consumesContentTracks?: boolean;
   /** 由布局自带模型装配器产出完整外壳模型（不含 icon 函数，由 shell 入参补上）。 */
   shellModel(input: ShellModelInput): Record<string, unknown>;
   /** 校验布局声明里 primary-nav 的槽位绑定位置（由布局模型定义，不在管线写 layoutId 分支）。 */
