@@ -6,6 +6,7 @@
  * - 外壳能否承载：`layouts/<shell>/appearance/layout-answer.json` 的逐条答复
  * - 承载词命中情况：`checkShellCarriesLayouts` 的逐分区缺失清单
  */
+import { LAYOUT_LABELS } from './layout-labels.ts';
 import {
   PAGE_LAYOUT_IDS,
   layoutTracks,
@@ -15,13 +16,6 @@ import {
 } from '../public/contracts/page-layout/src/index.ts';
 import { DEFAULT_FRONTEND_DIR } from './icons.ts';
 import { checkShellCarriesLayouts } from './shell.ts';
-
-/** 分区在界面上的说法：行业通用名，不自创。 */
-export const LAYOUT_LABELS: Readonly<Record<PageLayoutId, string>> = {
-  single: '单栏',
-  'split-detail': '主从',
-  'two-column': '双栏',
-};
 
 /** 插入点接受什么，直接说人话：内容 / 动作 / 从区内容 / 提示。 */
 export const INSERTION_KIND_LABELS: Readonly<Record<string, string>> = {
