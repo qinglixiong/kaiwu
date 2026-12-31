@@ -16,7 +16,7 @@ function tabsGroupText(html: string, tabsKey: string): string {
   return rest.slice(0, end > 0 ? end : 2000);
 }
 
-test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模板/区块/组件/契约七级并列，主题族为真实多套', async () => {
+test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（模板库/组件库/主题库）→ 地基（契约）六项排列，主题族为真实多套', async () => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-ov-std-')));
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
@@ -33,9 +33,9 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模�
     const topStart = html.indexOf('data-kw-tabs="ov-top"');
     const topEnd = html.indexOf('data-kw-tabs="ov-shell"');
     const topGroup = html.slice(topStart, topEnd);
-    const labels = ['外壳', '槽位', '主题', '模板', '区块', '组件', '契约'];
+    const labels = ['应用外壳', '槽位', '模板库', '组件库', '主题库', '契约'];
     const positions = labels.map((label) => topGroup.indexOf(`>${label}<`));
-    assert.ok(positions.every((pos) => pos >= 0), '7 个一级资产大类标签齐全');
+    assert.ok(positions.every((pos) => pos >= 0), '6 个一级资产大类标签齐全');
     assert.ok(positions.every((pos, i) => i === 0 || pos > (positions[i - 1] ?? -1)), '一级顺序正确');
     assert.ok(!topGroup.includes('布局区域'), '布局区域不单独作一级按钮');
     assert.ok(html.includes('data-aw-ov-library'), '模板库是预览区外的独立入口，不塞进预览区');
