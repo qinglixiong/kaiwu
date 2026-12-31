@@ -62,6 +62,11 @@ description: kaiwu 仓库所有非平凡开发任务的默认前门：改 bug、
 - 只读问题 → investigation；缺陷 → bug-fix；新行为 → feature；只动结构 → refactoring；测出的慢 → perf-issue；持续改进一个指标 → hillclimb；原型定岔路 → prototype；跨边界设计 → architect（争议大时带 arena）；并行覆盖 → swarm；选型比选 → arena；被质疑的设计 → interrogate；收尾交付 → opening-a-pr。
 - 剧本没覆盖的大活、迁移、多部分改动 → `figure-it-out`：先设计可审计的阶段流程，留决策痕迹。
 
+## 纠错与注释：只在触发点跑，不做每次任务的前置仪式
+
+- **`/correct`**（`../pstack/skills/correct/SKILL.md`）：**同一类错误被纠正或重复出现第 2 次、或准备往 `AGENTS.md`/规则里再加一条禁令时**触发。按原文优先级落地：先架构消除 → 类型让坏状态不可写 → 报错直接点名改法的 lint/检查（如 `npm run arch:check`）→ 行为测试 → 文档最后。存量模式普遍时**只拦新增（棘轮）**，不让当前业务 PR 替旧账买单；每条新检查必须用仓库真实发生过的错误写法做失败测试。规则与执行者写入唯一 owner（仓库级 `platform/governance/standards/implementation-rules.md` 或对应目录 `AGENTS.md`），不新建规则表台账。
+- **`/no-comments`**（`../pstack/skills/no-comments/SKILL.md`）：**review 前或收到用户纠正时**，只对当前 diff 跑（纯文案/样式/配置改动跳过并记 `skip: 纯文案/样式/配置改动`）。按上游原文派子代理审当前 diff 的借口注释与约束注释：借口注释连同临时补丁按根因修掉，约束注释先转成类型/测试/检查再删注释。不搞全仓一次性删注释运动，不追求删除率数字。
+
 ## 信号触发：reframe / sharpen
 
 上游这两个是手动斜杠命令，靠操作者自己判断；本仓库操作者判断不了，改成**信号命中即自动跑**，不等开口。命中任一条：
