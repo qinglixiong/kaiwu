@@ -88,11 +88,16 @@ export interface ShellEmbeddingSpec {
   readonly useWhen: string;
 }
 
-/** 页面模板规范（PIM）：解决一类典型业务页面结构的标准骨架，内置加载/空态/错误/就绪四态契约。 */
+/**
+ * 页面模板规范（PIM）：一类业务页面的参考配方，不是装配契约。
+ * 内容区由业务决定，平台固定不了，所以模板不声明外壳槽位、也不参与装配校验；
+ * 区域怎么分、能插什么，唯一出处是 page-layout 分区声明。
+ */
 export interface PageTemplateSpec {
   readonly templateId: string;
+  /** 参考配方：只有示范价值，任何一层都不得据此做装配判定。 */
+  readonly role: 'reference-recipe';
   readonly pagePurpose: string;
-  readonly requiredSlotIds: readonly string[];
   readonly requiredUiStates: readonly ['loading', 'empty', 'error', 'ready'];
   readonly businessMeaning: string;
   readonly useWhen: string;

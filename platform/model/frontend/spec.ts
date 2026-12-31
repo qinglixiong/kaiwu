@@ -309,25 +309,25 @@ const ALL_UI_STATES = ['loading', 'empty', 'error', 'ready'] as const;
 export const PAGE_TEMPLATE_SPECS: readonly PageTemplateSpec[] = [
   {
     templateId: 'list-page', pagePurpose: '浏览、筛选并批量处理同类业务记录（如客户列表、订单列表）',
-    requiredSlotIds: ['page-header', 'main'], requiredUiStates: ALL_UI_STATES,
+    role: 'reference-recipe', requiredUiStates: ALL_UI_STATES,
     businessMeaning: '最经典的“查列表”页面：上面筛选条件、中间表格、下面分页',
     useWhen: '需要查看多条同类数据并搜索/排序/导出时',
   },
   {
     templateId: 'detail-page', pagePurpose: '完整查看一条业务记录的字段、关联信息与操作历史',
-    requiredSlotIds: ['page-header', 'main', 'detail-panel'], requiredUiStates: ALL_UI_STATES,
+    role: 'reference-recipe', requiredUiStates: ALL_UI_STATES,
     businessMeaning: '点开一条客户或订单后看到它的全部详情页',
     useWhen: '字段较多或包含关联记录、操作日志，单卡片塞不下时',
   },
   {
     templateId: 'form-page', pagePurpose: '新建或编辑一条业务记录，含分组字段、校验与提交反馈',
-    requiredSlotIds: ['page-header', 'main'], requiredUiStates: ALL_UI_STATES,
+    role: 'reference-recipe', requiredUiStates: ALL_UI_STATES,
     businessMeaning: '录入或修改资料的表单页，填错有明确提示、保存有结果反馈',
     useWhen: '字段超过 8 个或需要分组分步录入时',
   },
   {
     templateId: 'dashboard-page', pagePurpose: '一屏看懂核心业务指标趋势与异常分布',
-    requiredSlotIds: ['page-header', 'main'], requiredUiStates: ALL_UI_STATES,
+    role: 'reference-recipe', requiredUiStates: ALL_UI_STATES,
     businessMeaning: '经营看板/驾驶舱：上面几个关键数字卡片，下面趋势图和排行榜',
     useWhen: '管理者需要快速掌握总体经营状况与异常预警时',
   },
@@ -415,7 +415,6 @@ export function loadFrontendSpecificationFragment(): ModelFragment {
       businessMeaning: pt.businessMeaning, useWhen: pt.useWhen,
       source: { path: SPEC_FILE, selector: `PageTemplate:${pt.templateId}` },
     }, pt));
-    for (const sid of pt.requiredSlotIds) edges.push(modelEdge(modelRef('frontend', 'PageTemplate', pt.templateId), 'requires', slotRef(sid)));
   }
 
   for (const fw of RENDER_FRAMEWORK_SPECS) {

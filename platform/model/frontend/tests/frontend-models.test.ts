@@ -107,4 +107,14 @@ test('View IR：无头 Button/Select 真实产出的 VNode 归一化为标准 Vi
   assert.deepEqual(validateValueAgainstSchema(selectIr, VIEW_IR_SCHEMA), []);
 
   assert.ok(validateViewIr({ kind: 'element', tag: '' }).length > 0);
+
+test('页面模板只做参考配方：不声明槽位要求、不连槽位边、不参与装配校验', () => {
+  for (const spec of PAGE_TEMPLATE_SPECS) {
+    assert.equal(spec.role, 'reference-recipe', `${spec.templateId} 必须标为参考配方`);
+    assert.equal('requiredSlotIds' in spec, false, `${spec.templateId} 不得再声明外壳槽位要求`);
+  }
+  const frag = loadFrontendSpecificationFragment();
+  const templateSlotEdges = frag.edges.filter((edge) => edge.from.kind === 'PageTemplate' && edge.relation === 'requires');
+  assert.deepEqual(templateSlotEdges, [], '模板不得再连 requires 槽位边：区域与插入点唯一出处是 page-layout 分区声明');
+});
 });

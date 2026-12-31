@@ -8,7 +8,7 @@ import {
   compareCodePoints, createPlanItem, implementationsOf, modelRefKey, normalizePlanItems, planTargetKey,
   specificationsOf, type ModelGraph, type ModelNode, type ModelRef, type PlanActionKind, type PlanItem,
 } from '../shared/index.ts';
-import type { ComponentBindingRealization, PageTemplateRealization } from '../frontend/types.ts';
+import type { ComponentBindingRealization } from '../frontend/types.ts';
 import type { HttpRouteRealization, StorageAdapterRealization } from '../backend/types.ts';
 import type { ConformanceIssue, ConformanceReport } from './types.ts';
 
@@ -60,16 +60,8 @@ export function evaluateConformance(graph: ModelGraph): ConformanceReport {
       continue;
     }
 
-    // 2. 页面模板规范：当前有无 available 实现。
-    if (ref.group === 'frontend' && ref.kind === 'PageTemplate') {
-      const ready = impls.filter((i) => i.meta.status === 'available');
-      if (ready.length === 0) {
-        const slotInfo = impls.length === 0 ? '连预留实现位都尚未建目录' : '仅有预留实现位但实现未就绪';
-        issues.push({ code: 'PAGE_TEMPLATE_UNIMPLEMENTED', severity: 'action-required', message: `页面模板规范 ${ref.name} 尚无可用实现（${slotInfo}）`, ref, relatedRefs: impls.map((i) => i.meta.ref) });
-        addPlan(`page-template:${ref.name}`, 'implement-realization', impls.length === 0 ? 'P1' : 'P2', ref, impls.map((i) => i.meta.ref), `落地页面模板实现：${ref.name}`, `规范已定义模板契约，但当前模板实现不可用：${(impls[0]?.model as PageTemplateRealization | undefined)?.knownGaps.join('；') || '未创建对应模板包'}`);
-      }
-      continue;
-    }
+    // 2. 页面模板是参考配方，不是可替换资产：有没有实现都不构成缺陷，也不生成落地计划。
+    if (ref.group === 'frontend' && ref.kind === 'PageTemplate') continue;
 
     // 3. 业务 HTTP 接口规范：是否有 available 路由实现。
     if (ref.group === 'backend' && ref.kind === 'ApiOperation') {
