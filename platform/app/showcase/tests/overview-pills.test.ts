@@ -26,7 +26,12 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     };
 
     const html = await render({ view: 'overview' });
-    assert.ok(html.includes('data-aw-ov-top="layout"'));
+    assert.ok(html.includes('data-aw-ov-top="app"'), '默认进入「应用」主体：完整预览 + 维度条');
+    assert.ok(html.includes('data-aw-ov-dims'), '应用层把五个封闭维度摊成一条');
+    assert.ok((html.match(/data-kw-tabs="ov-dim-/g) ?? []).length === 5, '五维各有一组候选，来自平台声明');
+    assert.ok(html.includes('data-aw-ov-page-layout="single"'), '根属性暴露当前页面分区');
+    const split = await render({ view: 'overview', pageLayout: 'split-detail' });
+    assert.ok(split.includes('data-aw-ov-page-layout="split-detail"'), '切换分区只改这一维，其余保持');
     assert.ok(html.includes('data-ov-sub-row'));
     assert.ok(!html.includes('kw-cdrop'));
 
@@ -41,12 +46,14 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     assert.ok(html.includes('data-aw-ov-library'), '模板库是预览区外的独立入口，不塞进预览区');
     assert.ok(!html.includes('data-kw-tabs="ov-instance"'), '预览区不出现模板实例/案例条');
 
-    assert.ok(tabsGroupText(html, 'ov-shell').includes('顶栏导航外壳'));
-    assert.ok(tabsGroupText(html, 'ov-shell').includes('侧边导航外壳'));
+    const shellHtml = await render({ view: 'overview', facet: 'layout' });
+    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('顶栏导航外壳'));
+    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('侧边导航外壳'));
+    assert.ok(!html.includes('data-kw-tabs="ov-shell"'), '应用层第二行是维度条，不铺子项页签');
     assert.ok(!html.includes('data-kw-tabs="ov-region-tab"'), '区域不再单独占一行胶囊');
-    assert.ok(html.includes('data-ov-insp-tabs') && html.includes('data-kw-tabs="ov-insp"'), '右侧详情区提供按分区/按槽位切换');
+    assert.ok(shellHtml.includes('data-ov-insp-tabs') && shellHtml.includes('data-kw-tabs="ov-insp"'), '外壳层右侧详情区提供按分区/按槽位切换');
     assert.ok(!html.includes('aw-ov-region-list') && !html.includes('data-ov-pick-region="side"'), '画布已标注分区，右侧不重复列分区清单');
-    assert.ok(html.includes('点画布上的分区查看槽位'), '未选分区时给出可操作引导');
+    assert.ok(shellHtml.includes('点画布上的分区查看槽位'), '外壳层未选分区时给出可操作引导');
     assert.ok(html.includes('"tones"'), '分区色板映射随页面数据下发');
     const payloadMatch = /<script type="application\/json" data-aw-ov-data="">([\s\S]*?)<\/script>/.exec(html);
     assert.ok(payloadMatch, '总览下发锚点投影数据');
@@ -55,10 +62,10 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     assert.equal(anchorOf('primary-nav'), '[data-kw-slot~="primary-nav"]', '锚点选择器来自平台 data-kw-slot 契约');
     assert.equal(anchorOf('brand'), '[data-kw-slot~="project-switcher"]', '降级槽位复用目标槽位的平台锚点');
     assert.ok(!html.includes('.kw-project-switch') && !html.includes('#account-trigger'), '展示层不再手写 DOM 选择器字典');
-    const sideDetail = await render({ view: 'overview', region: 'side' });
+    const sideDetail = await render({ view: 'overview', facet: 'layout', region: 'side' });
     assert.ok(sideDetail.includes('data-ov-slot-item="primary-nav"') && sideDetail.includes('aw-ov-slot-detail-list'), '选中分区后右侧信息主体切换为槽位明细列表');
     assert.ok(!sideDetail.includes('data-ov-slot-item="tabs"'), '侧边分区明细只含本分区的槽位');
-    const flatSlots = await render({ view: 'overview', insp: 'slot' });
+    const flatSlots = await render({ view: 'overview', facet: 'layout', insp: 'slot' });
     assert.ok(flatSlots.includes('data-aw-ov-insp="slot"') && flatSlots.includes('aw-ov-slot-row'), '按槽位视角平铺全量槽位列表');
     assert.ok(flatSlots.includes('data-ov-slot-item="primary-nav"') && flatSlots.includes('data-ov-slot-item="tabs"'), '平铺列表不受分区筛选限制');
     assert.ok(!flatSlots.includes('aw-ov-region-list'), '按槽位视角同样不列分区清单');

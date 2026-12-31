@@ -421,6 +421,26 @@ export function AssetOverviewHost(): React.ReactElement | null {
         patchRouteParams({ view: 'overview', item: value === '__all' ? '' : value });
         return;
       }
+      if (key === 'ov-dim-shell') {
+        patchRouteParams({ view: 'overview', facet: 'app', shell: value, item: '', region: '' });
+        return;
+      }
+      if (key === 'ov-dim-page') {
+        patchRouteParams({ view: 'overview', facet: 'app', pageLayout: value });
+        return;
+      }
+      if (key === 'ov-dim-template') {
+        patchRouteParams({ view: 'overview', facet: 'app', page: value });
+        return;
+      }
+      if (key === 'ov-dim-theme') {
+        patchRouteParams({ view: 'overview', facet: 'app', themeFamily: value });
+        return;
+      }
+      if (key === 'ov-dim-mode') {
+        patchRouteParams({ view: 'overview', facet: 'app', theme: value });
+        return;
+      }
       if (key === 'ov-end') {
         patchRouteParams({ view: 'overview', end: value });
       }
@@ -429,7 +449,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case', 'ov-dim-shell', 'ov-dim-page', 'ov-dim-template', 'ov-dim-theme', 'ov-dim-mode'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
