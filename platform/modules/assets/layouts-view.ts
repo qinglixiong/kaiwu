@@ -5,7 +5,7 @@
  * 这样页面模块保持浏览器安全（不读盘），页面既能走服务端渲染也能进客户端包。
  */
 import * as React from 'react';
-import type { LayoutDimensionRow } from '../../app/layout-carriage.ts';
+import type { LayoutDimensionRow, LayoutInsertionPointRow } from '../../app/layout-carriage.ts';
 
 const h = React.createElement;
 
@@ -39,12 +39,17 @@ export function LayoutsView(props: LayoutsViewProps): React.ReactElement {
   const head = h('tr', null,
     h('th', { scope: 'col' }, '分区'),
     h('th', { scope: 'col' }, '桌面轨道'),
+    h('th', { scope: 'col' }, '可插入位置'),
     h('th', { scope: 'col' }, '窄屏退回'),
     shellIds.map((shellId) => h('th', { key: shellId, scope: 'col' }, SHELL_LABELS[shellId] ?? shellId)));
 
   const body = rows.map((row) => h('tr', { key: row.layoutId, 'data-layout': row.layoutId },
     h('th', { scope: 'row' }, row.label, h('span', { className: 'aw-layout-regions' }, `（${row.regions.join(' / ')}）`)),
     h('td', null, h('code', null, row.columns)),
+    h('td', null, h('ul', { className: 'aw-layout-points' },
+      row.insertionPoints.map((point) => h('li', { key: point.id, 'data-insertion': point.id },
+        h('code', null, point.id), ` · ${point.region} · ${point.accepts.join('/')}`,
+        point.hiddenOn.length === 0 ? null : h('span', { className: 'aw-layout-retreat' }, `（${point.hiddenOn.join('、')}收起）`))))),
     h('td', null, row.retreat === '' ? '不退区' : row.retreat),
     row.cells.map((cell) => h('td', {
       key: cell.shellId,

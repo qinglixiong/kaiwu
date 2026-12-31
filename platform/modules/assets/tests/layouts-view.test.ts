@@ -24,6 +24,15 @@ describe('资产中心的布局维度画布', () => {
     assert.ok(html.includes('不退区'), '单栏要显式写不退区，而不是留空');
   });
 
+  it('可插入位置单独一列：插入点、所在区、接受形态与窄屏收起都写出来', () => {
+    assert.ok(html.includes('可插入位置'), '缺插入点这一列');
+    for (const point of ['primary-content', 'page-actions', 'contextual-detail', 'secondary-content']) {
+      assert.ok(html.includes(`data-insertion="${point}"`), `缺插入点 ${point}`);
+    }
+    assert.ok(html.includes('从区内容'), '接受的形态要说人话');
+    assert.ok(html.includes('（tablet、mobile收起）'), '从区会收起的插入点必须标出来');
+  });
+
   it('三态分得开：可装 / 待接线 / 装不了 不能混成一个对勾', () => {
     assert.ok(html.includes('data-state="ready"'), '缺 ready 态');
     assert.ok(html.includes('data-state="contract-only"'), '缺待接线态');

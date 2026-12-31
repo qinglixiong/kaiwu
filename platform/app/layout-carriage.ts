@@ -23,12 +23,30 @@ export const LAYOUT_LABELS: Readonly<Record<PageLayoutId, string>> = {
   'two-column': '双栏',
 };
 
+/** 插入点接受什么，直接说人话：内容 / 动作 / 从区内容 / 提示。 */
+export const INSERTION_KIND_LABELS: Readonly<Record<string, string>> = {
+  content: '内容',
+  actions: '动作',
+  detail: '从区内容',
+  notice: '提示',
+};
+
 /** 承载词的人话，用于把缺失项直接显示出来，而不是丢一个机器标识给用户。 */
 export const CARRIAGE_LABELS: Readonly<Record<PageLayoutRequirement, string>> = {
   'second-column': '第二栏',
   'independent-scrolling': '逐区独立滚动',
   'floating-layer': '浮层承载',
 };
+
+export interface LayoutInsertionPointRow {
+  readonly id: string;
+  /** 插入点所在的区（布局自己的区名）。 */
+  readonly region: string;
+  /** 接受的内容形态，已翻成人话。 */
+  readonly accepts: readonly string[];
+  /** 该插入点所在的区在哪些断点会退出排布；空数组表示一直都在。 */
+  readonly hiddenOn: readonly string[];
+}
 
 export interface LayoutCarriageCell {
   readonly shellId: string;
@@ -53,6 +71,8 @@ export interface LayoutDimensionRow {
   readonly retreat: string;
   /** 该分区声明的区，按声明顺序。 */
   readonly regions: readonly string[];
+  /** 页面能往哪里插东西：插入点、所在区、接受的内容形态；窄屏退出时一并标出来。 */
+  readonly insertionPoints: readonly LayoutInsertionPointRow[];
   readonly cells: readonly LayoutCarriageCell[];
 }
 
@@ -104,6 +124,14 @@ export function layoutCarriageMatrix(
       columns: desktop.columns,
       retreat: retreatOf(layoutId),
       regions: layout.regions.map((region) => region.id),
+      insertionPoints: layout.insertionPoints.map((point) => ({
+        id: point.id,
+        region: point.region,
+        accepts: point.accepts.map((kind) => INSERTION_KIND_LABELS[kind] ?? kind),
+        hiddenOn: layout.responsive
+          .filter((adjustment) => (adjustment.hiddenRegions ?? []).includes(point.region))
+          .map((adjustment) => adjustment.breakpoint),
+      })),
       cells: carriages.map(({ shellId, carriage }) => {
         const missing = carriage.missing[layoutId];
         // 答复答了不等于能看：还要看这个外壳的绑定是否真的会按轨道切格。
