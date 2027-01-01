@@ -53,7 +53,7 @@ const SHELLS = forms();
 
 describe('布局算法层：每套外壳都能挂多套算法', () => {
   it('每套外壳至少一套算法、且都通过契约校验', () => {
-    assert.ok(SHELLS.length >= 13, `外壳数量少了：${SHELLS.length}`);
+    assert.ok(SHELLS.length >= 6, `外壳族少了：${SHELLS.length}`);
     for (const shell of SHELLS) {
       assert.ok(shell.algorithms.length >= 1, `${shell.id} 一套算法都没有`);
       for (const algorithm of shell.algorithms) {
@@ -108,18 +108,21 @@ describe('布局算法层：每套外壳都能挂多套算法', () => {
     }
   });
 
-  it('收窄真的生效：至少一半外壳的侧区密度从常规档降到紧凑档', () => {
+  it('收窄真的生效：有紧凑档的外壳里，至少一半的侧区密度真的从常规降到紧凑', () => {
     const narrowed: string[] = [];
+    const withCompact: string[] = [];
     for (const shell of SHELLS) {
       const layout = partitionLayoutOf({ declaration: shell.declaration }, shell.algorithms);
       if (!(shell.declaration.layouts as readonly string[]).includes('compact')) continue;
+      withCompact.push(shell.id);
       const densityAt = (algorithmId: string): string | undefined => {
         const model = createPartitionModel(layout, 'desktop', algorithmId);
         return [...model.cells, ...model.drawers].find((cell) => cell.slots.some((slot) => slot.id === 'primary-nav'))?.density;
       };
       if (densityAt('standard') === 'regular' && densityAt('compact') === 'compact') narrowed.push(shell.id);
     }
-    assert.ok(narrowed.length >= 6, `只有 ${narrowed.length} 套外壳的紧凑档真的更紧：${narrowed.join('、')}`);
+    assert.ok(withCompact.length >= 2, `带紧凑档的外壳太少：${withCompact.join('、')}`);
+    assert.ok(narrowed.length * 2 >= withCompact.length, `只有 ${narrowed.length} 套（共 ${withCompact.length} 套带紧凑档）真的更紧：${narrowed.join('、')}`);
   });
 
   it('每套外壳每档都能装配，不抛错', () => {

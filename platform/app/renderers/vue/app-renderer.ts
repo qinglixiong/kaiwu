@@ -6,6 +6,7 @@ import { h } from 'vue';
 import type { AppRenderer } from '../../types.ts';
 import { vueFragment, vueRenderer } from './renderer.ts';
 import { VUE_SHELL_BINDINGS, vueShellIcon } from './shell-bindings.ts';
+import { createPartitionLayoutBinding } from './partition-binding.ts';
 
 export const vueAppRenderer: AppRenderer = {
   framework: 'vue',
@@ -22,13 +23,11 @@ export const vueAppRenderer: AppRenderer = {
   },
   icon: vueShellIcon,
   layout(layoutId, source) {
+    // 表里登记过的手写绑定优先；其余形态都走同一份装配，与 React 侧同一条路。
     const binding = VUE_SHELL_BINDINGS[layoutId];
     if (binding) return binding;
-    throw new Error(
-      source === undefined
-        ? `布局 ${layoutId} 缺少 vue 框架绑定`
-        : `形态 ${layoutId} 的 vue 绑定尚未实现：形态资产当前由 react 渲染器承接分区摆放`,
-    );
+    if (source) return createPartitionLayoutBinding(source, layoutId);
+    throw new Error(`布局 ${layoutId} 缺少 vue 框架绑定`);
   },
   clientEntry: 'platform/app/clients/vue/index.ts',
 };

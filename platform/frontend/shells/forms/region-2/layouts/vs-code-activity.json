@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "vs-code-activity",
   "title": "VS Code 活动栏",
+  "source": {
+    "product": "VS Code",
+    "kind": "spec",
+    "basis": "Activity Bar 默认宽 48（24px 图标；紧凑档 36）",
+    "url": "https://github.com/Microsoft/vscode/issues/297002"
+  },
+  "description": "只露图标条 48，内容紧随。",
   "grid": {
     "areas": [
       "rail content"
@@ -23,6 +30,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 VS Code 活动栏：VS Code 活动栏 的排布与尺寸。"
+  }
 }

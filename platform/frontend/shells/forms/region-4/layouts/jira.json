@@ -2,14 +2,24 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "jira",
   "title": "Jira",
+  "source": {
+    "product": "Atlassian",
+    "kind": "measured",
+    "basis": "Jira 项目页：顶栏 56、页签带 40、左侧导航 320",
+    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+  },
+  "description": "顶栏通宽，下面页签，页签下侧栏加内容。",
   "grid": {
     "areas": [
-      "header",
-      "tabstrip",
-      "content",
-      "footer"
+      "header header",
+      "side tabstrip",
+      "side content"
     ],
     "columns": [
+      {
+        "kind": "fixed",
+        "px": 320
+      },
       {
         "kind": "flex",
         "weight": 1,
@@ -28,12 +38,7 @@
       {
         "kind": "flex",
         "weight": 1
-      },
-      {
-        "kind": "fixed",
-        "px": 28
       }
     ]
-  },
-  "description": "对标 Jira：顶栏 56 + 页签 40 + 内容 + 底栏 28。"
+  }
 }

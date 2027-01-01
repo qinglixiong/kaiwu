@@ -88,11 +88,17 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
   });
 
   it('图标条 48 里的文字槽位退成图标，不把文字裁在区外', () => {
-    // 现实例：region-3 / vs-code 的图标条只有 48 宽，项目切换器、品牌、账号都在这一条里。
-    const layout = layoutOf('region-3');
-    assert.equal(slotOf(layout, 'vs-code', 'project-switcher')?.presentation, 'switcher-icon', '项目切换器在图标条里只留图标入口');
-    assert.equal(slotOf(layout, 'vs-code', 'user-menu')?.presentation, 'account-avatar', '账号在图标条里只留头像');
-    // 宽侧栏里同一批槽位仍是完整形态：形态跟着区宽走，不是按外壳写死。
+    // 探针：把项目切换器与账号放进一条 48 宽的条里，看它们自己怎么退——不依赖哪一族恰好这么排。
+    const base = layoutOf('region-2');
+    const probe = (px: number) => {
+      const grid = { areas: ['side content'], columns: [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] };
+      return { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `icon-${px}`, title: '探针', grid }] };
+    };
+    const icon = probe(48);
+    assert.equal(slotOf(icon, 'icon-48', 'project-switcher')?.presentation, 'switcher-icon', '48 宽里项目切换器只留图标入口');
+    assert.equal(slotOf(icon, 'icon-48', 'user-menu')?.presentation, 'account-avatar', '48 宽里账号只留头像');
+
+    // 同一批槽位在宽侧栏里仍是完整形态：形态跟着区宽走，不是按外壳写死。
     const wide = layoutOf('region-2');
     assert.equal(slotOf(wide, 'jira', 'project-switcher')?.presentation, 'switcher', '320 侧栏里项目切换器带名字');
     assert.equal(slotOf(wide, 'jira', 'user-menu')?.presentation, 'account-menu', '320 侧栏里账号是完整菜单');

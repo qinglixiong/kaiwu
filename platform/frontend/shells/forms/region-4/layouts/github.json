@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "github",
   "title": "GitHub",
+  "source": {
+    "product": "GitHub Primer",
+    "kind": "measured",
+    "basis": "Primer PageLayout 的 header/pane/content/footer 四区；footer 24 为平台取值",
+    "url": "https://primer.style/product/components/page-layout/"
+  },
+  "description": "顶栏 64、左栏 300、内容、底栏。",
   "grid": {
     "areas": [
       "header header",
@@ -33,6 +40,5 @@
         "px": 24
       }
     ]
-  },
-  "description": "对标 GitHub：顶栏通宽 64、侧栏 300、底栏 24。"
+  }
 }

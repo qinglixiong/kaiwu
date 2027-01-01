@@ -40,10 +40,29 @@ export interface ShellMotionDeclaration {
   readonly token: string;
 }
 
+/**
+ * 这套档的尺寸出处。真对标与仿写的分界就在这里：
+ * `spec` 是设计系统或产品文档写明的值，`measured` 是在产品里量出来的值（没有文档可引），
+ * `chosen` 是官方本来没有这个数、本平台按密度定的值。没有出处的档不许存在。
+ */
+export const SHELL_LAYOUT_SOURCE_KINDS = ['spec', 'measured', 'chosen'] as const;
+export type ShellLayoutSourceKind = (typeof SHELL_LAYOUT_SOURCE_KINDS)[number];
+
+export interface ShellLayoutSource {
+  /** 行业产品名，与 title 用同一套叫法。 */
+  readonly product: string;
+  readonly kind: ShellLayoutSourceKind;
+  /** 具体取的是哪个值：规范条目、文档字段名，或量测的是产品里哪个部位。 */
+  readonly basis: string;
+  /** 可核对地址（设计系统文档页）。`chosen` 档可以没有。 */
+  readonly url?: string;
+}
+
 export interface ShellLayoutAlgorithm {
   readonly schema: typeof SHELL_LAYOUT_SCHEMA_ID;
   readonly id: string;
   readonly title: string;
+  readonly source: ShellLayoutSource;
   /**
    * 参数档：继承同一外壳内另一套算法，只写要变的轴（grid / tablet / mobile / motion 任一给出即整体覆盖那一轴）。
    * 调宽度、调行高就是加一个参数档，不复制整份栅格声明。
@@ -100,7 +119,22 @@ export function validateShellLayoutAlgorithm(value: unknown): ShellLayoutAlgorit
   if (value.schema !== SHELL_LAYOUT_SCHEMA_ID) errors.push(`schema 必须是 ${SHELL_LAYOUT_SCHEMA_ID}`);
   if (typeof value.id !== 'string' || !SLUG.test(value.id)) errors.push('id 必须是 kebab-case 标识');
   if (typeof value.title !== 'string' || !value.title.trim()) errors.push('title 不能为空');
-  if (value.description !== undefined && typeof value.description !== 'string') errors.push('description 必须是字符串');
+  if (typeof value.description !== 'string' && value.description !== undefined) errors.push('description 必须是字符串');
+  if (value.source === undefined) {
+    errors.push('source 必填：这套档的尺寸出自哪个规范、哪次量测，或说明是平台自定');
+  } else if (!isRecord(value.source)) {
+    errors.push('source 必须是对象');
+  } else {
+    const source = value.source;
+    if (typeof source.product !== 'string' || !source.product.trim()) errors.push('source.product 不能为空');
+    if (typeof source.kind !== 'string' || !(SHELL_LAYOUT_SOURCE_KINDS as readonly string[]).includes(source.kind)) {
+      errors.push(`source.kind 必须是 ${SHELL_LAYOUT_SOURCE_KINDS.join('/')}`);
+    }
+    if (typeof source.basis !== 'string' || !source.basis.trim()) errors.push('source.basis 不能为空');
+    if (source.url !== undefined && (typeof source.url !== 'string' || !/^https?:\/\/.+/.test(source.url))) {
+      errors.push('source.url 若给出必须是 http(s) 地址');
+    }
+  }
   errors.push(...gridErrors(value.grid, 'grid'));
   if (value.tablet !== undefined) errors.push(...gridErrors(value.tablet, 'tablet'));
   if (value.mobile !== undefined) errors.push(...gridErrors(value.mobile, 'mobile'));
@@ -151,7 +185,7 @@ export function resolveShellAlgorithm(id: string, all: readonly ShellLayoutAlgor
     if (parent === undefined) return { ok: false, algorithm: null, errors: ["算法 " + current.id + " 继承的 " + parentId + " 不存在"] };
     current = parent;
   }
-  const merged: ShellLayoutAlgorithm = { ...chain[chain.length - 1]!, id, title: chain[0]!.title };
+  const merged: ShellLayoutAlgorithm = { ...chain[chain.length - 1]!, id, title: chain[0]!.title, source: chain[0]!.source ?? chain[chain.length - 1]!.source };
   for (let index = chain.length - 2; index >= 0; index -= 1) {
     const own = chain[index]!;
     // 场级合并：参数档可以只写 rows 或 columns，没写的字段继续继承，避免整份栅格抄一遍。

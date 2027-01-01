@@ -7,6 +7,7 @@ function algorithm(id: string, extra: Partial<ShellLayoutAlgorithm> = {}): Shell
     schema: 'kaiwu.shell-layout/1',
     id,
     title: id,
+    source: { product: 'Kaiwu', kind: 'chosen', basis: '测试夹具：只验合并逻辑，不指向任何产品' },
     grid: {
       areas: ['side header', 'side content'],
       columns: [{ kind: 'fixed', px: 232 }, { kind: 'flex', weight: 1, min: 320 }],

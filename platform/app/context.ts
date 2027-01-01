@@ -60,7 +60,7 @@ const LIVE_MODEL_INTENT_PRESETS: ReadonlyArray<{ presetId: string; question: str
 const CATALOG_FILE = path.resolve(HERE, '../governance/standards/能力资产目录.json');
 const FRONTEND_DIR = path.resolve(HERE, '../frontend');
 
-function frontendDirOf(resourcesRoot: string | undefined): string {
+export function frontendDirOf(resourcesRoot: string | undefined): string {
   return resourcesRoot === undefined ? FRONTEND_DIR : path.join(resourcesRoot, 'platform/frontend');
 }
 

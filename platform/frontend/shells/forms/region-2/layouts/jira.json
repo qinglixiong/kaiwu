@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "jira",
   "title": "Jira",
+  "source": {
+    "product": "Atlassian",
+    "kind": "spec",
+    "basis": "Navigation system side nav 默认宽 320（最小 240）",
+    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+  },
+  "description": "左侧导航 320，右侧内容。",
   "grid": {
     "areas": [
       "side content"
@@ -23,6 +30,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 Jira：Jira 的排布与尺寸。"
+  }
 }

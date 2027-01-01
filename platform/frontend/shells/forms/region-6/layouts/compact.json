@@ -2,6 +2,12 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "compact",
   "title": "工作台紧凑",
+  "source": {
+    "product": "Kaiwu",
+    "kind": "chosen",
+    "basis": "工作台紧凑定稿值：菜单 32 / 工具条 40 / 页签 36 / 侧栏 192 / 页脚 24"
+  },
+  "description": "同工作台，尺寸整体收一档。",
   "grid": {
     "areas": [
       "menu menu",
@@ -43,6 +49,5 @@
         "px": 24
       }
     ]
-  },
-  "description": "工作台紧凑排布：菜单栏 32、工具栏 40、页签 36，侧栏 192，底栏 24。"
+  }
 }

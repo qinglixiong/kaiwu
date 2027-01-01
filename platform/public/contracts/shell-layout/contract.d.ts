@@ -17,10 +17,21 @@ export interface ShellMotionDeclaration {
   readonly token: string;
 }
 
+export declare const SHELL_LAYOUT_SOURCE_KINDS: readonly ['spec', 'measured', 'chosen'];
+export type ShellLayoutSourceKind = 'spec' | 'measured' | 'chosen';
+
+export interface ShellLayoutSource {
+  readonly product: string;
+  readonly kind: ShellLayoutSourceKind;
+  readonly basis: string;
+  readonly url?: string;
+}
+
 export interface ShellLayoutAlgorithm {
   readonly schema: 'kaiwu.shell-layout/1';
   readonly id: string;
   readonly title: string;
+  readonly source: ShellLayoutSource;
   readonly description?: string;
   readonly grid: ShellGrid;
   readonly tablet?: ShellGrid;

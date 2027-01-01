@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "mui-bottom-nav",
   "title": "Material 底栏导航",
+  "source": {
+    "product": "MUI",
+    "kind": "spec",
+    "basis": "AppBar 桌面高度 64；Bottom Navigation 高度 56",
+    "url": "https://mui.com/material-ui/react-drawer/"
+  },
+  "description": "顶栏 64、内容、底栏导航 56。",
   "grid": {
     "areas": [
       "header",
@@ -18,7 +25,7 @@
     "rows": [
       {
         "kind": "fixed",
-        "px": 56
+        "px": 64
       },
       {
         "kind": "flex",
@@ -29,6 +36,5 @@
         "px": 56
       }
     ]
-  },
-  "description": "对标 Material 底栏导航：顶栏 56 + 内容 + 底栏 56。"
+  }
 }

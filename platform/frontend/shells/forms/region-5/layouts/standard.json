@@ -2,6 +2,12 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "standard",
   "title": "驾驶舱",
+  "source": {
+    "product": "Kaiwu",
+    "kind": "chosen",
+    "basis": "驾驶舱定稿值：侧栏 232 / 顶栏 48 / 页签 40 / 状态栏 24"
+  },
+  "description": "侧栏 232 通高，右列从上到下是顶栏、页签、内容、状态栏。",
   "grid": {
     "areas": [
       "side header",
@@ -38,6 +44,5 @@
         "px": 24
       }
     ]
-  },
-  "description": "驾驶舱现用排布：侧栏通高 232，右侧顶栏 48、页签 40、内容、状态栏 24。"
+  }
 }

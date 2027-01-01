@@ -2,21 +2,31 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "atlassian",
   "title": "Atlassian",
+  "source": {
+    "product": "Atlassian",
+    "kind": "spec",
+    "basis": "side nav 默认 320；右侧 aside 取同宽 320（规范未给该值）",
+    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+  },
+  "description": "侧栏 320 通高，右侧面板 320 通高。",
   "grid": {
     "areas": [
-      "side header",
-      "side content",
-      "footer footer"
+      "side header panel",
+      "side content panel"
     ],
     "columns": [
       {
         "kind": "fixed",
-        "px": 240
+        "px": 320
       },
       {
         "kind": "flex",
         "weight": 1,
         "min": 320
+      },
+      {
+        "kind": "fixed",
+        "px": 320
       }
     ],
     "rows": [
@@ -27,12 +37,7 @@
       {
         "kind": "flex",
         "weight": 1
-      },
-      {
-        "kind": "fixed",
-        "px": 28
       }
     ]
-  },
-  "description": "对标 Atlassian：侧栏通高 240，顶栏 56，底栏 28。"
+  }
 }

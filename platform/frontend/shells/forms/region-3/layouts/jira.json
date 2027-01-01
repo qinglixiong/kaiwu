@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "jira",
   "title": "Jira",
+  "source": {
+    "product": "Atlassian",
+    "kind": "measured",
+    "basis": "Jira 项目页：顶栏 56 下挂页签带 40，页签下是内容",
+    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+  },
+  "description": "顶栏 56、页签带 40、内容三行。",
   "grid": {
     "areas": [
       "header",
@@ -29,6 +36,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 Jira：顶栏 56 + 页签 40 + 内容，没有侧栏。"
+  }
 }

@@ -2,6 +2,12 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "compact",
   "title": "驾驶舱紧凑",
+  "source": {
+    "product": "Kaiwu",
+    "kind": "chosen",
+    "basis": "驾驶舱紧凑定稿值：侧栏 192 / 顶栏 44 / 页签 36 / 状态栏 24"
+  },
+  "description": "同驾驶舱，尺寸整体收一档。",
   "grid": {
     "areas": [
       "side header",
@@ -38,6 +44,5 @@
         "px": 24
       }
     ]
-  },
-  "description": "驾驶舱紧凑排布：侧栏 192，顶栏 44，页签 36，状态栏 24。"
+  }
 }

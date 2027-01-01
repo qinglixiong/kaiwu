@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "mui-drawer",
   "title": "MUI Drawer",
+  "source": {
+    "product": "MUI",
+    "kind": "spec",
+    "basis": "Permanent drawer 官方示例 drawerWidth = 240",
+    "url": "https://mui.com/material-ui/react-drawer/"
+  },
+  "description": "左侧常驻抽屉 240，右侧内容。",
   "grid": {
     "areas": [
       "side content"
@@ -23,6 +30,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 MUI Drawer：MUI Drawer 的排布与尺寸。"
+  }
 }

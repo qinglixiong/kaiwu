@@ -96,12 +96,29 @@ describe('外壳承担的形态', () => {
     toolbar: [48, 40],
     tabs: [40, 36],
     tabstrip: [40, 36],
-    side: [320, 300, 240, 232, 208, 192],
+    side: [320, 300, 256, 240, 232, 208, 192],
     rail: [48],
-    panel: [320, 300, 240, 208, 192],
+    panel: [320, 300, 256, 240, 208, 192],
     bottom: [28, 24, 22],
     footer: [28, 24, 56],
   };
+
+  it('每套档都写得清自己的出处：真对标要给得出可点开的地址', () => {
+    // 「对标某产品」不是形容词。说 spec（规范明文值）或 measured（产品里量出来的）就得给文档地址，
+    // chosen（平台自定）要写清自定的是哪几个数——没有出处的档不许存在。
+    for (const layout of SHELLS) {
+      for (const algorithm of layout.layouts) {
+        const source = (algorithm as { source?: { product?: string; kind?: string; basis?: string; url?: string } }).source;
+        assert.ok(source !== undefined, `${layout.id}/${algorithm.id} 缺 source：说清这套尺寸出自哪里`);
+        assert.ok(typeof source.product === 'string' && source.product.trim().length > 0, `${layout.id}/${algorithm.id} 的 source.product 不能为空`);
+        assert.ok(['spec', 'measured', 'chosen'].includes(String(source.kind)), `${layout.id}/${algorithm.id} 的 source.kind 只能是 spec/measured/chosen，现在是 ${String(source.kind)}`);
+        assert.ok(typeof source.basis === 'string' && source.basis.trim().length > 8, `${layout.id}/${algorithm.id} 的出处太含糊：${String(source.basis)}`);
+        if (source.kind !== 'chosen') {
+          assert.match(String(source.url ?? ''), /^https:\/\/.*\..+/, `${layout.id}/${algorithm.id} 自称 ${String(source.kind)}，就得给可点开的文档地址`);
+        }
+      }
+    }
+  });
 
   it('尺寸只有两种毛病：壳内同名两个值，或落不进有据的取值表', () => {
     // 不比较外壳之间的大小——一套外壳用哪套值是产品决定，驾驶舱调好的 48 就该留着。
@@ -276,12 +293,16 @@ describe('几何与断点', () => {
   });
 
   it('轨道是结构化策略，不是手写像素串：固定与弹性各归各位', () => {
-    const grid = algorithmOfLayout(byId('region-4'), 'atlassian').grid;
-    assert.deepEqual(grid.columns.map((track) => track.kind), ['fixed', 'flex']);
-    assert.deepEqual(grid.rows.map((track) => track.kind), ['fixed', 'flex', 'fixed']);
-    const content = grid.columns[1]!;
-    assert.equal(content.kind, 'flex');
-    assert.equal(content.kind === 'flex' ? content.min : undefined, 320);
+    // 不写死某套档的列数——档会增减；守的是「每根轨道都是结构化策略、内容轨一定弹性且有下限」。
+    for (const layout of SHELLS) {
+      for (const algorithm of layout.layouts) {
+        const grid = algorithm.grid;
+        for (const track of grid.columns) assert.ok(['fixed', 'flex', 'auto', 'clamp', 'max'].includes(track.kind), `${layout.id}/${algorithm.id} 的列轨道用了没登记的 kind：${track.kind}`);
+        const content = grid.columns[grid.areas[0]!.trim().split(/\s+/).indexOf('content')];
+        if (content === undefined || content.kind !== 'flex') continue;
+        assert.equal(content.min, 320, `${layout.id}/${algorithm.id} 的内容轨下限应为 320`);
+      }
+    }
   });
 
   it('像素几何与 CSS 出自同一份求解：侧区通高、主内容区吃满剩余', () => {
@@ -290,15 +311,19 @@ describe('几何与断点', () => {
     const regions = resolvePartitionRegions(layout, algorithm, 'desktop', { width: 1440, height: 900 });
     const side = regions.find((region) => region.id === 'side')!;
     const content = regions.find((region) => region.id === 'content')!;
+    // 期望值从声明里读：这套档写多宽，像素解就该多宽——写死的数字会随档一起过时。
+    const declared = algorithm.grid.columns.find((track) => track.kind === 'fixed')!;
+    const sidePx = declared.kind === 'fixed' ? declared.px : 0;
+    const headerPx = algorithm.grid.rows[0]!.kind === 'fixed' ? (algorithm.grid.rows[0] as { px: number }).px : 0;
     assert.deepEqual(
       { x: side.x, y: side.y, width: side.width, height: side.height, rowSpan: side.rowSpan },
-      { x: 0, y: 0, width: 240, height: 900, rowSpan: 2 },
+      { x: 0, y: 0, width: sidePx, height: 900, rowSpan: 2 },
     );
-    assert.equal(content.x, 240);
-    assert.equal(content.width, 1440 - 240);
-    assert.equal(content.height, 900 - 56);
-    // CSS 里的 240px 与像素解里的 240 必须是同一个数
-    assert.ok(resolvePartitionGrid(layout, algorithm, 'desktop').style.includes('240px'));
+    assert.equal(content.x, sidePx);
+    assert.equal(content.width, 1440 - sidePx);
+    assert.equal(content.height, 900 - headerPx);
+    // CSS 里那根固定轨的像素数与像素解必须是同一个数
+    assert.ok(resolvePartitionGrid(layout, algorithm, 'desktop').style.includes(`${sidePx}px`));
   });
 
   it('窗口收窄时内容区不被压到中档宽度以下，溢出由固定侧栏先撑住', () => {
@@ -306,7 +331,7 @@ describe('几何与断点', () => {
     const narrow = resolvePartitionRegions(layout, algorithmOfLayout(layout, 'atlassian'), 'desktop', { width: 500, height: 700 });
     const content = narrow.find((region) => region.id === 'content')!;
     const side = narrow.find((region) => region.id === 'side')!;
-    assert.equal(side.width, 240);
+    assert.equal(side.width, 320, '侧栏按声明宽度撑住，不因窗口变窄而缩水');
     assert.ok(content.width >= 320, `内容区被压到 ${content.width}，低于中档 ${320}`);
   });
 });

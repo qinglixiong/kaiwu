@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "ant-pro",
   "title": "Ant Design Pro",
+  "source": {
+    "product": "Ant Design Pro",
+    "kind": "spec",
+    "basis": "ProLayout BasicLayout.defaultProps.siderWidth = 208",
+    "url": "https://github.com/ant-design/ant-design-pro-layout/blob/master/src/BasicLayout.tsx"
+  },
+  "description": "左侧菜单 208，右侧内容占满。",
   "grid": {
     "areas": [
       "side content"
@@ -23,6 +30,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 Ant Design Pro：Ant Design Pro 的排布与尺寸。"
+  }
 }
