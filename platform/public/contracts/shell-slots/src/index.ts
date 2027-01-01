@@ -210,21 +210,21 @@ export function slotAnchorSelector(slotId: string): string {
  * 篇幅不够时不是各写一套，而是沿 `SHELL_SLOT_COLLAPSE_CHAIN` 往下收拢到更紧的形态。
  */
 export const SHELL_SLOT_PRESENTATIONS = {
-  'project-switcher': ['project-switcher', 'project-switcher-icon'],
+  'project-switcher': ['project-switcher', 'project-switcher-icon', 'side-switcher', 'project-menu'],
   brand: ['brand-mark'],
   search: ['search-field', 'search-icon'],
   notifications: ['notifications-bell', 'notifications-dot'],
   help: ['help-menu', 'help-icon'],
   settings: ['settings-entry', 'settings-icon'],
-  'user-menu': ['account-menu', 'account-avatar'],
-  overlay: ['floating-layer'],
-  'primary-nav': ['side-nav-tree', 'side-nav-tree-compact', 'side-rail', 'panel-nav-tree', 'header-nav-inline', 'header-nav-menu', 'bottom-nav-icons', 'content-nav-button'],
+  'user-menu': ['account-menu', 'account-avatar', 'account-footer'],
+  overlay: ['floating-layer', 'layer-stack'],
+  'primary-nav': ['side-panel', 'side-nav-tree', 'side-nav-tree-compact', 'side-rail', 'panel-nav-tree', 'header-nav-inline', 'menubar', 'header-nav-menu', 'bottom-nav-icons', 'content-nav-button', 'drawer-list'],
   'secondary-nav': ['side-subnav', 'panel-subnav', 'drawer-subnav'],
-  topbar: ['top-actions'],
+  topbar: ['top-actions', 'action-band'],
   tabs: ['tab-strip', 'tab-dropdown'],
-  'page-header': ['page-header', 'page-header-compact'],
-  main: ['main-content'],
-  'detail-panel': ['side-inspector', 'overlay-inspector'],
+  'page-header': ['page-head', 'page-header', 'page-header-compact'],
+  main: ['page-body', 'main-content'],
+  'detail-panel': ['detail-inspector', 'side-inspector', 'overlay-inspector'],
   footer: ['status-bar', 'status-bar-compact'],
 } as const satisfies Record<ShellSlotId, readonly string[]>;
 
