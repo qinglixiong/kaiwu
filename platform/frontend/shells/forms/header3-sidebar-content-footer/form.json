@@ -3,14 +3,13 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "header3-sidebar-content-footer",
     "version": "0.1.0",
-    "title": "三层上带 + 侧栏 + 内容 + 底栏",
-    "description": "桌面工具形态：菜单栏、选项栏、页签带三层上带，侧区从第三层之下起。",
+    "title": "工作台",
+    "description": "菜单栏、工具栏、页签三层上带，侧栏从第三层之下起。",
     "adapter": "native",
     "regions": [
       {
         "id": "menu",
         "label": "菜单栏",
-        "description": "横向顶带，承载品牌、账号、动作与全局入口",
         "scroll": "page",
         "sticky": "top",
         "safeArea": true,
@@ -18,38 +17,33 @@
       },
       {
         "id": "toolbar",
-        "label": "选项栏",
-        "description": "横向顶带，承载品牌、账号、动作与全局入口",
+        "label": "工具栏",
         "scroll": "page",
         "sticky": "top",
         "axis": "row"
       },
       {
         "id": "tabs",
-        "label": "页签带",
-        "description": "横向页签带，承载多视图并行",
+        "label": "页签",
         "scroll": "page",
         "sticky": "top",
         "axis": "row"
       },
       {
         "id": "side",
-        "label": "侧区",
-        "description": "通高侧区，垂直方向承载导航与分区树",
+        "label": "侧栏",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "footer",
-        "label": "底栏带",
-        "description": "横向底带，承载状态、进度或移动端主导航",
+        "label": "底栏",
         "scroll": "page",
         "safeArea": true,
         "axis": "row",

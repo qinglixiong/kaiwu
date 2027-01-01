@@ -1,8 +1,7 @@
 {
   "schema": "kaiwu.shell-layout/1",
   "id": "flush-compact",
-  "title": "顶栏横跨·紧凑",
-  "description": "顶栏横跨的紧凑档，只收窄轨道数值，摆法不变。",
+  "title": "横跨紧凑",
   "extends": "flush",
   "grid": {
     "areas": [

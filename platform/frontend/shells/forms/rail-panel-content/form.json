@@ -3,28 +3,25 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "rail-panel-content",
     "version": "0.1.0",
-    "title": "图标条 + 二级面板 + 内容",
-    "description": "双列侧区：图标条放一级分区，面板放当前分区的导航。",
+    "title": "图标条带面板",
+    "description": "图标条放一级分区，面板放当前分区的导航。",
     "adapter": "native",
     "regions": [
       {
         "id": "rail",
         "label": "图标条",
-        "description": "窄图标条，只放一级分区的图标入口",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "panel",
-        "label": "二级面板",
-        "description": "图标条旁的二级面板，展示当前分区的导航",
+        "label": "面板",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       }

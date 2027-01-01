@@ -3,42 +3,37 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "console",
     "version": "0.8.0",
-    "title": "侧边导航外壳",
-    "description": "侧边导航应用外壳：左侧边分区通高，右侧内容列依次为顶栏带、标签带、内容区、底栏带；右浮层与移动抽屉各自独立为物理区域。语义槽位通过 binding 落到这些区域。",
+    "title": "控制台",
+    "description": "侧栏通高，右侧自上而下顶栏、页签、内容、状态栏。",
     "adapter": "native",
     "regions": [
       {
         "id": "side",
-        "label": "侧区",
-        "description": "通高侧区，承载导航、分区树与项目切换",
+        "label": "侧栏",
         "axis": "column",
         "scroll": "region"
       },
       {
         "id": "header",
-        "label": "顶栏带",
-        "description": "横向顶带，承载品牌、搜索、帮助与动作",
+        "label": "顶栏",
         "axis": "row",
         "sticky": "top"
       },
       {
         "id": "tabstrip",
-        "label": "页签带",
-        "description": "横向页签带，承载当前应用的多页签",
+        "label": "页签",
         "axis": "row",
         "sticky": "top"
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "axis": "column",
         "scroll": "region"
       },
       {
         "id": "bottom",
         "label": "状态栏",
-        "description": "横向底带，承载状态与进度",
         "axis": "row",
         "sticky": "bottom"
       }

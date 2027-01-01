@@ -3,21 +3,19 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "rail-content",
     "version": "0.1.0",
-    "title": "图标条 + 内容",
-    "description": "窄图标条代替完整侧栏，只放一级分区图标。",
+    "title": "图标条",
+    "description": "窄图标条代替侧栏，只放一级分区。",
     "adapter": "native",
     "regions": [
       {
         "id": "rail",
         "label": "图标条",
-        "description": "窄图标条，只放一级分区的图标入口",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       }
