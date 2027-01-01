@@ -377,7 +377,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'component': {
         const component = projection.components.find((item) => item.id === params['component']);
         return component
-          ? renderAssetView(componentFacts(component, catalogHref), { blocks: ['identity', 'chips', 'preview', 'gaps'], variant: 'component' })
+          ? renderAssetView(componentFacts(component, catalogHref), { variant: 'component' })
           : renderNotFound('组件不存在', `没有找到组件：${params['component'] ?? ''}`);
       }
       case 'theme': {

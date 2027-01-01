@@ -95,8 +95,8 @@ test('topnav 布局资产已注册为 kaiwu.shell-slots/4，同一份平台 Prof
   }
 });
 
-test('真实 topnav 布局缺少页面必需槽位时明确阻断，不静默降级', () => {
-  const tabsProfile = buildShellProfile([{
+test('真实 topnav 布局满足应用全局外壳的全部底线槽位，页签条缺位由布局声明本身表达', () => {
+  const profile = buildShellProfile([{
     registration: {
       id: 'demo',
       titleKey: 'nav.demo',
@@ -105,10 +105,17 @@ test('真实 topnav 布局缺少页面必需槽位时明确阻断，不静默降
       navigation: [],
     },
   }], 'topnav', 'demo-project');
-  const topnavResult = preflightTargetLayout(tabsProfile, FRONTEND, 'topnav').result;
-  assert.equal(topnavResult.ok, false);
-  assert.deepEqual(topnavResult.diagnostics.map((item) => item.item), ['tabs']);
-  const consoleResult = preflightTargetLayout(tabsProfile, FRONTEND, 'console').result;
+
+  const result = preflightTargetLayout(profile, FRONTEND, 'topnav').result;
+  assert.equal(result.ok, true, '顶栏能满足应用全局外壳的底线槽位');
+  assert.deepEqual(result.diagnostics, [], '不该有硬错误');
+  // 缺位与降级都必须可见：tabs 在顶栏没有承载位、brand 落到项目切换槽位，两件事都要写进警告。
+  assert.deepEqual(result.warnings.map((item) => item.item).sort(), ['brand', 'tabs']);
+
+  const layout = loadShellLayout('topnav', FRONTEND).layout!;
+  assert.equal(resolveShellSlot(layout, 'tabs').resolvedSlot, null, 'topnav 不提供页签条：这是布局声明事实，不是缺漏');
+
+  const consoleResult = preflightTargetLayout(profile, FRONTEND, 'console').result;
   assert.equal(consoleResult.ok, true);
 });
 

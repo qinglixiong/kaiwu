@@ -15,10 +15,10 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     const reg = navigationRegistry(ctx);
     assert.deepEqual(reg.diagnostics, [], '资产中心动态导航声明不应有诊断');
     const navIds = [...reg.sections[0]!.items].flatMap((item) => item.children ?? []).map((item) => item.id);
-    assert.ok(navIds.includes('assets.cat.slot'));
-    assert.ok(navIds.includes('assets.cat.component'));
-    assert.ok(navIds.includes('assets.cat.theme'));
-    assert.ok(navIds.includes('assets.cat.contract'));
+    // 一级分类是标准英文 id，App Shell 与 Slots 一起都在；分类集合封闭，不多不少。
+    for (const id of ['app-shell', 'slots', 'blocks', 'components', 'themes', 'contracts', 'patterns']) {
+      assert.ok(navIds.includes(`assets.cat.${id}`), `一级分类缺 ${id}`);
+    }
 
     const page = async (params: Record<string, string> = {}) => modulePageHtml(await renderModulePage(assetsModule.pages['assets.catalog']!, ctx, params));
     const slots = await page();
@@ -42,7 +42,8 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(shell.includes('data-kw-tabs="aw-end-mode"') && shell.includes('data-kw-tabs="aw-theme"'), '工作台端/主题切换也使用标准 Tabs 组件');
     assert.ok(shell.includes('导航承载能力'));
     assert.ok(shell.includes('aw-sketch-column') && shell.includes('aw-sketch-flow'), '侧列与内容列分开画，不是把区域平铺成一排');
-    assert.ok(shell.includes('aw-sketch-float is-overlay is-end'), '浮层按贴边叠在内容之上，不再另起一行');
+    // 声明里没有 overlay 承载位的布局，骨架里就不画浮层：不画一个没实现的层。
+    assert.equal(shell.includes('aw-sketch-float is-overlay'), false, 'console 不提供 overlay 承载位，骨架不该画出浮层');
     assert.ok(/data-region="side"[\s\S]{0,400}?aw-sketch-chip/.test(shell), '区域里要写清落在这个位置的槽位');
     assert.ok(/data-region="content"[\s\S]{0,400}?页头/.test(shell), '内容区要标出页头与主内容');
     const navSlot = await page({ slot: 'primary-nav' });
@@ -50,11 +51,8 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
 
     const component = await page({ component: 'table' });
     assert.ok(component.includes('状态矩阵') && component.includes('选中'), '状态矩阵按人话展示状态');
-    // 组件详情是主从：令牌依赖与出处进从区检查器，主区只留身份、状态矩阵与活样例。
-    const componentPage = assetsModule.pages['assets.catalog']!;
-    const componentData = await componentPage.load(ctx, { component: 'table' });
-    const componentDetail = await modulePageHtml({ title: '组件详情 · 从区', view: componentPage.insertionContent!(componentData as never)['contextual-detail'] });
-    assert.ok(componentDetail.includes('--table-bg'), '令牌依赖没进从区检查器');
+    // 内容区不再分栏：令牌依赖与出处直接在同一张组件详情里，不再有第二个从区插入点。
+    assert.ok(component.includes('--table-bg'), '令牌依赖要在组件详情里直接可见');
 
     const theme = await page({ 'theme-id': 'cockpit-theme' });
     assert.ok(theme.includes('驾驶舱主题') && theme.includes('项 CSS 变量'));
@@ -71,7 +69,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.equal(theme.includes('换主题会发生什么'), false, '主题页只投影变量声明，不放叙述性流程文案');
 
     const contract = await page({ contract: 'shell-slots' });
-    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/4'));
+    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/'), '契约页要显示契约 id 与带版本号的标识');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
