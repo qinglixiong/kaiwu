@@ -66,6 +66,7 @@ function resolveSlotEntry(
   region: PartitionRegionSpec,
   budget: { readonly width: number; readonly height: number },
   floating = false,
+  sharesWithMain = false,
 ): PartitionSlotEntry {
   if (floating) {
     // 浮层是承载位、不是容器：它借某个区的坐标系，但整块覆盖、不参与那个区的排版，
@@ -78,7 +79,7 @@ function resolveSlotEntry(
       section: slotSectionOf(slot, region.axis),
     };
   }
-  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, region.sticky ?? 'none');
+  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, region.sticky ?? 'none', { sharesWithMain });
   return {
     id: slot,
     presentation: resolution.presentation,
@@ -99,8 +100,11 @@ function cellOf(
   // 区的可用空间取自算法的轨道：fixed 轨道是精确像素（侧栏 232 就是 232），
   // flex 轨道按该断点的基准视口求出实际分配。密度与形态都由这个宽度派生。
   const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
-  const slots = [...(byRegion.get(region.id) ?? [])]
-    .map((slot) => ({ ...resolveSlotEntry(slot.id, region, budget), order: slot.order }))
+  const regionSlots = byRegion.get(region.id) ?? [];
+  // 这个区里除了主内容还塞了别的东西吗？塞了就都不许占位，只能收成入口——主内容区不被分走一寸。
+  const sharesWithMain = regionSlots.some((slot) => slot.id === 'main');
+  const slots = [...regionSlots]
+    .map((slot) => ({ ...resolveSlotEntry(slot.id, region, budget, false, sharesWithMain), order: slot.order }))
     .sort((left, right) => left.order - right.order);
   return {
     regionId: region.id,

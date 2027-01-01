@@ -428,9 +428,16 @@ export function presentationFor(
   regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
   regionEdge?: ShellRegionStickyEdge | 'none',
+  options?: { readonly sharesWithMain?: boolean },
 ): ShellSlotResolution {
   const definitions = SHELL_SLOT_PRESENTATIONS[slot] ?? [];
-  const candidates = definitions.filter((def) => fitsAxis(def.axis, regionAxis) && fitsEdge(def.id, regionEdge));
+  let candidates = definitions.filter((def) => fitsAxis(def.axis, regionAxis) && fitsEdge(def.id, regionEdge));
+  // 和业务内容挤同一个容器时，除主内容自己以外的槽位都不许占位：它们只能是入口，点开才展开。
+  // 否则导航会从主内容区里切走一条 168px 的列，页面被挤到只剩半幅——这正是「主内容区唯一落点」的反面。
+  if (options?.sharesWithMain === true && slot !== 'main') {
+    const nonOccupying = candidates.filter((def) => def.mount === 'trigger');
+    if (nonOccupying.length > 0) candidates = nonOccupying;
+  }
   if (candidates.length === 0) {
     throw new Error(`槽位 ${slot} 在「${regionAxis}」走向的区里没有任何形态：这个槽位没法往这个方向铺`);
   }

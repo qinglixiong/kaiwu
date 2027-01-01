@@ -32,7 +32,7 @@
         "id": "content",
         "label": "主内容区",
         "description": "主内容区，业务页面唯一落点",
-        "axis": "row",
+        "axis": "column",
         "scroll": "region"
       },
       {

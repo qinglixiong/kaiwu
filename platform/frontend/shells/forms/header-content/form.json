@@ -21,7 +21,7 @@
         "label": "主内容区",
         "description": "主内容区，业务页面唯一落点",
         "scroll": "region",
-        "axis": "row"
+        "axis": "column"
       }
     ],
     "slots": {
