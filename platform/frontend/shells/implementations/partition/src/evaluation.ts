@@ -1,17 +1,24 @@
 /**
- * 槽位求值：一次算出「每个槽位落在哪个容器、用了什么形态、排除了谁、为什么」。
+ * 槽位求值：一次算出「每个槽位落在哪个容器、用了什么形态、排在第几、排除了谁、为什么」。
  *
  * 两件事分开做，顺序固定：先定落区（读声明：档级 > 族级 > 推导），再定形态（读契约判定）。
  * 这里不另写一套规则——判定仍在契约的 `presentationChoiceFor` 里，本模块只负责组装与记因。
+ *
+ * **这是槽位结论的唯一入口**：装配（`createPartitionModel`）、预览页、资产总览都读这里的结果，
+ * 谁都不许另写一遍形态挑选或落区规则。
  */
 
 import {
+  SHELL_SLOT_PRECEDENCE,
   presentationChoiceFor,
+  slotSectionOf,
   type ShellBreakpoint,
   type ShellCapabilityGrant,
+  type ShellSlotCapability,
   type ShellSlotCapabilityRequirement,
   type ShellSlotId,
   type ShellSlotMountMode,
+  type ShellSlotSection,
   type ShellSurface,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import { bindingsFor } from './binding-rules.ts';
@@ -28,6 +35,11 @@ export interface SlotEvaluation {
   readonly presentation: string;
   readonly mount: ShellSlotMountMode;
   readonly surface?: ShellSurface;
+  /** 区内段位与先后：渲染只按这两个事实摆，不自己重排。 */
+  readonly section: ShellSlotSection;
+  readonly order: number;
+  /** 浮层借用某个区的坐标系、整块覆盖，不占格子也不参与按宽高挑形态。 */
+  readonly floating: boolean;
   /** 每个没被选中的形态及原因，界面回答「为什么不是另一种样子」时直接读这里。 */
   readonly rejected: readonly { readonly id: string; readonly reason: string }[];
   /** 一个都放不下、被迫收进承载位。 */
@@ -36,9 +48,47 @@ export interface SlotEvaluation {
   readonly granted?: readonly ShellCapabilityGrant[];
 }
 
+/** 本档真正画出来的容器：常驻区 + 收进承载位的区。 */
+function usedRegions(layout: PartitionLayout, algorithmId: string, breakpoint: ShellBreakpoint): Set<string> {
+  const algorithm = algorithmOfLayout(layout, algorithmId);
+  const resolved = resolvePartitionGrid(layout, algorithm, breakpoint);
+  return new Set<string>([...resolved.visibleRegions, ...resolved.drawerRegions]);
+}
+
+/**
+ * 把外壳收窄成本档真正出现的容器。
+ *
+ * 一套外壳挂多套布局，每套只用到其中几个容器位。不收窄的话，槽位会被绑到这套布局根本没画的容器上，
+ * 整块消失；指向未出现容器的声明也必须失效，否则「声明优先」会把槽位留在不存在的区里。
+ *
+ * 装配、求值、预览都用这一份收窄结果：三种消费者各收窄一次，就会出现三个答案。
+ * 某一档连内容区都没画时，推导会在这里如实抛错（资产非法），不静默退回一个假落区。
+ */
+export function scopedLayoutFor(
+  layout: PartitionLayout,
+  algorithmId: string,
+  breakpoint: ShellBreakpoint,
+): PartitionLayout {
+  const used = usedRegions(layout, algorithmId, breakpoint);
+  if (used.size === 0 || used.size === layout.regions.length) return layout;
+  const inUse = (capability: ShellSlotCapability | undefined): boolean => {
+    const region = capability?.binding?.default?.region;
+    return region === undefined || used.has(region);
+  };
+  return {
+    ...layout,
+    regions: layout.regions.filter((region) => used.has(region.id)),
+    slots: Object.fromEntries(Object.entries(layout.slots).filter(([, capability]) => inUse(capability))),
+    layoutSlots: Object.fromEntries(Object.entries(layout.layoutSlots ?? {}).map(([id, override]) => [
+      id,
+      Object.fromEntries(Object.entries(override).filter(([, capability]) => inUse(capability))),
+    ])),
+  };
+}
+
 /**
  * 算一套外壳在某个布局档、某个断点下的全部槽位结论。
- * 纯函数：只读声明与几何，不读浏览器，所以服务端预渲染与预览页拿到的是同一份。
+ * 纯函数：只读声明与几何，不读浏览器，所以服务端预渲染、预览页、资产总览拿到的是同一份。
  */
 export function evaluateSlots(
   layout: PartitionLayout,
@@ -47,27 +97,32 @@ export function evaluateSlots(
   requirements?: Readonly<Partial<Record<ShellSlotId, ShellSlotCapabilityRequirement>>>,
 ): readonly SlotEvaluation[] {
   const algorithm = algorithmOfLayout(layout, algorithmId);
-  const capabilities = bindingsFor(layout, algorithm.id);
-  const regionById = new Map(layout.regions.map((region) => [region.id, region]));
-  const perLayout = layout.layoutSlots?.[algorithm.id] ?? {};
-  const family = layout.slots ?? {};
+  const used = usedRegions(layout, algorithm.id, breakpoint);
+  const scoped = scopedLayoutFor(layout, algorithm.id, breakpoint);
+  const capabilities = bindingsFor(scoped, algorithm.id);
+  const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
+  const perLayout = scoped.layoutSlots?.[algorithm.id] ?? {};
+  const family = scoped.slots ?? {};
   // 主内容落在哪个区，那个区里其它槽位就不许占位——与装配同一条规则，判定仍在一处。
   const mainRegion = capabilities.main?.binding?.default?.region;
-  // 只算这一档真画出来的容器：声明指向本档没画的区，那一条在本档不存在（与装配同口径）。
-  const resolved = resolvePartitionGrid(layout, algorithm, breakpoint);
-  const used = new Set<string>([...resolved.visibleRegions, ...resolved.drawerRegions]);
   const out: SlotEvaluation[] = [];
   for (const [slot, capability] of Object.entries(capabilities)) {
     const placement = capability.binding?.default;
     if (placement === undefined) continue;
     const region = regionById.get(placement.region);
+    // 声明指到本档没画的容器：这一条在本档不存在（与装配同口径）。
     if (region === undefined || !used.has(region.id)) continue;
     const placementSource: ShellPlacementSource = perLayout[slot] !== undefined
       ? 'layout'
       : family[slot] !== undefined ? 'family' : 'derived';
+    const order = placement.order ?? SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0;
+    const section = slotSectionOf(slot, region.axis);
     // 浮层借某个区的坐标系、整块覆盖，不参与按宽高挑形态：它只有一种长相。
     if (placement.anchor === 'overlay') {
-      out.push({ slot, region: region.id, placementSource, presentation: 'floating-layer', mount: 'yield', rejected: [], forced: false });
+      out.push({
+        slot, region: region.id, placementSource, presentation: 'floating-layer', mount: 'yield',
+        section, order, floating: true, rejected: [], forced: false,
+      });
       continue;
     }
     const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
@@ -75,6 +130,7 @@ export function evaluateSlots(
     const position = containerPositionOf(layout, algorithm, region.id, breakpoint);
     const choice = presentationChoiceFor(slot as never, region.axis, budget, position, {
       sharesWithMain: mainRegion === region.id,
+      ...(placement.presentation === undefined ? {} : { preferred: placement.presentation }),
       ...(requirement?.requires === undefined ? {} : { requires: requirement.requires }),
       ...(requirement?.allow === undefined ? {} : { allow: requirement.allow }),
     });
@@ -85,6 +141,9 @@ export function evaluateSlots(
       presentation: choice.resolution.presentation,
       mount: choice.resolution.mount,
       ...(choice.resolution.surface === undefined ? {} : { surface: choice.resolution.surface }),
+      section,
+      order,
+      floating: false,
       rejected: choice.rejected,
       forced: choice.forced,
       ...(choice.granted === undefined ? {} : { granted: choice.granted }),

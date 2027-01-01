@@ -75,18 +75,28 @@ const FLUID: LayoutTrack = Object.freeze({ kind: 'flex', weight: 1 });
 /**
  * 手机档收敛：把走承载位的区整列摘掉，剩下的层按原顺序排成一列。
  * 一列而不是「保留原列」——侧区走抽屉后不该再占着 232px 的空白列。
+ *
+ * 每行留谁：**弹性列上的区**（内容区就在弹性列），不是「这一行第一个活着的 token」。
+ * 按顺序取首个会在同一条横带并排时把内容挤掉：`side content` 里 side 排前面，
+ * 侧栏没声明抽屉的那几个档就只剩侧栏、连内容区都消失（推导连 main 都推不出来）。
+ * 判据只用轨道事实，不问区叫什么名字。
  */
 function singleColumn(grid: ShellGrid, drop: ReadonlySet<string>): ShellGrid {
   const matrix = matrixOf(grid.areas);
+  const flexible = new Set<number>();
+  grid.columns.forEach((track, index) => {
+    if (track.kind === 'flex') flexible.add(index);
+  });
   const representatives: string[] = [];
   const heights: LayoutTrack[] = [];
   matrix.forEach((row, index) => {
-    const kept = row.filter((token) => !drop.has(token));
-    if (kept.length === 0) return;
-    const head = kept[0];
-    if (head === undefined) return;
-    if (representatives.includes(head)) return;
-    representatives.push(head);
+    const kept = row
+      .map((token, column) => ({ token, column }))
+      .filter((cell) => !drop.has(cell.token));
+    const content = kept.find((cell) => flexible.has(cell.column)) ?? kept[0];
+    if (content === undefined) return;
+    if (representatives.includes(content.token)) return;
+    representatives.push(content.token);
     heights.push(grid.rows[index] ?? FLUID);
   });
   if (representatives.length === 0) return grid;

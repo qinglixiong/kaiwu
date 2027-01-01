@@ -211,7 +211,15 @@ function pickAnchor(entry: ShellProjection['slots'][number], endId: string): str
     ?? bindings.find((binding) => binding.breakpoint === 'default')?.anchor;
 }
 
-function placementsOf(projection: AssetProjection, shell: ShellProjection, endId: string): { slots: OverviewSlot[]; summary: OverviewSummary } {
+function placementsOf(
+  projection: AssetProjection,
+  shell: ShellProjection,
+  endId: string,
+  algorithm?: string,
+): { slots: OverviewSlot[]; summary: OverviewSummary } {
+  // 呈现形态读求值结论：这一档在端上真实算出来的形态，而不是声明里那句可有可无的偏好。
+  const evaluated = shell.layouts.find((item) => item.id === algorithm)?.evaluated?.[endId] ?? [];
+  const evaluationOf = new Map(evaluated.map((item) => [item.slot, item]));
   const labels = new Map(projection.slots.map((slot) => [slot.id, slot.label]));
   const groups = new Map(projection.slots.map((slot) => [slot.id, slot.group]));
   const regionLabels = new Map(shell.regions.map((region) => [region.id, region.label]));
@@ -222,7 +230,8 @@ function placementsOf(projection: AssetProjection, shell: ShellProjection, endId
     else summary.unsupported += 1;
     const binding = entry.state === 'unsupported' ? undefined : pickBinding(entry, endId);
     const anchor = pickAnchor(entry, endId);
-    const regionId = binding?.region ?? '';
+    const evaluation = evaluationOf.get(entry.slot);
+    const regionId = evaluation?.region ?? binding?.region ?? '';
     const degradedToLabel = entry.degradedTo ? (labels.get(entry.degradedTo) ?? entry.degradedTo) : '';
     return {
       id: entry.slot,
@@ -233,7 +242,9 @@ function placementsOf(projection: AssetProjection, shell: ShellProjection, endId
       tone: toneOf(entry.state),
       regionId,
       regionLabel: regionId ? (regionLabels.get(regionId) ?? regionId) : '',
-      presentationLabel: binding && binding.presentation !== undefined ? phrase('presentation', binding.presentation) : '',
+      presentationLabel: evaluation !== undefined
+        ? `${phrase('presentation', evaluation.presentation)}${evaluation.forced ? ' · 被迫进承载位' : ''}`
+        : binding && binding.presentation !== undefined ? phrase('presentation', binding.presentation) : '',
       ...(binding?.order === undefined ? {} : { order: binding.order }),
       ...(anchor === undefined ? {} : { anchor }),
       degradedToLabel,
@@ -333,6 +344,8 @@ function renderShellInspector(
   insp: 'region' | 'slot' = 'region',
   tones: Readonly<Record<string, number>> = {},
 ): React.ReactElement {
+  // 这套外壳的默认档：最小可用宽与被迫承载数都挂在档上，显示前先取到它，不拿别的档顶替。
+  const activeLayout: ShellProjection['layouts'][number] | undefined = shell.layouts.find((item) => item.id === shell.defaultLayout) ?? shell.layouts[0];
   const switcher = h('div', { className: 'aw-ov-insp-tabs', 'data-ov-insp-tabs': '' },
     h(ReactTabs, {
       level: 'secondary', tabsKey: 'ov-insp',
@@ -410,7 +423,11 @@ function renderShellInspector(
     h('header', { className: 'aw-ov-insp-head' },
       h('div', null,
         h('strong', null, shell.title),
-        h('span', { className: 'aw-ov-insp-sub' }, `${shell.regions.length} 个分区 · ${placements.length} 个槽位`)),
+        h('span', { className: 'aw-ov-insp-sub' }, [
+          `${shell.regions.length} 个分区 · ${placements.length} 个槽位`,
+          activeLayout?.minWidth === undefined ? '' : ` · 最小可用 ${activeLayout.minWidth}px`,
+          (activeLayout?.forced ?? 0) === 0 ? '' : ` · ${activeLayout?.forced} 处被迫进承载位`,
+        ].join(''))),
       h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
     switcher,
     h('div', { className: 'aw-ov-insp-idle' },
@@ -651,7 +668,11 @@ export function renderOverview(
   const activeTheme = projection.themes.find((item) => item.id === themeFamily) ?? projection.themes[0];
   const themeTitle = activeTheme?.title ?? '主题';
   const themeLabel = themeLabelOf(projection, theme, themeFamily);
-  const { slots: placements, summary } = placementsOf(projection, shell, initialEnd?.id ?? 'desktop');
+  // 选中哪套布局：点名的必须在当前外壳下存在，否则回到这套壳的默认档。求值结论与画布都用同一个答案。
+  const algorithm = params.algorithm !== undefined && shell.layouts.some((item) => item.id === params.algorithm)
+    ? params.algorithm
+    : (shell.defaultLayout ?? shell.layouts[0]?.id ?? '');
+  const { slots: placements, summary } = placementsOf(projection, shell, initialEnd?.id ?? 'desktop', algorithm);
   const regionMeta = shell.regions.map((region) => ({
     id: region.id,
     label: region.label,
@@ -687,14 +708,11 @@ export function renderOverview(
    * 「应用」一级的维度条：五个封闭维度各是一组候选，当前值即该应用已应用的那一项。
    * 候选只从平台声明派生（外壳投影 / 页面形态投影 / 分区契约 / 主题族 / 主题自带明暗），实例不能扩充维度。
    */
-  // 选中哪套布局：点名的必须在当前外壳下存在，否则回到这套壳的默认档。
-  const algorithm = params.algorithm !== undefined && shell.layouts.some((item) => item.id === params.algorithm)
-    ? params.algorithm
-    : (shell.defaultLayout ?? shell.layouts[0]?.id ?? '');
   const appDimensions: readonly AppDimension[] = [
     // 外壳名自己就带容器数（「1 区」…「6 区」），不再往后缀一遍，免得出现「5 区 · 5 区」。
     { key: 'ov-dim-shell', ariaLabel: '外壳', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: item.title.includes('区') ? item.title : `${item.title} · ${item.regions.length} 区` })), value: shell.id },
     // 布局挂在外壳下面：换壳则候选整组换掉，当前值回到那套壳的默认档。
+    // 布局标签只放档位名：数字挂在详情里，标签上不缀尺寸（同「外壳名不重复缀容器数」一条约定）。
     ...(shell.layouts.length === 0 ? [] : [{ key: 'ov-dim-layout', ariaLabel: '布局', items: shell.layouts.map((item) => ({ id: item.id, label: item.title })), value: algorithm }]),
     { key: 'ov-dim-theme', ariaLabel: '主题族', items: projection.themes.map((item) => ({ id: item.id, label: item.title })), value: themeFamily },
     { key: 'ov-dim-mode', ariaLabel: '明暗', items: themeItems, value: theme },
