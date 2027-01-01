@@ -14,7 +14,6 @@
 | 目录 | 职责 |
 |---|---|
 | `shared/` | 元模型底座：`ModelRef`、`ModelMeta`、`ModelGraph`、7 种 `RelationKind`、`JSON Schema` 子集与运行时校验器、图不变量校验器（`assertValidModelGraph`）、节点构造器（`specNode` / `realizationNode`） |
-| `frontend/` | 前端规范模型：DTCG 设计令牌、11 个 APG 对齐组件契约（propsSchema/events/states/aria/parts/tokenDependencies）、主题、12 槽位与外壳、页面模板、渲染框架；`ViewIrNode` 与 `vnodeToViewIr` 视图翻译中间表示；实现层为 `ComponentBinding`、`Renderer`、`ClientRuntime`、`ShellAdapter`、`ThemePackage`、`PageTemplatePackage` |
 | `backend/` | 后端规范模型：`DataEntitySpec`（JSON Schema 行契约）、`MigrationSpec`（expand-contract 有序校验）、`StoragePortSpec`（基础 CRUD vs 事务+条件查询端口）、`ApiOperationSpec`（OpenAPI 风格操作契约）、`AuthzPolicySpec`（RBAC+ABAC）、`ExternalPortSpec`（含 `ai-model-gateway`）；实现层为 `StorageAdapter`、`HttpRoute`（区分业务 API 与资产传输）、`AccessControl` |
 | `runtime/` | 运行与网络规范模型：`RenderPipelineSpec`（静态预渲染/请求时 SSR/纯客户端/流式岛屿正交特征）、`RuntimeTopologySpec`、`NetworkExposureSpec`（`reachability` 与 `hostingLocation` 正交解耦，开公网 ≠ 云厂商，公网强制 TLS 校验）、`DeploymentTargetSpec`；实现层为 `HostRuntime`、`DeploymentTarget`（含 `maturityLevel`）、`Release` |
 | `composition/` | 组合规范模型：`ProjectArchetypeSpec`（6 类一等原型：全栈 Web、静态站、纯前端、边缘 API 服务、CLI、组件库）、`AppIntent`（用户可理解的业务意图输入）；实现层为 `ProfileRealization`（按 profileId 显式映射原型）与 `BuildPresetRealization` |

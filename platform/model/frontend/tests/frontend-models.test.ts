@@ -9,9 +9,9 @@ import { vnodeToViewIr, VIEW_IR_SCHEMA } from '../view-ir.ts';
 import * as React from 'react';
 import * as Vue from 'vue';
 import {
-  COMPONENT_SPECS, DESIGN_TOKEN_SPECS, PAGE_TEMPLATE_SPECS, loadFrontendRealizationFragment,
+  COMPONENT_SPECS, DESIGN_TOKEN_SPECS, loadFrontendRealizationFragment,
   loadFrontendSpecificationFragment, validateViewIr,
-  type ComponentBindingRealization, type PageTemplateRealization, type RendererRealization,
+  type ComponentBindingRealization, type RendererRealization,
 } from '../index.ts';
 import {
   validateValueAgainstSchema, validateJsonSchemaShape, implementationsOf, modelRef, assertValidModelGraph,
@@ -67,10 +67,6 @@ test('组合槽位引用闭合 + 实现层 22 个组件绑定全部 available �
   assert.equal(implementationsOf(graph, modelRef('frontend', 'Component', 'vue-nonexistent')).length, 0);
 
   // 模板规范即使当前只有 list 有实现，detail/form/dashboard 规范依然完整立住。
-  assert.equal(PAGE_TEMPLATE_SPECS.length, 4);
-  assert.equal(implementationsOf(graph, modelRef('frontend', 'PageTemplate', 'list-page')).length, 1);
-  assert.equal(implementationsOf(graph, modelRef('frontend', 'PageTemplate', 'detail-page')).length, 0);
-  assert.equal(findSpecModel<PageTemplateRealization>(real.nodes, 'PageTemplatePackage', 'list').status, 'available');
 
   // 整页 Vue 渲染器已是 available（实现层事实：vue/server-renderer 真实渲染 + 客户端接管），
   // RenderFramework(vue) 规范与实现层同为可用，两层不打架。
@@ -108,13 +104,4 @@ test('View IR：无头 Button/Select 真实产出的 VNode 归一化为标准 Vi
 
   assert.ok(validateViewIr({ kind: 'element', tag: '' }).length > 0);
 
-test('页面模板只做参考配方：不声明槽位要求、不连槽位边、不参与装配校验', () => {
-  for (const spec of PAGE_TEMPLATE_SPECS) {
-    assert.equal(spec.role, 'reference-recipe', `${spec.templateId} 必须标为参考配方`);
-    assert.equal('requiredSlotIds' in spec, false, `${spec.templateId} 不得再声明外壳槽位要求`);
-  }
-  const frag = loadFrontendSpecificationFragment();
-  const templateSlotEdges = frag.edges.filter((edge) => edge.from.kind === 'PageTemplate' && edge.relation === 'requires');
-  assert.deepEqual(templateSlotEdges, [], '模板不得再连 requires 槽位边：区域与插入点唯一出处是 page-layout 分区声明');
-});
 });

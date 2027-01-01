@@ -45,7 +45,7 @@ function catalogNavNodes(ctx: AppContext, category: CategoryId): NavigationNodeD
   }));
 }
 
-/** 资产中心主导航子树：总览 → 主题 → 槽位 → 外壳 → 页面模板 → 业务区块 → 基础组件 → 契约与绑定。
+/** 资产中心主导航子树：总览 → 运行与配置 → App Shell → Slots → Blocks → Components → Themes → Contracts → Patterns。
  *  按「外观词汇 → 语义承载 → 组合单元 → 交互与接线」的依赖顺序组织；每层声明直接投影，未建目录的分类标待建。 */
 export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[] {
   const projection = ctx.projection;
@@ -111,9 +111,6 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
     }
     return children.length === 0 ? { ...base, state: 'planned' } : { ...base, children };
   });
-  /** 一级「布局」的子树：13 种形态各自就是一个资产。
-   *  形态只有一种样子，不出视图子节点；真有多视图的资产（组件、主题族）才展开。 */
-  const formNodes: NavigationNodeDef[] = formNodesOf(projection, ctx);
   return [{
     id: 'workspace',
     labelKey: '工作',
@@ -134,25 +131,6 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
           iconId: 'layout-grid',
           order: 10,
           target: { routeId: 'assets.catalog', params: { view: 'overview' } },
-        },
-        {
-          id: 'assets.layout',
-          kind: 'group',
-          labelKey: '布局',
-          iconId: 'chart-column',
-          order: 14,
-          badge: String(formNodes.length),
-          children: [
-            {
-              id: 'assets.layout.all',
-              kind: 'page',
-              labelKey: '全部布局',
-              iconId: 'layout-grid',
-              order: 5,
-              target: { routeId: 'assets.catalog', params: { view: 'layout' } },
-            },
-            ...formNodes,
-          ],
         },
         {
           id: 'assets.models',

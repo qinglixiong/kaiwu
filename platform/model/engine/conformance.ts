@@ -60,8 +60,7 @@ export function evaluateConformance(graph: ModelGraph): ConformanceReport {
       continue;
     }
 
-    // 2. 页面模板是参考配方，不是可替换资产：有没有实现都不构成缺陷，也不生成落地计划。
-    if (ref.group === 'frontend' && ref.kind === 'PageTemplate') continue;
+    // 2. 内容区由业务决定：页面里怎么摆不构成平台缺陷，也不生成落地计划。
 
     // 3. 业务 HTTP 接口规范：是否有 available 路由实现。
     if (ref.group === 'backend' && ref.kind === 'ApiOperation') {
