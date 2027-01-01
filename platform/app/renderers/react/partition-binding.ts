@@ -11,7 +11,7 @@
 import * as React from 'react';
 import type { ShellLayoutBinding, ShellLayoutSource, ShellModelInput, ShellNavigationModel, ShellIconNode } from '../../types.ts';
 import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
-import { buildConsoleShellModel } from '../../../frontend/shells/implementations/console/src/model.ts';
+import { buildConsoleShellModel, consoleNavigationModel } from '../../../frontend/shells/implementations/console/src/model.ts';
 import { createPartitionShellBinding, type PartitionSlotContext } from '../../../frontend/shells/implementations/partition/src/bindings/react.ts';
 import { partitionLayoutOf, type PartitionLayout } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
 
@@ -155,7 +155,9 @@ export function createPartitionLayoutBinding(source: ShellLayoutSource, layoutId
     layoutId,
     consumesContentTracks: true,
     framework: 'react',
-    navigationModel: (): ShellNavigationModel => ({ primary: [], drawer: [], breadcrumb: [] } as unknown as ShellNavigationModel),
+    // 导航模型由 console 的框架无关装配给出（navSections / navContext / local）；
+    // 形态只决定这些导航落在哪个槽位、以哪种呈现形态交付，不另算一份导航。
+    navigationModel: (view, hrefFor): ShellNavigationModel => consoleNavigationModel(view, hrefFor) as unknown as ShellNavigationModel,
     /**
      * 形态只决定摆放：真实数据由 console 模型装配后摊平交给各槽位。
      * 摊平（而不是包一层）是为了与客户端同一套：客户端按 `payload.model` 重建时注入 page/tabs/nav，
@@ -172,6 +174,14 @@ export function createPartitionLayoutBinding(source: ShellLayoutSource, layoutId
         renderSlot: (context: PartitionSlotContext) => slotContent(context, facts),
       });
     },
-    navigation: () => ({ primary: [], drawer: [], breadcrumb: [] }),
+    // 外壳外的导航标记与 console 同一份装配：形态换的是槽位落位，不是导航内容。
+    navigation: (model, icon) => ({
+      primary: [
+        model.navContext === undefined ? null : React.createElement(consoleReact.ConsoleNavContext as never, { context: model.navContext, icon }),
+        React.createElement(consoleReact.ConsoleNavSections as never, { sections: model.navSections, icon }),
+      ],
+      drawer: [],
+      breadcrumb: [],
+    }),
   };
 }
