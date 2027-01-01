@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/2",
+    "schema": "kaiwu.shell-slots/3",
     "layout": "header3-sidebar-content-footer",
     "version": "0.1.0",
     "title": "三层上带 + 侧栏 + 内容 + 底栏",
@@ -61,7 +61,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "project-switcher",
             "anchor": "project-switcher"
           }
         }
@@ -78,7 +77,6 @@
         "binding": {
           "default": {
             "region": "toolbar",
-            "presentation": "search-field",
             "anchor": "search"
           }
         }
@@ -88,7 +86,6 @@
         "binding": {
           "default": {
             "region": "menu",
-            "presentation": "notifications-bell",
             "anchor": "notifications"
           }
         }
@@ -98,7 +95,6 @@
         "binding": {
           "default": {
             "region": "toolbar",
-            "presentation": "help-menu",
             "anchor": "help"
           }
         }
@@ -108,7 +104,6 @@
         "binding": {
           "default": {
             "region": "toolbar",
-            "presentation": "settings-entry",
             "anchor": "settings"
           }
         }
@@ -118,7 +113,6 @@
         "binding": {
           "default": {
             "region": "menu",
-            "presentation": "account-menu",
             "anchor": "user-menu"
           }
         }
@@ -128,7 +122,6 @@
         "binding": {
           "default": {
             "region": "menu",
-            "presentation": "floating-layer",
             "anchor": "overlay"
           }
         }
@@ -138,7 +131,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "side-nav-tree",
             "anchor": "primary-nav"
           }
         }
@@ -148,7 +140,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "side-subnav",
             "anchor": "secondary-nav"
           }
         }
@@ -158,7 +149,6 @@
         "binding": {
           "default": {
             "region": "menu",
-            "presentation": "top-actions",
             "anchor": "topbar"
           }
         }
@@ -168,7 +158,6 @@
         "binding": {
           "default": {
             "region": "tabs",
-            "presentation": "tab-strip",
             "anchor": "tabs"
           }
         }
@@ -178,7 +167,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "page-header",
             "anchor": "page-header"
           }
         }
@@ -188,7 +176,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "main-content",
             "anchor": "main"
           }
         }
@@ -201,7 +188,6 @@
         "binding": {
           "default": {
             "region": "footer",
-            "presentation": "status-bar",
             "anchor": "footer"
           }
         }
@@ -244,51 +230,15 @@
       "settings-center": {
         "state": "provided"
       }
+    },
+    "layouts": [
+      "standard"
+    ],
+    "defaultLayout": "standard",
+    "surfaces": {
+      "drawer": [
+        "side"
+      ]
     }
-  },
-  "grid": {
-    "areas": [
-      "menu menu",
-      "toolbar toolbar",
-      "tabs tabs",
-      "side content",
-      "side footer"
-    ],
-    "columns": [
-      {
-        "kind": "fixed",
-        "px": 232
-      },
-      {
-        "kind": "flex",
-        "weight": 1,
-        "min": 320
-      }
-    ],
-    "rows": [
-      {
-        "kind": "fixed",
-        "px": 32
-      },
-      {
-        "kind": "fixed",
-        "px": 44
-      },
-      {
-        "kind": "fixed",
-        "px": 36
-      },
-      {
-        "kind": "flex",
-        "weight": 1
-      },
-      {
-        "kind": "fixed",
-        "px": 28
-      }
-    ]
-  },
-  "drawerRegions": [
-    "side"
-  ]
+  }
 }

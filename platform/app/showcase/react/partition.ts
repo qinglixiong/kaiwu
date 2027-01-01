@@ -77,8 +77,14 @@ function layoutOf(frontendDir: string, form: string): PartitionLayout {
   if (cached) return cached;
   const file = path.join(shellFormsDir(frontendDir), form, 'form.json');
   if (!fs.existsSync(file)) throw new Error(`没有这个形态资产：${file}`);
-  const layout = partitionLayoutOf(JSON.parse(fs.readFileSync(file, 'utf8')) as unknown);
-  if (layout.id !== form) throw new Error(`形态声明的 id（${layout.id}）与资产目录（${form}）不一致`);
+  // 尺寸在算法层：外壳只声明有哪几套，算法文件才是栅格与轨道。
+  const layoutsDir = path.join(shellFormsDir(frontendDir), form, 'layouts');
+  const algorithms = fs.existsSync(layoutsDir)
+    ? fs.readdirSync(layoutsDir).filter((name) => name.endsWith('.json')).sort()
+      .map((name) => JSON.parse(fs.readFileSync(path.join(layoutsDir, name), 'utf8')) as unknown)
+    : [];
+  const layout = partitionLayoutOf(JSON.parse(fs.readFileSync(file, 'utf8')) as unknown, algorithms);
+  if (layout.id !== form) throw new Error(`外壳声明的 id（${layout.id}）与资产目录（${form}）不一致`);
   layoutCache.set(form, layout);
   return layout;
 }

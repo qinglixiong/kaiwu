@@ -145,6 +145,8 @@ export interface ShellModelInput {
 export interface ShellLayoutSource {
   readonly declaration: ShellLayoutDeclaration;
   readonly record: unknown;
+  /** 这套外壳下并列的布局算法原文（`layouts/*.json`）；尺寸这一层全部在这里，不在 declaration 里。 */
+  readonly algorithms: readonly unknown[];
 }
 
 export interface ShellLayoutBinding {

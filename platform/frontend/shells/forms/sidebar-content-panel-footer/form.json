@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/2",
+    "schema": "kaiwu.shell-slots/3",
     "layout": "sidebar-content-panel-footer",
     "version": "0.1.0",
     "title": "侧栏 + 内容 + 底部面板 + 状态栏",
@@ -44,7 +44,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "project-switcher",
             "anchor": "project-switcher"
           }
         }
@@ -89,7 +88,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "account-menu",
             "anchor": "user-menu"
           }
         }
@@ -99,7 +97,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "floating-layer",
             "anchor": "overlay"
           }
         }
@@ -109,7 +106,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "side-nav-tree",
             "anchor": "primary-nav"
           }
         }
@@ -119,7 +115,6 @@
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "side-subnav",
             "anchor": "secondary-nav"
           }
         }
@@ -143,7 +138,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "page-header",
             "anchor": "page-header"
           }
         }
@@ -153,7 +147,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "main-content",
             "anchor": "main"
           }
         }
@@ -166,7 +159,6 @@
         "binding": {
           "default": {
             "region": "footer",
-            "presentation": "status-bar",
             "anchor": "footer"
           }
         }
@@ -209,41 +201,15 @@
       "settings-center": {
         "state": "provided"
       }
+    },
+    "layouts": [
+      "standard"
+    ],
+    "defaultLayout": "standard",
+    "surfaces": {
+      "drawer": [
+        "side"
+      ]
     }
-  },
-  "grid": {
-    "areas": [
-      "side content",
-      "side panel",
-      "footer footer"
-    ],
-    "columns": [
-      {
-        "kind": "fixed",
-        "px": 232
-      },
-      {
-        "kind": "flex",
-        "weight": 1,
-        "min": 320
-      }
-    ],
-    "rows": [
-      {
-        "kind": "flex",
-        "weight": 1
-      },
-      {
-        "kind": "fixed",
-        "px": 240
-      },
-      {
-        "kind": "fixed",
-        "px": 28
-      }
-    ]
-  },
-  "drawerRegions": [
-    "side"
-  ]
+  }
 }

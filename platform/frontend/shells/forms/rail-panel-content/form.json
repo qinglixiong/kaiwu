@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/2",
+    "schema": "kaiwu.shell-slots/3",
     "layout": "rail-panel-content",
     "version": "0.1.0",
     "title": "图标条 + 二级面板 + 内容",
@@ -12,7 +12,6 @@
         "label": "图标条",
         "role": "side",
         "description": "窄图标条，只放一级分区的图标入口",
-        "density": "icon",
         "scroll": "region"
       },
       {
@@ -20,11 +19,7 @@
         "label": "二级面板",
         "role": "side",
         "description": "图标条旁的二级面板，展示当前分区的导航",
-        "scroll": "region",
-        "collapse": {
-          "at": "tablet",
-          "density": "compact"
-        }
+        "scroll": "region"
       },
       {
         "id": "content",
@@ -40,7 +35,6 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "project-switcher",
             "anchor": "project-switcher"
           }
         }
@@ -85,7 +79,6 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "account-menu",
             "anchor": "user-menu"
           }
         }
@@ -95,7 +88,6 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "floating-layer",
             "anchor": "overlay"
           }
         }
@@ -105,7 +97,6 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "panel-nav-tree",
             "anchor": "primary-nav"
           }
         }
@@ -115,7 +106,6 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "panel-subnav",
             "anchor": "secondary-nav"
           }
         }
@@ -139,7 +129,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "page-header",
             "anchor": "page-header"
           }
         }
@@ -149,7 +138,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "main-content",
             "anchor": "main"
           }
         }
@@ -198,36 +186,16 @@
       "settings-center": {
         "state": "provided"
       }
+    },
+    "layouts": [
+      "standard"
+    ],
+    "defaultLayout": "standard",
+    "surfaces": {
+      "drawer": [
+        "rail",
+        "panel"
+      ]
     }
-  },
-  "grid": {
-    "areas": [
-      "rail panel content"
-    ],
-    "columns": [
-      {
-        "kind": "fixed",
-        "px": 64
-      },
-      {
-        "kind": "fixed",
-        "px": 240
-      },
-      {
-        "kind": "flex",
-        "weight": 1,
-        "min": 320
-      }
-    ],
-    "rows": [
-      {
-        "kind": "flex",
-        "weight": 1
-      }
-    ]
-  },
-  "drawerRegions": [
-    "rail",
-    "panel"
-  ]
+  }
 }

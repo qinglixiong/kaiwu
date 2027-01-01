@@ -300,8 +300,9 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
   ]),
   'user-menu': Object.freeze([
     presentation('account-menu', '账号菜单', ['side', 'header', 'content', 'custom'], 'both', 0, 32),
-    presentation('account-avatar', '账号头像', ['header', 'side', 'footer', 'custom'], 'both', 0, 28, 'trigger', 'popover'),
+    // 底栏就地展开成一行账号（头像 + 名字），比收成一个头像入口更省一次点击，所以排在头像之前。
     presentation('account-row', '账号行', ['footer'], 'row', 0, 40),
+    presentation('account-avatar', '账号头像', ['header', 'side', 'footer', 'custom'], 'both', 0, 28, 'trigger', 'popover'),
   ]),
   overlay: Object.freeze([
     presentation('floating-layer', '浮层', ['overlay'], 'both', 0, 0),

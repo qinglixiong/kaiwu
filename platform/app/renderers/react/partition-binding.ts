@@ -52,7 +52,7 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
   const list = navItems(facts);
   switch (context.slot.id) {
     case 'project-switcher':
-      return presentation === 'project-switcher-icon'
+      return presentation === 'switcher-icon'
         ? h('button', { type: 'button', className: 'kw-btn is-ghost is-md', title: '项目' }, icon('package', { size: 'sm' }) as never)
         : h('span', { className: 'kw-pt-switcher' },
           h('strong', null, typeof facts.workspaceName === 'string' ? facts.workspaceName : ''),
@@ -85,13 +85,13 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
     }
     case 'primary-nav':
       switch (presentation) {
-        case 'side-rail':
+        case 'nav-rail':
+          // 图标轨：竖条只够放图标，标签收进 title 与 aria。
           return h('nav', { className: 'kw-pt-rail', 'aria-label': '主导航' }, ...list.map((item) => navLink(item, facts, 'icon')));
-        case 'header-nav-inline':
+        case 'nav-bar':
+          // 横排导航：宽而矮的带放得下一排完整导航项。
           return h('nav', { className: 'kw-pt-nav-inline', 'aria-label': '主导航' }, ...list.map((item) => navLink(item, facts, 'both')));
-        case 'header-nav-menu':
-          return disclosure('kw-pt-navmenu', h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '菜单')), list.map((item) => navLink(item, facts, 'both')));
-        case 'bottom-nav-icons': {
+        case 'nav-bar-icons': {
           // 底栏明面只放前 5 项，其余收进「更多」：可点区域上限是行业取值，不是各套自定。
           const head = list.slice(0, 5);
           const rest = list.slice(5);
@@ -99,28 +99,27 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
             ...head.map((item) => navLink(item, facts, 'both')),
             rest.length === 0 ? null : disclosure('kw-pt-navmenu is-up', h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '更多')), rest.map((item) => navLink(item, facts, 'both'))));
         }
-        case 'content-nav-button':
-          return disclosure('kw-pt-navmenu kw-pt-float-nav', h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '导航')), list.map((item) => navLink(item, facts, 'both')), 'kw-btn is-secondary is-md');
-        case 'side-nav-tree-compact':
-          return h('div', { className: 'kw-pt-tree is-compact' }, h(consoleReact.ConsoleNavSections as never, { sections: asArray(facts.navSections), icon }));
+        case 'nav-entry': {
+          // 入口按钮：这个区放不下任何就地展开的形态，收成一个入口，内容进承载位。
+          // 落顶带时贴带内，落内容区时浮在内容之上——同一形态、两种定位，不算两种形态。
+          const className = context.role === 'content' ? 'kw-pt-navmenu kw-pt-float-nav' : 'kw-pt-navmenu';
+          return disclosure(className, h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '导航')), list.map((item) => navLink(item, facts, 'both')), context.role === 'content' ? 'kw-btn is-secondary is-md' : 'kw-btn is-ghost is-md');
+        }
         default:
-          // side-nav-tree / panel-nav-tree：完整树，一级分组可折叠、二级直接可点。
+          // nav-tree：完整树，一级分组可折叠、二级直接可点。侧栏、面板、抽屉共用这一个形态。
           return h(consoleReact.ConsoleNavSections as never, { sections: asArray(facts.navSections), icon });
       }
     case 'secondary-nav':
       if (facts.navContext === undefined) return null;
-      if (presentation === 'panel-subnav' || presentation === 'drawer-subnav') {
-        // 面板与抽屉里的二级导航：窄容器，收成条目列表。
-        return h('div', { className: `kw-pt-subnav is-${presentation === 'panel-subnav' ? 'panel' : 'drawer'}` },
-          h(consoleReact.ConsoleNavContext as never, { context: facts.navContext, icon }));
-      }
-      return h(consoleReact.ConsoleNavContext as never, { context: facts.navContext, icon });
+      // 二级导航只有一种形态：窄容器里的条目列表，落在侧栏、面板、抽屉都是它。
+      return h('div', { className: 'kw-pt-subnav' },
+        h(consoleReact.ConsoleNavContext as never, { context: facts.navContext, icon }));
     case 'topbar':
       return h(consoleReact.ConsoleTopActions as never, { items: asArray(facts.topActions), icon });
     case 'tabs': {
       const tabs = asArray<{ label?: string }>(facts.tabs);
       if (tabs.length === 0) return null; // 没有打开任何页签是合法状态：整条带不渲染，而不是抛错。
-      if (presentation === 'tab-dropdown') {
+      if (presentation === 'tab-trigger') {
         const current = tabs[0];
         return disclosure('kw-pt-tabs-pop', h('span', null, typeof current?.label === 'string' ? current.label : '页签'), [h(consoleReact.ConsoleTabs as never, { tabs: asArray(facts.tabs), icon })]);
       }
@@ -128,7 +127,7 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
     }
     case 'page-header':
       if (facts.navContext === undefined) return null;
-      return presentation === 'page-header-compact'
+      return presentation === 'page-head-compact'
         ? h('div', { className: 'kw-pt-pagehead is-compact' }, h('strong', null, typeof facts.pageTitle === 'string' ? facts.pageTitle : ''))
         // 页面自带页头，外壳只补面包屑，避免两层页头叠在一起。
         : h(consoleReact.ConsoleContentBreadcrumb as never, { context: facts.navContext, icon });
@@ -151,7 +150,7 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
  * 所以同一个绑定工厂服务全部由 partition 渲染的形态。
  */
 export function createPartitionLayoutBinding(source: ShellLayoutSource, layoutId: string): ShellLayoutBinding {
-  const layout: PartitionLayout = partitionLayoutOf(source.record);
+  const layout: PartitionLayout = partitionLayoutOf(source.record, source.algorithms);
   return {
     layoutId,
     consumesContentTracks: true,

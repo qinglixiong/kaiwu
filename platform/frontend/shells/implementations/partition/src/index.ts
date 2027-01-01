@@ -6,8 +6,8 @@
  */
 
 export {
+  algorithmOfLayout,
   partitionLayoutOf,
-  type PartitionGrid,
   type PartitionLayout,
   type PartitionRegionSpec,
 } from './declaration.ts';
