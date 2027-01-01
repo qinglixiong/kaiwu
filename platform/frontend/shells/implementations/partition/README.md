@@ -11,14 +11,13 @@
 | 3 | `sidebar-content` | 左侧通高侧区 + 主内容区 |
 | 4 | `rail-content` | 窄图标条 + 主内容区 |
 | 5 | `rail-panel-content` | 图标条 + 二级面板 + 主内容区 |
-| 6 | `header-sidebar-content` | 侧区通高占左上角，顶带只横在内容列上 |
-| 7 | `header-full-sidebar-content` | 顶带通宽占左上角，侧区从顶带之下起 |
-| 8 | `header-sidebar-content-footer` | 在第 6 种基础上补一条底带 |
-| 9 | `header-tabs-content` | 无侧区，顶带下加页签带 |
-| 10 | `header-tabs-sidebar-content-footer` | 五区完整形态（等价现网驾驶舱） |
-| 11 | `header-content-bottomnav` | 主导航落到底带，只放图标入口 |
-| 12 | `sidebar-content-panel-footer` | 侧区 + 内容 + 底部面板 + 通宽状态栏 |
-| 13 | `header3-sidebar-content-footer` | 菜单栏、选项栏、页签带三层上带 + 侧区 + 底带 |
+| 6 | `header-sidebar-content` | 三区（侧 / 顶 / 内容）两套摆法：`standard` 侧区通高、顶带只横在内容列上；`flush` 顶带通宽、侧区从顶带之下起 |
+| 7 | `header-sidebar-content-footer` | 在第 6 种基础上补一条底带 |
+| 8 | `header-tabs-content` | 无侧区，顶带下加页签带 |
+| 9 | `header-tabs-sidebar-content-footer` | 五区完整形态（等价现网驾驶舱） |
+| 10 | `header-content-bottomnav` | 主导航落到底带，只放图标入口 |
+| 11 | `sidebar-content-panel-footer` | 侧区 + 内容 + 底部面板 + 通宽状态栏 |
+| 12 | `header3-sidebar-content-footer` | 菜单栏、选项栏、页签带三层上带 + 侧区 + 底带 |
 
 ## 判定口径
 

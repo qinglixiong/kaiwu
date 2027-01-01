@@ -79,10 +79,11 @@ function withAlgorithm(layout: PartitionLayout, id: string, columns: readonly un
 
 describe('外壳承担的形态', () => {
   it('每套外壳各一份声明，id 唯一且与目录名一致', () => {
-    // 15 套：13 套形态外壳 + console / topnav。它们不再在自己的实现包里另存一份声明。
-    assert.equal(SHELLS.length, 15);
+    // 14 套：每套外壳按「有哪几个容器」只留一份。同容器集合的两种摆法归成同一套外壳的多套算法
+    // （原 header-full-sidebar-content 已并进 header-sidebar-content 的 flush 档），不另立外壳。
+    assert.equal(SHELLS.length, 14);
     const ids = SHELLS.map((layout) => layout.id);
-    assert.equal(new Set(ids).size, 15);
+    assert.equal(new Set(ids).size, 14);
     for (const id of ids) assert.ok(existsSync(path.join(FORMS_DIR, id, 'form.json')), `缺少外壳声明文件 ${id}/form.json`);
   });
 

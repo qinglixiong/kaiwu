@@ -172,8 +172,7 @@
       }
     },
     "layouts": [
-      "standard",
-      "compact"
+      "standard"
     ],
     "defaultLayout": "standard"
   }

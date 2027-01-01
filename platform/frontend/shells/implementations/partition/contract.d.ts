@@ -22,7 +22,6 @@ export type PartitionLayoutId =
   | 'rail-content'
   | 'rail-panel-content'
   | 'header-sidebar-content'
-  | 'header-full-sidebar-content'
   | 'header-sidebar-content-footer'
   | 'header-tabs-content'
   | 'header-tabs-sidebar-content-footer'

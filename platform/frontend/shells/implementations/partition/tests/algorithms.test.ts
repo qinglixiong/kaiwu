@@ -52,13 +52,26 @@ function forms(): readonly FormEntry[] {
 const SHELLS = forms();
 
 describe('布局算法层：每套外壳都能挂多套算法', () => {
-  it('每套外壳至少两套算法，且都通过契约校验', () => {
-    assert.ok(SHELLS.length >= 15, `外壳数量少了：${SHELLS.length}`);
+  it('每套外壳至少一套算法、且都通过契约校验', () => {
+    assert.ok(SHELLS.length >= 13, `外壳数量少了：${SHELLS.length}`);
     for (const shell of SHELLS) {
-      assert.ok(shell.algorithms.length >= 2, `${shell.id} 只有 ${shell.algorithms.length} 套算法`);
+      assert.ok(shell.algorithms.length >= 1, `${shell.id} 一套算法都没有`);
       for (const algorithm of shell.algorithms) {
         const validation = validateShellLayoutAlgorithm(algorithm);
         assert.ok(validation.ok, `${shell.id}/${String(algorithm.id)} 不合契约：${validation.errors.join('；')}`);
+      }
+    }
+  });
+
+  it('没有空档：同一外壳里不许有两套算法栅格完全相同（areas + 轨道都同）', () => {
+    for (const shell of SHELLS) {
+      const seen = new Map<string, string>();
+      for (const algorithm of shell.algorithms) {
+        const grid = (algorithm.grid ?? {}) as { areas?: unknown; columns?: unknown; rows?: unknown };
+        const signature = JSON.stringify([grid.areas ?? null, grid.columns ?? null, grid.rows ?? null]);
+        const other = seen.get(signature);
+        assert.equal(other, undefined, `${shell.id} 的 ${String(algorithm.id)} 与 ${other} 排法完全相同：空档要删，不是留着凑数`);
+        seen.set(signature, String(algorithm.id));
       }
     }
   });
@@ -77,10 +90,11 @@ describe('布局算法层：每套外壳都能挂多套算法', () => {
       const standard = shell.algorithms.find((item) => item.id === 'standard') as
         | { grid?: { columns?: readonly { kind: string; px?: number }[]; rows?: readonly { kind: string; px?: number }[] } }
         | undefined;
-      const compact = shell.algorithms.find((item) => item.id === 'compact') as
+      const compact = shell.algorithms.find((item) => item.id === 'compact' || item.id === 'flush-compact') as
         | { grid?: { columns?: readonly { kind: string; px?: number }[]; rows?: readonly { kind: string; px?: number }[] } }
         | undefined;
-      assert.ok(standard && compact, `${shell.id} 缺 standard 或 compact`);
+      // 整页画布这类只有一种排法的外壳没有紧凑档，跳过而不是硬要求它编一档。
+      if (standard === undefined || compact === undefined) continue;
       for (const axis of ['columns', 'rows'] as const) {
         const base = standard.grid?.[axis] ?? [];
         const narrow = compact.grid?.[axis] ?? [];
@@ -98,6 +112,7 @@ describe('布局算法层：每套外壳都能挂多套算法', () => {
     const narrowed: string[] = [];
     for (const shell of SHELLS) {
       const layout = partitionLayoutOf({ declaration: shell.declaration }, shell.algorithms);
+      if (!(shell.declaration.layouts as readonly string[]).includes('compact')) continue;
       const densityAt = (algorithmId: string): string | undefined => {
         const model = createPartitionModel(layout, 'desktop', algorithmId);
         return [...model.cells, ...model.drawers].find((cell) => cell.slots.some((slot) => slot.id === 'primary-nav'))?.density;
