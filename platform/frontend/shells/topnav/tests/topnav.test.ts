@@ -77,10 +77,10 @@ describe('topnav 布局资产', () => {
     assert.equal(layout.version, '0.1.0');
     assert.equal(layout.adapter, 'native');
     assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'content', 'overlay', 'drawer']);
-    assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20 });
+    assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20, anchor: 'primary-nav' });
     assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
-    assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', presentation: 'action-band', order: 40 });
-    assert.deepEqual(placementFor(layout, 'detail-panel', 'desktop'), { region: 'overlay', presentation: 'detail-inspector', order: 20 });
+    assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', presentation: 'action-band', order: 40, anchor: 'topbar' });
+    assert.deepEqual(placementFor(layout, 'detail-panel', 'desktop'), { region: 'overlay', presentation: 'detail-inspector', order: 20, anchor: 'detail-panel' });
     assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
     assert.deepEqual(Object.keys(layout.slots).sort(), [...SHELL_SLOT_IDS].sort());
     for (const slot of BASELINE_SLOTS) assert.notEqual(resolveShellSlot(layout, slot).state, 'unsupported', `底线槽位 ${slot} 必须可用`);

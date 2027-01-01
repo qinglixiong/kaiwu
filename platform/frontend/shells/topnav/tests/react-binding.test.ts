@@ -79,8 +79,10 @@ describe('topnav React 官方薄绑定（注入 React API）', () => {
       contentTracks: {
         layoutId: 'split-detail',
         columns: 'minmax(0, 2fr) minmax(0, 1fr)',
-        cells: [{ region: 'primary', scroll: 'scroll', content: 'page' }, { region: 'detail', scroll: 'fixed', content: 'detail' }],
-        detail: React.createElement('p', null, '从区'),
+        cells: [
+          { region: 'primary', scroll: 'scroll', content: 'page' },
+          { region: 'detail', scroll: 'fixed', content: 'detail', node: React.createElement('p', null, '从区') },
+        ],
       },
       page: React.createElement('p', null, '页面内容'),
       overlay: React.createElement('p', null, '浮层内容'),
