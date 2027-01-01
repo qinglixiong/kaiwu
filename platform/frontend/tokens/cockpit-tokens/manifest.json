@@ -20,5 +20,29 @@
     "外壳几何：唯一真源 geometry/app-shell/contract.json，构建产物 appearance/shell-geometry.generated.css，由 platform/tools/build-shell-tokens.ts 生成（npm run tokens:build / tokens:check）"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": []
+  "thirdPartyDependencies": [],
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/tokens.css",
+        "file": "appearance/tokens.css",
+        "order": 10
+      },
+      {
+        "url": "/assets/base.css",
+        "file": "appearance/base.css",
+        "order": 20
+      },
+      {
+        "url": "/assets/texture.css",
+        "file": "appearance/texture.css",
+        "order": 30
+      },
+      {
+        "url": "/assets/shell-geometry.css",
+        "file": "appearance/shell-geometry.generated.css",
+        "order": 40
+      }
+    ]
+  }
 }

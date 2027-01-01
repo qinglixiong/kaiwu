@@ -124,5 +124,14 @@
       "--kw-s-shadow-2",
       "--kw-s-shadow-3"
     ]
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/theme-paper.css",
+        "file": "appearance/theme.css",
+        "order": 60
+      }
+    ]
   }
 }

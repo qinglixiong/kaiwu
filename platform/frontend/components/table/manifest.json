@@ -41,5 +41,14 @@
   },
   "preview": {
     "views": "views/table.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/table.css",
+        "file": "appearance/look.css",
+        "order": 160
+      }
+    ]
   }
 }

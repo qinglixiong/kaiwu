@@ -23,5 +23,14 @@
       "license": "ISC",
       "usage": "全量 SVG 图标源；规范化线宽后随资产落盘，许可声明随文件与 LICENSE 保留"
     }
-  ]
+  ],
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/icon.css",
+        "file": "appearance/icon.css",
+        "order": 220
+      }
+    ]
+  }
 }

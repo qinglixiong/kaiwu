@@ -51,5 +51,14 @@
   },
   "preview": {
     "views": "views/select.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/select.css",
+        "file": "appearance/look.css",
+        "order": 120
+      }
+    ]
   }
 }
