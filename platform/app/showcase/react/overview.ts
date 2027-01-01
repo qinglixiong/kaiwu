@@ -896,7 +896,6 @@ export function renderOverview(
         ? h('div', { className: 'aw-ov-instance-error', 'data-aw-ov-instance-error': '' }, instanceErrors.join('；'))
         : null,
       h('div', { className: 'aw-ov-body has-inspector' }, canvas, extras)),
-    renderSlotCoverageMatrix(projection, catalogHref),
     h('details', { className: 'aw-ov-directory', 'data-ov-chain-details': '' },
       h('summary', null, `资产链摘要 · ${summary.provided} 提供 / ${summary.degraded} 降级`),
       renderChain(projection, shell, summary, themeTitle, themeLabel, catalogHref)),
