@@ -74,6 +74,27 @@ function scanAssetsProjectionOnly(source: string): AssetsProjectionViolation[] {
   return out;
 }
 
+/**
+ * ARCH-030：容器 id 只是主键，不是角色。
+ *
+ * 容器能用的只有四件事实：数量、序位（首个即顶、末个即底）、走向、几何。
+ * id 与显示名都是给人看的，一旦拿它做判断，这套外壳的行为就焊死在那几个名字上，
+ * 换一套布局、加一个容器都得回头改这里的代码——正是「容器没有角色」要防的那件事。
+ */
+const CONTAINER_ID_LITERALS = new Set([
+  'header', 'tabstrip', 'rail', 'side', 'panel', 'content', 'dock', 'footer', 'bottom', 'menu', 'toolbar', 'topbar',
+]);
+
+function scanContainerIdBranching(source: string): { line: number; literal: string }[] {
+  const out: { line: number; literal: string }[] = [];
+  for (const match of source.matchAll(/\b(?:region|container|box)\.id\s*(?:===|!==|\.includes\(|\.startsWith\()\s*['"]([a-z][a-z-]*)['"]/g)) {
+    const literal = match[1] ?? '';
+    if (!CONTAINER_ID_LITERALS.has(literal)) continue;
+    out.push({ line: lineNumberAt(source, match.index ?? 0), literal });
+  }
+  return out;
+}
+
 export function lintTestEntrypoints(repoRoot: string): LintDiagnostic[] {
   const diagnostics: LintDiagnostic[] = [];
   const make = (file: string, line: number, problem: string, rootCause: string, requiredFix: string): void => {
@@ -516,6 +537,28 @@ export function runArchLint(options: ArchLintOptions): ArchLintReport {
             'scanSourceForForbiddenImports 对该文件返回空数组',
           ],
           reference: 'implementation-rules.md 规则 4',
+        });
+      }
+    }
+
+    // ARCH-030：容器 id 只是主键，不许按它的字面量分派
+    if (relFile.startsWith('platform/frontend/shells/') && !relFile.includes('/tests/')) {
+      for (const violation of scanContainerIdBranching(source)) {
+        diagnostics.push({
+          code: 'ARCH-030',
+          rule: 'container-id-is-a-key-not-a-role',
+          file: relFile,
+          line: violation.line,
+          problem: `按容器 id 的字面量「${violation.literal}」分派行为。`,
+          rootCause:
+            '容器只有数量、序位（首个即顶、末个即底）、走向与几何四件事实；id 只是查找用的主键。拿 id 当角色做判断，等于把行为焊死在几个容器名上——同一套外壳换一套布局就不再成立，新增布局还得回头改这里。',
+          requiredFix:
+            '改成按序位与几何判断：钉在哪条边看 sticky，横竖看宽高比，能放多少看尺寸；确实要主键匹配时用变量比对（regions.find(r => r.id === id)），不写字面量。',
+          acceptance: [
+            `重新运行 arch-lint 后 ${relFile} 不再出现 ARCH-030`,
+            'scanContainerIdBranching 对该文件返回空数组',
+          ],
+          reference: 'forms/README.md「容器的身份」',
         });
       }
     }
