@@ -458,8 +458,11 @@ export function presentationFor(
  * 以前每条区声明都要照抄一个 density 字段，写错了就和轨道宽度互相矛盾；现在只认宽度。
  */
 export function regionDensityOf(widthPx: number): ShellRegionDensity {
-  if (widthPx < 80) return 'icon';
-  if (widthPx < 240) return 'compact';
+  // 阈值取行业里真实存在的三档宽度，不是随手划的线：
+  // 图标轨 56～80（Ant Design 64、VS Code 48、Material rail 80），
+  // 紧凑侧栏 96～200（次级导航、筛选器），232 往上是最常见的标准侧栏（MUI Drawer 240、Ant 200～240），按 regular 排。
+  if (widthPx < 96) return 'icon';
+  if (widthPx < 200) return 'compact';
   return 'regular';
 }
 
@@ -665,9 +668,12 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
   }
 
   // 布局算法是并列的独立对象：外壳只说清楚有哪几套、默认用哪套，尺寸全在算法文件里。
-  if (!Array.isArray(value.layouts) || value.layouts.length === 0) {
-    errors.push('layouts 必须是非空数组（至少一套布局算法）');
-  } else {
+  // 声明了就必须齐全且 defaultLayout 在清单里；没声明表示这套实现的几何还在自己源码里（待统一），
+  // 由该实现自己负责——它的真实消费者（分区装配）会在装配期硬要求算法存在。
+  if (value.layouts !== undefined) {
+    if (!Array.isArray(value.layouts) || value.layouts.length === 0) {
+      errors.push('layouts 声明了就必须是非空数组');
+    } else {
     const seen = new Set<string>();
     for (const [index, id] of value.layouts.entries()) {
       if (typeof id !== 'string' || !SLUG.test(id)) { errors.push(`layouts[${index}] 必须是 kebab-case 标识`); continue; }
@@ -676,6 +682,7 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
     }
     if (typeof value.defaultLayout !== 'string' || !seen.has(value.defaultLayout)) {
       errors.push(`defaultLayout=${String(value.defaultLayout)} 必须是 layouts 之一`);
+    }
     }
   }
   if (value.surfaces !== undefined) {

@@ -112,9 +112,9 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
     }
     // 尺寸层在算法里：外壳没登记或磁盘上缺文件都当场报错，不静默给一套默认轨道。
     const algorithms = readShellAlgorithms(layoutId, frontendDir);
-    if (algorithms.length === 0) {
-      return { layout: null, source: null, adapter: nativeShellAdapter, errors: [`外壳 ${layoutId} 没有布局算法：${path.join(frontendDir, 'shells', 'forms', layoutId, 'layouts')} 下没有 .json`] };
-    }
+    // 算法缺席不在这里拦：几何由声明驱动的实现（声明里列了 layouts）缺文件才致命，
+    // 而几何仍写在实现源码里的（console / topnav 待统一）本来就该由那个实现自己负责。
+    // 「列了算法」与「磁盘上有」的一致性由 partition 装配期硬校验，那里是算法的真实消费者。
     return { layout, source: { declaration: layout, record, algorithms }, adapter, errors: [] };
   });
 }

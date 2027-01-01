@@ -40,7 +40,8 @@ export interface PlacementStep {
   breakpointLabel: string;
   regionId: string;
   regionLabel: string;
-  presentationLabel: string;
+  /** 呈现形态不在声明里，运行时才定；这里只保留历史展示位上的可选文本。 */
+  presentationLabel?: string;
   order?: number;
   humanLine: string;
   /** 该落点实际承载它的槽位（降级时为下游槽位）；标题用于说明"合并进谁"。 */

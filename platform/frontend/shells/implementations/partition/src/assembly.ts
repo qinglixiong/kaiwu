@@ -70,7 +70,19 @@ function resolveSlotEntry(
   slot: string,
   region: PartitionRegionSpec,
   budget: { readonly width: number; readonly height: number },
+  floating = false,
 ): PartitionSlotEntry {
+  if (floating) {
+    // 浮层是承载位、不是容器：它借某个区的坐标系，但整块覆盖、不参与那个区的排版，
+    // 所以不走进「按区宽高挑形态」的判定——它只有一种长相，也不会因为区变窄而换形。
+    return {
+      id: slot,
+      presentation: 'floating-layer',
+      order: SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0,
+      mount: 'yield',
+      section: slotSectionOf(slot, region.role),
+    };
+  }
   const resolution = presentationFor(slot as ShellSlotId, region.role, regionAxisOf(region.role), budget);
   return {
     id: slot,
@@ -122,9 +134,10 @@ export function createPartitionModel(
     if (!placement) continue;
     const region = regionById.get(placement.region);
     if (region === undefined) continue;
-    // 浮层不占格子：落区的角色是 overlay 就整块覆盖在内容之上。
-    if (region.role === 'overlay') {
-      floating.push(resolveSlotEntry(id, region, { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER }));
+    // 浮层不占格子：槽位自己声明了浮层锚点，就整块覆盖在它借坐标系的区之上。
+    // 判定看槽位的锚点而不是区角色——外壳里根本没有「浮层区」，浮层本来就不进栅格。
+    if (placement.anchor === 'overlay') {
+      floating.push(resolveSlotEntry(id, region, { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER }, true));
       continue;
     }
     const order = placement.order ?? SHELL_SLOT_PRECEDENCE[id as ShellSlotId] ?? 0;

@@ -26,13 +26,15 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(!slots.includes('项平台能力资产'), '资产中心内容区不再插入多余的页头说明');
     assert.ok(slots.includes('primary-nav') && slots.includes('detail-panel') && slots.includes('user-menu'));
     const slotDetail = await page({ slot: 'primary-nav' });
-    assert.ok(slotDetail.includes('console') && slotDetail.includes('topnav'));
-    assert.ok(slotDetail.includes('side-panel') && slotDetail.includes('menubar'));
+    // 投影只出版形态资产（shells/forms）；console / topnav 是实现，不出投影，这一口径没变。
+    assert.ok(slotDetail.includes('sidebar-content') && slotDetail.includes('rail-content'), '槽位详情列出声明了这个槽位的形态资产');
+    // 形态不进声明：槽位详情只说落在哪个区，真实长相交给实时预览。
+    assert.equal(slotDetail.includes('side-panel'), false, '旧的手写形态名不该再出现在声明投影里');
     const brandDetail = await page({ slot: 'brand' });
     assert.ok(brandDetail.includes('品牌标识') && brandDetail.includes('开物 Kaiwu'));
     assert.ok(brandDetail.includes('在界面中的位置') && brandDetail.includes('技术信息（专业查看）'));
     assert.equal(brandDetail.includes('品牌色来自主题'), false, '品牌标识槽位不再重复展示主题色卡');
-    assert.ok(brandDetail.includes('project-switcher') && brandDetail.includes('side-switcher') && brandDetail.includes('project-menu'));
+    assert.ok(brandDetail.includes('project-switcher'), '品牌槽位的承载去向仍是项目切换槽位');
     assert.ok(brandDetail.includes('kaiwu.brand.json'));
 
     const shell = await page({ asset: 'console', view: 'overview' });
@@ -69,7 +71,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.equal(theme.includes('换主题会发生什么'), false, '主题页只投影变量声明，不放叙述性流程文案');
 
     const contract = await page({ contract: 'shell-slots' });
-    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/2'));
+    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/3'));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-slots/2",
+  "schema": "kaiwu.shell-slots/3",
   "layout": "console",
   "version": "0.8.0",
   "title": "侧边导航外壳",
@@ -55,7 +55,6 @@
       "binding": {
         "default": {
           "region": "side",
-          "presentation": "side-switcher",
           "anchor": "project-switcher"
         }
       }
@@ -72,7 +71,6 @@
       "binding": {
         "default": {
           "region": "header",
-          "presentation": "search-field",
           "anchor": "search"
         }
       }
@@ -85,7 +83,6 @@
       "binding": {
         "default": {
           "region": "header",
-          "presentation": "help-menu",
           "anchor": "help"
         }
       }
@@ -95,7 +92,6 @@
       "binding": {
         "default": {
           "region": "header",
-          "presentation": "settings-entry",
           "anchor": "settings"
         }
       }
@@ -105,7 +101,6 @@
       "binding": {
         "default": {
           "region": "side",
-          "presentation": "account-footer",
           "anchor": "user-menu"
         }
       }
@@ -115,7 +110,6 @@
       "binding": {
         "default": {
           "region": "overlay",
-          "presentation": "layer-stack",
           "anchor": "overlay"
         }
       }
@@ -125,12 +119,10 @@
       "binding": {
         "default": {
           "region": "side",
-          "presentation": "side-panel",
           "anchor": "primary-nav"
         },
         "mobile": {
-          "region": "drawer",
-          "presentation": "drawer-list"
+          "region": "drawer"
         }
       }
     },
@@ -139,7 +131,6 @@
       "binding": {
         "default": {
           "region": "side",
-          "presentation": "side-subnav",
           "anchor": "secondary-nav"
         }
       }
@@ -149,7 +140,6 @@
       "binding": {
         "default": {
           "region": "header",
-          "presentation": "action-band",
           "anchor": "topbar"
         }
       }
@@ -159,7 +149,6 @@
       "binding": {
         "default": {
           "region": "tabstrip",
-          "presentation": "tab-strip",
           "anchor": "tabs"
         }
       }
@@ -169,7 +158,6 @@
       "binding": {
         "default": {
           "region": "content",
-          "presentation": "page-head",
           "anchor": "page-header"
         }
       }
@@ -179,7 +167,6 @@
       "binding": {
         "default": {
           "region": "content",
-          "presentation": "page-body",
           "anchor": "main"
         }
       }
@@ -189,7 +176,6 @@
       "binding": {
         "default": {
           "region": "overlay",
-          "presentation": "detail-inspector",
           "anchor": "detail-panel"
         }
       }
@@ -199,7 +185,6 @@
       "binding": {
         "default": {
           "region": "bottom",
-          "presentation": "status-bar",
           "anchor": "footer"
         }
       }
