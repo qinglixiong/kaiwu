@@ -510,6 +510,8 @@ export interface RenderShellOptions {
   params?: Readonly<Record<string, string>>;
   /** 项目选择的应用外壳布局 id；缺省 console。必须是已注册且可装配的布局资产。 */
   layoutId?: string;
+  /** 这套外壳下的算法档 id（同一外壳的并列排法）；缺省用外壳声明的默认档。 */
+  algorithm?: string;
   /** 发布包资源根下的 platform/frontend 或开发态 ../frontend；缺省按开发态定位。 */
   frontendDir?: string;
   /** 是否挂载客户端入口：静态导出只需要标记与样式，不序列化应用载荷。缺省挂载。 */
@@ -696,6 +698,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   for (const [id, name] of Object.entries(routeIcons)) iconNames[id] = name;
 
   const shellModel = binding.shellModel({
+    ...(options.algorithm === undefined ? {} : { algorithm: options.algorithm }),
     brand,
     workspaceName: ctx.workspace?.name ?? '未打开工作区',
     projectCount: (ctx.workspace?.members ?? []).filter((member) => member.kind === 'project').length,
@@ -764,7 +767,7 @@ function digestOf(value: unknown): string {
 /** 文档渲染结果的内容寻址键；参数按名排序，同一组参数不因书写顺序换键。 */
 export function documentRenderKey(ctx: AppContext, options: RenderShellOptions = {}): string {
   const params = options.params === undefined ? '' : JSON.stringify(Object.entries(options.params).sort());
-  return `document:${contextFingerprint(ctx)}:${rendererOf(ctx).framework}:${options.layoutId ?? 'console'}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
+  return `document:${contextFingerprint(ctx)}:${rendererOf(ctx).framework}:${options.layoutId ?? 'console'}:${options.algorithm ?? ''}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
 }
 
 /** 同一份上下文的重复文档请求复用上次标记；命中只付一次 stat 校验，不重跑 React 装配。 */

@@ -119,6 +119,8 @@ export interface ShellContentTracks {
 }
 
 export interface ShellModelInput {
+  /** 这套外壳下选中的算法档；缺省由形态绑定落回外壳声明的默认档。 */
+  readonly algorithm?: string;
   readonly brand: { fullName: string; internationalName: string; projectSwitcherLabel?: string; railTitle?: string; markIconId?: string; homeRoute?: string };
   readonly workspaceName: string;
   readonly projectCount: number;

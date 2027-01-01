@@ -22,7 +22,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactToast } from '../../renderers/react/ui.ts';
 import { renderPageHtml } from '../../page-html.ts';
-import { shellFormIds, loadShellLayout } from '../../shell.ts';
+import { shellFormIds, loadShellLayout, readShellAlgorithms } from '../../shell.ts';
 import { renderShowcasePreview } from '../../showcase/index.ts';
 import {
   approveStudioEntries,
@@ -34,10 +34,15 @@ import {
   writeStudioDraft,
   type StudioPlan,
 } from '../../../studio-core/core.ts';
-/** 可用布局清单 = 已注册实现 + 形态资产目录：每一套形态本身就是一套可切布局。 */
+/**
+ * 可用布局清单 = 已注册实现 + 形态资产目录：每一套形态本身就是一套可切布局。
+ * 值是该外壳登记的算法档 id 列表，宿主的 `?algorithm=` 只认这份清单——不另抄一份。
+ */
 const shellLayouts = (frontendDir: string): Readonly<Record<string, readonly string[]>> =>
-  // 所有可切的外壳都是形态资产，共用同一份皮肤栈：不按名字给 console / topnav 开口子。
-  Object.fromEntries(shellFormIds(frontendDir).map((id) => [id, FORM_LAYOUT_STYLESHEETS] as const));
+  Object.fromEntries(shellFormIds(frontendDir).map((id) => [
+    id,
+    readShellAlgorithms(id, frontendDir).map((algorithm) => (algorithm as { id: string }).id),
+  ] as const));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '../..');

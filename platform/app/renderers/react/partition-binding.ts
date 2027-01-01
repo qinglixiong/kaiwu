@@ -163,13 +163,20 @@ export function createPartitionLayoutBinding(source: ShellLayoutSource, layoutId
      * 摊平（而不是包一层）是为了与客户端同一套：客户端按 `payload.model` 重建时注入 page/tabs/nav，
      * 形状一致才能同一份绑定在首屏与客户端都成立。
      */
-    shellModel: (input: ShellModelInput) => ({ ...buildConsoleShellModel(input), layout, layoutRecord: source.record }),
+    shellModel: (input: ShellModelInput) => ({
+      ...buildConsoleShellModel(input),
+      layout,
+      layoutRecord: source.record,
+      // 算法档跟着模型走：首屏渲染与客户端重建读同一份，切换后刷新不会悄悄回默认档。
+      algorithm: input.algorithm ?? layout.defaultLayout,
+    }),
     shell: (model: Record<string, unknown>) => {
       // 客户端重建的模型从载荷来，layout 以模型里的为准（两端口径一致）。
       const shellLayout = (model.layout as PartitionLayout | undefined) ?? layout;
       const facts: ShellFacts = { ...model, icon: model.icon as ShellIconNode };
       return React.createElement(PartitionShell as never, {
         layout: shellLayout,
+        algorithm: model.algorithm as string | undefined,
         breakpoint: 'desktop',
         renderSlot: (context: PartitionSlotContext) => slotContent(context, facts),
       });
