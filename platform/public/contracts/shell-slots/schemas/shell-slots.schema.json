@@ -159,7 +159,7 @@
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]*$"
       },
-      "description": "这套外壳下并列的布局算法 id 清单；每套算法是一份独立文件（kaiwu.shell-layout/1），决定栅格、轨道、像素与动效。"
+      "description": "这套外壳下并列的布局算法 id 清单；每套算法是一份独立文件（kaiwu.shell-layout/2），决定主内容区、栅格、轨道、像素与动效。"
     },
     "defaultLayout": {
       "type": "string",

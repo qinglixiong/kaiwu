@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 外壳与布局契约 v2：主内容区显式声明、容器几何类别、标准插入单元
+- `kaiwu.shell-layout/2`：布局必须显式声明 `mainContainer`（主内容区），平台不再按面积或宽高比替它反推——同一份资产里主内容区宽高比横跨 0.46–1.85，形状推不出身份。校验要求它出现在三档栅格里，参数档没写就继承基线，写了就以自己为准。破坏性：29 份布局 `schema` 升 `/2` 并补 `"mainContainer": "content"`。
+- `kaiwu.shell-slots/4` 新增容器几何类别（`main` / `horizontal` / `vertical` / `square`）与 `containerGeometryOf`：阈值 `SHELL_GEOMETRY_RATIO_T = 1.5` 由 266 个真实容器实例的分布定出（取 2 会让 240 高、390 宽的停靠面板非法），只做形状测量、不赌运行时身份；`SHELL_AXIS_GEOMETRY` 把声明走向映射到横带/竖条，声明与实测相反由诊断器报 `axis-disagreement`。
+- 标准插入单元 `SHELL_INSERT_UNIT_PX = 24`：全仓最矮的容器是 22（region-4/5/6 的 `vs-code` 底栏），不足一个插入单元就没有余量摆下一个入口；这三套底栏抬到 24，诊断器新增 `insert-unit-short` 按容器实际行高/列宽报出。
+- 诊断器新增四条码：`main-container-missing`（未声明 / 不是本外壳的容器 / 某档没摆出来 / 与 `main` 槽位落区打架）、`main-container-not-largest`（只在面积不是最大时 warn，不硬拦）、`geometry-mismatch`（形态判不出或与声明走向相反）、`insert-unit-short`。现有 6 族 29 套真实资产对四条新码零违规，总诊断数仍是 270 条。
+
 ### 布局承载：断点几何、区的滚动归属与窄档抽屉
 - 预览按端出几何：`/assets/preview/<form>?end=mobile` 现在真的按手机档求解格子，此前无论选哪一端都按桌面画，三列形态在 390 宽里横向溢出。
 - 区的行为写进声明（`kaiwu.shell-slots/2` 新增 `scroll` / `sticky` / `safeArea` / `collapse`）：谁滚（主内容区与侧栏面板自己滚，面板内容再多也不顶走整页）、谁钉边（顶栏与页签带）、谁贴安全区（顶边与底边的区）、到哪一档收成更紧的密度（`icon` 48px / `compact` 200px）。13 种形态的声明逐区补齐。

@@ -84,6 +84,18 @@ export type ShellCapabilityState = 'provided' | 'degraded' | 'unsupported';
 export declare const SHELL_BREAKPOINTS: readonly ['desktop', 'tablet', 'mobile'];
 export type ShellBreakpoint = 'desktop' | 'tablet' | 'mobile';
 
+export declare const SHELL_CONTAINER_GEOMETRIES: readonly ['main', 'horizontal', 'vertical', 'square'];
+export type ShellContainerGeometry = 'main' | 'horizontal' | 'vertical' | 'square';
+
+/** 宽高比阈值：W/H >= T 横带，W/H <= 1/T 竖条，其余是非法的 square。实测反推值，见 src。 */
+export declare const SHELL_GEOMETRY_RATIO_T: 1.5;
+
+/** 声明走向 → 应得的形状：row 横带、column 竖条。 */
+export declare const SHELL_AXIS_GEOMETRY: Readonly<Record<'row' | 'column', 'horizontal' | 'vertical'>>;
+
+/** 按宽高比给容器分类；主内容区不参与（它由布局的 mainContainer 声明），所以结果里没有 main。 */
+export declare function containerGeometryOf(size: { readonly width: number; readonly height: number }): 'horizontal' | 'vertical' | 'square';
+
 export declare const SHELL_REGION_AXES: readonly ['row', 'column'];
 /** 区的物理走向：row 是横带、column 是竖条。外壳不说自己是侧栏还是顶栏，只说自己什么形状。 */
 export type ShellRegionAxis = 'row' | 'column';

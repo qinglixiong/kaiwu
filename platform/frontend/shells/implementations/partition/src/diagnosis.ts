@@ -15,7 +15,9 @@
 
 import {
   SHELL_SLOT_IDS,
+  containerGeometryOf,
   presentationsOf,
+  SHELL_AXIS_GEOMETRY,
   type ShellBreakpoint,
   type ShellSlotCapability,
   type ShellSlotCapabilityRequirement,
@@ -24,6 +26,8 @@ import {
   type ShellSlotId,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
+import { SHELL_INSERT_UNIT_PX } from '../../../../../public/contracts/shell-layout/src/index.ts';
+import { LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import { algorithmOfLayout, type PartitionLayout, type PartitionRegionSpec } from './declaration.ts';
 import {
   choiceContextFor,
@@ -37,7 +41,7 @@ import {
   type SlotEvaluationDraft,
 } from './evaluation.ts';
 import { evaluateSlots, placementAt, placementFacts } from './evaluation.ts';
-import { regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
+import { regionTrackBudget, resolvePartitionGrid, resolvePartitionRegions } from './geometry.ts';
 import { bindingsFor } from './binding-rules.ts';
 
 export type ShellDiagnosisCode =
@@ -56,7 +60,15 @@ export type ShellDiagnosisCode =
   | 'drawer-budget-unknown'
   | 'capability-uncovered'
   /** 入口形态声明了承载位、却没声明承载位里完整内容的最低可用尺寸：声明完整性提示，不是失败。 */
-  | 'surface-unverified';
+  | 'surface-unverified'
+  /** 布局没声明主内容区、声明的容器不属于本外壳、或本档栅格根本没摆它。 */
+  | 'main-container-missing'
+  /** 声明的主内容区不是这个组合里面积最大的容器：声明与几何不一致。 */
+  | 'main-container-not-largest'
+  /** 非主容器的实测形状既不是横带也不是竖条，或与外壳声明的走向相反。 */
+  | 'geometry-mismatch'
+  /** 容器在自己的插入轴上不足一个标准插入单元（24px），连一个入口都放不下。 */
+  | 'insert-unit-short';
 
 export type ShellDiagnosisSeverity = 'error' | 'warn' | 'info';
 
@@ -176,6 +188,144 @@ export function staticChecks(layout: PartitionLayout, algorithmId: string): read
           severity: 'error',
           evidence: { reason: 'unknown-presentation', knownPresentations: known },
           message: `${layout.id}/${algorithmId} 的 ${declaration.slot} 钉了它没有的形态 ${declaration.preferred}`,
+        });
+      }
+    }
+  }
+  out.push(...containerStructureChecks(layout, algorithmId));
+  return out;
+}
+
+/**
+ * 容器结构检查：主内容区、几何类别、插入单元。
+ *
+ * 三条都只看「声明 + 同一份几何求解」的产物，不引入第二套判定：
+ *  - 主内容区由布局声明（`mainContainer`），面积最大只用来发现声明与几何不一致，不用来替换声明；
+ *  - 非主容器只有横带与竖条两种形状，形状与外壳声明的走向必须一致，中间带一律非法；
+ *  - 容器在自己的插入轴上至少要有一个 24px 插入单元的位置。
+ */
+function containerStructureChecks(layout: PartitionLayout, algorithmId: string): readonly ShellAssetDiagnosis[] {
+  const out: ShellAssetDiagnosis[] = [];
+  const algorithm = algorithmOfLayout(layout, algorithmId);
+  const regionIds = new Set(layout.regions.map((region) => region.id));
+  const mainContainer = algorithm.mainContainer;
+  const base = {
+    layout: layout.id,
+    algorithm: algorithmId,
+    repairOwner: 'asset' as const,
+  };
+  if (mainContainer === undefined || mainContainer === '') {
+    out.push({
+      ...base,
+      code: 'main-container-missing',
+      severity: 'error',
+      breakpoint: '*',
+      evidence: { reason: 'undeclared' },
+      message: `${layout.id}/${algorithmId} 没有声明主内容区：每套布局必须显式说出哪个容器承载应用内容`,
+    });
+    return out;
+  }
+  if (!regionIds.has(mainContainer)) {
+    out.push({
+      ...base,
+      code: 'main-container-missing',
+      severity: 'error',
+      breakpoint: '*',
+      region: mainContainer,
+      evidence: { reason: 'not-a-container', knownRegions: [...regionIds] },
+      message: `${layout.id}/${algorithmId} 的主内容区 ${mainContainer} 不是这套外壳声明的容器`,
+    });
+    return out;
+  }
+  // 主内容区有两个来源：布局显式声明的 `mainContainer`，与 `main` 槽位的落区。
+  // 后者是外壳声明的硬约束（必须 provided、跨断点同一个区），两者不一致就是两份事实，当场报出来。
+  const mainSlotRegion = layout.layoutSlots?.[algorithmId]?.main?.binding?.default?.region
+    ?? layout.slots.main?.binding?.default?.region;
+  if (mainSlotRegion !== undefined && mainSlotRegion !== mainContainer) {
+    out.push({
+      ...base,
+      code: 'main-container-missing',
+      severity: 'error',
+      breakpoint: '*',
+      slot: 'main',
+      region: mainContainer,
+      placementSource: layout.layoutSlots?.[algorithmId]?.main === undefined ? 'family' : 'layout',
+      declaredRegion: mainSlotRegion,
+      evidence: { reason: 'disagrees-with-main-slot', mainContainer, mainSlotRegion },
+      message: `${layout.id}/${algorithmId} 声明的容器 ${mainContainer} 与 main 槽位落区 ${mainSlotRegion} 不是同一个：主内容区只能有一份声明`,
+    });
+  }
+  const axisOf = new Map(layout.regions.map((region) => [region.id, region.axis]));
+  for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
+    const drawn = resolvePartitionGrid(layout, algorithm, breakpoint).visibleRegions;
+    if (!drawn.includes(mainContainer)) {
+      out.push({
+        ...base,
+        code: 'main-container-missing',
+        severity: 'error',
+        breakpoint,
+        region: mainContainer,
+        evidence: { reason: 'absent-from-grid', drawnContainers: drawn },
+        message: `${layout.id}/${algorithmId} 在 ${breakpoint} 档没有摆出主内容区 ${mainContainer}`,
+      });
+      continue;
+    }
+    const rects = resolvePartitionRegions(layout, algorithm, breakpoint, LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT[breakpoint]);
+    const byArea = [...rects].sort((left, right) => right.width * right.height - left.width * left.height);
+    const largest = byArea[0];
+    const declared = rects.find((rect) => rect.id === mainContainer);
+    if (largest !== undefined && declared !== undefined && largest.id !== mainContainer) {
+      out.push({
+        ...base,
+        code: 'main-container-not-largest',
+        severity: 'warn',
+        breakpoint,
+        region: mainContainer,
+        evidence: {
+          reason: 'area-leader-differs',
+          declared: { container: mainContainer, width: declared.width, height: declared.height },
+          largest: { container: largest.id, width: largest.width, height: largest.height },
+        },
+        message: `${layout.id}/${algorithmId} 在 ${breakpoint} 档声明的主内容区 ${mainContainer} 不是面积最大的容器（${largest.id} 更大）：先看轨道是不是写反了`,
+      });
+    }
+    for (const rect of rects) {
+      const axis = axisOf.get(rect.id);
+      if (axis === undefined) continue;
+      if (rect.id !== mainContainer) {
+        const geometry = containerGeometryOf(rect);
+        if (geometry === 'square') {
+          out.push({
+            ...base,
+            code: 'geometry-mismatch',
+            severity: 'error',
+            breakpoint,
+            region: rect.id,
+            evidence: { reason: 'unclassifiable', width: rect.width, height: rect.height, ratio: Number((rect.width / rect.height).toFixed(3)) },
+            message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${rect.id}（${rect.width}×${rect.height}）既不是横带也不是竖条：非主容器必须有确定走向`,
+          });
+        } else if (geometry !== SHELL_AXIS_GEOMETRY[axis]) {
+          out.push({
+            ...base,
+            code: 'geometry-mismatch',
+            severity: 'error',
+            breakpoint,
+            region: rect.id,
+            evidence: { reason: 'axis-disagreement', declaredAxis: axis, measuredGeometry: geometry, width: rect.width, height: rect.height },
+            message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${rect.id} 声明走向 ${axis}，实测形状是 ${geometry}（${rect.width}×${rect.height}）`,
+          });
+        }
+      }
+      const shortSide = axis === 'row' ? rect.height : rect.width;
+      if (shortSide < SHELL_INSERT_UNIT_PX) {
+        out.push({
+          ...base,
+          code: 'insert-unit-short',
+          severity: 'error',
+          breakpoint,
+          region: rect.id,
+          evidence: { reason: 'below-insert-unit', axis, insertAxisSize: shortSide, insertUnit: SHELL_INSERT_UNIT_PX, width: rect.width, height: rect.height },
+          message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${rect.id} 在 ${axis === 'row' ? '行高' : '列宽'}上只有 ${shortSide}px，不足一个 ${SHELL_INSERT_UNIT_PX}px 插入单元`,
         });
       }
     }

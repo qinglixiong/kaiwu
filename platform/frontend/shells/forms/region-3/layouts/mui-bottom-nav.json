@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "mui-bottom-nav",
   "title": "Material 底栏导航",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://mui.com/material-ui/react-drawer/"
   },
   "description": "顶栏 64、内容、底栏导航 56。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "header",

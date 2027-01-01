@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "standard",
   "title": "工作台",
   "source": {
@@ -8,6 +8,7 @@
     "basis": "工作台定稿值：菜单 36 / 工具条 48 / 页签 40 / 侧栏 240 / 页脚 28"
   },
   "description": "菜单和工具条、页签都通宽，下面侧栏 240 加内容，底部页脚。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "menu menu",

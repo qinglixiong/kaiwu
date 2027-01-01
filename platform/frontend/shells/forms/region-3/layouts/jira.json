@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "jira",
   "title": "Jira",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://atlassian.design/components/navigation-system/layout/examples"
   },
   "description": "顶栏 56、页签带 40、内容三行。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "header",

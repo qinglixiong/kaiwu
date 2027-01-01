@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "ant-pro",
   "title": "Ant Design Pro",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://procomponents.ant.design/components/layout/"
   },
   "description": "顶栏和页签都通宽，侧栏 208 在页签之下，底部页脚。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "header header",

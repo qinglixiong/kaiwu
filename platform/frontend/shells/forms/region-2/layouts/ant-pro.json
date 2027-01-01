@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "ant-pro",
   "title": "Ant Design Pro",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://github.com/ant-design/ant-design-pro-layout/blob/master/src/BasicLayout.tsx"
   },
   "description": "左侧菜单 208，右侧内容占满。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "side content"

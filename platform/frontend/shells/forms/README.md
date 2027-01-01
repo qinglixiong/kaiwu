@@ -21,7 +21,7 @@
 | 文件 | 说什么 |
 | --- | --- |
 | `form.json` | `kaiwu.shell-slots/4` 声明：容器位池（`regions`）、每个槽位落在哪个区。尺寸不写在这里。 |
-| `layouts/<名字>.json` | `kaiwu.shell-layout/1`：这套布局真正出现哪几个容器、`grid.areas` 怎么排、`kaiwu.layout-tracks/1` 的列/行轨道，以及 `source` 出处。尺寸只在这里。 |
+| `layouts/<名字>.json` | `kaiwu.shell-layout/2`：这套布局真正出现哪几个容器、`mainContainer` 是哪个（主内容区必须显式声明）、`grid.areas` 怎么排、`kaiwu.layout-tracks/1` 的列/行轨道，以及 `source` 出处。尺寸只在这里。 |
 | `manifest.json` | 能力声明。`preview.renderer` 说这一族由哪个实现画（六族都是 `partition`），归属只写这一处。 |
 
 ## 尺寸的出处（`source`）

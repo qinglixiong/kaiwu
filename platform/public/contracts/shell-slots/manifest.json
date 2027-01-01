@@ -7,11 +7,10 @@
   "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "kaiwu.shell-slots/2",
+    "kaiwu.shell-slots/4",
     "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
-    "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_REGION_ROLES / SHELL_REGION_ROLE_PLACEMENT",
-    "ShellLayoutDeclaration / validateShellLayout / resolveShellSlot / placementFor / slotsInRegion",
-    "ShellProjectProfile / preflightShellSwitch"
+    "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_REGION_AXES / SHELL_REGION_DENSITIES",
+    "SHELL_CONTAINER_GEOMETRIES / SHELL_GEOMETRY_RATIO_T / containerGeometryOf"
   ],
   "dependencies": [],
   "thirdPartyDependencies": []

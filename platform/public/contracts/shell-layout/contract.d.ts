@@ -1,6 +1,9 @@
 import type { LayoutTrack } from '../layout-tracks/contract.d.ts';
 
-export declare const SHELL_LAYOUT_SCHEMA_ID: 'kaiwu.shell-layout/1';
+export declare const SHELL_LAYOUT_SCHEMA_ID: 'kaiwu.shell-layout/2';
+
+/** 标准插入单元：容器里摆一个通用入口的最小行高/行宽（见 src 里的实测依据）。 */
+export declare const SHELL_INSERT_UNIT_PX: 24;
 
 export interface ShellGrid {
   readonly areas: readonly string[];
@@ -28,9 +31,11 @@ export interface ShellLayoutSource {
 }
 
 export interface ShellLayoutAlgorithm {
-  readonly schema: 'kaiwu.shell-layout/1';
+  readonly schema: 'kaiwu.shell-layout/2';
   readonly id: string;
   readonly title: string;
+  /** 主内容区容器 id：由布局显式声明，不由运行时按面积猜。 */
+  readonly mainContainer: string;
   readonly source: ShellLayoutSource;
   readonly description?: string;
   readonly grid: ShellGrid;

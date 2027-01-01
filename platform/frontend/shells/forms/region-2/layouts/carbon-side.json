@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "carbon-side",
   "title": "Carbon 侧栏",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://v10.carbondesignsystem.com/components/UI-shell-left-panel/style/"
   },
   "description": "左侧导航 256，右侧内容。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "side content"

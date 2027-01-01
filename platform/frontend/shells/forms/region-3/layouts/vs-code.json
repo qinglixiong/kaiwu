@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "vs-code",
   "title": "VS Code",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://code.visualstudio.com/docs/configure/custom-layout"
   },
   "description": "图标条 48、侧栏 300、编辑器。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "rail side content"

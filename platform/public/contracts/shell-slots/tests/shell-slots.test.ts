@@ -1,4 +1,6 @@
 import { describe, it } from 'node:test';
+import { SHELL_AXIS_GEOMETRY, SHELL_GEOMETRY_RATIO_T, containerGeometryOf } from '../src/index.ts';
+import { SHELL_INSERT_UNIT_PX } from '../../shell-layout/src/index.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -446,5 +448,25 @@ describe('槽位形态由「方向 + 尺寸」判定', () => {
     const scrolling = structuredClone(validLayout());
     (scrolling.regions as unknown as Array<Record<string, unknown>>).find((region) => region.id === 'content')!.scroll = 'page';
     assert.ok(validateShellLayout(scrolling).errors.some((error) => error.includes('必须声明 scroll=region')));
+  });
+});
+
+describe('容器几何类别与标准插入单元', () => {
+  it('阈值 T=1.5：恰好在阈值上算横带/竖条，中间带判不出形状', () => {
+    assert.equal(SHELL_GEOMETRY_RATIO_T, 1.5);
+    assert.equal(containerGeometryOf({ width: 300, height: 200 }), 'horizontal');
+    assert.equal(containerGeometryOf({ width: 200, height: 300 }), 'vertical');
+    assert.equal(containerGeometryOf({ width: 240, height: 160 }), 'horizontal', '1.5 是闭区间上界');
+    assert.equal(containerGeometryOf({ width: 160, height: 240 }), 'vertical', '1/1.5 也是闭区间');
+    assert.equal(containerGeometryOf({ width: 300, height: 240 }), 'square', '1.25 既不是横带也不是竖条');
+    assert.equal(containerGeometryOf({ width: 0, height: 0 }), 'square', '没有面积就没有形状');
+  });
+
+  it('声明走向与形状一一对应：row 横带、column 竖条', () => {
+    assert.deepEqual({ ...SHELL_AXIS_GEOMETRY }, { row: 'horizontal', column: 'vertical' });
+  });
+
+  it('标准插入单元是 24：全仓最矮的容器实测 22，抬到 24 才有余量摆一个入口', () => {
+    assert.equal(SHELL_INSERT_UNIT_PX, 24);
   });
 });

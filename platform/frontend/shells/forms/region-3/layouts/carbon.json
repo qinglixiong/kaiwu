@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "carbon",
   "title": "Carbon",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://v10.carbondesignsystem.com/components/UI-shell-header/style/"
   },
   "description": "顶栏 48 通宽，侧栏 256，内容。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "header header",

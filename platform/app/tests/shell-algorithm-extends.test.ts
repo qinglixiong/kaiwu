@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveShellAlgorithm, type ShellLayoutAlgorithm } from '../../public/contracts/shell-layout/src/index.ts';
+import { resolveShellAlgorithm, validateShellLayoutAlgorithm, type ShellLayoutAlgorithm } from '../../public/contracts/shell-layout/src/index.ts';
 
 function algorithm(id: string, extra: Partial<ShellLayoutAlgorithm> = {}): ShellLayoutAlgorithm {
   return {
-    schema: 'kaiwu.shell-layout/1',
+    schema: 'kaiwu.shell-layout/2',
     id,
     title: id,
+    mainContainer: 'content',
     source: { product: 'Kaiwu', kind: 'chosen', basis: '测试夹具：只验合并逻辑，不指向任何产品' },
     grid: {
       areas: ['side header', 'side content'],
@@ -38,7 +39,7 @@ test('参数档只写要变的轴：rows 覆盖，columns 仍继承基线', () =
 test('参数档只写 rows 一段文字时，其余轴照旧继承（不要求整份栅格抄一遍）', () => {
   const base = algorithm('standard');
   const onlyRows = {
-    schema: 'kaiwu.shell-layout/1',
+    schema: 'kaiwu.shell-layout/2',
     id: 'tall',
     title: '高行',
     extends: 'standard',
@@ -64,4 +65,27 @@ test('参数档成环当场报错', () => {
   const resolution = resolveShellAlgorithm('a', [a, b]);
   assert.equal(resolution.ok, false);
   assert.match(resolution.errors.join('\n'), /成环/);
+});
+
+test('主内容区必填：不声明就报错，不按面积猜', () => {
+  const missing: Record<string, unknown> = { ...algorithm('bare') };
+  delete missing.mainContainer;
+  const validation = validateShellLayoutAlgorithm(missing);
+  assert.equal(validation.ok, false);
+  assert.match(validation.errors.join('\n'), /mainContainer 必填/);
+});
+
+test('主内容区必须真的被这套布局摆出来：栅格里没有就报错', () => {
+  const validation = validateShellLayoutAlgorithm(algorithm('drifted', { mainContainer: 'main' }));
+  assert.equal(validation.ok, false);
+  assert.match(validation.errors.join('\n'), /grid\.areas 里没有主内容区 main/);
+});
+
+test('参数档没写主内容区时继承基线，写了就以自己为准', () => {
+  const base = algorithm('standard');
+  const inherits = algorithm('compact', { extends: 'standard', grid: base.grid });
+  assert.equal(resolveShellAlgorithm('compact', [base, inherits]).algorithm?.mainContainer, 'content');
+  const owns = algorithm('split', { extends: 'standard', mainContainer: 'side', grid: { areas: ['content side'], columns: base.grid.columns, rows: [{ kind: 'flex', weight: 1 }] } });
+  assert.equal(resolveShellAlgorithm('split', [base, owns]).algorithm?.mainContainer, 'side');
+  assert.deepEqual(resolveShellAlgorithm('split', [base, owns]).algorithm?.grid, owns.grid);
 });

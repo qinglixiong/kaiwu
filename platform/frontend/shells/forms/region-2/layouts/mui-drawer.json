@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "mui-drawer",
   "title": "MUI Drawer",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://mui.com/material-ui/react-drawer/"
   },
   "description": "左侧常驻抽屉 240，右侧内容。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "side content"
