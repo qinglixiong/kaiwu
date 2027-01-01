@@ -1,0 +1,37 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "vs-code",
+  "title": "VS Code",
+  "grid": {
+    "areas": [
+      "rail panel content",
+      "bottom bottom bottom"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 300
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 22
+      }
+    ]
+  },
+  "description": "对标 VS Code：图标条 48 + 资源管理器 300 + 编辑器，底部状态栏 22 通宽。"
+}

@@ -68,7 +68,7 @@ export function createAppDocumentHost(ctx: AppContext, options: AppDocumentHostO
 
   return {
     async resolve(url: URL): Promise<AppDocumentOutcome> {
-      const layoutId = url.searchParams.get('layout') ?? 'console';
+      const layoutId = url.searchParams.get('layout') ?? 'region-5';
       if (!Object.prototype.hasOwnProperty.call(options.layouts, layoutId)
         || (options.requireLayout !== undefined && !options.requireLayout(layoutId))) {
         return {
@@ -104,7 +104,7 @@ export function createAppDocumentHost(ctx: AppContext, options: AppDocumentHostO
       }
       return documentOrFailure(layoutId, resolved.routeId, resolved.params, 200, algorithmId);
     },
-    render(routeId, params, layoutId = 'console', algorithmId): Promise<string> {
+    render(routeId, params, layoutId = 'region-5', algorithmId): Promise<string> {
       return renderWith(layoutId, routeId, params, algorithmId);
     },
   };

@@ -1,0 +1,47 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "vs-code",
+  "title": "VS Code",
+  "grid": {
+    "areas": [
+      "menu menu menu",
+      "rail panel content",
+      "rail panel dock",
+      "bottom bottom bottom"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 300
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 30
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "fixed",
+        "px": 22
+      }
+    ]
+  },
+  "description": "对标 VS Code 完整版六带：菜单栏 30 通宽，图标条 48 + 资源管理器 300 + 编辑器 + 底部面板 240，状态栏 22 通宽。"
+}

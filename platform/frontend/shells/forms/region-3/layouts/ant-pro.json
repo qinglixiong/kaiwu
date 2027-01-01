@@ -1,0 +1,33 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "ant-pro",
+  "title": "Ant Design Pro",
+  "grid": {
+    "areas": [
+      "header header",
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 208
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 Ant Design Pro：顶栏通宽 56，侧栏 208 从顶栏下方起。"
+}

@@ -1,0 +1,276 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/4",
+    "layout": "region-6",
+    "version": "0.1.0",
+    "title": "6 区",
+    "description": "六个容器：菜单栏、工具栏、页签、侧栏、内容、底栏这一层，或图标条 + 侧栏 + 内容 + 停靠面板 + 状态栏。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "menu",
+        "label": "菜单栏",
+        "axis": "row",
+        "scroll": "page",
+        "sticky": "top",
+        "safeArea": true
+      },
+      {
+        "id": "toolbar",
+        "label": "工具栏",
+        "axis": "row",
+        "scroll": "page",
+        "sticky": "top"
+      },
+      {
+        "id": "header",
+        "label": "顶栏",
+        "axis": "row",
+        "scroll": "page",
+        "sticky": "top",
+        "safeArea": true
+      },
+      {
+        "id": "tabstrip",
+        "label": "页签",
+        "axis": "row",
+        "scroll": "page",
+        "sticky": "top"
+      },
+      {
+        "id": "rail",
+        "label": "图标条",
+        "axis": "column",
+        "scroll": "region"
+      },
+      {
+        "id": "side",
+        "label": "侧栏",
+        "axis": "column",
+        "scroll": "region"
+      },
+      {
+        "id": "panel",
+        "label": "侧面板",
+        "axis": "column",
+        "scroll": "region"
+      },
+      {
+        "id": "content",
+        "label": "内容",
+        "axis": "column",
+        "scroll": "region"
+      },
+      {
+        "id": "dock",
+        "label": "停靠面板",
+        "axis": "row",
+        "scroll": "page",
+        "safeArea": true,
+        "sticky": "bottom"
+      },
+      {
+        "id": "footer",
+        "label": "底栏",
+        "axis": "row",
+        "scroll": "page",
+        "safeArea": true,
+        "sticky": "bottom"
+      },
+      {
+        "id": "bottom",
+        "label": "状态栏",
+        "axis": "row",
+        "scroll": "page",
+        "sticky": "bottom"
+      }
+    ],
+    "slots": {
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "brand": {
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
+        }
+      },
+      "search": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "toolbar",
+            "anchor": "search"
+          }
+        }
+      },
+      "notifications": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "anchor": "notifications"
+          }
+        }
+      },
+      "help": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "toolbar",
+            "anchor": "help"
+          }
+        }
+      },
+      "settings": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "toolbar",
+            "anchor": "settings"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "anchor": "overlay"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "primary-nav"
+          }
+        }
+      },
+      "secondary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "secondary-nav"
+          }
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "anchor": "topbar"
+          }
+        }
+      },
+      "tabs": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "tabstrip",
+            "anchor": "tabs"
+          }
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "main"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      },
+      "footer": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "footer",
+            "anchor": "footer"
+          }
+        }
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "provided"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "provided"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "provided"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    },
+    "surfaces": {
+      "drawer": [
+        "side"
+      ]
+    },
+    "layouts": [
+      "standard",
+      "compact",
+      "vs-code"
+    ],
+    "defaultLayout": "standard"
+  }
+}

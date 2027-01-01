@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "region-1",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "title": "1 区",
+  "description": "只有一个容器：整页都是内容，没有副区可换，所以只有一种排布。",
+  "publicSurface": [
+    "form.json（容器位与槽位落区的唯一事实源）",
+    "layouts/<id>.json（每套布局用哪几个容器、怎么排、多宽）"
+  ],
+  "dependencies": [
+    "shell-slots",
+    "layout-tracks"
+  ],
+  "thirdPartyDependencies": [],
+  "preview": {
+    "renderer": "partition"
+  }
+}

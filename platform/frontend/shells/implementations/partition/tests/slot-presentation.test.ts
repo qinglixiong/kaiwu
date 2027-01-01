@@ -46,16 +46,21 @@ function slotOf(layout: unknown, algorithmId: string, slotId: string) {
 
 describe('槽位形态：空间决定长相，外壳只声明落区', () => {
   it('详情槽位：240 宽就地铺开，收窄到 208 自动落抽屉', () => {
-    const layout = layoutOf('rail-panel-content');
+    // 探针算法：只换 panel 的宽度，外壳一个字不动——形态变了是因为空间变了，不是因为在壳里写死了。
+    const base = layoutOf('region-3');
+    const probe = (px: number) => {
+      const grid = { areas: ['rail panel content'], columns: [{ kind: 'fixed', px: 48 }, { kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] };
+      return { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `panel-${px}`, title: '探针', grid }] };
+    };
 
-    const standard = slotOf(layout, 'standard', 'detail-panel');
+    const standard = slotOf(probe(240), 'panel-240', 'detail-panel');
     assert.deepEqual(
       { presentation: standard?.presentation, mount: standard?.mount, regionId: standard?.regionId },
       { presentation: 'inspector', mount: 'inline', regionId: 'panel' },
       '标准档 panel 240 宽应该就地渲染详情检查器',
     );
 
-    const compact = slotOf(layout, 'compact', 'detail-panel');
+    const compact = slotOf(probe(208), 'panel-208', 'detail-panel');
     assert.deepEqual(
       { presentation: compact?.presentation, mount: compact?.mount, surface: compact?.surface },
       { presentation: 'inspector-drawer', mount: 'trigger', surface: 'drawer' },
@@ -63,13 +68,13 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
     );
   });
 
-  it('横底面板不算详情栏：sidebar-content-panel-footer 的 detail-panel 保持不支持', () => {
-    const layout = layoutOf('sidebar-content-panel-footer');
-    assert.equal(slotOf(layout, 'standard', 'detail-panel'), null, '横底面板方向与详情栏不符，不该硬挂进去');
+  it('横底面板不算详情栏：4 区的 dock 是横带，detail-panel 不挂进去', () => {
+    const layout = layoutOf('region-4');
+    assert.equal(slotOf(layout, 'vs-code', 'detail-panel'), null, '横底面板方向与详情栏不符，不该硬挂进去');
   });
 
   it('主导航三级收敛：同一个落区从 232 一路收到 40，形态依次降级且始终在', () => {
-    const base = layoutOf('sidebar-content');
+    const base = layoutOf('region-2');
     const probe = (px: number) => {
       const layout = { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `probe-${px}`, title: '探针', grid: { areas: ['side content'], columns: [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] } }] };
       return slotOf(layout, `probe-${px}`, 'primary-nav');
@@ -82,7 +87,7 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
     assert.equal(narrow?.mount, 'trigger', '入口形态必须走承载位，不能原地挤');
   });
 
-  it('15 套外壳里至少有一套真的提供就地详情栏', () => {
+  it('六族里至少有一套真的提供就地详情栏', () => {
     const providers = readdirSync(FORMS_DIR, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)

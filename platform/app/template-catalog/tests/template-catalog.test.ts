@@ -20,8 +20,8 @@ const dimensions = dimensionsOf(projection);
 
 test('封闭维度表从平台现行声明派生，不从实例反推', () => {
   assert.equal(dimensions.shell.size, projection.shells.length, '外壳维度直接来自投影，不额外维护候选表');
-  assert.ok(dimensions.shell.has('console') && dimensions.shell.has('topnav'), '两个已实现外壳仍在维度里，实例坐标指向它们');
-  assert.equal(projection.shells.filter((shell) => shell.form).length, 13, '13 种布局形态全部登记为可切换形态');
+  assert.ok(dimensions.shell.has('region-5') && dimensions.shell.has('region-2'), '六族都在维度里，实例坐标指向它们');
+  assert.equal(projection.shells.filter((shell) => shell.form).length, 6, '六族全部登记为可切换形态');
   assert.ok(dimensions.theme.has('cockpit-theme'));
   assert.deepEqual([...dimensions.themeMode], ['light', 'dark']);
   assert.deepEqual([...dimensions.end], ['desktop', 'tablet', 'mobile']);
@@ -30,7 +30,7 @@ test('封闭维度表从平台现行声明派生，不从实例反推', () => {
 test('local-fs 源装载平台自有样例并通过实例契约校验', () => {
   const result = loadTemplateInstances('local-fs', dimensions);
   assert.deepEqual(result.errors, []);
-  assert.deepEqual(result.instances.map((item) => item.id), ['console-operations', 'topnav-workspace']);
+  assert.deepEqual(result.instances.map((item) => item.id), ['console-operations']);
   assert.equal(result.instances[0]?.provenance.license.entitlement, 'preview');
   assert.equal(result.instances[0]?.content.defaultCase, 'overview');
 });
@@ -70,7 +70,7 @@ test('坐标换肤与换案例只改坐标或内容变量，未知坐标明确�
   const dark = resolveTemplateView({ instances, dimensions, instanceId: 'console-operations', caseId: 'delivery', coordinatesPatch: { themeMode: 'dark' } });
   assert.equal(dark.ok, true);
   assert.equal(dark.coordinates?.themeMode, 'dark');
-  assert.equal(dark.coordinates?.shell, 'console');
+  assert.equal(dark.coordinates?.shell, 'region-5');
   assert.equal(dark.caseItem?.values['title'], '客户交付');
   const bad = resolveTemplateView({ instances, dimensions, instanceId: 'console-operations', coordinatesPatch: { shell: 'ghost' } });
   assert.equal(bad.ok, false);

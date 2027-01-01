@@ -318,7 +318,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'GET' && pathname === '/api/navigation') {
         const routeId = url.searchParams.get('route') ?? defaultRouteId();
         if (!appRegistry().routes.has(routeId)) { sendJson(res, 404, { error: '没有找到这个路由：' + routeId }); return; }
-        const layoutId = url.searchParams.get('layout') ?? 'console';
+        const layoutId = url.searchParams.get('layout') ?? 'region-5';
         const layout = loadShellLayout(layoutId, frontendDir);
         if (!layout.layout) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
         const params: Record<string, string> = {};
@@ -335,7 +335,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
         const pageEntry = (routeId: string): ModulePageEntry | undefined => moduleForRoute(routeId)?.pages[routeId];
         const routeId = url.searchParams.get('route') ?? defaultRouteId();
         if (!appRegistry().routes.has(routeId)) { sendJson(res, 404, { error: '没有找到这个路由：' + routeId }); return; }
-        const layoutId = url.searchParams.get('layout') ?? 'console';
+        const layoutId = url.searchParams.get('layout') ?? 'region-5';
         if (loadShellLayout(layoutId, frontendDir).layout === null) { sendJson(res, 400, { error: '布局不可用：' + layoutId }); return; }
         const params: Record<string, string> = {};
         for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
@@ -361,7 +361,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           sendJson(res, 404, { error: '没有找到这个页面：' + routeId });
           return;
         }
-        const layoutId = url.searchParams.get('layout') ?? 'console';
+        const layoutId = url.searchParams.get('layout') ?? 'region-5';
         const params: Record<string, string> = {};
         for (const [key, value] of url.searchParams.entries()) if (key !== 'route' && key !== 'layout') params[key] = value;
         const page = await renderRoute(ctx, routeId, params);
