@@ -7,8 +7,8 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ReactCascadeDropdown, ReactSelect, ReactTabs } from '../../renderers/react/ui.ts';
-import { createConsoleShellBinding } from '../../../frontend/shells/console/src/bindings/react.ts';
-import { createTopnavShellBinding } from '../../../frontend/shells/topnav/src/bindings/react.ts';
+import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
+import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
 
 interface PreviewTopAction {
   id?: string;

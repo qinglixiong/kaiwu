@@ -164,7 +164,7 @@
       "version": "0.10.1",
       "semver": "0.10.1",
       "date": "2026-12-30",
-      "source": "platform/frontend/shells/console",
+      "source": "platform/frontend/shells/implementations/console",
       "side": "frontend",
       "contractSurface": true,
       "removable": true
@@ -174,7 +174,7 @@
       "version": "0.3.1",
       "semver": "0.3.1",
       "date": "2026-12-30",
-      "source": "platform/frontend/shells/topnav",
+      "source": "platform/frontend/shells/implementations/topnav",
       "side": "frontend",
       "contractSurface": true,
       "removable": true

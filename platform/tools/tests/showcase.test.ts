@@ -10,7 +10,7 @@ import { createAppServer } from '../../app/hosts/node-http/server.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
 const FRONTEND = path.join(REPO_ROOT, 'platform/frontend');
-const CONSOLE_DIR = path.join(FRONTEND, 'shells/console');
+const CONSOLE_DIR = path.join(FRONTEND, 'shells/implementations/console');
 
 test('资产预览契约校验 Console stories，且静态示例页已退出入口', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };

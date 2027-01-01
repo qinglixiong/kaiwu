@@ -134,11 +134,11 @@ export function loadBackendRealizationFragment(repoRoot: string): ModelFragment 
   const eventBindingSources: ReadonlyArray<{ bindingId: string; contractId: string; direction: 'emit' | 'listen'; modulePath: string; mustInclude: string }> = [
     { bindingId: 'navigate-listener-shell-controller', contractId: 'shell-navigate', direction: 'listen', modulePath: 'platform/app/clients/shell-controller.ts', mustInclude: "addEventListener('kw:navigate'" },
     { bindingId: 'navigate-emitter-page-host', contractId: 'shell-navigate', direction: 'emit', modulePath: 'platform/app/clients/react/page-host.ts', mustInclude: "CustomEvent('kw:navigate'" },
-    { bindingId: 'overlay-close-emitter-topnav-react', contractId: 'shell-overlay-close', direction: 'emit', modulePath: 'platform/frontend/shells/topnav/src/bindings/react.ts', mustInclude: "'kw:overlay-close'" },
-    { bindingId: 'overlay-close-emitter-console-react', contractId: 'shell-overlay-close', direction: 'emit', modulePath: 'platform/frontend/shells/console/src/bindings/react.ts', mustInclude: "emitShellEvent('kw:overlay-close'" },
+    { bindingId: 'overlay-close-emitter-topnav-react', contractId: 'shell-overlay-close', direction: 'emit', modulePath: 'platform/frontend/shells/implementations/topnav/src/bindings/react.ts', mustInclude: "'kw:overlay-close'" },
+    { bindingId: 'overlay-close-emitter-console-react', contractId: 'shell-overlay-close', direction: 'emit', modulePath: 'platform/frontend/shells/implementations/console/src/bindings/react.ts', mustInclude: "emitShellEvent('kw:overlay-close'" },
     { bindingId: 'overlay-close-listener-shell-controller', contractId: 'shell-overlay-close', direction: 'listen', modulePath: 'platform/app/clients/shell-controller.ts', mustInclude: "addEventListener('kw:overlay-close'" },
-    { bindingId: 'tabs-close-emitter-console-react', contractId: 'shell-tabs-close', direction: 'emit', modulePath: 'platform/frontend/shells/console/src/bindings/react.ts', mustInclude: "emitShellEvent('kw:tabs-close'" },
-    { bindingId: 'tabs-close-emitter-console-vue', contractId: 'shell-tabs-close', direction: 'emit', modulePath: 'platform/frontend/shells/console/src/bindings/vue.ts', mustInclude: "emitShellEvent('kw:tabs-close'" },
+    { bindingId: 'tabs-close-emitter-console-react', contractId: 'shell-tabs-close', direction: 'emit', modulePath: 'platform/frontend/shells/implementations/console/src/bindings/react.ts', mustInclude: "emitShellEvent('kw:tabs-close'" },
+    { bindingId: 'tabs-close-emitter-console-vue', contractId: 'shell-tabs-close', direction: 'emit', modulePath: 'platform/frontend/shells/implementations/console/src/bindings/vue.ts', mustInclude: "emitShellEvent('kw:tabs-close'" },
     { bindingId: 'tabs-close-listener-shell-controller', contractId: 'shell-tabs-close', direction: 'listen', modulePath: 'platform/app/clients/shell-controller.ts', mustInclude: "addEventListener('kw:tabs-close'" },
     { bindingId: 'page-changed-emitter-shell-controller', contractId: 'shell-page-changed', direction: 'emit', modulePath: 'platform/app/clients/shell-controller.ts', mustInclude: "CustomEvent('kw:page-changed'" },
   ];

@@ -37,7 +37,7 @@
 }
 ```
 
-完整声明必须覆盖全部 12 个槽位与 12 个壳能力；实际示例见 `platform/frontend/shells/console/appearance/capabilities.json`（五区布局）与 `platform/frontend/shells/topnav/appearance/capabilities.json`（顶栏 + 内容区布局）。
+完整声明必须覆盖全部 12 个槽位与 12 个壳能力；实际示例见 `platform/frontend/shells/implementations/console/appearance/capabilities.json`（五区布局）与 `platform/frontend/shells/implementations/topnav/appearance/capabilities.json`（顶栏 + 内容区布局）。
 
 ## 边界
 

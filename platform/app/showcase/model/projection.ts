@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import { shellFormsDir, shellImplementationsDir } from '../../../frontend/shells/registry.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number; anchor?: string }
@@ -167,35 +168,33 @@ function projectShell(
 
 /**
  * 外壳投影：形态优先。
- * 带 `layouts/*.json` 的目录是「形态包」——一份变体一条投影，id 取声明的 layout；
- * 其余目录是「实现包」，只有当它实现的形态还没被形态包声明过时才单独占一条。
+ * `shells/forms/*.json` 是形态声明——一份文件一条投影，id 取声明的 layout，实现归属取文件里的 implementation；
+ * `shells/implementations/<name>/` 是实现包，只有当它实现的形态还没被声明过时才单独占一条。
  */
 function loadShells(frontendDir: string): ShellProjection[] {
-  const layoutsDir = path.join(frontendDir, 'shells');
-  const dirs = readDir(layoutsDir).filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+  const formsDir = shellFormsDir(frontendDir);
+  const implementationsDir = shellImplementationsDir(frontendDir);
   const forms: ShellProjection[] = [];
   const claimed = new Set<string>();
-  for (const entry of dirs) {
-    const variantsDir = path.join(layoutsDir, entry.name, 'layouts');
-    const variants = readDir(variantsDir)
-      .filter((item) => item.isFile() && item.name.endsWith('.json'))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    for (const variant of variants) {
-      const raw = readJson(path.join(variantsDir, variant.name));
-      const decl = raw && isRecord(raw.declaration) ? raw.declaration : undefined;
-      if (!decl) continue;
-      const id = str(decl.layout, variant.name.replace(/\.json$/, ''));
-      if (claimed.has(id)) continue;
-      claimed.add(id);
-      forms.push(projectShell(
-        decl, id, str(decl.title, id), str(decl.description), str(decl.version || '0.1.0'),
-        str(raw?.implementation, entry.name), true, undefined, gridOf(raw?.grid),
-      ));
-    }
+  const formFiles = readDir(formsDir)
+    .filter((item) => item.isFile() && item.name.endsWith('.json'))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  for (const file of formFiles) {
+    const raw = readJson(path.join(formsDir, file.name));
+    const decl = raw && isRecord(raw.declaration) ? raw.declaration : undefined;
+    if (!decl) continue;
+    const id = str(decl.layout, file.name.replace(/\.json$/, ''));
+    if (claimed.has(id)) continue;
+    claimed.add(id);
+    forms.push(projectShell(
+      decl, id, str(decl.title, id), str(decl.description), str(decl.version || '0.1.0'),
+      str(raw?.implementation, ''), true, undefined, gridOf(raw?.grid),
+    ));
   }
   const implementations: ShellProjection[] = [];
+  const dirs = readDir(implementationsDir).filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
   for (const entry of dirs) {
-    const base = path.join(layoutsDir, entry.name);
+    const base = path.join(implementationsDir, entry.name);
     const caps = readJson(path.join(base, 'appearance/capabilities.json'));
     if (!caps) continue;
     const id = str(caps.layout, entry.name);

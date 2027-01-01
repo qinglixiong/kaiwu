@@ -278,7 +278,7 @@ test('资产版本清单命中：unknown 按 asset+source 唯一解析 SemVer �
     fs.writeFileSync(path.join(src, 'index.test.ts'), 'export const tested = true;\n');
 
     const expectedConsoleVersion = manifest.entries.find((entry) => entry.asset === 'console')!.version!;
-    const resolved = resolveVersionFromManifest('console', 'platform/frontend/shells/console', manifest);
+    const resolved = resolveVersionFromManifest('console', 'platform/frontend/shells/implementations/console', manifest);
     assert.equal(resolved.version, expectedConsoleVersion);
     assert.equal(resolved.admissionPass, true);
     assert.match(resolved.note, new RegExp(`按清单补齐 ${expectedConsoleVersion.replace(/\./g, '\\.')}`));
@@ -298,7 +298,7 @@ test('资产版本清单命中：unknown 按 asset+source 唯一解析 SemVer �
       asset: 'console',
       version: UNKNOWN_VERSION,
       date: '2026-12-24',
-      source: 'platform/frontend/shells/console',
+      source: 'platform/frontend/shells/implementations/console',
       sha256: provenance.sha256,
       side: 'frontend',
       files: 2,

@@ -4,8 +4,8 @@
  */
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import { createConsoleShellBinding } from '../../../frontend/shells/console/src/bindings/react.ts';
-import { createTopnavShellBinding } from '../../../frontend/shells/topnav/src/bindings/react.ts';
+import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
+import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
 import { ShellClientController, applyTheme, errorText, specHref } from '../shell-controller.ts';
 import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';

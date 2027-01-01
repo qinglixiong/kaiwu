@@ -721,7 +721,7 @@
     {
       "asset": "console",
       "version": "0.10.1",
-      "source": "platform/frontend/shells/console",
+      "source": "platform/frontend/shells/implementations/console",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -729,7 +729,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/shells/console/contract.d.ts",
+      "contract": "platform/frontend/shells/implementations/console/contract.d.ts",
       "summary": "createShellState(options): ShellState",
       "dependencies": [
         "cockpit-tokens",
@@ -751,7 +751,7 @@
         "ConsoleNavContext / renderConsoleNavContext / renderConsoleContentBreadcrumb（局部导航返回、导航根标题与内容区面包屑）",
         "ConsoleNavButton.href（局部导航带稳定参数的页面项跳转）"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/shells/console --project <项目目录>",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/shells/implementations/console --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> console",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> console",
       "uninstall": "删除 <项目目录>/assets/console/ 并重跑项目 check.ts",
@@ -763,7 +763,7 @@
     {
       "asset": "partition",
       "version": "0.1.0",
-      "source": "platform/frontend/shells/partition",
+      "source": "platform/frontend/shells/implementations/partition",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -771,7 +771,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/shells/partition/contract.d.ts",
+      "contract": "platform/frontend/shells/implementations/partition/contract.d.ts",
       "summary": "PARTITION_LAYOUTS / partitionLayoutById（13 种外壳级布局的声明表：区域集合 + grid）",
       "dependencies": [
         "shell-slots"
@@ -782,9 +782,9 @@
         "resolvePartitionGrid(layout, breakpoint) / partitionGeometry(layout, breakpoint)（几何与断点收敛：窄屏把侧区摘出 grid 转抽屉，剩层排成单列）",
         "createPartitionModel(layout, breakpoint)（纯数据模型：格子、被抽屉化的区、浮层槽位）",
         "createPartitionShellBinding(ReactApi)（React 19 薄绑定：注入 createElement/Fragment，不 import React；DOM 锚点 data-kw-region / data-kw-slot 与 console / topnav 对齐）",
-        "layouts/<id>.json（每份变体的 kaiwu.shell-slots/1 声明与 grid，implementation 标出该形态由哪个外壳实现）"
+        "shells/forms/<id>.json（每份变体的 kaiwu.shell-slots/1 声明与 grid，implementation 标出该形态由哪个外壳实现）"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/shells/partition --project <项目目录>",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/shells/implementations/partition --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> partition",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> partition",
       "uninstall": "删除 <项目目录>/assets/partition/ 并重跑项目 check.ts",
@@ -796,7 +796,7 @@
     {
       "asset": "topnav",
       "version": "0.3.1",
-      "source": "platform/frontend/shells/topnav",
+      "source": "platform/frontend/shells/implementations/topnav",
       "sourceExists": true,
       "legacySource": false,
       "bucket": "frontend",
@@ -804,7 +804,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
-      "contract": "platform/frontend/shells/topnav/contract.d.ts",
+      "contract": "platform/frontend/shells/implementations/topnav/contract.d.ts",
       "summary": "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
       "dependencies": [
         "cockpit-tokens",
@@ -819,7 +819,7 @@
         "TopnavNavItem.href（局部导航带稳定参数的页面项跳转）",
         "递归分组菜单面板与事件委托运行时（导航片段替换后交互保持）"
       ],
-      "install": "node platform/tools/copy-asset.ts platform/frontend/shells/topnav --project <项目目录>",
+      "install": "node platform/tools/copy-asset.ts platform/frontend/shells/implementations/topnav --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> topnav",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> topnav",
       "uninstall": "删除 <项目目录>/assets/topnav/ 并重跑项目 check.ts",

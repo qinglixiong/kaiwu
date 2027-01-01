@@ -1,0 +1,25 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "partition",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "title": "分区外壳",
+  "publicSurface": [
+    "PARTITION_LAYOUTS / partitionLayoutById（13 种外壳级布局的声明表：区域集合 + grid）",
+    "bindingsFor(layout) / featuresFor(layout) / declarationFor(layout, version)（按区域集合推导 12 个语义槽位的落区与呈现形态）",
+    "resolvePartitionGrid(layout, breakpoint) / partitionGeometry(layout, breakpoint)（几何与断点收敛：窄屏把侧区摘出 grid 转抽屉，剩层排成单列）",
+    "createPartitionModel(layout, breakpoint)（纯数据模型：格子、被抽屉化的区、浮层槽位）",
+    "createPartitionShellBinding(ReactApi)（React 19 薄绑定：注入 createElement/Fragment，不 import React；DOM 锚点 data-kw-region / data-kw-slot 与 console / topnav 对齐）",
+    "shells/forms/<id>.json（每份变体的 kaiwu.shell-slots/1 声明与 grid，implementation 标出该形态由哪个外壳实现）"
+  ],
+  "dependencies": [
+    "shell-slots"
+  ],
+  "thirdPartyDependencies": [],
+  "maturity": {
+    "level": "evidence-backed"
+  }
+}
