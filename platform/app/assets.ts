@@ -127,29 +127,21 @@ export const TOPNAV_ASSET_STYLESHEETS: readonly string[] = scoped('topnav');
 export const PARTITION_ASSET_STYLESHEETS: readonly string[] = scoped('partition');
 
 /**
- * 外壳实现 id → 壳样式栈。
+ * 形态样式栈：现在每一套外壳都由 partition 摆放、槽位部件用 console 的实现，
+ * 所以只有这一份皮肤——摆放实现 + 槽位部件，两套都要。
  *
- * 皮肤属于「实现」不属于「形态」：13 种形态里 11 种由 partition 实现、1 种 console、1 种 topnav，
- * 形态经 `shells/forms/*.json` 的 `implementation` 字段落到实现，再由这里取皮肤。
- */
-export const LAYOUT_STYLESHEETS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  console: ASSET_STYLESHEETS,
-  topnav: TOPNAV_ASSET_STYLESHEETS,
-  partition: PARTITION_ASSET_STYLESHEETS,
-});
-
-/**
- * 形态资产（`shells/forms/<id>`）的样式栈：placement 由 partition 提供，
- * 槽位里的部件是 console 的实现，两套皮肤都要。
+ * 以前这里还有「外壳实现 id → 皮肤」的分派表（console / topnav / partition）。
+ * 形态 id 与实现 id 不是同一个命名空间，而 `console` `topnav` 两个名字恰好两边都占：
+ * 于是 console 形态拿到的是 console 实现的皮肤，少了 partition 的摆放样式，
+ * 页面就退回成一列裸 DOM。分派表已删除，换实现时改这一行而不是加一条分支。
  */
 export const FORM_LAYOUT_STYLESHEETS: readonly string[] = Object.freeze([
   ...new Set([...scoped('partition'), ...scoped('console')]),
 ]);
 
-export function layoutStylesheets(layoutId: string, frontendDir?: string): readonly string[] {
-  const registered = LAYOUT_STYLESHEETS[layoutId];
-  if (registered) return registered;
-  return frontendDir === undefined ? ASSET_STYLESHEETS : FORM_LAYOUT_STYLESHEETS;
+/** 任一形态取同一份皮肤栈：摆放实现 + 槽位部件，不按外形 id 分派。 */
+export function layoutStylesheets(_layoutId?: string, _frontendDir?: string): readonly string[] {
+  return FORM_LAYOUT_STYLESHEETS;
 }
 
 /** URL → 资产文件；服务器与静态导出共用同一份派生结果。 */

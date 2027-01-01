@@ -7,7 +7,7 @@ import { loadAppContext } from '../../app/context.ts';
 import { createAppDocumentHost } from '../../app/host.ts';
 import { appModules, appRegistry, configureAppModules } from '../../app/registry.ts';
 import { KAIWU_MODULES } from '../../app/platform-modules.ts';
-import { LAYOUT_STYLESHEETS } from '../../app/assets.ts';
+import { FORM_LAYOUT_STYLESHEETS } from '../../app/assets.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import type { KaiwuModule } from '../../app/types.ts';
 import * as React from 'react';
@@ -26,7 +26,7 @@ async function withTemp(fn: (dir: string) => Promise<void>): Promise<void> {
 test('宿主入口：命中出文档、缺尾斜杠 301、未命中 404、布局不可用 400', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-workspace'), cwd: dir });
-    const host = createAppDocumentHost(ctx, { layouts: LAYOUT_STYLESHEETS });
+    const host = createAppDocumentHost(ctx, { layouts: { console: FORM_LAYOUT_STYLESHEETS, topnav: FORM_LAYOUT_STYLESHEETS } });
 
     const home = await host.resolve(new URL('http://localhost/'));
     assert.equal(home.kind, 'document');

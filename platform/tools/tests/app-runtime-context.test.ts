@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as React from 'react';
 import { createAppDocumentHost } from '../../app/host.ts';
 import { createAppContext } from '../../app/app-context.ts';
-import { LAYOUT_STYLESHEETS } from '../../app/assets.ts';
+import { FORM_LAYOUT_STYLESHEETS } from '../../app/assets.ts';
 import { appRegistry, configureAppModules } from '../../app/registry.ts';
 import { KAIWU_MODULES, installConsoleModules } from '../../app/platform-modules.ts';
 import type { KaiwuModule } from '../../app/types.ts';
@@ -38,7 +38,7 @@ test('运行时上下文 + 自有清单：不经控制台数据源也能渲染�
   try {
     configureAppModules([productModule]);
     const ctx = createAppContext({ renderMode: 'ssr', brand: { name: '示例产品' } });
-    const host = createAppDocumentHost(ctx, { layouts: LAYOUT_STYLESHEETS });
+    const host = createAppDocumentHost(ctx, { layouts: { console: FORM_LAYOUT_STYLESHEETS, topnav: FORM_LAYOUT_STYLESHEETS } });
     const outcome = await host.resolve(new URL('http://localhost/'));
     assert.equal(outcome.kind, 'document');
     const html = outcome.kind === 'document' ? outcome.html : '';
