@@ -395,6 +395,8 @@ a.aw-ov-chain-node:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-
 .aw-ov-matrix tbody th a{color:inherit;text-decoration:none}
 .aw-ov-matrix tbody th a:hover,.aw-ov-matrix thead th a:hover{color:var(--kw-s-color-label-brand);text-decoration:underline;text-underline-offset:var(--kw-s-underline-offset)}
 .aw-ov-row-sub{display:block;font-weight:var(--kw-s-weight-body);font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary)}
+.aw-ov-cell-sub{display:block;padding-block-start:2px;font-size:var(--kw-s-font-caption);color:var(--kw-s-color-label-tertiary);max-width:20ch;overflow:hidden;text-overflow:ellipsis}
+.aw-ov-matrix-section .aw-table-wrap{overscroll-behavior-x:contain}
 .aw-ov-cell{display:inline-flex;align-items:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-field);border-radius:var(--kw-s-radius-pill);font-size:var(--kw-s-font-caption);line-height:1.5}
 .aw-ov-cell i{width:6px;height:6px;border-radius:var(--kw-s-radius-pill);flex:0 0 auto}
 .aw-ov-cell.is-ok{background:var(--kw-s-color-state-success-soft);color:var(--kw-s-color-state-success)}

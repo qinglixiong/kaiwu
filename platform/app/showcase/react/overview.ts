@@ -39,6 +39,14 @@ const STATE_TONE: Readonly<Record<string, string>> = Object.freeze({
 
 const SLOT_GROUP_ORDER = ['global', 'navigation', 'content'] as const;
 
+/** 槽位在矩阵里的行序＝契约定义次序（分组内 order），与槽位目录、声明文件同源。 */
+const SLOT_DEFINITION_ORDER: ReadonlyMap<string, number> = new Map(
+  SHELL_SLOT_DEFINITIONS.map((definition, index) => [definition.id, index]),
+);
+const BASELINE_SLOT_IDS: ReadonlySet<string> = new Set(
+  SHELL_SLOT_DEFINITIONS.filter((definition) => definition.baseline).map((definition) => definition.id),
+);
+
 /** 口径来自《设计系统与组件标准》§7.2 / §7.5，目录未建时不编视觉样例。 */
 const PLANNED_PAGE_TEMPLATES = [
   { id: 'overview', label: '概览页' },
@@ -53,15 +61,40 @@ function slotLabelOf(id: string): string {
   return SHELL_SLOT_DEFINITIONS.find((slot) => slot.id === id)?.label ?? id;
 }
 
+/** 呈现形态说人话：形态名是契约里的机器标识，界面上要能直接读出「它长成什么」。 */
+const PRESENTATION_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  'main-content': '主内容',
+  'page-header': '页头',
+  'floating-layer': '浮层',
+  'project-switcher': '项目切换',
+  'account-menu': '账号栏',
+  'search-field': '搜索框',
+  'help-menu': '帮助入口',
+  'settings-entry': '设置入口',
+  'notifications-bell': '通知铃',
+  'top-actions': '顶栏动作',
+  'side-nav-tree': '导航树',
+  'bottom-nav-icons': '底部图标条',
+  'header-nav-button': '顶栏导航按钮',
+  'nav-button': '导航按钮',
+  'side-subnav': '二级树',
+  'tab-strip': '页签条',
+  'status-bar': '状态栏',
+});
+
+function presentationLabel(value: string): string {
+  return PRESENTATION_LABELS[value] ?? value;
+}
+
+function desktopBindingOf(entry: { bindings: readonly { breakpoint: string; region: string; presentation: string }[] }) {
+  return entry.bindings.find((binding) => binding.breakpoint === 'desktop') ?? entry.bindings[0];
+}
+
 /** 槽位 × 外壳覆盖热力矩阵： statuses 直接来自每个外壳对槽位的声明，不推测。 */
-export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactNode {
-  const shells = projection.shells.filter((item) => item.form);
+export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactNode {  const shells = projection.shells.filter((item) => item.form);
   if (shells.length === 0 || projection.slots.length === 0) return null;
-  const orderedSlots = [...projection.slots].sort((a, b) => {
-    const ai = SLOT_GROUP_ORDER.indexOf(a.group as (typeof SLOT_GROUP_ORDER)[number]);
-    const bi = SLOT_GROUP_ORDER.indexOf(b.group as (typeof SLOT_GROUP_ORDER)[number]);
-    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.id.localeCompare(b.id);
-  });
+  const orderedSlots = [...projection.slots].sort((a, b) =>
+    (SLOT_DEFINITION_ORDER.get(a.id) ?? 999) - (SLOT_DEFINITION_ORDER.get(b.id) ?? 999));
   const counts = { provided: 0, degraded: 0, unsupported: 0 };
   for (const slot of orderedSlots) {
     for (const shell of shells) {
@@ -79,10 +112,21 @@ export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHre
       const state = entry?.state ?? 'unsupported';
       const tone = STATE_TONE[stateTone(state)] ?? 'muted';
       const label = phrase('state', state);
-      const note = entry?.degradedTo ? `由「${slotLabelOf(entry.degradedTo)}」承载` : label;
+      // 落区与呈现形态来自该形态自己的声明（desktop 档），也就是「槽位放在哪、长成什么」。
+      const binding = entry === undefined ? undefined : desktopBindingOf(entry);
+      const regionLabel = binding === undefined
+        ? ''
+        : shell.regions.find((region) => region.id === binding.region)?.label ?? binding.region;
+      const note = entry?.degradedTo
+        ? `由「${slotLabelOf(entry.degradedTo)}」承载`
+        : binding === undefined
+          // 底线槽位不承载才是缺陷；可选增强不承载是形态自己的取舍，两者不能用同一句话。
+          ? BASELINE_SLOT_IDS.has(slot.id) ? '底线槽位缺位' : '可选增强，不承载'
+          : `${regionLabel} · ${presentationLabel(binding.presentation)}`;
       return h('td', { key: shell.id },
         h('span', { className: `aw-ov-cell is-${tone}`, title: note },
-          h('i', { 'aria-hidden': 'true' }), label));
+          h('i', { 'aria-hidden': 'true' }), label),
+        h('span', { className: 'aw-ov-cell-sub' }, note));
     });
     return h('tr', { key: slot.id },
       h('th', { scope: 'row' },
@@ -852,6 +896,7 @@ export function renderOverview(
         ? h('div', { className: 'aw-ov-instance-error', 'data-aw-ov-instance-error': '' }, instanceErrors.join('；'))
         : null,
       h('div', { className: 'aw-ov-body has-inspector' }, canvas, extras)),
+    renderSlotCoverageMatrix(projection, catalogHref),
     h('details', { className: 'aw-ov-directory', 'data-ov-chain-details': '' },
       h('summary', null, `资产链摘要 · ${summary.provided} 提供 / ${summary.degraded} 降级`),
       renderChain(projection, shell, summary, themeTitle, themeLabel, catalogHref)),
