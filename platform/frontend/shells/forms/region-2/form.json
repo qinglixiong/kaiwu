@@ -203,6 +203,363 @@
       "atlassian",
       "github"
     ],
-    "defaultLayout": "mui-drawer"
+    "defaultLayout": "mui-drawer",
+    "layoutSlots": {
+      "atlassian": {
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "footer": {
+          "state": "unsupported"
+        },
+        "help": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "notifications": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "notifications"
+            }
+          }
+        },
+        "overlay": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "overlay"
+            }
+          }
+        },
+        "primary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "primary-nav"
+            }
+          }
+        },
+        "project-switcher": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "project-switcher"
+            }
+          }
+        },
+        "search": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "search"
+            }
+          }
+        },
+        "secondary-nav": {
+          "state": "degraded",
+          "degradation": {
+            "target": "primary-nav",
+            "mode": "replace"
+          }
+        },
+        "settings": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "tabs": {
+          "state": "degraded",
+          "degradation": {
+            "target": "main",
+            "mode": "replace"
+          }
+        },
+        "topbar": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "topbar"
+            }
+          }
+        },
+        "user-menu": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "user-menu"
+            }
+          }
+        }
+      },
+      "carbon": {
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "footer": {
+          "state": "unsupported"
+        },
+        "help": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "notifications": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "notifications"
+            }
+          }
+        },
+        "overlay": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "overlay"
+            }
+          }
+        },
+        "primary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "primary-nav"
+            }
+          }
+        },
+        "project-switcher": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "project-switcher"
+            }
+          }
+        },
+        "search": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "search"
+            }
+          }
+        },
+        "secondary-nav": {
+          "state": "degraded",
+          "degradation": {
+            "target": "primary-nav",
+            "mode": "replace"
+          }
+        },
+        "settings": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "tabs": {
+          "state": "degraded",
+          "degradation": {
+            "target": "main",
+            "mode": "replace"
+          }
+        },
+        "topbar": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "topbar"
+            }
+          }
+        },
+        "user-menu": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "user-menu"
+            }
+          }
+        }
+      },
+      "github": {
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "footer": {
+          "state": "unsupported"
+        },
+        "help": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "notifications": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "notifications"
+            }
+          }
+        },
+        "overlay": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "overlay"
+            }
+          }
+        },
+        "primary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "primary-nav"
+            }
+          }
+        },
+        "project-switcher": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "project-switcher"
+            }
+          }
+        },
+        "search": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "search"
+            }
+          }
+        },
+        "secondary-nav": {
+          "state": "degraded",
+          "degradation": {
+            "target": "primary-nav",
+            "mode": "replace"
+          }
+        },
+        "settings": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "tabs": {
+          "state": "degraded",
+          "degradation": {
+            "target": "main",
+            "mode": "replace"
+          }
+        },
+        "topbar": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "topbar"
+            }
+          }
+        },
+        "user-menu": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "header",
+              "anchor": "user-menu"
+            }
+          }
+        }
+      },
+      "vs-code-activity": {
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "footer": {
+          "state": "unsupported"
+        },
+        "overlay": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "overlay"
+            }
+          }
+        },
+        "primary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "primary-nav"
+            }
+          }
+        },
+        "project-switcher": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "project-switcher"
+            }
+          }
+        },
+        "secondary-nav": {
+          "state": "degraded",
+          "degradation": {
+            "target": "primary-nav",
+            "mode": "replace"
+          }
+        },
+        "tabs": {
+          "state": "degraded",
+          "degradation": {
+            "target": "main",
+            "mode": "replace"
+          }
+        },
+        "user-menu": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "user-menu"
+            }
+          }
+        }
+      }
+    }
   }
 }

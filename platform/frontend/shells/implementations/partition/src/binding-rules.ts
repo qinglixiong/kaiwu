@@ -86,8 +86,17 @@ function anchorRegion(index: RegionIndex): string | undefined {
   return (index.topBand() ?? index.sideBar() ?? index.plainBand() ?? index.content())?.id;
 }
 
-/** 按区域集合推导 16 个语义槽位的完整落区；`undefined` 表示该外壳连内容区都没有（声明非法）。 */
-export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotId, ShellSlotCapability>> {
+/**
+ * 按区域集合推导 16 个语义槽位的完整落区；`undefined` 表示该外壳连内容区都没有（声明非法）。
+ *
+ * 声明优先级：**档级 `layoutSlots[algorithmId]` > 族级 `slots` > 推导**。
+ * 档级必须能覆盖族级，因为同一族不同档的容器身份本就不同：驾驶舱的侧栏装树，
+ * VS Code 档的图标条只装一级入口、树落到旁边的侧栏——一族一份声明表达不了这件事。
+ */
+export function bindingsFor(
+  layout: PartitionLayout,
+  algorithmId: string = layout.defaultLayout,
+): Readonly<Record<ShellSlotId, ShellSlotCapability>> {
   const index = indexRegions(layout);
   const content = index.content();
   const footer = index.bottomBand();
@@ -140,11 +149,12 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
   if (missing.length > 0) {
     throw new Error(`外壳 ${layout.id} 无法为槽位 ${missing.join('、')} 推出落点：缺少内容区声明`);
   }
-  // 声明优先、推导兜底：外壳自己写了槽位落区就用它（落区与区内顺序以声明为准），
-  // 没写的槽位才沿用上面的推导，所以同一件事不会在两处各写一份而互相矛盾。
+  // 声明优先、推导兜底：档级覆盖 > 族级声明 > 推导。
+  // 只写差异就不会有两处各写一份而互相矛盾：档里没写的槽位自动继承族级。
   const declared = layout.slots ?? {};
+  const perLayout = layout.layoutSlots?.[algorithmId] ?? {};
   for (const slot of SHELL_SLOT_IDS) {
-    const override = declared[slot];
+    const override = perLayout[slot] ?? declared[slot];
     if (override !== undefined) slots[slot] = override;
   }
   return slots as Record<ShellSlotId, ShellSlotCapability>;

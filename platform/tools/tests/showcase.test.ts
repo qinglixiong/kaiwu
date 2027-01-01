@@ -83,7 +83,10 @@ test('通用预览宿主按形态渲染真界面：区结构、主题、样式�
   const railPanel = renderShowcasePreview('region-3', { theme: 'light', end: 'desktop', algorithm: 'vs-code' }, FRONTEND);
   assert.equal(railPanel.status, 200);
   assert.match(railPanel.html, /grid-template-columns:48px 300px/, 'vs-code 档是 48 图标条 + 300 面板');
-  assert.match(railPanel.html, /data-kw-region="side"[\s\S]*?data-kw-slot="primary-nav"/, '图标条右侧的侧栏承载主导航');
+  // 行业口径：图标条接一级入口（图标），旁边的侧栏接当前模块的二级导航与搜索，
+  // 树不再挤进 48px。——48 宽的条装不下树，先前的「侧栏承载主导航」是把它硬塞错位。
+  assert.match(railPanel.html, /data-kw-region="rail"[\s\S]*?data-kw-slot="primary-nav"/, '图标条承载一级导航');
+  assert.match(railPanel.html, /data-kw-region="side"[\s\S]*?data-kw-slot="secondary-nav"/, '图标条右侧的侧栏承载二级导航');
 
   const three = renderShowcasePreview('region-6', { theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(three.status, 200, '三层上带形态在手机端也要能出图');

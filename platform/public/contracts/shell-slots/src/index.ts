@@ -258,8 +258,10 @@ function presentation(
     axis,
     minWidth,
     minHeight,
-    // 横排形态是「带」上的样子：区一旦高通高，它就不是带，该往入口收。
-    ...(axis === 'row' ? { maxHeight: BAND_MAX_HEIGHT } : {}),
+    // 横排形态多半是「带」上的样子：区一旦高通高，它就不是带，该往入口收。
+    // 但高度门槛自己就超过带高的形态（面板类）本来不是带，不该套这条上限——
+    // 否则 240 高的底部面板会被判成「放不下」，退成抽屉，那是错的长相。
+    ...(axis === 'row' && minHeight <= BAND_MAX_HEIGHT ? { maxHeight: BAND_MAX_HEIGHT } : {}),
     mount,
     ...(surface === undefined ? {} : { surface }),
     ...(overflowItemLimit === undefined ? {} : { overflowItemLimit }),
@@ -287,6 +289,9 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
   ]),
   search: Object.freeze([
     presentation('search-field', '搜索框', 'row', 160, 32),
+    // 竖排容器里的搜索：侧栏顶部先框后树是行业常规（VS Code 资源管理器、Jira 过滤器栏），
+    // 所以搜索不是「只能横排」，它在竖排里同样就地展开，不是收成入口。
+    presentation('search-stack', '侧栏搜索', 'both', 160, 32),
     presentation('search-icon', '搜索图标', 'row', 0, 32, 'trigger', 'popover'),
   ]),
   notifications: Object.freeze([
@@ -338,6 +343,10 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     // 就地详情栏的宽度门槛取 240：MUI Drawer 与 Ant 的默认侧栏都是 240，
     // 面板区轨道写到 240 就能就地铺开，收窄到 240 以下自动落抽屉（inspector-drawer）。
     presentation('inspector', '详情检查器', 'column', 240, 160),
+    // 面板式详情：容器给到 240 高（底部面板）或 240 宽（右侧面板）都成立的同一件事
+    // （VS Code 的输出/终端面板、Atlassian 右侧详情）。它不是「带」，所以不套横带的高度上限，
+    // 宽高由容器说话：给成一条矮带就退到下面的抽屉，给成面板就地铺开。
+    presentation('inspector-dock', '面板详情', 'row', 0, 160),
     presentation('inspector-drawer', '抽屉检查器', 'both', 0, 0, 'trigger', 'drawer'),
   ]),
   footer: Object.freeze([
@@ -530,6 +539,12 @@ export interface ShellLayoutDeclaration {
   defaultLayout: string;
   /** 承载位：窄档把哪些区收进抽屉 / 浮层。不占常驻面积，不算容器。 */
   surfaces?: Readonly<Partial<Record<ShellSurface, readonly string[]>>>;
+  /**
+   * 按布局档覆盖槽位落区。同一族的不同档，容器身份本来就不同：5 区驾驶舱是「侧栏 232」，
+   * 5 区 VS Code 档是「图标条 48 + 侧栏 300」，导航树该进侧栏还是图标条，一族一份 `slots` 表达不了。
+   * 这里只写差异（键是 `layouts/<id>` 的 id），没写的槽位继续用族级 `slots`，再没有就按区推导。
+   */
+  layoutSlots?: Readonly<Record<string, Readonly<Partial<Record<ShellSlotId, ShellSlotCapability>>>>>;
 }
 
 export interface ShellContractValidationResult {
@@ -770,6 +785,54 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
     } else {
       if (raw.degradation !== undefined) errors.push(`${at} state=unsupported 不得声明 degradation`);
       if (raw.binding !== undefined) errors.push(`${at} state=unsupported 不得声明 binding`);
+    }
+  }
+
+  const layoutSlots = value.layoutSlots;
+  if (layoutSlots !== undefined) {
+    if (!isRecord(layoutSlots)) errors.push('layoutSlots 必须是对象（键是布局档 id）');
+    else {
+      const knownLayouts = new Set(Array.isArray(value.layouts) ? value.layouts.filter((id: unknown): id is string => typeof id === 'string') : []);
+      for (const [algorithmId, override] of Object.entries(layoutSlots)) {
+        const at = `layoutSlots.${algorithmId}`;
+        if (!knownLayouts.has(algorithmId)) {
+          errors.push(`${at} 不是这套外壳登记过的布局档：${[...knownLayouts].join(' / ') || '（未声明 layouts）'}`);
+          continue;
+        }
+        if (!isRecord(override)) { errors.push(`${at} 必须是对象`); continue; }
+        for (const [slotId, raw] of Object.entries(override)) {
+          const slotAt = `${at}.${slotId}`;
+          if (!isSlotId(slotId)) { errors.push(`${slotAt} 不是标准槽位`); continue; }
+          if (!validateCapabilityShape(raw, slotAt, errors)) continue;
+          if (raw.state === 'provided') {
+            if (raw.degradation !== undefined) errors.push(`${slotAt} state=provided 不得声明 degradation`);
+            validateBinding(raw.binding, `${slotAt}.binding`, regionIds, errors, slotId);
+            const placement = isRecord(raw.binding) ? raw.binding.default : undefined;
+            if (isRecord(placement) && (typeof placement.anchor !== 'string' || !SLUG.test(placement.anchor))) {
+              errors.push(`${slotAt} state=provided 的 binding.default.anchor 必填`);
+            }
+          } else if (raw.state === 'degraded') {
+            if (raw.degradation === undefined) errors.push(`${slotAt} state=degraded 必须声明 degradation`);
+            else validateDegradation(raw.degradation, `${slotAt}.degradation`, errors);
+            if (raw.binding !== undefined) errors.push(`${slotAt} state=degraded 不得自行声明 binding`);
+          } else {
+            if (raw.degradation !== undefined) errors.push(`${slotAt} state=unsupported 不得声明 degradation`);
+            if (raw.binding !== undefined) errors.push(`${slotAt} state=unsupported 不得声明 binding`);
+          }
+        }
+      }
+      // 档级把 main 挪到另一个区是合法的（不同档的主内容容器可以不同），但挪过去的区仍要是主内容区。
+      for (const [algorithmId, override] of Object.entries(layoutSlots)) {
+        const raw = isRecord(override) ? override.main : undefined;
+        if (!isRecord(raw) || raw.state !== 'provided' || !isRecord(raw.binding)) continue;
+        const placements = Object.values(raw.binding).filter(isRecord).map((item) => item.region).filter((region): region is string => typeof region === 'string');
+        for (const regionId of new Set(placements)) {
+          const region = regionById.get(regionId);
+          if (region === undefined) { errors.push(`layoutSlots.${algorithmId}.main 落的区 ${regionId} 不在 regions 里`); continue; }
+          if (region.scroll !== 'region') errors.push(`layoutSlots.${algorithmId}.main 落的区 ${regionId} 必须声明 scroll=region`);
+          if (region.sticky !== undefined) errors.push(`layoutSlots.${algorithmId}.main 落的区 ${regionId} 不得声明 sticky`);
+        }
+      }
     }
   }
 

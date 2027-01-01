@@ -9,6 +9,7 @@ import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/react/blocks.ts';
 import { SHELL_REGION_AXES, SHELL_REGION_STICKY_EDGES } from '../../public/contracts/shell-slots/src/index.ts';
+import { createPartitionModel, partitionLayoutOf } from '../../frontend/shells/implementations/partition/src/index.ts';
 import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/model/glossary.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -127,22 +128,28 @@ test('区只声明物理事实：走向与贴边，没有角色标签', () => {
   assert.equal(contract.includes('ShellRegionRole'), false, '契约里不再有角色类型');
 });
 
-test('声明与渲染一致：外壳声明的每个区域在装配里都有同名容器，区 id 不重复', () => {
-  const layouts = ['console', 'topnav'] as const;
-  for (const layout of layouts) {
-    const source = fs.readFileSync(path.join(here, `../../frontend/shells/implementations/${layout}/src/bindings/react.ts`), 'utf8');
-    const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/shells/implementations/${layout}/appearance/capabilities.json`), 'utf8')) as {
-      regions: Array<{ id: string; axis: string }>;
-    };
-    assert.ok(capabilities.regions.length > 0, `${layout} 必须声明区域`);
-    const indexOfRegion = (id: string): number => source.indexOf(`'data-region': '${id}'`);
-    for (const region of capabilities.regions) {
-      assert.notEqual(indexOfRegion(region.id), -1, `${layout} 声明的区域 ${region.id} 必须在装配里打上同名 data-region`);
+test('声明与渲染一致：每族每档画出来的区都在声明的候选位池里，区 id 不重复', () => {
+  // 外壳声明只给候选位池，某档实际画哪几个容器由那档的栅格决定；
+  // 这里守的是两边不许分叉——渲染画出的区必须都在声明里，声明里也不许出现重复 id。
+  const formsDir = path.join(here, '../../frontend/shells/forms');
+  const families = fs.readdirSync(formsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  assert.ok(families.length >= 6, '六族外壳都在 forms/ 里声明');
+  for (const family of families) {
+    const dir = path.join(formsDir, family);
+    const layoutsDir = path.join(dir, 'layouts');
+    if (!fs.existsSync(layoutsDir)) continue;
+    const algorithms = fs.readdirSync(layoutsDir).filter((name) => name.endsWith('.json')).map((name) => JSON.parse(fs.readFileSync(path.join(layoutsDir, name), 'utf8')) as unknown);
+    const layout = partitionLayoutOf(JSON.parse(fs.readFileSync(path.join(dir, 'form.json'), 'utf8')) as unknown, algorithms);
+    const declared = layout.regions.map((region) => region.id);
+    assert.equal(new Set(declared).size, declared.length, `${family} 声明的区 id 不重复`);
+    for (const algorithm of layout.layouts) {
+      const model = createPartitionModel(layout, 'desktop', algorithm.id);
+      for (const cell of [...model.cells, ...model.drawers]) {
+        assert.ok(declared.includes(cell.regionId), `${family}/${algorithm.id} 画出了声明里没有的区 ${cell.regionId}`);
+      }
     }
-    // 只核对「声明过的区都在装配里、且不重复」；承载位与抽屉在各自实现里本地编排，
-    // 声明顺序只是清单顺序，不是排版指令——外壳只说有哪些区，怎么摆由布局算法管。
-    const ids = capabilities.regions.map((region) => region.id);
-    assert.equal(new Set(ids).size, ids.length, `${layout} 声明的区 id 不重复`);
   }
 });
 

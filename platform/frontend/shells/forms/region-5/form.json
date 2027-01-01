@@ -254,6 +254,117 @@
       "ant-pro",
       "vs-code"
     ],
-    "defaultLayout": "standard"
+    "defaultLayout": "standard",
+    "layoutSlots": {
+      "ant-pro": {
+        "footer": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "footer",
+              "anchor": "footer"
+            }
+          }
+        }
+      },
+      "vs-code": {
+        "detail-panel": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "dock",
+              "anchor": "detail-panel"
+            }
+          }
+        },
+        "footer": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "bottom",
+              "anchor": "footer"
+            }
+          }
+        },
+        "help": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "notifications": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "primary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "primary-nav"
+            }
+          }
+        },
+        "project-switcher": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "project-switcher"
+            }
+          }
+        },
+        "search": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "side",
+              "anchor": "search"
+            }
+          }
+        },
+        "secondary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "side",
+              "anchor": "secondary-nav"
+            }
+          }
+        },
+        "settings": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "tabs": {
+          "state": "unsupported"
+        },
+        "topbar": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "dock",
+              "anchor": "topbar"
+            }
+          }
+        },
+        "user-menu": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "user-menu"
+            }
+          }
+        }
+      }
+    }
   }
 }

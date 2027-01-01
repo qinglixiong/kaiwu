@@ -67,7 +67,7 @@ export function navigationRegistry(ctx: AppContext): NavigationRegistry {
   return registry;
 }
 
-export function appShellProfile(layoutId = 'console'): ShellProjectProfile {
+export function appShellProfile(layoutId = 'region-5'): ShellProjectProfile {
   const hit = shellProfiles.get(layoutId);
   if (hit !== undefined) return hit;
   const profile = buildShellProfile(activeModules, layoutId);

@@ -45,6 +45,12 @@ export interface PartitionLayout {
   readonly defaultLayout: string;
   /** 承载位：窄档把哪些区收进抽屉/浮层。不占常驻面积，不算容器。 */
   readonly surfaces: Readonly<Partial<Record<ShellSurface, readonly string[]>>>;
+  /**
+   * 按布局档覆盖槽位落区（`declaration.layoutSlots[algorithmId]`）。
+   * 同一族不同档的容器身份不同，族级 `slots` 一份表达不了：图标条只接一级入口、侧栏接导航树、
+   * 面板接详情，得由档自己说。没写的槽位继续用族级 `slots`，再没有才按区推导。
+   */
+  readonly layoutSlots: Readonly<Record<string, Readonly<Partial<Record<string, ShellSlotCapability>>>>>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -138,6 +144,28 @@ function slotsOf(value: unknown, regionIds: ReadonlySet<string>): Readonly<Parti
   return Object.freeze(slots);
 }
 
+/**
+ * 档级槽位覆盖：键必须在这套外壳登记过的档里，值按与族级 `slots` 完全相同的口径解析，
+ * 所以「族级」与「档级」不会出现两套写法。没写就是没有覆盖。
+ */
+function layoutSlotsOf(
+  value: unknown,
+  regionIds: ReadonlySet<string>,
+  layoutIds: readonly string[],
+): Readonly<Record<string, Readonly<Partial<Record<string, ShellSlotCapability>>>>> {
+  if (value === undefined) return {};
+  if (!isRecord(value)) throw new Error('declaration.layoutSlots 必须是对象');
+  const result: Record<string, Readonly<Partial<Record<string, ShellSlotCapability>>>> = {};
+  for (const [algorithmId, override] of Object.entries(value)) {
+    if (!layoutIds.includes(algorithmId)) {
+      throw new Error(`layoutSlots.${algorithmId} 不是这套外壳登记的档：${layoutIds.join(' / ')}`);
+    }
+    if (!isRecord(override)) throw new Error(`layoutSlots.${algorithmId} 必须是对象`);
+    result[algorithmId] = slotsOf(override, regionIds);
+  }
+  return result;
+}
+
 function surfacesOf(value: unknown): Readonly<Partial<Record<ShellSurface, readonly string[]>>> {
   if (value === undefined) return Object.freeze({});
   if (!isRecord(value)) throw new Error('surfaces 必须是对象');
@@ -187,6 +215,7 @@ export function partitionLayoutOf(record: unknown, algorithmRecords: readonly un
     summary: typeof declaration.description === 'string' ? declaration.description : '',
     regions,
     slots: slotsOf(declaration.slots, regionIds),
+    layoutSlots: Object.freeze(layoutSlotsOf(declaration.layoutSlots, regionIds, layouts.map((algorithm) => algorithm.id))),
     layouts,
     defaultLayout,
     surfaces: surfacesOf(declaration.surfaces),
