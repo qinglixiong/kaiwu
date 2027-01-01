@@ -49,3 +49,40 @@ describe('资产中心的布局维度画布', () => {
     assert.ok(blocked.includes('data-state="blocked"'));
   });
 });
+
+describe('布局画布的真实消费者列', () => {
+  const consumers = {
+    'split-detail': [{ routeId: 'assets.catalog', layoutId: 'split-detail', source: 'data', sample: 'component=table' }],
+  } as const;
+
+  it('每行标出谁跑在上面：路由、来源、样本参数都在', () => {
+    const withConsumers = renderToStaticMarkup(LayoutsView({
+      shellIds: ['console', 'topnav'],
+      rows: layoutCarriageMatrix(['console', 'topnav'], undefined, { console: true, topnav: true }),
+      consumers,
+    }) as never);
+    assert.ok(withConsumers.includes('真实消费者'), '缺台账这一列');
+    assert.ok(withConsumers.includes('data-consumer="assets.catalog"'), '真实页面没出现在台账里');
+    assert.ok(withConsumers.includes('data-source="data"') && withConsumers.includes('按数据'), '来源要说清是声明还是按数据');
+    assert.ok(withConsumers.includes('component=table'), '样本参数要能照着点开');
+  });
+
+  it('没有消费者的分区写人话，不留空白格', () => {
+    const withConsumers = renderToStaticMarkup(LayoutsView({
+      shellIds: ['console'],
+      rows: layoutCarriageMatrix(['console'], undefined, { console: true }),
+      consumers,
+    }) as never);
+    assert.ok(withConsumers.includes('还没有页面跑在这个分区上'), '空分区要有明确说法');
+  });
+
+  it('求解失败显形在上方，不吞进空白', () => {
+    const html = renderToStaticMarkup(LayoutsView({
+      shellIds: ['console'],
+      rows: layoutCarriageMatrix(['console'], undefined, { console: true }),
+      consumers,
+      failures: [{ routeId: 'x.y', sample: 'a=1', error: '装载失败' }],
+    }) as never);
+    assert.ok(html.includes('data-layout-consumer-failures="1"'), '失败数量要显形');
+  });
+});

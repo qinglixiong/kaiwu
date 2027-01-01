@@ -12,6 +12,7 @@ import type { ModelRealizationEntry } from '../../public/contracts/model-system/
 import { renderRuntimeConfigView } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
 import { LayoutsView } from './layouts-view.ts';
+import { collectLayoutConsumers, consumersByLayout, type LayoutConsumers } from '../../app/layout-consumers.ts';
 import type { LayoutCarriage } from '../../app/layout-carriage.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
@@ -71,6 +72,8 @@ export interface AssetsData {
   modelRealizations?: readonly ModelRealizationEntry[];
   /** 布局维度矩阵：装配处已算好并提供，视图只画。 */
   layoutCarriage?: LayoutCarriage;
+  /** 布局的真实消费者：哪些页面的求值分区落在哪。只在看布局视图时现算。 */
+  layoutConsumers?: LayoutConsumers;
 }
 
 interface Selection {
@@ -335,6 +338,12 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   layoutOf(data: AssetsData): 'split-detail' | undefined {
     return data.kind === 'component' ? 'split-detail' : undefined;
   },
+  /** 组件详情是这套分区唯一的真实样本：拿投影里第一个带活样例的组件去点它。 */
+  layoutSamples(ctx: AppContext): readonly Readonly<Record<string, string>>[] {
+    const probe = ctx.projection.components.find((component) => component.previews.length > 0) ?? ctx.projection.components[0];
+    // 带参就是组件详情（主从），不带参是该路由的默认视图（仍是单栏）——同一条路由两套分区都要显形。
+    return probe === undefined ? [{}] : [{ component: probe.id }, {}];
+  },
   insertionsOf(data: AssetsData) {
     return data.kind === 'component'
       ? [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }] as const
@@ -349,9 +358,11 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       variant: 'component-inspector',
     });
   },
-  load(ctx: AppContext, params?: Readonly<Record<string, string>>): AssetsData {
+  async load(ctx: AppContext, params?: Readonly<Record<string, string>>): Promise<AssetsData> {
     const query: Record<string, string> = { ...(params ?? {}) };
     const page = resolvePage(ctx, query);
+    // 真实消费者只在看布局视图时现算：其它视图多一毫秒都不多花。
+    const layoutConsumers = page.kind === 'layout' ? await collectLayoutConsumers(ctx) : undefined;
     return {
       title: page.title,
       kind: page.kind,
@@ -368,6 +379,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
       ...(ctx.modelRealizations ? { modelRealizations: ctx.modelRealizations } : {}),
       ...(ctx.layoutCarriage ? { layoutCarriage: ctx.layoutCarriage } : {}),
+      ...(layoutConsumers === undefined ? {} : { layoutConsumers }),
     };
   },
   view(data: AssetsData): React.ReactNode {
@@ -402,7 +414,13 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
       case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params);
       case 'layout': return data.layoutCarriage
-        ? h(LayoutsView, { shellIds: data.layoutCarriage.shellIds, rows: data.layoutCarriage.rows })
+        ? h(LayoutsView, {
+          shellIds: data.layoutCarriage.shellIds,
+          rows: data.layoutCarriage.rows,
+          ...(data.layoutConsumers === undefined
+            ? {}
+            : { consumers: consumersByLayout(data.layoutConsumers), failures: data.layoutConsumers.failures }),
+        })
         : renderNotFound('布局矩阵不可用', '装配处没有提供布局矩阵。');
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'library': return renderTemplateLibrary(
