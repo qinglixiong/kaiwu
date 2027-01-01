@@ -36,6 +36,25 @@ import { containerPositionOf, regionTrackBudget, resolvePartitionGrid } from './
 /** 落区从哪来：档级覆盖 / 族级声明 / 按容器推导。 */
 export type ShellPlacementSource = 'layout' | 'family' | 'derived';
 
+/**
+ * 某一档真正生效的落区声明：断点覆盖优先，没写就回落 `binding.default`。
+ *
+ * 契约里 `binding.desktop/tablet/mobile` 是对 default 的**字段级覆盖**（区必填，`anchor`、`presentation`
+ * 可省），所以合并而不是整块替换：只写 `region` 的覆盖不会把锚点丢掉。
+ *
+ * 这是落区唯一的读取口径：求值、诊断探针、替代落区、主内容区定位都读它。
+ * 谁直接读 `binding.default`，谁就在断点覆盖生效时给出与别处不同的答案。
+ */
+export function placementAt(
+  capability: ShellSlotCapability | undefined,
+  breakpoint: ShellBreakpoint,
+): ShellSlotPlacement | undefined {
+  const binding = capability?.binding;
+  if (binding === undefined) return undefined;
+  const override = binding[breakpoint];
+  return override === undefined ? binding.default : { ...binding.default, ...override };
+}
+
 export interface SlotEvaluation {
   readonly slot: string;
   readonly region: string;
@@ -80,7 +99,7 @@ export function scopedLayoutFor(
   const used = usedRegions(layout, algorithmId, breakpoint);
   if (used.size === 0 || used.size === layout.regions.length) return layout;
   const inUse = (capability: ShellSlotCapability | undefined): boolean => {
-    const region = capability?.binding?.default?.region;
+    const region = placementAt(capability, breakpoint)?.region;
     return region === undefined || used.has(region);
   };
   return {
@@ -181,10 +200,10 @@ export function evaluateSlots(
   const perLayout = scoped.layoutSlots?.[algorithm.id] ?? {};
   const family = scoped.slots ?? {};
   // 主内容落在哪个区，那个区里其它槽位就不许占位——与装配同一条规则，判定仍在一处。
-  const mainRegion = capabilities.main?.binding?.default?.region;
+  const mainRegion = placementAt(capabilities.main, breakpoint)?.region;
   const out: SlotEvaluation[] = [];
   for (const [slot, capability] of Object.entries(capabilities)) {
-    const placement = capability.binding?.default;
+    const placement = placementAt(capability, breakpoint);
     if (placement === undefined) continue;
     const region = regionById.get(placement.region);
     // 声明指到本档没画的容器：这一条在本档不存在（与装配同口径）。
