@@ -67,7 +67,7 @@ export function brandProjection(seed: BrandSeed): BrandProjection {
 
 /** 空投影：没有声明资产中心时，外壳与页面仍可渲染，不伪造任何资产内容。 */
 export function emptyProjection(brand: BrandProjection): AssetProjection {
-  return { brand, slots: [], shells: [], components: [], pageTemplates: [], themes: [], contracts: [], pageRequirements: [] };
+  return { brand, slots: [], shells: [], components: [], themes: [], contracts: [], pageRequirements: [] };
 }
 
 /** 空教学主线：产品应用没有平台模型图，给空声明而不是编内容。 */

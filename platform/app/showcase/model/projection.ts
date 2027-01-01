@@ -36,14 +36,6 @@ export interface ComponentProjection {
 }
 export interface PageTemplateRegion { id: string; label: string; role: string }
 export interface PageTemplateResponsive { end: string; rule: string }
-export interface PageTemplateProjection {
-  id: string; type: string; title: string; version: string; description?: string;
-  regions: PageTemplateRegion[];
-  states: string[];
-  responsive: PageTemplateResponsive[];
-  gaps: string[];
-  previews: ComponentPreviewView[];
-}
 export interface ThemeToken {
   name: string; group: string; label: string; light?: string; dark?: string;
 }
@@ -69,7 +61,7 @@ export interface BrandProjection {
   source: string;
 }
 export interface AssetProjection {
-  brand: BrandProjection; slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; pageTemplates: PageTemplateProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
+  brand: BrandProjection; slots: SlotProjection[]; shells: ShellProjection[]; components: ComponentProjection[]; themes: ThemeProjection[]; contracts: ContractProjection[];
   /** 模块注册派生出的页面需求，用于反向显示槽位使用方与切壳缺位。 */
   pageRequirements: PageRequirementView[];
 }
@@ -242,35 +234,6 @@ function loadComponents(frontendDir: string): ComponentProjection[] {
 }
 
 /** 页面模板：读各模板包 manifest.pageTemplate 声明（区域、必备状态、多端折叠规则），不补默认值。 */
-function loadPageTemplates(frontendDir: string): PageTemplateProjection[] {
-  const dir = path.join(frontendDir, 'templates');
-  const entries: fs.Dirent[] = readDir(dir);
-  const list: PageTemplateProjection[] = [];
-  for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
-    const manifest = readJson(path.join(dir, entry.name, 'manifest.json'));
-    if (!manifest) continue;
-    const meta = isRecord(manifest.pageTemplate) ? manifest.pageTemplate : {};
-    const regions = Array.isArray(meta.regions) ? meta.regions.filter(isRecord).map((region) => ({
-      id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role),
-    })) : [];
-    const states = Array.isArray(meta.states) ? meta.states.filter((state): state is string => typeof state === 'string') : [];
-    const responsive = Array.isArray(meta.responsive) ? meta.responsive.filter(isRecord).map((item) => ({
-      end: str(item.end), rule: str(item.rule),
-    })) : [];
-    const maturityRaw = manifest.maturity && isRecord(manifest.maturity) ? manifest.maturity : undefined;
-    const gaps = maturityRaw && Array.isArray(maturityRaw.knownGaps)
-      ? maturityRaw.knownGaps.filter((item): item is string => typeof item === 'string')
-      : [];
-    const id = str(manifest.capability, entry.name);
-    list.push({
-      id, type: str(meta.type, id), title: str(manifest.title, id), version: str(manifest.version),
-      ...(typeof manifest.description === 'string' ? { description: manifest.description } : {}),
-      regions, states, responsive, gaps,
-      previews: loadPreviewViews(path.join(dir, entry.name), manifest),
-    });
-  }
-  return list;
-}
 
 const TOKEN_GROUP_ORDER: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'color', label: '颜色' },
@@ -521,7 +484,7 @@ function buildProjection(frontendDir: string, resourcesRoot: string | undefined,
     }),
   }));
   return {
-    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), pageTemplates: loadPageTemplates(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(frontendDir, resourcesRoot),
+    brand: loadBrand(frontendDir), slots, shells, components: loadComponents(frontendDir), themes: loadThemes(frontendDir), contracts: loadContracts(frontendDir, resourcesRoot),
     pageRequirements: pageRequirements.map((requirement) => ({ id: requirement.id, title: requirement.title, requires: [...requirement.requires] })),
   };
 }

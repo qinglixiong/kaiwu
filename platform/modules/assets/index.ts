@@ -9,16 +9,16 @@ import type { NavigationNodeDef, NavigationSectionDef } from '../../public/contr
 import type { AppContext, KaiwuModule } from '../../app/types.ts';
 import { assetsCatalog } from './page.ts';
 
-type CategoryId = 'slot' | 'page-template' | 'block' | 'component' | 'theme' | 'contract' | 'category';
+type CategoryId = 'app-shell' | 'slots' | 'blocks' | 'components' | 'themes' | 'contracts' | 'patterns';
 
 const WORKBENCH_CATEGORIES: readonly { id: CategoryId; title: string; hint: string }[] = [
-  { id: 'theme', title: '主题', hint: '界面外观由哪些 CSS 变量组成：按变量类型直接可视化' },
-  { id: 'slot', title: '槽位目录', hint: '平台提供哪些标准槽位、每个槽位是什么、放在哪' },
-  { id: 'page-template', title: '页面模板', hint: '这类页面该有哪些区、哪些状态（按标准 §7.2 逐类建立）' },
-  { id: 'block', title: '业务区块 / 模式', hint: '常见组合怎么拼（目录待建）' },
-  { id: 'component', title: '基础组件', hint: '具体控件有哪些、状态矩阵、尺寸、令牌依赖' },
-  { id: 'contract', title: '契约与绑定', hint: '这些东西怎么接线：公开契约与依赖声明' },
-  { id: 'category', title: '品类', hint: '一类交互问题的标准解：共享契约 + 变体资产 + 样板间' },
+  { id: 'app-shell', title: 'App Shell', hint: '页面由哪几个容器组成：形态声明、区域、槽位落区与尺寸算法' },
+  { id: 'slots', title: 'Slots', hint: '外壳固定语义槽位：每个槽位的形态与承载方式由区尺寸决定' },
+  { id: 'blocks', title: 'Blocks', hint: '常见内容组合的参考配方（不构成平台约束）' },
+  { id: 'components', title: 'Components', hint: '基础控件：状态矩阵、尺寸与令牌依赖' },
+  { id: 'themes', title: 'Themes', hint: '主题族与语义令牌：按变量类型直接可视化' },
+  { id: 'contracts', title: 'Contracts', hint: '公开契约与依赖声明：这些东西怎么接线' },
+  { id: 'patterns', title: 'Patterns', hint: '一类交互问题的标准解：共享契约 + 变体资产' },
 ];
 
 function slugId(value: string): string {
@@ -51,13 +51,13 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
   const projection = ctx.projection;
   const categoryCatalog = loadCategoryCatalog(categoryCatalogPath(ctx.resourcesRoot));
   const counts: Readonly<Record<CategoryId, number>> = {
-    theme: projection.themes.length,
-    slot: projection.slots.length,
-    'page-template': projection.pageTemplates.length,
-    block: 0,
-    component: projection.components.length,
-    contract: projection.contracts.length,
-    category: categoryCatalog.categories.length,
+    'app-shell': projection.shells.filter((shell) => shell.form).length,
+    slots: projection.slots.length,
+    blocks: 0,
+    components: projection.components.length,
+    themes: projection.themes.length,
+    contracts: projection.contracts.length,
+    patterns: categoryCatalog.categories.length,
   };
   const categories: NavigationNodeDef[] = WORKBENCH_CATEGORIES.map((category, index) => {
     const base = {
@@ -69,7 +69,7 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
       badge: counts[category.id] > 0 ? String(counts[category.id]) : '待建',
     };
     let children: NavigationNodeDef[] = [];
-    if (category.id === 'slot') {
+    if (category.id === 'slots') {
       children = [
         { id: 'assets.slot.catalog', kind: 'page', labelKey: '槽位目录总览', iconId: 'layout-grid', order: 5,
           target: { routeId: 'assets.catalog', params: { view: 'catalog' } } },
@@ -78,7 +78,7 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
           target: { routeId: 'assets.catalog', params: { slot: slot.id } },
         })),
       ];
-    } else if (category.id === 'component') {
+    } else if (category.id === 'components') {
       // 一个组件一条主线：父节点是组件详情，子节点是它声明的活样例；不再额外挂一份预览目录。
       children = projection.components.map((component, componentIndex) => ({
         id: `assets.component.${slugId(component.id)}`, kind: 'page' as const, labelKey: component.title, iconId: 'box', order: (componentIndex + 1) * 10,
@@ -89,29 +89,20 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
           target: { routeId: 'assets.catalog', params: { asset: component.id, view: view.id } },
         })),
       }));
-    } else if (category.id === 'page-template') {
-      // 页面模板一个模板一条主线：父节点是模板的多端活样例，子节点是它声明的视图。
-      children = projection.pageTemplates.map((template, templateIndex) => ({
-        id: `assets.template.${slugId(template.id)}`, kind: 'page' as const, labelKey: template.title, iconId: 'file-text', order: (templateIndex + 1) * 10,
-        target: { routeId: 'assets.catalog', params: { asset: template.id } },
-        children: template.previews.map((view, storyIndex) => ({
-          id: `assets.template.${slugId(template.id)}.${slugId(view.id)}`, kind: 'page' as const, labelKey: view.title, iconId: 'file-text', order: (storyIndex + 1) * 10,
-          subtitle: view.ends.map((end) => phrase('breakpoint', end)).join(' · '),
-          target: { routeId: 'assets.catalog', params: { asset: template.id, view: view.id } },
-        })),
-      }));
-    } else if (category.id === 'theme') {
+    } else if (category.id === 'app-shell') {
+      children = formNodesOf(projection, ctx);
+    } else if (category.id === 'themes') {
       children = projection.themes.map((theme, themeIndex) => ({
         id: `assets.theme.${slugId(theme.id)}`, kind: 'page' as const, labelKey: theme.title, iconId: 'sun', order: (themeIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { 'theme-id': theme.id } },
       }));
-    } else if (category.id === 'category') {
+    } else if (category.id === 'patterns') {
       children = categoryCatalog.categories.map((item, categoryIndex) => ({
         id: `assets.category.${slugId(item.id)}`, kind: 'page' as const, labelKey: item.title, iconId: 'file-text', order: (categoryIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { view: 'category', category: item.id } },
       }));
-    } else if (category.id === 'contract') {
-      children = [...catalogNavNodes(ctx, 'contract'), ...projection.contracts.map((contract, contractIndex) => ({
+    } else if (category.id === 'contracts') {
+      children = [...catalogNavNodes(ctx, 'contracts'), ...projection.contracts.map((contract, contractIndex) => ({
         id: `assets.contract.${slugId(contract.id)}`, kind: 'page' as const, labelKey: contract.id, iconId: 'file-text', order: 100 + (contractIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { contract: contract.id } },
       }))];
@@ -122,33 +113,7 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
   });
   /** 一级「布局」的子树：13 种形态各自就是一个资产。
    *  形态只有一种样子，不出视图子节点；真有多视图的资产（组件、主题族）才展开。 */
-  const formNodes: NavigationNodeDef[] = projection.shells
-    .filter((shell) => shell.form)
-    .map((shell, shellIndex) => {
-      const catalog = ctx.showcase.find((item) => item.asset === shell.id);
-      const base = {
-        id: `assets.form.${slugId(shell.id)}`,
-        kind: 'page' as const,
-        labelKey: shell.title,
-        iconId: 'layout-grid',
-        order: (shellIndex + 1) * 10,
-        subtitle: `${shell.regions.length} 区`,
-        target: { routeId: 'assets.catalog', params: { facet: 'layout', shell: shell.id } },
-      };
-      if (catalog === undefined || catalog.views.length <= 1) return base;
-      return {
-        ...base,
-        children: catalog.views.map((view, viewIndex) => ({
-          id: `assets.view.${slugId(shell.id)}.${slugId(view.id)}`,
-          kind: 'page' as const,
-          labelKey: view.title,
-          iconId: 'file-text',
-          order: (viewIndex + 1) * 10,
-          subtitle: view.ends.map((end) => end.label).join(' · '),
-          target: { routeId: 'assets.catalog', params: { asset: shell.id, view: view.id } },
-        })),
-      };
-    });
+  const formNodes: NavigationNodeDef[] = formNodesOf(projection, ctx);
   return [{
     id: 'workspace',
     labelKey: '工作',
@@ -201,6 +166,37 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
       ],
     }],
   }];
+}
+
+/** 外壳形态子树：一种形态就是一个资产；只有多视图的资产才展开子节点。 */
+function formNodesOf(projection: AppContext['projection'], ctx: AppContext): NavigationNodeDef[] {
+  return projection.shells
+    .filter((shell) => shell.form)
+    .map((shell, shellIndex) => {
+      const catalog = ctx.showcase.find((item) => item.asset === shell.id);
+      const base = {
+        id: `assets.form.${slugId(shell.id)}`,
+        kind: 'page' as const,
+        labelKey: shell.title,
+        iconId: 'layout-grid',
+        order: (shellIndex + 1) * 10,
+        subtitle: `${shell.regions.length} 区`,
+        target: { routeId: 'assets.catalog', params: { facet: 'layout', shell: shell.id } },
+      };
+      if (catalog === undefined || catalog.views.length <= 1) return base;
+      return {
+        ...base,
+        children: catalog.views.map((view, viewIndex) => ({
+          id: `assets.view.${slugId(shell.id)}.${slugId(view.id)}`,
+          kind: 'page' as const,
+          labelKey: view.title,
+          iconId: 'file-text',
+          order: (viewIndex + 1) * 10,
+          subtitle: view.ends.map((end) => end.label).join(' · '),
+          target: { routeId: 'assets.catalog', params: { asset: shell.id, view: view.id } },
+        })),
+      };
+    });
 }
 
 /* ---------------- 页面：只负责取资产与套用登记视图 ---------------- */
