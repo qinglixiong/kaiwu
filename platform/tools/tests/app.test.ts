@@ -159,7 +159,7 @@ test('统一应用 HTTP：唯一五区 Shell、真实资产 CSS、页面与 Over
       const workbench = await (await fetch(base + '/api/page?route=workbench.home')).json() as { html: string };
       assert.ok(workbench.html.includes('http-blog'));
       const assets = await (await fetch(base + '/api/page?route=assets.catalog')).json() as { html: string };
-      assert.ok(assets.html.includes('console'));
+      assert.ok(assets.html.includes('header-tabs-sidebar-content-footer'), '资产总览列的是平台现行的布局形态');
     } finally {
       await new Promise<void>((resolve) => { handle.server.close(() => resolve()); handle.server.closeAllConnections(); });
     }

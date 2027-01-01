@@ -32,8 +32,9 @@ function indexRegions(layout: PartitionLayout): RegionIndex {
   return { byRole: first, pick, has: (role) => first(role) !== undefined };
 }
 
-function provided(region: string, presentation: string, order: number): ShellSlotCapability {
-  return { state: 'provided', binding: { default: { region, presentation, order, anchor: presentation } } };
+/** 锚点是语义槽位标记（默认等于槽位 id），不是呈现形态名——形态由 presentation 单独表达。 */
+function provided(slot: ShellSlotId, region: string, presentation: string, order: number): ShellSlotCapability {
+  return { state: 'provided', binding: { default: { region, presentation, order, anchor: slot } } };
 }
 
 function degradedTo(target: ShellSlotId, mode: 'inline' | 'replace' = 'replace'): ShellSlotCapability {
@@ -80,32 +81,32 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
   const tabs = index.byRole('tabs');
   const footer = index.pick('footer', 'footer');
   const nav = primaryNavPlacement(index);
-  const brand = anchorPlacement(index, 'brand-mark');
+  // 品牌标记并进项目切换器，是平台既定口径：品牌不单独占一块空间，13 种布局一致。
   const account = anchorPlacement(index, 'account-menu');
 
   const slots: Partial<Record<ShellSlotId, ShellSlotCapability>> = {};
 
   if (content) {
-    slots.main = provided(content.id, 'main-content', 10);
-    slots['page-header'] = provided(content.id, 'page-header', 20);
+    slots.main = provided('main', content.id, 'main-content', 10);
+    slots['page-header'] = provided('page-header', content.id, 'page-header', 20);
     // 浮层不占 grid 格子，落点取顶带优先、其次侧区，实际渲染为覆盖层。
-    slots.overlay = provided((index.byRole('header') ?? index.byRole('side') ?? content).id, 'floating-layer', 90);
+    slots.overlay = provided('overlay', (index.byRole('header') ?? index.byRole('side') ?? content).id, 'floating-layer', 90);
   }
-  if (brand) slots.brand = provided(brand.region, brand.presentation, 30);
-  if (account) slots['user-menu'] = provided(account.region, account.presentation, 40);
+  slots.brand = degradedTo('project-switcher');
+  if (account) slots['user-menu'] = provided('user-menu', account.region, account.presentation, 40);
   slots.notifications = index.has('header')
-    ? provided(index.byRole('header')!.id, 'notifications-bell', 50)
+    ? provided('notifications', index.byRole('header')!.id, 'notifications-bell', 50)
     : degradedTo('user-menu');
   // 顶栏动作带：有顶带就落在第一条顶带的动作位，没有顶带时并进页头动作区。
   slots.topbar = index.has('header')
-    ? provided(index.byRole('header')!.id, 'top-actions', 55)
+    ? provided('topbar', index.byRole('header')!.id, 'top-actions', 55)
     : degradedTo('page-header', 'inline');
   if (nav) {
-    slots['primary-nav'] = provided(nav.region, nav.presentation, 60);
-    slots['project-switcher'] = provided(nav.region, 'project-switcher', 70);
+    slots['primary-nav'] = provided('primary-nav', nav.region, nav.presentation, 60);
+    slots['project-switcher'] = provided('project-switcher', nav.region, 'project-switcher', 70);
   }
-  slots.tabs = tabs ? provided(tabs.id, 'tab-strip', 80) : degradedTo('main', 'replace');
-  slots.footer = footer ? provided(footer.id, 'status-bar', 100) : unsupportedTo();
+  slots.tabs = tabs ? provided('tabs', tabs.id, 'tab-strip', 80) : degradedTo('main', 'replace');
+  slots.footer = footer ? provided('footer', footer.id, 'status-bar', 100) : unsupportedTo();
   // 详情栏只在某些页面出现，属页面布局的从区；外壳不占常驻副区。
   slots['detail-panel'] = unsupportedTo();
 

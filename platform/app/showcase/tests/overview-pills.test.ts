@@ -36,19 +36,25 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     assert.ok(!html.includes('kw-cdrop'));
 
     const topStart = html.indexOf('data-kw-tabs="ov-top"');
-    const topEnd = html.indexOf('data-kw-tabs="ov-shell"');
-    const topGroup = html.slice(topStart, topEnd);
-    const labels = ['应用外壳', '槽位', '模板库', '组件库', '主题库', '契约'];
+    const topGroup = html.slice(topStart, topStart + 2000);
+    const labels = ['布局', '槽位', '应用', '模板库', '组件库', '主题库', '契约'];
     const positions = labels.map((label) => topGroup.indexOf(`>${label}<`));
-    assert.ok(positions.every((pos) => pos >= 0), '6 个一级资产大类标签齐全');
+    assert.ok(positions.every((pos) => pos >= 0), '一级资产大类标签齐全，且布局排第一');
     assert.ok(positions.every((pos, i) => i === 0 || pos > (positions[i - 1] ?? -1)), '一级顺序正确');
     assert.ok(!topGroup.includes('布局区域'), '布局区域不单独作一级按钮');
     assert.ok(html.includes('data-aw-ov-library'), '模板库是预览区外的独立入口，不塞进预览区');
     assert.ok(!html.includes('data-kw-tabs="ov-instance"'), '预览区不出现模板实例/案例条');
 
     const shellHtml = await render({ view: 'overview', facet: 'layout' });
-    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('顶栏导航外壳'));
-    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('侧边导航外壳'));
+    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('全画布'), '布局行第一项就是只有主内容区的全画布');
+    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏'), '五区形态在清单里');
+    const formTitles = [
+      '全画布', '顶栏 + 内容', '侧栏 + 内容', '图标条 + 内容', '图标条 + 二级面板 + 内容',
+      '顶栏 + 侧栏 + 内容（侧栏通高）', '顶栏通宽 + 侧栏 + 内容', '顶栏 + 侧栏 + 内容 + 底栏',
+      '顶栏 + 页签 + 内容', '顶栏 + 页签 + 侧栏 + 内容 + 底栏', '顶栏 + 内容 + 底部导航',
+      '侧栏 + 内容 + 底部面板 + 状态栏', '三层上带 + 侧栏 + 内容 + 底栏',
+    ];
+    assert.ok(formTitles.every((title) => shellHtml.includes(title)), '13 种布局形态一次列全');
     assert.ok(!html.includes('data-kw-tabs="ov-shell"'), '应用层第二行是维度条，不铺子项页签');
     assert.ok(!html.includes('data-kw-tabs="ov-region-tab"'), '区域不再单独占一行胶囊');
     assert.ok(shellHtml.includes('data-ov-insp-tabs') && shellHtml.includes('data-kw-tabs="ov-insp"'), '外壳层右侧详情区提供按分区/按槽位切换');

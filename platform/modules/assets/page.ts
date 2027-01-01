@@ -201,6 +201,16 @@ function renderNotFound(title: string, hint: string): React.ReactElement {
 
 function renderWorkbench(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], params: Record<string, string>): React.ReactElement {
   const selection = resolveSelection(showcase, params);
+  const declaredShell = projection.shells.find((item) => item.id === (params['asset'] ?? ''));
+  // 布局形态先要能看清自己：区域划分 + 12 个槽位落点都由声明投影而来，不依赖是否有预览故事。
+  if (declaredShell && selection?.catalog.asset !== declaredShell.id) {
+    return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
+      h('div', { className: 'aw-head' }, h('div', null,
+        h('h2', { className: 'kw-section-title', id: 'showcase-title' }, declaredShell.title),
+        h('p', { className: 'kw-muted' }, declaredShell.description || '这套布局的区域划分与槽位落点，直接投影自它的声明。'))),
+      renderAssetView(shellFacts(projection, declaredShell), { blocks: ['placements', 'table', 'provenance'], variant: 'shell-declaration' }),
+      h('p', { className: 'kw-muted' }, '这套布局还没有登记预览故事（manifest.preview.stories），这里只列声明。'));
+  }
   if (!selection) {
     return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
       h('h2', { className: 'kw-section-title', id: 'showcase-title' }, '资产体验中心'),

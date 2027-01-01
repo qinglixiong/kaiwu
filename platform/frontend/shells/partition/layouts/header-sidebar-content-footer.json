@@ -40,7 +40,7 @@
             "region": "content",
             "presentation": "main-content",
             "order": 10,
-            "anchor": "main-content"
+            "anchor": "main"
           }
         }
       },
@@ -62,19 +62,15 @@
             "region": "header",
             "presentation": "floating-layer",
             "order": 90,
-            "anchor": "floating-layer"
+            "anchor": "overlay"
           }
         }
       },
       "brand": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "presentation": "brand-mark",
-            "order": 30,
-            "anchor": "brand-mark"
-          }
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
         }
       },
       "user-menu": {
@@ -84,7 +80,7 @@
             "region": "header",
             "presentation": "account-menu",
             "order": 40,
-            "anchor": "account-menu"
+            "anchor": "user-menu"
           }
         }
       },
@@ -95,7 +91,7 @@
             "region": "header",
             "presentation": "notifications-bell",
             "order": 50,
-            "anchor": "notifications-bell"
+            "anchor": "notifications"
           }
         }
       },
@@ -106,7 +102,7 @@
             "region": "header",
             "presentation": "top-actions",
             "order": 55,
-            "anchor": "top-actions"
+            "anchor": "topbar"
           }
         }
       },
@@ -117,7 +113,7 @@
             "region": "side",
             "presentation": "side-nav-tree",
             "order": 60,
-            "anchor": "side-nav-tree"
+            "anchor": "primary-nav"
           }
         }
       },
@@ -146,7 +142,7 @@
             "region": "footer",
             "presentation": "status-bar",
             "order": 100,
-            "anchor": "status-bar"
+            "anchor": "footer"
           }
         }
       },

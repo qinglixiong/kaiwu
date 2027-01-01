@@ -48,7 +48,9 @@ describe('13 种外壳级布局', () => {
         assert.ok(slots[slot], `${layout.id} 缺槽位 ${slot}`);
       }
       for (const slot of REQUIRED_SLOTS) {
-        assert.ok(slots[slot].binding?.default, `${layout.id} 的必需槽位 ${slot} 没有落点`);
+        const entry = slots[slot];
+        const carries = entry.state === 'provided' ? entry.binding?.default : entry.degradation?.target;
+        assert.ok(carries, `${layout.id} 的必需槽位 ${slot} 既没有落点也没有降级去向`);
       }
     }
   });

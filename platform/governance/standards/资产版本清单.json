@@ -417,6 +417,16 @@
       "side": "public",
       "contractSurface": true,
       "removable": true
+    },
+    {
+      "asset": "partition",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2027-01-01",
+      "source": "platform/frontend/shells/partition",
+      "side": "frontend",
+      "contractSurface": true,
+      "removable": true
     }
   ]
 }

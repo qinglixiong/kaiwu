@@ -13,6 +13,10 @@ export interface SlotProjection {
 export interface PageRequirementView { id: string; title: string; requires: string[] }
 export interface ShellProjection {
   id: string; title: string; description: string; version: string;
+  /** 形态还是实现：带 layouts/*.json 的目录产出形态条目，具体外壳目录产出实现条目。 */
+  form: boolean;
+  /** 这条形态由哪个外壳包实现。 */
+  implementation: string;
   regions: Array<{ id: string; label: string; role: string; description: string }>;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
@@ -107,45 +111,86 @@ function selectorBlock(css: string, selector: string): string {
   return '';
 }
 
+function projectShell(
+  decl: JsonRecord, id: string, title: string, description: string, version: string,
+  implementation: string, form: boolean, nav: JsonRecord | undefined,
+): ShellProjection {
+  const regions = Array.isArray(decl.regions) ? decl.regions.filter(isRecord).map((region) => ({
+    id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
+  })) : [];
+  const slotsRaw = isRecord(decl.slots) ? decl.slots : {};
+  const slots: ShellProjection['slots'] = Object.entries(slotsRaw).map(([slot, value]) => {
+    const record = isRecord(value) ? value : {};
+    const degradation = isRecord(record.degradation) ? record.degradation : undefined;
+    return {
+      slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding),
+      ...(degradation && typeof degradation.target === 'string' ? { degradedTo: degradation.target } : {}),
+      ...(degradation && typeof degradation.mode === 'string' ? { degradedMode: degradation.mode } : {}),
+    };
+  });
+  const slotsWithResolved = slots.map((slot) => {
+    if (!slot.degradedTo) return slot;
+    const target = slots.find((item) => item.slot === slot.degradedTo);
+    return target ? { ...slot, resolvedBindings: target.resolvedBindings ?? target.bindings } : slot;
+  });
+  const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
+  const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
+  // 变体声明不自带 navigation.json，主导航形态从它自己的槽位绑定里读，避免另写一份口径。
+  const presentation = primary && typeof primary.presentation === 'string'
+    ? primary.presentation
+    : slots.find((slot) => slot.slot === 'primary-nav')?.bindings[0]?.presentation;
+  return {
+    id, title, description, version, form, implementation, regions, slots: slotsWithResolved,
+    navigation: {
+      ...(presentation === undefined ? {} : { presentation }),
+      ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
+      ...(local ? { localNav: { ...(typeof local.state === 'string' ? { state: local.state } : {}), ...(typeof local.presentation === 'string' ? { presentation: local.presentation } : {}), ...(local.maxDepth === null || typeof local.maxDepth === 'number' ? { maxDepth: local.maxDepth as number | null } : {}) } } : {}),
+    },
+  };
+}
+
+/**
+ * 外壳投影：形态优先。
+ * 带 `layouts/*.json` 的目录是「形态包」——一份变体一条投影，id 取声明的 layout；
+ * 其余目录是「实现包」，只有当它实现的形态还没被形态包声明过时才单独占一条。
+ */
 function loadShells(frontendDir: string): ShellProjection[] {
   const layoutsDir = path.join(frontendDir, 'shells');
-  const entries: fs.Dirent[] = readDir(layoutsDir);
-  const shells: ShellProjection[] = [];
-  for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
-    const caps = readJson(path.join(layoutsDir, entry.name, 'appearance/capabilities.json'));
-    if (!caps) continue;
-    const nav = readJson(path.join(layoutsDir, entry.name, 'appearance/navigation.json'));
-    const regions = Array.isArray(caps.regions) ? caps.regions.filter(isRecord).map((region) => ({
-      id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
-    })) : [];
-    const slotsRaw = isRecord(caps.slots) ? caps.slots : {};
-    const slots: ShellProjection['slots'] = Object.entries(slotsRaw).map(([slot, value]) => {
-      const record = isRecord(value) ? value : {};
-      const degradation = isRecord(record.degradation) ? record.degradation : undefined;
-      return {
-        slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding),
-        ...(degradation && typeof degradation.target === 'string' ? { degradedTo: degradation.target } : {}),
-        ...(degradation && typeof degradation.mode === 'string' ? { degradedMode: degradation.mode } : {}),
-      };
-    });
-    const slotsWithResolved = slots.map((slot) => {
-      if (!slot.degradedTo) return slot;
-      const target = slots.find((item) => item.slot === slot.degradedTo);
-      return target ? { ...slot, resolvedBindings: target.resolvedBindings ?? target.bindings } : slot;
-    });
-    const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
-    const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
-    shells.push({
-      id: str(caps.layout, entry.name), title: str(caps.title, entry.name), description: str(caps.description), version: str(caps.version),
-      regions, slots: slotsWithResolved,
-      navigation: {
-        ...(primary && typeof primary.presentation === 'string' ? { presentation: primary.presentation } : {}),
-        ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
-        ...(local ? { localNav: { ...(typeof local.state === 'string' ? { state: local.state } : {}), ...(typeof local.presentation === 'string' ? { presentation: local.presentation } : {}), ...(local.maxDepth === null || typeof local.maxDepth === 'number' ? { maxDepth: local.maxDepth as number | null } : {}) } } : {}),
-      },
-    });
+  const dirs = readDir(layoutsDir).filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+  const forms: ShellProjection[] = [];
+  const claimed = new Set<string>();
+  for (const entry of dirs) {
+    const variantsDir = path.join(layoutsDir, entry.name, 'layouts');
+    const variants = readDir(variantsDir)
+      .filter((item) => item.isFile() && item.name.endsWith('.json'))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    for (const variant of variants) {
+      const raw = readJson(path.join(variantsDir, variant.name));
+      const decl = raw && isRecord(raw.declaration) ? raw.declaration : undefined;
+      if (!decl) continue;
+      const id = str(decl.layout, variant.name.replace(/\.json$/, ''));
+      if (claimed.has(id)) continue;
+      claimed.add(id);
+      forms.push(projectShell(
+        decl, id, str(decl.title, id), str(decl.description), str(decl.version || '0.1.0'),
+        str(raw?.implementation, entry.name), true, undefined,
+      ));
+    }
   }
-  return shells;
+  const implementations: ShellProjection[] = [];
+  for (const entry of dirs) {
+    const base = path.join(layoutsDir, entry.name);
+    const caps = readJson(path.join(base, 'appearance/capabilities.json'));
+    if (!caps) continue;
+    const id = str(caps.layout, entry.name);
+    if (claimed.has(id)) continue;
+    claimed.add(id);
+    implementations.push(projectShell(
+      caps, id, str(caps.title, entry.name), str(caps.description), str(caps.version), entry.name, false,
+      readJson(path.join(base, 'appearance/navigation.json')),
+    ));
+  }
+  return [...forms, ...implementations];
 }
 
 /** 证据只认实际入库的截图与 manifest 里的成熟度声明，没有就不编造。 */

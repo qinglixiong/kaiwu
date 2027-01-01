@@ -34,7 +34,7 @@
             "region": "content",
             "presentation": "main-content",
             "order": 10,
-            "anchor": "main-content"
+            "anchor": "main"
           }
         }
       },
@@ -56,19 +56,15 @@
             "region": "rail",
             "presentation": "floating-layer",
             "order": 90,
-            "anchor": "floating-layer"
+            "anchor": "overlay"
           }
         }
       },
       "brand": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "rail",
-            "presentation": "brand-mark",
-            "order": 30,
-            "anchor": "brand-mark"
-          }
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
         }
       },
       "user-menu": {
@@ -78,7 +74,7 @@
             "region": "rail",
             "presentation": "account-menu",
             "order": 40,
-            "anchor": "account-menu"
+            "anchor": "user-menu"
           }
         }
       },
@@ -103,7 +99,7 @@
             "region": "rail",
             "presentation": "side-nav-tree",
             "order": 60,
-            "anchor": "side-nav-tree"
+            "anchor": "primary-nav"
           }
         }
       },
