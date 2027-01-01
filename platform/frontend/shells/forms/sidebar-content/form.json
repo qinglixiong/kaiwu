@@ -11,13 +11,15 @@
         "id": "side",
         "label": "侧区",
         "role": "side",
-        "description": "通高侧区，垂直方向承载导航与分区树"
+        "description": "通高侧区，垂直方向承载导航与分区树",
+        "scroll": "region"
       },
       {
         "id": "content",
         "label": "主内容区",
         "role": "content",
-        "description": "主内容区，业务页面唯一落点"
+        "description": "主内容区，业务页面唯一落点",
+        "scroll": "region"
       }
     ],
     "slots": {

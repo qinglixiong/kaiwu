@@ -8,7 +8,7 @@
 import { SHELL_SLOT_PRECEDENCE, type ShellBreakpoint, type ShellSlotId } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 import { bindingsFor, declarationFor } from './binding-rules.ts';
-import { regionCssClass, resolvePartitionGrid } from './geometry.ts';
+import { densityAt, regionCss, regionCssClass, resolvePartitionGrid } from './geometry.ts';
 
 export interface PartitionSlotEntry {
   readonly id: string;
@@ -22,6 +22,8 @@ export interface PartitionCell {
   readonly role: PartitionRegionSpec['role'];
   readonly density: PartitionRegionSpec['density'];
   readonly className: string;
+  /** 区内联样式：滚动归属、粘附、安全区。与几何同源，不另写一份 CSS。 */
+  readonly regionCss: string;
   readonly slots: readonly PartitionSlotEntry[];
 }
 
@@ -37,14 +39,22 @@ export interface PartitionShellModel {
   readonly floating: readonly PartitionSlotEntry[];
 }
 
-function cellOf(region: PartitionRegionSpec, byRegion: ReadonlyMap<string, readonly PartitionSlotEntry[]>): PartitionCell {
+function cellOf(
+  layout: PartitionLayout,
+  region: PartitionRegionSpec,
+  breakpoint: ShellBreakpoint,
+  byRegion: ReadonlyMap<string, readonly PartitionSlotEntry[]>,
+): PartitionCell {
   const slots = [...(byRegion.get(region.id) ?? [])].sort((left, right) => left.order - right.order);
   return {
     regionId: region.id,
     label: region.label,
     role: region.role,
-    density: region.density,
+    // 密度按断点算：折叠档命中就换成更紧的一档，槽位内容据此退化（导航成图标条）。
+    density: densityAt(layout, region.id, breakpoint) as PartitionRegionSpec['density'],
     className: regionCssClass(region.id),
+    // 区自己的滚动 / 粘附 / 安全区：写在该区元素上，不新增全局 CSS 分支。
+    regionCss: regionCss(region, breakpoint),
     slots,
   };
 }
@@ -77,7 +87,7 @@ export function createPartitionModel(
   const regionById = new Map(layout.regions.map((region) => [region.id, region]));
   const pick = (id: string): PartitionCell | undefined => {
     const region = regionById.get(id);
-    return region ? cellOf(region, byRegion) : undefined;
+    return region ? cellOf(layout, region, breakpoint, byRegion) : undefined;
   };
   return {
     layoutId: layout.id,

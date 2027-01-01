@@ -675,3 +675,20 @@ a.kw-nav-row { text-decoration: none; }
     background: transparent;
   }
 }
+
+/*
+ * 窄档（≤768，与 GEOMETRY.drawerBreakpoint 同值）：
+ * 浮动工具条在窄屏会压住页头按钮，移到内容区底部当浮动操作条；
+ * 页签行改成可横滚，页内视图切换让位给工具条。
+ */
+@media (max-width: 768px) {
+  .kw-toolbar-float {
+    top: auto;
+    bottom: var(--kw-c-toolbar-inset);
+    max-width: calc(100% - var(--kw-c-toolbar-inset) * 2);
+    overflow-x: auto;
+  }
+  .kw-view-toggle { display: none; }
+  .kw-tabs { overflow-x: auto; }
+  .kw-tabs::-webkit-scrollbar { display: none; }
+}

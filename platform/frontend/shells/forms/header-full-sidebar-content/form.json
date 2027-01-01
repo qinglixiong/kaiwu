@@ -11,19 +11,24 @@
         "id": "header",
         "label": "顶栏带",
         "role": "header",
-        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+        "description": "横向顶带，承载品牌、账号、动作与全局入口",
+        "scroll": "page",
+        "sticky": true,
+        "safeArea": true
       },
       {
         "id": "side",
         "label": "侧区",
         "role": "side",
-        "description": "通高侧区，垂直方向承载导航与分区树"
+        "description": "通高侧区，垂直方向承载导航与分区树",
+        "scroll": "region"
       },
       {
         "id": "content",
         "label": "主内容区",
         "role": "content",
-        "description": "主内容区，业务页面唯一落点"
+        "description": "主内容区，业务页面唯一落点",
+        "scroll": "region"
       }
     ],
     "slots": {

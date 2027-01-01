@@ -12,13 +12,15 @@
         "label": "图标条",
         "role": "side",
         "description": "窄图标条，只放一级分区的图标入口",
-        "density": "icon"
+        "density": "icon",
+        "scroll": "region"
       },
       {
         "id": "content",
         "label": "主内容区",
         "role": "content",
-        "description": "主内容区，业务页面唯一落点"
+        "description": "主内容区，业务页面唯一落点",
+        "scroll": "region"
       }
     ],
     "slots": {

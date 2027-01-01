@@ -11,7 +11,8 @@
         "id": "content",
         "label": "主内容区",
         "role": "content",
-        "description": "主内容区，业务页面唯一落点"
+        "description": "主内容区，业务页面唯一落点",
+        "scroll": "region"
       }
     ],
     "slots": {
