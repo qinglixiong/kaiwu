@@ -78,10 +78,11 @@ function withAlgorithm(layout: PartitionLayout, id: string, columns: readonly un
 }
 
 describe('外壳承担的形态', () => {
-  it('13 套外壳各一份声明，id 唯一且与目录名一致', () => {
-    assert.equal(SHELLS.length, 13);
+  it('每套外壳各一份声明，id 唯一且与目录名一致', () => {
+    // 15 套：13 套形态外壳 + console / topnav。它们不再在自己的实现包里另存一份声明。
+    assert.equal(SHELLS.length, 15);
     const ids = SHELLS.map((layout) => layout.id);
-    assert.equal(new Set(ids).size, 13);
+    assert.equal(new Set(ids).size, 15);
     for (const id of ids) assert.ok(existsSync(path.join(FORMS_DIR, id, 'form.json')), `缺少外壳声明文件 ${id}/form.json`);
   });
 
@@ -247,7 +248,7 @@ describe('槽位形态按算法的轨道预算定档', () => {
     assert.equal(primaryNavOf(layout).presentation, 'nav-bar');
   });
 
-  it('13 套外壳的主导航一共只用 5 种形态，区名前缀不再进形态 id', () => {
+  it('全部外壳的主导航一共只用 5 种形态，区名前缀不再进形态 id', () => {
     const used = new Set(
       SHELLS.map((layout) => primaryNavOf(layout).presentation).filter((item): item is string => item !== undefined),
     );

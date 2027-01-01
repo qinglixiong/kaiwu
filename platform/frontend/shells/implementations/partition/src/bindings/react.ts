@@ -13,11 +13,13 @@ export interface PartitionReactApi {
   readonly Fragment: unknown;
 }
 
-/** 槽位注入上下文：槽位自己 + 它落的区域（区域身份决定内容长相，例如导航落侧区是导航树、落顶区是一个按钮）。 */
+/** 槽位注入上下文：槽位自己 + 它落的区（长什么样由形态定：竖条里是树，横带里是图标行或入口按钮）。 */
 export interface PartitionSlotContext {
   readonly slot: PartitionSlotEntry;
   readonly regionId: string;
-  readonly role: PartitionCell['role'];
+  readonly axis: PartitionCell['axis'];
+  /** 这个区是不是主内容区——应用只会往这里灌内容，槽位布局需要按它区分「贴着内容」还是「浮在内容上」。 */
+  readonly main: boolean;
   /** 区域密度：icon 档只能放图标，compact 档放短控件，regular 档放完整控件。 */
   readonly density: PartitionCell['density'];
 }
@@ -61,7 +63,7 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
     const model: PartitionShellModel = createPartitionModel(props.layout, props.breakpoint ?? 'desktop');
     const filled = props.renderSlot !== undefined;
     const slotNode = (slot: PartitionSlotEntry, cell: PartitionCell, key: string) => {
-      const injected = props.renderSlot?.({ slot, regionId: cell.regionId, role: cell.role, density: cell.density });
+      const injected = props.renderSlot?.({ slot, regionId: cell.regionId, axis: cell.axis, main: cell.slots.some((slot) => slot.id === 'main'), density: cell.density });
       return React.createElement(
         injected === undefined ? 'span' : 'div',
         {
@@ -91,7 +93,9 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
           // 区域名就是 grid-template-areas 里的名字，靠它落格；抽屉里的区不落格。
           style: inGrid ? { gridArea: cell.regionId, ...styleObjectOf(cell.regionCss) } : { ...styleObjectOf(cell.regionCss) },
           'data-kw-region': cell.regionId,
-          'data-kw-region-role': cell.role,
+          'data-kw-region-axis': cell.axis,
+          'data-kw-region-sticky': cell.sticky,
+          'data-kw-region-main': cell.slots.some((slot) => slot.id === 'main') ? '' : undefined,
           // 密度写进 DOM：抽屉里图标条要横排、面板要竖排，CSS 靠它区分，不靠类名猜。
           'data-kw-region-density': cell.density,
         },
@@ -158,7 +162,7 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
           React.createElement(
             'div',
             { key: '__floating', className: 'kw-pt-floating', 'data-kw-floating': '' },
-            ...model.floating.map((slot) => slotNode(slot, { regionId: 'overlay', label: '浮层', role: 'overlay', density: 'regular', className: '', regionCss: '', slots: [] }, slot.id)),
+            ...model.floating.map((slot) => slotNode(slot, { regionId: 'overlay', label: '浮层', axis: 'row', density: 'regular', className: '', regionCss: '', slots: [] }, slot.id)),
           ),
         ]
         : []),

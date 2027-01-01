@@ -46,12 +46,11 @@ export function regionCss(region: PartitionRegionSpec, density: string, breakpoi
   if (region.scroll === 'region') {
     parts.push('overflow:auto', 'overscroll-behavior:contain', 'min-height:0');
   } else if (region.sticky) {
-    parts.push('position:sticky', `z-index:${region.role === 'footer' ? 2 : 3}`);
-    if (region.role === 'footer') parts.push('bottom:0');
-    else parts.push('top:0');
+    const edge = region.sticky;
+    parts.push('position:sticky', `z-index:${edge === 'bottom' ? 2 : 3}`, `${edge}:0`);
   }
   if (region.safeArea) {
-    const edge = region.role === 'footer' ? 'bottom' : 'top';
+    const edge = region.sticky === 'bottom' ? 'bottom' : 'top';
     parts.push(`padding-${edge}:max(var(--kw-shell-safe-${edge},0px), env(safe-area-inset-${edge}))`);
   }
   if (density === 'icon') parts.push('overflow-x:hidden');

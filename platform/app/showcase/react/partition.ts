@@ -180,7 +180,7 @@ function primaryNav(context: PartitionSlotContext, icon: IconRenderer): React.Re
   switch (context.slot.presentation) {
     case 'side-nav-tree':
       return React.createElement(ConsoleNavSections as unknown as React.FC<Record<string, unknown>>, {
-        sections: context.role === 'content' ? sections.slice(0, 1) : sections,
+        sections: context.main ? sections.slice(0, 1) : sections,
         icon,
       });
     case 'bottom-nav-icons': {

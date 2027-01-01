@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/3",
+    "schema": "kaiwu.shell-slots/4",
     "layout": "full-canvas",
     "version": "0.1.0",
     "title": "全画布",
@@ -10,9 +10,9 @@
       {
         "id": "content",
         "label": "主内容区",
-        "role": "content",
         "description": "主内容区，业务页面唯一落点",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "row"
       }
     ],
     "slots": {

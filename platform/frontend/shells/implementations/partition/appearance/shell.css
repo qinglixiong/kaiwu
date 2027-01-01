@@ -66,51 +66,46 @@
 }
 
 /*
- * 区域内方向由区域形状决定，不由槽位身份决定：
- * 横带（顶带、底带、页签带）横向排一行并垂直居中，竖区（侧区、内容区）纵向排。
+ * 区内的排法只由物理事实决定：横带横排一行、竖条竖排一列。
+ * 不按「这是顶栏 / 这是侧栏」分派，所以同一个槽位落进任何外壳都长同一副样子。
  */
-.kw-pt-filled[data-kw-region-role="header"],
-.kw-pt-filled[data-kw-region-role="footer"],
-.kw-pt-filled[data-kw-region-role="tabs"] {
+.kw-pt-filled[data-kw-region-axis="row"] {
   flex-direction: row;
   align-items: center;
   gap: var(--kw-s-space-inline);
   padding-inline: var(--kw-s-space-field);
 }
 
-.kw-pt-filled[data-kw-region-role="header"] .kw-pt-fill,
-.kw-pt-filled[data-kw-region-role="footer"] .kw-pt-fill,
-.kw-pt-filled[data-kw-region-role="tabs"] .kw-pt-fill {
+.kw-pt-filled[data-kw-region-axis="row"] .kw-pt-fill {
   flex: 0 0 auto;
   flex-direction: row;
   align-items: center;
 }
 
-/* 伸展策略：主内容与导航树吃掉剩余空间，其余按内容自身高度排。 */
-.kw-pt-filled[data-kw-region-role="content"] .kw-pt-fill[data-kw-slot="main"],
-.kw-pt-filled[data-kw-region-role="side"] .kw-pt-fill[data-kw-slot="primary-nav"],
-.kw-pt-filled[data-kw-region-role="header"] .kw-pt-fill[data-kw-slot="topbar"] {
+/* 伸展策略：主内容与主导航吃掉剩余空间，其余按内容自身尺寸排。 */
+.kw-pt-filled .kw-pt-fill[data-kw-slot="main"],
+.kw-pt-filled .kw-pt-fill[data-kw-slot="primary-nav"],
+.kw-pt-filled .kw-pt-fill[data-kw-slot="topbar"] {
   flex: 1 1 auto;
 }
 
-/* 真内容态的区域边界：只由底色与一条分隔线表达，不画框。 */
-.kw-pt-filled[data-kw-region-role="side"] {
+/* 区域边界：竖条只画右面一条线；横带按它钉在哪一边画对面那条线。 */
+.kw-pt-filled[data-kw-region-axis="column"] {
   background: var(--kw-s-color-bg-layer-1);
   border-right: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
 }
 
-.kw-pt-filled[data-kw-region-role="header"],
-.kw-pt-filled[data-kw-region-role="tabs"] {
+.kw-pt-filled[data-kw-region-axis="row"][data-kw-region-sticky="top"] {
   background: var(--kw-s-color-bg-layer-1);
   border-bottom: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
 }
 
-.kw-pt-filled[data-kw-region-role="footer"] {
+.kw-pt-filled[data-kw-region-axis="row"][data-kw-region-sticky="bottom"] {
   background: var(--kw-s-color-bg-layer-1);
   border-top: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
 }
 
-.kw-pt-filled[data-kw-region-role="content"] {
+.kw-pt-filled[data-kw-region-main] {
   background: var(--kw-s-color-surface-canvas);
 }
 

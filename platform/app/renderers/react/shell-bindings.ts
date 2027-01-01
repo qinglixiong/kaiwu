@@ -1,57 +1,13 @@
 /**
- * React 框架下的布局绑定表：把布局自带模型装配器（`shells/<id>/src/model.ts`）与
- * React 壳部件薄绑定（`shells/<id>/src/bindings/react.ts`）组合成统一 `ShellLayoutBinding`。
+ * React 框架下的外壳绑定表。
+ *
+ * 现在是空的：所有外壳都走同一条路——`shells/forms/<id>/form.json` 声明 + `layouts/*.json` 算法，
+ * 由 `createPartitionLayoutBinding` 现场装配。以前 `console` / `topnav` 在这里各自登记一份
+ * 手写绑定，同一件事有两套做法：加一套外壳要么写代码要么写声明，槽位反而不知道该听谁的。
+ *
+ * 这张表仍保留：它是「框架层额外登记一套绑定」的位。真正的多套实现要落位时在这里加一行，
+ * 而不是在客户端或渲染器里按 layoutId 打补丁。
  */
-import * as React from 'react';
-import type { NavigationResolution, NavigationTarget } from '../../../public/contracts/navigation/src/index.ts';
-import type { ShellLayoutBinding, ShellModelInput, ShellNavigationModel, ShellIconNode } from '../../types.ts';
-import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
-import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/shells/implementations/console/src/model.ts';
-import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
-import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/shells/implementations/topnav/src/model.ts';
+import type { ShellLayoutBinding } from '../../types.ts';
 
-const consoleReact = createConsoleShellBinding(React);
-const topnavReact = createTopnavShellBinding(React);
-
-const consoleLayout: ShellLayoutBinding = {
-  layoutId: 'console',
-  consumesContentTracks: true,
-  framework: 'react',
-  assertPrimaryNavPlacement: assertConsolePrimaryNavSlot,
-  navigationModel: (view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel =>
-    consoleNavigationModel(view, hrefFor) as ShellNavigationModel,
-  shellModel: (input: ShellModelInput) => buildConsoleShellModel(input),
-  shell: (model: Record<string, unknown>) => React.createElement(consoleReact.ConsoleShell as never, model as never),
-  navigation: (model, icon) => ({
-    primary: [
-      model.navContext === undefined ? null : React.createElement(consoleReact.ConsoleNavContext as never, { context: model.navContext, icon }),
-      React.createElement(consoleReact.ConsoleNavSections as never, { sections: model.navSections, icon }),
-    ],
-    drawer: [],
-    breadcrumb: [],
-  }),
-};
-
-const topnavLayout: ShellLayoutBinding = {
-  layoutId: 'topnav',
-  consumesContentTracks: true,
-  framework: 'react',
-  assertPrimaryNavPlacement: assertTopnavPrimaryNavSlot,
-  navigationModel: (view: NavigationResolution, hrefFor: (target: NavigationTarget) => string): ShellNavigationModel =>
-    topnavNavigationModel(view, hrefFor) as ShellNavigationModel,
-  shellModel: (input: ShellModelInput) => buildTopnavShellModel(input),
-  shell: (model: Record<string, unknown>) => React.createElement(topnavReact.TopnavShell as never, model as never),
-  navigation: (model, icon) => {
-    const navProps = { sections: model.navSections, icon, ...(model.navContext === undefined ? {} : { context: model.navContext }) };
-    return {
-      primary: [React.createElement(topnavReact.TopnavNav as never, navProps)],
-      drawer: [React.createElement(topnavReact.TopnavDrawerNav as never, navProps)],
-      breadcrumb: [React.createElement(topnavReact.TopnavBreadcrumb as never, { context: model.breadcrumbContext, icon })],
-    };
-  },
-};
-
-export const REACT_SHELL_BINDINGS: Readonly<Record<string, ShellLayoutBinding>> = {
-  console: consoleLayout,
-  topnav: topnavLayout,
-};
+export const REACT_SHELL_BINDINGS: Readonly<Record<string, ShellLayoutBinding>> = Object.freeze({});

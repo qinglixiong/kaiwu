@@ -2,7 +2,7 @@
  * 标准语义槽位契约（kaiwu.shell-slots/2）的纯字典、布局声明校验、区域绑定解析与切壳预检。
  * 语义槽位跨项目/布局固定；物理区域与呈现形态由布局声明，绑定进区域，不进入槽位名称。
  */
-export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/3' as const;
+export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/4' as const;
 
 export const SHELL_SLOT_GROUPS = ['global', 'navigation', 'content'] as const;
 export type ShellSlotGroup = (typeof SHELL_SLOT_GROUPS)[number];
@@ -129,30 +129,16 @@ export type ShellCapabilityState = (typeof SHELL_CAPABILITY_STATES)[number];
 export const SHELL_BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
 export type ShellBreakpoint = (typeof SHELL_BREAKPOINTS)[number];
 
-export const SHELL_REGION_ROLES = ['side', 'header', 'tabs', 'content', 'footer', 'overlay', 'drawer', 'custom'] as const;
-export type ShellRegionRole = (typeof SHELL_REGION_ROLES)[number];
-
-/** 区域角色在框架里的排布语义：所有外壳共用一套读法，展示层不必为每套外壳写特例。
- *  - layer：inline 参与主排列占一格；floating 叠在主排列之上。
- *  - axis：inline 区域的走向；column 独占一列并纵向铺满，row 与同类区域依次堆叠。
- *  - edge：贴哪条边；start 为阅读起点一侧，end 为末端一侧。
+/**
+ * 区的物理走向：竖条（column）或横带（row）。没有「两向都行」——一个区必然有一个确定走向，
+ * 说「两向都行」等于没说，判定时会退化成谁都能进。
  */
-export interface ShellRegionRolePlacement {
-  layer: 'inline' | 'floating';
-  axis?: 'column' | 'row';
-  edge: 'start' | 'end';
-}
+export const SHELL_REGION_AXES = ['row', 'column'] as const;
+export type ShellRegionAxis = (typeof SHELL_REGION_AXES)[number];
 
-export const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, ShellRegionRolePlacement>> = Object.freeze({
-  side: { layer: 'inline', axis: 'column', edge: 'start' },
-  header: { layer: 'inline', axis: 'row', edge: 'start' },
-  tabs: { layer: 'inline', axis: 'row', edge: 'start' },
-  content: { layer: 'inline', axis: 'row', edge: 'start' },
-  footer: { layer: 'inline', axis: 'row', edge: 'start' },
-  overlay: { layer: 'floating', edge: 'end' },
-  drawer: { layer: 'floating', edge: 'start' },
-  custom: { layer: 'inline', axis: 'row', edge: 'start' },
-} as Record<ShellRegionRole, ShellRegionRolePlacement>);
+/** 贴边：整页滚时钉在上沿还是下沿。 */
+export const SHELL_REGION_STICKY_EDGES = ['top', 'bottom'] as const;
+export type ShellRegionStickyEdge = (typeof SHELL_REGION_STICKY_EDGES)[number];
 
 /**
  * 区域密度档位：同一块空间能装多少信息，由布局声明，不由槽位决定。
@@ -176,7 +162,10 @@ export const SHELL_ADAPTER_KINDS = ['native', 'web-component', 'iframe'] as cons
 export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
 
 /**
- * 外壳唯一回答的东西：这一套骨架有哪几个常驻容器，各自是什么角色、怎么滚。
+ * 外壳唯一回答的东西：这一套骨架有哪几个常驻容器，各自往哪个方向铺、怎么滚。
+ *
+ * 不再有人为角色：区不说自己是「侧栏 / 顶栏 / 底栏」，只说自己是什么形状（row / column）——
+ * 形状是能量的事实，角色是给人看的标签。同一个形状放在哪，由算法给的栅格决定。
  *
  * 尺寸不在这里：一个区多宽多高由布局算法给出（`layouts/<id>.json` 的轨道），
  * 密度也不在这里：密度是宽度的派生事实（`regionDensityOf`），写死了就会和轨道宽度互相矛盾。
@@ -185,11 +174,12 @@ export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
 export interface ShellRegionDefinition {
   id: string;
   label: string;
-  role: ShellRegionRole;
-  /** 缺省 page：整页滚。主内容区通常声明 region，自己滚、别把整页顶栏顶走。 */
+  /** 这个区怎么铺：column 独占一列并纵向铺满，row 与相邻横带依次堆叠。 */
+  axis: ShellRegionAxis;
+  /** 缺省 page：整页滚。主内容区固定 region，自己滚、别把整页顶栏顶走。 */
   scroll?: ShellRegionScroll;
-  /** 整页滚时钉在边上（顶栏 / 页签带 / 底栏）。 */
-  sticky?: boolean;
+  /** 整页滚时钉在边上：top 钉上沿、bottom 钉下沿。不声明表示随内容滚走。 */
+  sticky?: ShellRegionStickyEdge;
   /** 贴安全区（手机刘海与底部指示条）：padding 取 max(设计值, env(safe-area-inset-*))。 */
   safeArea?: boolean;
   description?: string;
@@ -213,6 +203,18 @@ export function slotAnchorSelector(slotId: string): string {
  * 分工是死的：外壳只回答「槽位落在哪个区」；区有多宽多高由布局算法算出；形态由这三者自动定。
  * 任何人都不在声明里写形态名，所以新增一套外壳或一套布局算法，这里的规则一条都不用加。
  */
+/** 一条带的高度上限：再高就不是「带」，横排形态在那里只剩入口这一种收法。 */
+const BAND_MAX_HEIGHT = 88;
+
+/**
+ * 同一走向下长得像的两种样式，由「这条带钉在哪一边」区分：
+ * 横排文字导航只钉上沿，底部图标导航只钉下沿。这是物理位置，不是给区起角色名。
+ */
+const PRESENTATION_EDGES: Readonly<Record<string, readonly ShellRegionStickyEdge[]>> = {
+  'nav-bar': ['top'],
+  'nav-bar-icons': ['bottom'],
+};
+
 export const SHELL_PRESENTATION_AXES = ['column', 'row', 'both'] as const;
 export type ShellPresentationAxis = (typeof SHELL_PRESENTATION_AXES)[number];
 
@@ -227,12 +229,12 @@ export type ShellSurface = (typeof SHELL_SURFACES)[number];
 export interface ShellPresentationDefinition {
   readonly id: string;
   readonly label: string;
-  /** 这个形态适配哪些区角色。区角色是封闭枚举，加外壳不增规则。 */
-  readonly roles: readonly ShellRegionRole[];
   /** 往哪个方向铺：column 竖条、row 横条、both 两向都行。 */
   readonly axis: ShellPresentationAxis;
   readonly minWidth: number;
   readonly minHeight: number;
+  /** 形态对空间的上限：超过就不再是这个样子（横排形态只在高不超过一条带时成立）。 */
+  readonly maxHeight?: number;
   readonly mount: ShellSlotMountMode;
   /** mount 为 trigger 时需要的承载位。 */
   readonly surface?: ShellSurface;
@@ -243,7 +245,6 @@ export interface ShellPresentationDefinition {
 function presentation(
   id: string,
   label: string,
-  roles: readonly ShellRegionRole[],
   axis: ShellPresentationAxis,
   minWidth: number,
   minHeight: number,
@@ -254,10 +255,11 @@ function presentation(
   return Object.freeze({
     id,
     label,
-    roles: Object.freeze([...roles]),
     axis,
     minWidth,
     minHeight,
+    // 横排形态是「带」上的样子：区一旦高通高，它就不是带，该往入口收。
+    ...(axis === 'row' ? { maxHeight: BAND_MAX_HEIGHT } : {}),
     mount,
     ...(surface === undefined ? {} : { surface }),
     ...(overflowItemLimit === undefined ? {} : { overflowItemLimit }),
@@ -276,68 +278,68 @@ function presentation(
  */
 export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly ShellPresentationDefinition[]>> = Object.freeze({
   'project-switcher': Object.freeze([
-    presentation('switcher', '项目切换', ['side', 'header', 'content', 'custom'], 'both', 0, 32),
-    presentation('switcher-icon', '项目切换图标', ['header', 'side', 'footer', 'custom'], 'both', 0, 24, 'trigger', 'popover'),
+    presentation('switcher', '项目切换', 'both', 0, 32),
+    presentation('switcher-icon', '项目切换图标', 'both', 0, 24, 'trigger', 'popover'),
   ]),
   brand: Object.freeze([
-    presentation('brand-mark', '品牌标识', ['side', 'header', 'content', 'custom'], 'both', 0, 24),
+    presentation('brand-mark', '品牌标识', 'both', 0, 24),
   ]),
   search: Object.freeze([
-    presentation('search-field', '搜索框', ['header', 'content', 'custom'], 'row', 160, 32),
-    presentation('search-icon', '搜索图标', ['header', 'content', 'footer', 'custom'], 'row', 0, 32, 'trigger', 'popover'),
+    presentation('search-field', '搜索框', 'row', 160, 32),
+    presentation('search-icon', '搜索图标', 'row', 0, 32, 'trigger', 'popover'),
   ]),
   notifications: Object.freeze([
-    presentation('notifications-bell', '通知铃', ['header', 'content', 'footer', 'custom'], 'row', 0, 32),
-    presentation('notifications-dot', '通知红点', ['header', 'content', 'footer', 'custom'], 'row', 0, 24, 'trigger', 'popover'),
+    presentation('notifications-bell', '通知铃', 'row', 0, 32),
+    presentation('notifications-dot', '通知红点', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   help: Object.freeze([
-    presentation('help-menu', '帮助菜单', ['header', 'content', 'footer', 'custom'], 'row', 0, 32),
-    presentation('help-icon', '帮助图标', ['header', 'content', 'footer', 'custom'], 'row', 0, 24, 'trigger', 'popover'),
+    presentation('help-menu', '帮助菜单', 'row', 0, 32),
+    presentation('help-icon', '帮助图标', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   settings: Object.freeze([
-    presentation('settings-entry', '设置入口', ['header', 'content', 'footer', 'custom'], 'row', 0, 32),
-    presentation('settings-icon', '设置图标', ['header', 'content', 'footer', 'custom'], 'row', 0, 24, 'trigger', 'popover'),
+    presentation('settings-entry', '设置入口', 'row', 0, 32),
+    presentation('settings-icon', '设置图标', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   'user-menu': Object.freeze([
-    presentation('account-menu', '账号菜单', ['side', 'header', 'content', 'custom'], 'both', 0, 32),
+    presentation('account-menu', '账号菜单', 'both', 0, 32),
     // 底栏就地展开成一行账号（头像 + 名字），比收成一个头像入口更省一次点击，所以排在头像之前。
-    presentation('account-row', '账号行', ['footer'], 'row', 0, 40),
-    presentation('account-avatar', '账号头像', ['header', 'side', 'footer', 'custom'], 'both', 0, 28, 'trigger', 'popover'),
+    presentation('account-row', '账号行', 'row', 0, 40),
+    presentation('account-avatar', '账号头像', 'both', 0, 28, 'trigger', 'popover'),
   ]),
   overlay: Object.freeze([
-    presentation('floating-layer', '浮层', ['overlay'], 'both', 0, 0),
+    presentation('floating-layer', '浮层', 'both', 0, 0),
   ]),
   'primary-nav': Object.freeze([
-    presentation('nav-bar', '横排导航', ['header'], 'row', 360, 32, 'inline', undefined, 3),
-    presentation('nav-tree', '导航树', ['side', 'content'], 'column', 168, 120),
-    presentation('nav-rail', '图标导航轨', ['side'], 'column', 48, 120),
-    presentation('nav-bar-icons', '底栏图标导航', ['footer'], 'row', 0, 48, 'inline', undefined, 5),
-    presentation('nav-entry', '导航入口按钮', ['header', 'content', 'footer', 'side'], 'both', 0, 32, 'trigger', 'popover'),
+    presentation('nav-bar', '横排导航', 'row', 360, 32, 'inline', undefined, 3),
+    presentation('nav-tree', '导航树', 'column', 168, 120),
+    presentation('nav-rail', '图标导航轨', 'column', 48, 120),
+    presentation('nav-bar-icons', '底栏图标导航', 'row', 0, 48, 'inline', undefined, 5),
+    presentation('nav-entry', '导航入口按钮', 'both', 0, 32, 'trigger', 'popover'),
   ]),
   'secondary-nav': Object.freeze([
-    presentation('subnav-list', '二级导航列表', ['side', 'content'], 'column', 0, 96),
+    presentation('subnav-list', '二级导航列表', 'column', 0, 96),
   ]),
   topbar: Object.freeze([
-    presentation('action-bar', '动作条', ['header', 'content', 'custom'], 'row', 0, 32),
+    presentation('action-bar', '动作条', 'row', 0, 32),
   ]),
   tabs: Object.freeze([
-    presentation('tab-strip', '页签条', ['tabs', 'header', 'content'], 'row', 320, 32, 'inline', undefined, 6),
-    presentation('tab-trigger', '页签入口', ['tabs', 'header', 'content'], 'row', 0, 32, 'trigger', 'popover'),
+    presentation('tab-strip', '页签条', 'row', 320, 32, 'inline', undefined, 6),
+    presentation('tab-trigger', '页签入口', 'row', 0, 32, 'trigger', 'popover'),
   ]),
   'page-header': Object.freeze([
-    presentation('page-head', '页头', ['content'], 'both', 420, 40),
-    presentation('page-head-compact', '紧凑页头', ['content'], 'both', 0, 32),
+    presentation('page-head', '页头', 'both', 420, 40),
+    presentation('page-head-compact', '紧凑页头', 'both', 0, 32),
   ]),
   main: Object.freeze([
-    presentation('page-body', '页面主体', ['content', 'custom'], 'both', 0, 0),
+    presentation('page-body', '页面主体', 'both', 0, 0),
   ]),
   'detail-panel': Object.freeze([
-    presentation('inspector', '详情检查器', ['content', 'side'], 'column', 280, 160),
-    presentation('inspector-drawer', '抽屉检查器', ['content', 'side', 'drawer'], 'both', 0, 0, 'trigger', 'drawer'),
+    presentation('inspector', '详情检查器', 'column', 280, 160),
+    presentation('inspector-drawer', '抽屉检查器', 'both', 0, 0, 'trigger', 'drawer'),
   ]),
   footer: Object.freeze([
-    presentation('status-bar', '状态栏', ['footer'], 'row', 320, 24),
-    presentation('status-bar-compact', '紧凑状态栏', ['footer'], 'row', 0, 24),
+    presentation('status-bar', '状态栏', 'row', 320, 24),
+    presentation('status-bar-compact', '紧凑状态栏', 'row', 0, 24),
   ]),
 });
 
@@ -350,41 +352,19 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
 export const SHELL_SLOT_SECTIONS = ['leading', 'body', 'trailing'] as const;
 export type ShellSlotSection = typeof SHELL_SLOT_SECTIONS[number];
 
-const SECTION_TABLE: Readonly<Record<string, Readonly<Record<ShellSlotSection, readonly string[]>>>> = Object.freeze({
-  side: {
-    leading: ['brand', 'project-switcher'],
-    body: ['primary-nav', 'secondary-nav', 'search', 'tabs', 'page-header', 'main', 'detail-panel'],
-    trailing: ['topbar', 'notifications', 'help', 'settings', 'user-menu', 'footer', 'overlay'],
-  },
-  rail: {
-    leading: ['brand'],
-    body: ['primary-nav', 'secondary-nav'],
-    trailing: ['search', 'notifications', 'settings', 'help', 'user-menu'],
-  },
-  header: {
-    leading: ['brand', 'project-switcher', 'primary-nav'],
-    body: ['tabs', 'search', 'page-header'],
-    trailing: ['topbar', 'notifications', 'help', 'settings', 'user-menu'],
-  },
-  tabs: { leading: [], body: ['tabs', 'page-header'], trailing: ['topbar', 'search', 'user-menu'] },
-  content: { leading: ['page-header', 'tabs'], body: ['main', 'primary-nav', 'secondary-nav', 'detail-panel'], trailing: ['footer'] },
-  footer: { leading: [], body: ['primary-nav', 'tabs', 'footer'], trailing: ['search', 'user-menu'] },
-  overlay: { leading: [], body: ['overlay'], trailing: [] },
-  drawer: {
-    leading: ['brand', 'project-switcher'],
-    body: ['primary-nav', 'secondary-nav', 'search', 'tabs'],
-    trailing: ['notifications', 'help', 'settings', 'user-menu'],
-  },
-  custom: { leading: ['brand', 'project-switcher'], body: ['main', 'primary-nav', 'secondary-nav', 'tabs'], trailing: ['notifications', 'help', 'settings', 'user-menu', 'footer'] },
-});
+/**
+ * 分段只由区走向和槽位自身决定，不再按角色查表。
+ * 横带：区首放标识与主导航（品牌、项目切换、导航、页签、搜索、页头），区尾放辅助（通知、帮助、设置、账号、状态），
+ * 主体段吃掉剩余宽度。竖条不分段——竖排是从上到下的一条列，本来就没有「左右两端」。
+ */
+const LEADING_SLOTS: ReadonlySet<string> = new Set(['brand', 'project-switcher', 'primary-nav', 'tabs', 'search', 'page-header']);
+const TRAILING_SLOTS: ReadonlySet<string> = new Set(['topbar', 'notifications', 'help', 'settings', 'user-menu', 'footer', 'overlay']);
 
-/** 某槽位在某角色区域里落在哪一段；不在表里的按主体段处理。 */
-export function slotSectionOf(slot: ShellSlotId | string, regionRole: string): ShellSlotSection {
-  const table = SECTION_TABLE[regionRole] ?? SECTION_TABLE.custom;
-  if (table === undefined) return 'body';
-  for (const section of SHELL_SLOT_SECTIONS) {
-    if (table[section].includes(slot)) return section;
-  }
+/** 某槽位落在区的哪一段：竖条恒为主体段，横带按槽位自身归属分前/中/后。 */
+export function slotSectionOf(slot: ShellSlotId | string, regionAxis: ShellRegionAxis): ShellSlotSection {
+  if (regionAxis === 'column') return 'body';
+  if (LEADING_SLOTS.has(slot)) return 'leading';
+  if (TRAILING_SLOTS.has(slot)) return 'trailing';
   return 'body';
 }
 
@@ -413,7 +393,8 @@ function fitsAxis(axis: ShellPresentationAxis, regionAxis: ShellPresentationAxis
 }
 
 function fits(def: ShellPresentationDefinition, budget: ShellSlotBudget): boolean {
-  return budget.width >= def.minWidth && budget.height >= def.minHeight;
+  if (budget.width < def.minWidth || budget.height < def.minHeight) return false;
+  return def.maxHeight === undefined || budget.height <= def.maxHeight;
 }
 
 function resolutionOf(def: ShellPresentationDefinition): ShellSlotResolution {
@@ -425,25 +406,31 @@ function resolutionOf(def: ShellPresentationDefinition): ShellSlotResolution {
 }
 
 /**
- * 给定槽位、区角色、区方向与区预算，定出这一档实际用的形态。
+ * 给定槽位、区走向与区预算，定出这一档实际用的形态。
  *
- * 四步，顺序不能换：区角色适配 → 方向匹配 → 宽高够用 → 取清单里第一个（最丰富）。
- * 三个过滤都过完还没剩下可用的，就取该槽位需求最小的形态并强制走承载位——槽位绝不允许无声消失。
- * 外壳把槽位放进它没有任何适配形态的区时直接抛错，不让装配悄悄产出一个错的界面。
+ * 三步，顺序不能换：方向匹配 → 宽高够用 → 取清单里第一个（最丰富）。
+ * 两个过滤都过完还没剩下可用的，就取该槽位需求最小的形态并强制走承载位——槽位绝不允许无声消失。
+ * 槽位连一个同方向的形态都没有时直接抛错，不让装配悄悄产出一个错的界面。
  *
- * 判定只用声明与轨道，不读浏览器，所以同一套外壳 + 同一套算法在服务端就能算定；
+ * 判定只用形状与尺寸，不读角色、不读浏览器，所以同一套外壳 + 同一套算法在服务端就能算定；
  * 新增外壳、新增算法、调算法参数，这里一行都不用改。
  */
+function fitsEdge(id: string, regionEdge: ShellRegionStickyEdge | 'none' | undefined): boolean {
+  if (regionEdge === undefined) return true;
+  const edges = PRESENTATION_EDGES[id];
+  return edges === undefined || (edges as readonly string[]).includes(regionEdge);
+}
+
 export function presentationFor(
   slot: ShellSlotId,
-  regionRole: ShellRegionRole,
-  regionAxis: ShellPresentationAxis | undefined,
+  regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
+  regionEdge?: ShellRegionStickyEdge | 'none',
 ): ShellSlotResolution {
   const definitions = SHELL_SLOT_PRESENTATIONS[slot] ?? [];
-  const candidates = definitions.filter((def) => def.roles.includes(regionRole) && fitsAxis(def.axis, regionAxis));
+  const candidates = definitions.filter((def) => fitsAxis(def.axis, regionAxis) && fitsEdge(def.id, regionEdge));
   if (candidates.length === 0) {
-    throw new Error(`槽位 ${slot} 在「${regionRole}」角色区没有任何适配形态：外壳把它放进了一个它进不去的区`);
+    throw new Error(`槽位 ${slot} 在「${regionAxis}」走向的区里没有任何形态：这个槽位没法往这个方向铺`);
   }
   const fit = candidates.find((def) => fits(def, budget));
   if (fit !== undefined) return resolutionOf(fit);
@@ -510,7 +497,7 @@ export interface ShellFeatureCapability {
  * 可以原地改一套算法的参数，也可以再挂一套新的，两种都不碰这份文件。
  */
 export interface ShellLayoutDeclaration {
-  schema: 'kaiwu.shell-slots/3';
+  schema: 'kaiwu.shell-slots/4';
   layout: string;
   version: string;
   title: string;
@@ -702,6 +689,7 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
   }
 
   const regionIds = new Set<string>();
+  const regionById = new Map<string, Record<string, unknown>>();
   if (!Array.isArray(value.regions) || value.regions.length === 0) {
     errors.push('regions 必须是非空数组');
   } else {
@@ -709,22 +697,24 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
       const at = `regions[${index}]`;
       if (!isRecord(region)) { errors.push(`${at} 必须是对象`); return; }
       for (const key of Object.keys(region)) {
-        if (key !== 'id' && key !== 'label' && key !== 'role' && key !== 'scroll'
+        if (key !== 'id' && key !== 'label' && key !== 'axis' && key !== 'scroll'
           && key !== 'sticky' && key !== 'safeArea' && key !== 'description') {
           errors.push(`${at}.${key} 不是允许的字段`);
         }
       }
       if (typeof region.id !== 'string' || !SLUG.test(region.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
       else if (regionIds.has(region.id)) errors.push(`${at}.id 重复：${region.id}`);
-      else regionIds.add(region.id);
+      else { regionIds.add(region.id); regionById.set(region.id, region); }
       if (typeof region.label !== 'string' || !region.label.trim()) errors.push(`${at}.label 不能为空`);
-      if (typeof region.role !== 'string' || !(SHELL_REGION_ROLES as readonly string[]).includes(region.role)) {
-        errors.push(`${at}.role 必须是 ${SHELL_REGION_ROLES.join('/')}`);
+      if (typeof region.axis !== 'string' || !(SHELL_REGION_AXES as readonly string[]).includes(region.axis)) {
+        errors.push(`${at}.axis 必须是 ${SHELL_REGION_AXES.join('/')}`);
       }
       if (region.scroll !== undefined && !(SHELL_REGION_SCROLLS as readonly string[]).includes(region.scroll as string)) {
         errors.push(`${at}.scroll 必须是 ${SHELL_REGION_SCROLLS.join('/')}`);
       }
-      if (region.sticky !== undefined && typeof region.sticky !== 'boolean') errors.push(`${at}.sticky 必须是布尔`);
+      if (region.sticky !== undefined && !(SHELL_REGION_STICKY_EDGES as readonly string[]).includes(region.sticky as string)) {
+        errors.push(`${at}.sticky 必须是 ${SHELL_REGION_STICKY_EDGES.join('/')}`);
+      }
       if (region.safeArea !== undefined && typeof region.safeArea !== 'boolean') errors.push(`${at}.safeArea 必须是布尔`);
       if (region.description !== undefined && typeof region.description !== 'string') errors.push(`${at}.description 必须是字符串`);
     });
@@ -762,6 +752,33 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
     } else {
       if (raw.degradation !== undefined) errors.push(`${at} state=unsupported 不得声明 degradation`);
       if (raw.binding !== undefined) errors.push(`${at} state=unsupported 不得声明 binding`);
+    }
+  }
+
+  // 主内容区：应用只认这一个位置。所以它的三件事必须全平台一致，不给各套外壳自由发挥——
+  // 否则换一套外壳，应用就要跟着改，所谓「放哪个内容区都对」就不成立。
+  const mainCapability = slots?.main;
+  if (isRecord(mainCapability)) {
+    if (mainCapability.state !== 'provided') {
+      errors.push('slots.main 必须是 provided：每套外壳都要有主内容区，应用才有地方渲染');
+    } else if (isRecord(mainCapability.binding)) {
+      const placementRegions = Object.values(mainCapability.binding)
+        .filter(isRecord)
+        .map((placement) => placement.region)
+        .filter((region): region is string => typeof region === 'string');
+      const distinct = [...new Set(placementRegions)];
+      if (distinct.length > 1) {
+        errors.push(`slots.main 在各断点上落到了不同的区（${distinct.join(' / ')}）：主内容区跨断点必须是同一个，应用不该感知断点`);
+      }
+      const mainRegion = distinct[0];
+      const region = mainRegion === undefined ? undefined : regionById.get(mainRegion);
+      if (mainRegion !== undefined && region === undefined) errors.push(`slots.main 落的区 ${mainRegion} 不在 regions 里`);
+      if (region !== undefined) {
+        const id = String(region.id);
+        if (region.scroll !== 'region') errors.push(`主内容区 ${id} 必须声明 scroll=region：主内容区自己滚，否则换外壳后整页会跟着滚`);
+        if (region.sticky !== undefined) errors.push(`主内容区 ${id} 不得声明 sticky：主内容区不该钉在边上`);
+        if (region.safeArea === true) errors.push(`主内容区 ${id} 不得声明 safeArea：安全区由外壳边框负责，不该压到内容上`);
+      }
     }
   }
 

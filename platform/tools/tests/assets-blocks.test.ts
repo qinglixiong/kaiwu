@@ -8,7 +8,7 @@ import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { loadAppContext } from '../../app/context.ts';
 import { assetsModule } from '../../modules/assets/index.ts';
 import { ASSET_VIEWS, BLOCK_IDS } from '../../app/showcase/react/blocks.ts';
-import { SHELL_REGION_ROLE_PLACEMENT, SHELL_REGION_ROLES } from '../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_REGION_AXES, SHELL_REGION_STICKY_EDGES } from '../../public/contracts/shell-slots/src/index.ts';
 import { GLOSSARY_KINDS, glossaryKeys } from '../../app/showcase/model/glossary.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -63,7 +63,10 @@ test('资产词典：声明里出现的枚举值都能翻成人话', () => {
         }
       }
       for (const shell of ctx.projection.shells) {
-        for (const region of shell.regions) record('role', region.role);
+        for (const region of shell.regions) {
+          record('axis', region.axis);
+          if (region.sticky !== undefined) record('sticky', region.sticky);
+        }
         for (const slot of shell.slots) record('state', slot.state);
       }
       for (const component of ctx.projection.components) {
@@ -115,32 +118,31 @@ test('外壳详情：绑定表行数与声明槽位数一致，降级行给出�
   }
 });
 
-test('区域排布语义：每个角色都说明它是常驻区还是浮层，浮层还说明贴哪条边', () => {
-  for (const role of SHELL_REGION_ROLES) {
-    const placement = SHELL_REGION_ROLE_PLACEMENT[role];
-    assert.ok(placement, `${role} 必须有排布语义`);
-    assert.ok(placement.layer === 'inline' || placement.layer === 'floating', `${role} 的层必须是 inline 或 floating`);
-    assert.ok(placement.edge === 'start' || placement.edge === 'end', `${role} 必须说明贴哪条边`);
-    if (placement.layer === 'inline') assert.ok(placement.axis === 'column' || placement.axis === 'row', `${role} 常驻区必须说明走向`);
-    else assert.equal(placement.axis, undefined, `${role} 是浮层，不参与主排列走向`);
-  }
+test('区只声明物理事实：走向与贴边，没有角色标签', () => {
+  // 外壳不说「这一块是侧栏」，只说「它是竖条」。这样同一个槽位落进任何外壳都按同一套规则成形。
+  assert.deepEqual([...SHELL_REGION_AXES], ['row', 'column'], '区走向只有横带与竖条两种，没有「两向都行」');
+  assert.deepEqual([...SHELL_REGION_STICKY_EDGES], ['top', 'bottom'], '贴边只有上沿与下沿两处');
+  const contract = fs.readFileSync(path.join(here, '../../public/contracts/shell-slots/src/index.ts'), 'utf8');
+  assert.equal(contract.includes('SHELL_REGION_ROLES'), false, '契约里不再有角色枚举');
+  assert.equal(contract.includes('ShellRegionRole'), false, '契约里不再有角色类型');
 });
 
-test('声明与渲染一致：外壳声明的每个区域在装配里恰有一个同名容器，常驻区顺序与声明一致', () => {
+test('声明与渲染一致：外壳声明的每个区域在装配里都有同名容器，区 id 不重复', () => {
   const layouts = ['console', 'topnav'] as const;
   for (const layout of layouts) {
     const source = fs.readFileSync(path.join(here, `../../frontend/shells/implementations/${layout}/src/bindings/react.ts`), 'utf8');
     const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/shells/implementations/${layout}/appearance/capabilities.json`), 'utf8')) as {
-      regions: Array<{ id: string; role: string }>;
+      regions: Array<{ id: string; axis: string }>;
     };
     assert.ok(capabilities.regions.length > 0, `${layout} 必须声明区域`);
     const indexOfRegion = (id: string): number => source.indexOf(`'data-region': '${id}'`);
     for (const region of capabilities.regions) {
       assert.notEqual(indexOfRegion(region.id), -1, `${layout} 声明的区域 ${region.id} 必须在装配里打上同名 data-region`);
     }
-    const inline = capabilities.regions.filter((region) => SHELL_REGION_ROLE_PLACEMENT[region.role as keyof typeof SHELL_REGION_ROLE_PLACEMENT].layer === 'inline');
-    const ascending = inline.map((region) => indexOfRegion(region.id));
-    assert.deepEqual(ascending, [...ascending].sort((a, b) => a - b), `${layout} 常驻区在装配里的顺序应与声明顺序一致`);
+    // 只核对「声明过的区都在装配里、且不重复」；承载位与抽屉在各自实现里本地编排，
+    // 声明顺序只是清单顺序，不是排版指令——外壳只说有哪些区，怎么摆由布局算法管。
+    const ids = capabilities.regions.map((region) => region.id);
+    assert.equal(new Set(ids).size, ids.length, `${layout} 声明的区 id 不重复`);
   }
 });
 

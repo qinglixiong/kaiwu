@@ -4,7 +4,7 @@
  * 这是唯一知道"声明字段叫什么"的地方——字段改名、语义细化、新增一套外壳，只改这里的映射；
  * 区块（blocks.ts）只认事实位，页面（assets 模块）只认"资产类型 → 区块清单"，都不认声明字段名。
  */
-import { SHELL_REGION_ROLE_PLACEMENT, SHELL_SLOT_DEFINITIONS, type ShellRegionRole } from '../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
 import type { AssetProjection, BrandProjection, ComponentProjection, ContractProjection, ShellProjection, SlotProjection, ThemeProjection } from '../model/projection.ts';
 import { phrase } from '../model/glossary.ts';
 import { linksHref, routePath, type RouteLinks } from '../../links.ts';
@@ -71,17 +71,14 @@ function sketchRegionsFor(
     }
   }
   return shell.regions.map((region) => {
-    const placement = SHELL_REGION_ROLE_PLACEMENT[region.role as ShellRegionRole];
     const items = [...(occupants.get(region.id) ?? [])].sort((a, b) => (a.order - b.order) || (a.seq - b.seq));
     return {
       id: region.id,
       label: region.label,
-      role: region.role,
-      layer: placement.layer,
-      ...(placement.axis === undefined ? {} : { axis: placement.axis }),
-      edge: placement.edge,
+      axis: (region.axis === 'column' ? 'column' : 'row') as 'column' | 'row',
+      edge: (region.sticky ?? (region.axis === 'column' ? 'left' : 'none')) as 'top' | 'bottom' | 'left' | 'none',
       occupants: items.map((item) => ({ label: item.label, focus: item.focus })),
-      present: placement.layer === 'inline' || items.length > 0,
+      present: true,
     };
   });
 }
@@ -292,12 +289,8 @@ function shellUsage(projection: AssetProjection, shell: ShellProjection): UsageF
 
 /** 区域划分的一句话：先列参与主排列的区域，再列叠在上面的区域。 */
 function shellRegionCaption(shell: ShellProjection): string {
-  const layerOf = (region: ShellProjection['regions'][number]): 'inline' | 'floating' => SHELL_REGION_ROLE_PLACEMENT[region.role as ShellRegionRole].layer;
-  const inline = shell.regions.filter((region) => layerOf(region) === 'inline').map((region) => region.label);
-  const floating = shell.regions.filter((region) => layerOf(region) === 'floating').map((region) => region.label);
-  const parts = [`区域划分：${inline.join(' · ')}`];
-  if (floating.length > 0) parts.push(`叠在上面的：${floating.join(' · ')}`);
-  return parts.join('；');
+  const labels = shell.regions.map((region) => region.label);
+  return labels.length === 0 ? '区域划分：—' : `区域划分：${labels.join(' · ')}`;
 }
 
 export function shellFacts(projection: AssetProjection, shell: ShellProjection): ShellFacts {
@@ -342,7 +335,7 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
       rows: [
         { label: '版本', value: code(shell.version) },
         { label: '物理区域', value: shell.regions.length > 0
-          ? lines(...shell.regions.map((region) => parts(region.label, '（', code(region.id), ' / ', phrase('role', region.role), '）')))
+          ? lines(...shell.regions.map((region) => parts(region.label, '（', code(region.id), ' / ', phrase('axis', region.axis), '）')))
           : '—' },
         { label: '导航承载能力', value: shell.navigation.presentation ? phrase('presentation', shell.navigation.presentation) : '未声明' },
       ],

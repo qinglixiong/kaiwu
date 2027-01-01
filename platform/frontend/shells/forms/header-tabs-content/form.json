@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/3",
+    "schema": "kaiwu.shell-slots/4",
     "layout": "header-tabs-content",
     "version": "0.1.0",
     "title": "顶栏 + 页签 + 内容",
@@ -10,26 +10,26 @@
       {
         "id": "header",
         "label": "顶栏带",
-        "role": "header",
         "description": "横向顶带，承载品牌、账号、动作与全局入口",
         "scroll": "page",
-        "sticky": true,
-        "safeArea": true
+        "sticky": "top",
+        "safeArea": true,
+        "axis": "row"
       },
       {
         "id": "tabs",
         "label": "页签带",
-        "role": "tabs",
         "description": "横向页签带，承载多视图并行",
         "scroll": "page",
-        "sticky": true
+        "sticky": "top",
+        "axis": "row"
       },
       {
         "id": "content",
         "label": "主内容区",
-        "role": "content",
         "description": "主内容区，业务页面唯一落点",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "row"
       }
     ],
     "slots": {

@@ -84,16 +84,13 @@ export type ShellCapabilityState = 'provided' | 'degraded' | 'unsupported';
 export declare const SHELL_BREAKPOINTS: readonly ['desktop', 'tablet', 'mobile'];
 export type ShellBreakpoint = 'desktop' | 'tablet' | 'mobile';
 
-export declare const SHELL_REGION_ROLES: readonly ['side', 'header', 'tabs', 'content', 'footer', 'overlay', 'drawer', 'custom'];
-export type ShellRegionRole = 'side' | 'header' | 'tabs' | 'content' | 'footer' | 'overlay' | 'drawer' | 'custom';
+export declare const SHELL_REGION_AXES: readonly ['row', 'column'];
+/** 区的物理走向：row 是横带、column 是竖条。外壳不说自己是侧栏还是顶栏，只说自己什么形状。 */
+export type ShellRegionAxis = 'row' | 'column';
 
-export interface ShellRegionRolePlacement {
-  layer: 'inline' | 'floating';
-  axis?: 'column' | 'row';
-  edge: 'start' | 'end';
-}
-
-export declare const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, ShellRegionRolePlacement>>;
+export declare const SHELL_REGION_STICKY_EDGES: readonly ['top', 'bottom'];
+/** 整页滚时钉上沿还是下沿；不声明就随内容滚走。 */
+export type ShellRegionStickyEdge = 'top' | 'bottom';
 
 export declare const SHELL_ADAPTER_KINDS: readonly ['native', 'web-component', 'iframe'];
 export type ShellAdapterKind = 'native' | 'web-component' | 'iframe';
@@ -101,7 +98,11 @@ export type ShellAdapterKind = 'native' | 'web-component' | 'iframe';
 export interface ShellRegionDefinition {
   id: string;
   label: string;
-  role: ShellRegionRole;
+  /** 区只声明物理事实：走向、谁滚、钉哪条边、让不让安全区。不声明「这是侧栏」。 */
+  axis: ShellRegionAxis;
+  scroll?: ShellRegionScroll;
+  sticky?: ShellRegionStickyEdge;
+  safeArea?: boolean;
   description?: string;
 }
 export declare const SHELL_SLOT_ANCHOR_ATTRIBUTE: 'data-kw-slot';

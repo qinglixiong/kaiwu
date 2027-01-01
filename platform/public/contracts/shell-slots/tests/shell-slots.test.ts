@@ -81,13 +81,13 @@ function validLayout(): ShellLayoutDeclaration {
     layouts: ['standard'],
     defaultLayout: 'standard',
     regions: [
-      { id: 'side', label: '侧边分区', role: 'side' },
-      { id: 'header', label: '顶栏带', role: 'header' },
-      { id: 'tabstrip', label: '标签带', role: 'tabs' },
-      { id: 'content', label: '内容区', role: 'content' },
-      { id: 'bottom', label: '底栏带', role: 'footer' },
-      { id: 'overlay', label: '浮层区', role: 'overlay' },
-      { id: 'drawer', label: '抽屉区', role: 'drawer' },
+      { id: 'side', label: '侧边分区', axis: 'column' },
+      { id: 'header', label: '顶栏带', axis: 'row', sticky: 'top' },
+      { id: 'tabstrip', label: '标签带', axis: 'row', sticky: 'top' },
+      { id: 'content', label: '内容区', axis: 'row', scroll: 'region' },
+      { id: 'bottom', label: '底栏带', axis: 'row', sticky: 'bottom' },
+      { id: 'overlay', label: '浮层区', axis: 'row' },
+      { id: 'drawer', label: '抽屉区', axis: 'column' },
     ],
     slots: withAnchors(slotCapabilities()) as unknown as ShellLayoutDeclaration['slots'],
     features: featureCapabilities() as unknown as ShellLayoutDeclaration['features'],
@@ -101,9 +101,9 @@ function topnavLayout(): ShellLayoutDeclaration {
     layout: 'topnav',
     title: '顶栏 + 内容区布局',
     regions: [
-      { id: 'header', label: '顶栏带', role: 'header' },
-      { id: 'content', label: '内容区', role: 'content' },
-      { id: 'overlay', label: '浮层区', role: 'overlay' },
+      { id: 'header', label: '顶栏带', axis: 'row', sticky: 'top' },
+      { id: 'content', label: '内容区', axis: 'row', scroll: 'region' },
+      { id: 'overlay', label: '浮层区', axis: 'row' },
     ],
     slots: withAnchors({
       ...base.slots,
@@ -240,7 +240,7 @@ describe('layout 声明校验', () => {
     (baseline.slots as Record<string, unknown>).main = { state: 'unsupported' };
     const baselineResult = validateShellLayout(baseline);
     assert.equal(baselineResult.ok, false);
-    assert.ok(baselineResult.errors.some((error) => error.includes('平台底线槽位未解析到 provided 目标')));
+    assert.ok(baselineResult.errors.some((error) => error.includes('平台底线槽位未解析到 provided 目标') || error.includes('slots.main 必须是 provided')));
 
     const baselineFeature = structuredClone(validLayout());
     (baselineFeature.features as Record<string, { state: string }>)['settings-center'] = { state: 'unsupported' };
@@ -356,31 +356,47 @@ describe('切布局预检', () => {
   });
 });
 
-describe('槽位形态由「角色 + 方向 + 尺寸」判定', () => {
+describe('槽位形态由「方向 + 尺寸」判定', () => {
   it('侧栏宽度决定导航形态：宽高是布局算法给的，不是视口', () => {
-    assert.equal(presentationFor('primary-nav', 'side', 'column', { width: 232, height: 800 }).presentation, 'nav-tree', '232px 是标准侧栏实宽，放得下完整树');
-    assert.equal(presentationFor('primary-nav', 'side', 'column', { width: 200, height: 800 }).presentation, 'nav-tree');
-    assert.equal(presentationFor('primary-nav', 'side', 'column', { width: 144, height: 800 }).presentation, 'nav-rail', '144px 放不下完整树，落成图标轨');
-    const tiny = presentationFor('primary-nav', 'side', 'column', { width: 40, height: 800 });
+    assert.equal(presentationFor('primary-nav', 'column', { width: 232, height: 800 }).presentation, 'nav-tree', '232px 是标准侧栏实宽，放得下完整树');
+    assert.equal(presentationFor('primary-nav', 'column', { width: 200, height: 800 }).presentation, 'nav-tree');
+    assert.equal(presentationFor('primary-nav', 'column', { width: 144, height: 800 }).presentation, 'nav-rail', '144px 放不下完整树，落成图标轨');
+    const tiny = presentationFor('primary-nav', 'column', { width: 40, height: 800 });
     assert.equal(tiny.presentation, 'nav-entry', '连图标轨都不够时收成入口，不静默消失');
     assert.equal(tiny.mount, 'trigger');
   });
 
-  it('方向不对的形态不参与竞争：横带上的导航不会挑到竖树', () => {
-    assert.equal(presentationFor('primary-nav', 'header', 'row', { width: 1440, height: 48 }).presentation, 'nav-bar');
-    assert.equal(presentationFor('primary-nav', 'footer', 'row', { width: 1440, height: 56 }).presentation, 'nav-bar-icons');
+  it('方向不对的形态不参与竞争：横带上的导航不会挑到竖树，宽不够才落图标行', () => {
+    assert.equal(presentationFor('primary-nav', 'row', { width: 1440, height: 48 }).presentation, 'nav-bar');
+    assert.equal(presentationFor('primary-nav', 'row', { width: 320, height: 56 }).presentation, 'nav-bar-icons', '320px 放不下横排文字导航');
   });
 
   it('高不够时改由承载位承载，而不是把内容硬塞进去', () => {
-    const tall = presentationFor('primary-nav', 'header', 'row', { width: 1440, height: 48 });
+    const tall = presentationFor('primary-nav', 'row', { width: 1440, height: 48 });
     assert.equal(tall.presentation, 'nav-bar');
     assert.equal(tall.mount, 'inline');
-    const short = presentationFor('primary-nav', 'header', 'row', { width: 1440, height: 24 });
+    const short = presentationFor('primary-nav', 'row', { width: 1440, height: 24 });
     assert.equal(short.presentation, 'nav-entry', '24px 高的带放不下 32px 的横排导航');
     assert.equal(short.mount, 'trigger');
   });
 
-  it('角色进不去的区直接抛错，不静默换个样子塞进去', () => {
-    assert.throws(() => presentationFor('brand', 'footer', 'row', { width: 1200, height: 56 }), /没有任何适配形态/);
+  it('主内容区是平台的硬约束：必须 provided、跨断点同一个区、自己滚且不钉边', () => {
+    const missing = structuredClone(validLayout());
+    (missing.slots as Record<string, unknown>).main = { state: 'unsupported' };
+    assert.ok(validateShellLayout(missing).errors.some((error) => error.includes('slots.main 必须是 provided')));
+
+    const splitting = structuredClone(validLayout());
+    (splitting.slots.main as unknown as { binding: Record<string, unknown> }).binding = {
+      default: { region: 'content' },
+      mobile: { region: 'side' },
+    };
+    assert.ok(
+      validateShellLayout(splitting).errors.some((error) => error.includes('主内容区跨断点必须是同一个')),
+      '应用只认一个 main 位置，换断点漂到别的区就等于应用要跟着改',
+    );
+
+    const scrolling = structuredClone(validLayout());
+    (scrolling.regions as unknown as Array<Record<string, unknown>>).find((region) => region.id === 'content')!.scroll = 'page';
+    assert.ok(validateShellLayout(scrolling).errors.some((error) => error.includes('必须声明 scroll=region')));
   });
 });

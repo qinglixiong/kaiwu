@@ -123,9 +123,9 @@ function distributionBlock(facts: AssetFacts): React.ReactNode {
 
 function sketch(placement: PlacementFact, step: PlacementStep): React.ReactElement {
   const regions = step.regions.filter((region) => region.present);
-  const columns = regions.filter((region) => region.layer === 'inline' && region.axis === 'column');
-  const rows = regions.filter((region) => region.layer === 'inline' && region.axis !== 'column');
-  const floating = regions.filter((region) => region.layer === 'floating');
+  // 区只按走向分成竖条与横带两类；浮层是承载位，不占区。
+  const columns = regions.filter((region) => region.axis === 'column');
+  const rows = regions.filter((region) => region.axis !== 'column');
   const chips = (region: SketchRegion): React.ReactNode => region.occupants.length === 0
     ? null
     : h('span', { className: 'aw-sketch-slots' }, region.occupants.map((occupant, index) => h('span', {
@@ -134,20 +134,13 @@ function sketch(placement: PlacementFact, step: PlacementStep): React.ReactEleme
   const box = (region: SketchRegion): React.ReactElement => {
     const hit = region.id === step.regionId;
     return h('span', {
-      key: region.id, className: `aw-sketch-region is-${region.role}${hit ? ' is-hit' : ''}`, 'data-region': region.id,
-    }, h('span', { className: 'aw-sketch-name' }, region.label), chips(region));
-  };
-  const floatBox = (region: SketchRegion): React.ReactElement => {
-    const hit = region.id === step.regionId;
-    return h('span', {
-      key: region.id, className: `aw-sketch-float is-${region.role} is-${region.edge}${hit ? ' is-hit' : ''}`, 'data-region': region.id,
+      key: region.id, className: `aw-sketch-region is-${region.axis} is-${region.edge}${hit ? ' is-hit' : ''}`, 'data-region': region.id,
     }, h('span', { className: 'aw-sketch-name' }, region.label), chips(region));
   };
   return h('figure', { className: 'aw-sketch', 'data-sketch': placement.carrierId },
     h('div', { className: `aw-sketches${columns.length > 0 ? ' has-column' : ''}` },
       columns.length > 0 ? h('div', { className: 'aw-sketch-column' }, columns.map(box)) : null,
-      h('div', { className: 'aw-sketch-flow' }, rows.map(box)),
-      floating.map(floatBox)),
+      h('div', { className: 'aw-sketch-flow' }, rows.map(box))),
     h('figcaption', { className: 'aw-sketch-cap' }, step.caption ?? step.breakpointLabel));
 }
 

@@ -18,7 +18,8 @@ export interface ShellProjection {
   form: boolean;
   /** 这条形态由哪个外壳包实现。 */
   implementation: string;
-  regions: Array<{ id: string; label: string; role: string; description: string }>;
+  /** 区只报物理事实：走向（row 横带 / column 竖条）与钉在哪一边，没有「这是侧栏」这类标签。 */
+  regions: Array<{ id: string; label: string; axis: string; sticky?: string; description: string }>;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
@@ -122,7 +123,8 @@ function projectShell(
   implementation: string, form: boolean, nav: JsonRecord | undefined,
 ): ShellProjection {
   const regions = Array.isArray(decl.regions) ? decl.regions.filter(isRecord).map((region) => ({
-    id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
+    id: str(region.id), label: str(region.label, str(region.id)), axis: str(region.axis),
+    ...(typeof region.sticky === 'string' ? { sticky: region.sticky } : {}), description: str(region.description),
   })) : [];
   const slotsRaw = isRecord(decl.slots) ? decl.slots : {};
   const slots: ShellProjection['slots'] = Object.entries(slotsRaw).map(([slot, value]) => {
