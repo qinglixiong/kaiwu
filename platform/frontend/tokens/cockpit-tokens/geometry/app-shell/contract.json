@@ -70,7 +70,7 @@
       "layer": "components",
       "group": "rail",
       "token": "rail-width",
-      "value": 240
+      "value": 232
     },
     {
       "layer": "components",
@@ -82,7 +82,7 @@
       "layer": "components",
       "group": "rail",
       "token": "rail-flyout-width",
-      "value": 240
+      "value": 232
     },
     {
       "layer": "components",
