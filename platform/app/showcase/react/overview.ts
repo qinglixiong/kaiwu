@@ -86,7 +86,7 @@ function presentationLabel(value: string): string {
   return PRESENTATION_LABELS[value] ?? value;
 }
 
-function desktopBindingOf(entry: { bindings: readonly { breakpoint: string; region: string; presentation: string }[] }) {
+function desktopBindingOf(entry: { bindings: readonly { breakpoint: string; region: string; presentation?: string }[] }) {
   return entry.bindings.find((binding) => binding.breakpoint === 'desktop') ?? entry.bindings[0];
 }
 
@@ -122,7 +122,10 @@ export function renderSlotCoverageMatrix(projection: AssetProjection, catalogHre
         : binding === undefined
           // 底线槽位不承载才是缺陷；可选增强不承载是形态自己的取舍，两者不能用同一句话。
           ? BASELINE_SLOT_IDS.has(slot.id) ? '底线槽位缺位' : '可选增强，不承载'
-          : `${regionLabel} · ${presentationLabel(binding.presentation)}`;
+          : binding.presentation === undefined
+            // 形态不进声明：这里只说落在哪个区，真实长相以旁边那套实时预览为准。
+            ? regionLabel
+            : `${regionLabel} · ${presentationLabel(binding.presentation)}`;
       return h('td', { key: shell.id },
         h('span', { className: `aw-ov-cell is-${tone}`, title: note },
           h('i', { 'aria-hidden': 'true' }), label),
@@ -258,7 +261,7 @@ function placementsOf(projection: AssetProjection, shell: ShellProjection, endId
       tone: toneOf(entry.state),
       regionId,
       regionLabel: regionId ? (regionLabels.get(regionId) ?? regionId) : '',
-      presentationLabel: binding ? phrase('presentation', binding.presentation) : '',
+      presentationLabel: binding && binding.presentation !== undefined ? phrase('presentation', binding.presentation) : '',
       ...(binding?.order === undefined ? {} : { order: binding.order }),
       ...(anchor === undefined ? {} : { anchor }),
       degradedToLabel,

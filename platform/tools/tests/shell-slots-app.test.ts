@@ -25,16 +25,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
 const FRONTEND = path.join(REPO_ROOT, 'platform/frontend');
 
-test('Console 资产声明为 kaiwu.shell-slots/2 并通过契约校验，语义槽位绑定到真实物理区域', () => {
+test('Console 资产声明为 kaiwu.shell-slots/3 并通过契约校验，语义槽位绑定到真实物理区域', () => {
   const loaded = loadShellLayout('console', FRONTEND);
   assert.deepEqual(loaded.errors, []);
   const layout = loaded.layout!;
   assert.equal(layout.schema, SHELL_SLOTS_SCHEMA_ID);
   assert.equal(layout.layout, 'console');
   assert.deepEqual(layout.regions.map((region) => region.id), ['side', 'header', 'tabstrip', 'content', 'bottom', 'overlay', 'drawer']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 30, anchor: 'primary-nav' });
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 30 });
-  assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', presentation: 'action-band', order: 50, anchor: 'topbar' });
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', order: 30, anchor: 'primary-nav' });
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', order: 30 });
+  assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', order: 50, anchor: 'topbar' });
   assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'desktop'), true);
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'drawer', 'mobile'), true);
@@ -69,15 +69,15 @@ test('平台 Profile 对当前 Console 布局预检通过，并保留真实降�
   assert.equal(assertShellReady(profile, FRONTEND).layout, 'console');
 });
 
-test('topnav 布局资产已注册为 kaiwu.shell-slots/2，同一份平台 Profile 对 Console 与顶栏布局均预检通过', () => {
+test('topnav 布局资产已注册为 kaiwu.shell-slots/3，同一份平台 Profile 对 Console 与顶栏布局均预检通过', () => {
   const loaded = loadShellLayout('topnav', FRONTEND);
   assert.deepEqual(loaded.errors, []);
   const layout = loaded.layout!;
   assert.equal(layout.schema, SHELL_SLOTS_SCHEMA_ID);
   assert.equal(layout.layout, 'topnav');
   assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'content', 'overlay', 'drawer']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 30, anchor: 'primary-nav' });
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 30 });
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', order: 30, anchor: 'primary-nav' });
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'drawer', order: 30 });
   assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'header', 'desktop'), true);
   assert.deepEqual(regionSlots(layout, 'header', 'desktop').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'topbar', 'search', 'help', 'settings', 'user-menu']);

@@ -1,0 +1,27 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "standard",
+  "title": "标准",
+  "grid": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 232
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  }
+}

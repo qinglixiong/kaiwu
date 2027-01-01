@@ -103,28 +103,27 @@ function placementSteps(
   slotId: string,
 ): PlacementStep[] {
   const bindings = layout.resolvedBindings ?? layout.bindings;
-  const groups = new Map<string, { region: string; presentation: string; order?: number; breakpoints: string[] }>();
+  // 形态不进声明：同一组只看「落在哪个区、第几位」，形态由运行时按区宽高定。
+  const groups = new Map<string, { region: string; order?: number; breakpoints: string[] }>();
   for (const binding of bindings) {
-    const key = `${binding.region}|${binding.presentation}|${binding.order ?? ''}`;
-    const group = groups.get(key) ?? { region: binding.region, presentation: binding.presentation, ...(binding.order === undefined ? {} : { order: binding.order }), breakpoints: [] };
+    const key = `${binding.region}|${binding.order ?? ''}`;
+    const group = groups.get(key) ?? { region: binding.region, ...(binding.order === undefined ? {} : { order: binding.order }), breakpoints: [] };
     group.breakpoints.push(binding.breakpoint);
     groups.set(key, group);
   }
   const steps: PlacementStep[] = [];
   for (const group of groups.values()) {
     const regionLabel = regionLabelOf(shell, group.region);
-    const presentationLabel = phrase('presentation', group.presentation);
     const rank = orderRank(shell, group.region, group.order, layout.degradedTo ?? '');
-    const line = `${breakpointLabel(group.breakpoints)}：在「${regionLabel}」呈现为${presentationLabel}${rank}`;
+    const line = `${breakpointLabel(group.breakpoints)}：落在「${regionLabel}」${rank}`;
     steps.push({
       breakpoints: [...group.breakpoints].sort(),
       breakpointLabel: breakpointLabel(group.breakpoints),
       regionId: group.region,
       regionLabel,
-      presentationLabel,
       ...(group.order === undefined ? {} : { order: group.order }),
       humanLine: line,
-      caption: `${breakpointLabel(group.breakpoints)} · ${regionLabel} / ${presentationLabel}${rank}`,
+      caption: `${breakpointLabel(group.breakpoints)} · ${regionLabel}${rank}`,
       regions: sketchRegionsFor(shell, group.breakpoints, slotId),
       ...(layout.degradedTo === undefined ? {} : { carrierNote: `由「${slotLabelOf(layout.degradedTo)}」这个位置承载` }),
     });
@@ -312,7 +311,6 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
       breakpointLabel: '区域布局',
       regionId: '',
       regionLabel: '',
-      presentationLabel: '',
       humanLine: '',
       caption: shellRegionCaption(shell),
       regions: sketchRegionsFor(shell, []),

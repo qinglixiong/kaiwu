@@ -1,12 +1,25 @@
 /**
- * 分区外壳模型：把「布局声明 + 断点」变成一份可直接渲染的格子清单。
+ * 分区外壳模型：把「外壳 + 选定的布局算法 + 断点」变成一份可直接渲染的格子清单。
  *
- * 纯数据、不碰 DOM、不读全局，React / Vue 绑定都从这里取同一份模型，
- * 所以切换布局只换 layoutId，业务页面与绑定代码都不改。
+ * 纯数据、不碰 DOM、不读全局，React / Vue 绑定都从这里取同一份模型。
+ * 切换算法只换 algorithmId，切换外壳只换 layout，业务页面与绑定代码都不改。
  */
 
-import { SHELL_SLOT_PRECEDENCE, collapsePresentationFor, slotSectionOf, type ShellBreakpoint, type ShellSlotId, type ShellSlotSection } from '../../../../../public/contracts/shell-slots/src/index.ts';
-import type { PartitionGrid, PartitionLayout, PartitionRegionSpec } from './declaration.ts';
+import {
+  SHELL_REGION_ROLE_PLACEMENT,
+  SHELL_SLOT_PRECEDENCE,
+  presentationFor,
+  slotSectionOf,
+  type ShellBreakpoint,
+  type ShellPresentationAxis,
+  type ShellSlotId,
+  type ShellSlotMountMode,
+  type ShellSlotSection,
+  type ShellSurface,
+} from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
+import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
+import { algorithmOfLayout } from './declaration.ts';
 import { bindingsFor, declarationFor } from './binding-rules.ts';
 import { densityAt, regionCss, regionCssClass, regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 
@@ -14,6 +27,10 @@ export interface PartitionSlotEntry {
   readonly id: string;
   readonly presentation: string;
   readonly order: number;
+  /** 按哪种方式挂载：就地展开 / 收成入口走承载位 / 让位。 */
+  readonly mount: ShellSlotMountMode;
+  /** mount 为 trigger 时用的承载位。 */
+  readonly surface?: ShellSurface;
   /** 区内段位：区首 / 主体 / 区尾，由契约的段位表决定，不由形状自己摆。 */
   readonly section: ShellSlotSection;
 }
@@ -22,7 +39,8 @@ export interface PartitionCell {
   readonly regionId: string;
   readonly label: string;
   readonly role: PartitionRegionSpec['role'];
-  readonly density: PartitionRegionSpec['density'];
+  /** 由区实际宽度派生的密度档，不是声明出来的。 */
+  readonly density: string;
   readonly className: string;
   /** 区内联样式：滚动归属、粘附、安全区。与几何同源，不另写一份 CSS。 */
   readonly regionCss: string;
@@ -31,44 +49,71 @@ export interface PartitionCell {
 
 export interface PartitionShellModel {
   readonly layoutId: string;
+  readonly algorithmId: string;
   readonly title: string;
   readonly breakpoint: ShellBreakpoint;
   readonly style: string;
   readonly cells: readonly PartitionCell[];
-  /** 窄屏被摘出 grid、改由抽屉承载的区域。 */
+  /** 窄屏被摘出栅格、改由承载位承接的区域。 */
   readonly drawers: readonly PartitionCell[];
   /** 浮层槽位：不占格子，覆盖在内容之上。 */
   readonly floating: readonly PartitionSlotEntry[];
 }
 
+/** 区方向取自角色排布语义：竖条只接受 column、横带只接受 row、浮层不限方向。 */
+function regionAxisOf(role: PartitionRegionSpec['role']): ShellPresentationAxis | undefined {
+  const axis = SHELL_REGION_ROLE_PLACEMENT[role].axis;
+  return axis === undefined ? undefined : axis;
+}
+
+function resolveSlotEntry(
+  slot: string,
+  region: PartitionRegionSpec,
+  budget: { readonly width: number; readonly height: number },
+  floating = false,
+): PartitionSlotEntry {
+  if (floating) {
+    // 浮层是承载位、不是容器：它借某个区的坐标系，但整块覆盖、不参与那个区的排版，
+    // 所以不走进「按区宽高挑形态」的判定——它只有一种长相，也不会因为区变窄而换形。
+    return {
+      id: slot,
+      presentation: 'floating-layer',
+      order: SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0,
+      mount: 'yield',
+      section: slotSectionOf(slot, region.role),
+    };
+  }
+  const resolution = presentationFor(slot as ShellSlotId, region.role, regionAxisOf(region.role), budget);
+  return {
+    id: slot,
+    presentation: resolution.presentation,
+    order: SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0,
+    mount: resolution.mount,
+    ...(resolution.surface === undefined ? {} : { surface: resolution.surface }),
+    section: slotSectionOf(slot, region.role),
+  };
+}
+
 function cellOf(
   layout: PartitionLayout,
-  grid: PartitionGrid,
+  algorithm: ShellLayoutAlgorithm,
   region: PartitionRegionSpec,
   breakpoint: ShellBreakpoint,
-  byRegion: ReadonlyMap<string, readonly PartitionSlotEntry[]>,
+  byRegion: ReadonlyMap<string, readonly { id: string; order: number }[]>,
 ): PartitionCell {
-  const density = densityAt(layout, region.id, breakpoint) as PartitionRegionSpec['density'];
-  // 可用空间取自轨道声明，不再拿密度档当宽度：fixed 轨道是精确像素（侧栏 232 就是 232），
-  // flex 轨道按该断点的基准视口求出实际分配。密度档只是「这个区该多紧」的样式事实。
-  // 声明给首选形态，区放不下就沿收拢链逐档收拢；切布局与切断点都走这一条，不各写一套。
-  const budget = regionTrackBudget(grid, region.id, breakpoint);
+  // 区的可用空间取自算法的轨道：fixed 轨道是精确像素（侧栏 232 就是 232），
+  // flex 轨道按该断点的基准视口求出实际分配。密度与形态都由这个宽度派生。
+  const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
   const slots = [...(byRegion.get(region.id) ?? [])]
-    .map((slot) => ({
-      ...slot,
-      presentation: collapsePresentationFor(slot.id as ShellSlotId, [region.id, region.role], budget, slot.presentation),
-      section: slotSectionOf(slot.id, region.role),
-    }))
+    .map((slot) => ({ ...resolveSlotEntry(slot.id, region, budget), order: slot.order }))
     .sort((left, right) => left.order - right.order);
   return {
     regionId: region.id,
     label: region.label,
     role: region.role,
-    // 密度按断点算：折叠档命中就换成更紧的一档，槽位内容据此退化（导航成图标条）。
-    density,
+    density: densityAt(layout, algorithm, region.id, breakpoint),
     className: regionCssClass(region.id),
-    // 区自己的滚动 / 粘附 / 安全区：写在该区元素上，不新增全局 CSS 分支。
-    regionCss: regionCss(region, breakpoint),
+    regionCss: regionCss(region, densityAt(layout, algorithm, region.id, breakpoint), breakpoint),
     slots,
   };
 }
@@ -76,37 +121,37 @@ function cellOf(
 export function createPartitionModel(
   layout: PartitionLayout,
   breakpoint: ShellBreakpoint = 'desktop',
+  algorithmId: string = layout.defaultLayout,
 ): PartitionShellModel {
-  const resolved = resolvePartitionGrid(layout, breakpoint);
+  const algorithm = algorithmOfLayout(layout, algorithmId);
+  const resolved = resolvePartitionGrid(layout, algorithm, breakpoint);
   const capabilities = bindingsFor(layout);
-  const byRegion = new Map<string, PartitionSlotEntry[]>();
+  const regionById = new Map(layout.regions.map((region) => [region.id, region]));
+  const byRegion = new Map<string, { id: string; order: number }[]>();
   const floating: PartitionSlotEntry[] = [];
   for (const [id, capability] of Object.entries(capabilities)) {
     const placement = capability.binding?.default;
     if (!placement) continue;
-    const entry: PartitionSlotEntry = {
-      id,
-      presentation: placement.presentation,
-      // 段位在入区时先按主体占位，`cellOf` 拿到区域角色后统一重算。
-      section: 'body',
-      // 区内次序不在形态声明里各写一遍：没写就用契约的统一次序兜底。
-      order: placement.order ?? SHELL_SLOT_PRECEDENCE[id as ShellSlotId] ?? 0,
-    };
-    if (placement.presentation === 'floating-layer') {
-      floating.push(entry);
+    const region = regionById.get(placement.region);
+    if (region === undefined) continue;
+    // 浮层不占格子：槽位自己声明了浮层锚点，就整块覆盖在它借坐标系的区之上。
+    // 判定看槽位的锚点而不是区角色——外壳里根本没有「浮层区」，浮层本来就不进栅格。
+    if (placement.anchor === 'overlay') {
+      floating.push(resolveSlotEntry(id, region, { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER }, true));
       continue;
     }
+    const order = placement.order ?? SHELL_SLOT_PRECEDENCE[id as ShellSlotId] ?? 0;
     const bucket = byRegion.get(placement.region) ?? [];
-    bucket.push(entry);
+    bucket.push({ id, order });
     byRegion.set(placement.region, bucket);
   }
-  const regionById = new Map(layout.regions.map((region) => [region.id, region]));
   const pick = (id: string): PartitionCell | undefined => {
     const region = regionById.get(id);
-    return region ? cellOf(layout, resolved, region, breakpoint, byRegion) : undefined;
+    return region ? cellOf(layout, algorithm, region, breakpoint, byRegion) : undefined;
   };
   return {
     layoutId: layout.id,
+    algorithmId: algorithm.id,
     title: layout.title,
     breakpoint,
     style: resolved.style,
@@ -116,7 +161,7 @@ export function createPartitionModel(
   };
 }
 
-/** 供外壳契约校验用的完整声明（`kaiwu.shell-slots/2`）。 */
+/** 供外壳契约校验用的完整声明（`kaiwu.shell-slots/3`）。 */
 export function shellDeclarationOf(layout: PartitionLayout, version = '0.1.0') {
   return declarationFor(layout, version);
 }

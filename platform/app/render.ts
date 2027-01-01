@@ -8,7 +8,7 @@ import { PAGE_LAYOUT_IDS, layoutTracks } from '../public/contracts/page-layout/s
 import { pageLayoutById } from './page-layouts.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
-import { assertShellReady, loadNavigationCapabilities, loadShellLayout, regionSlots } from './shell.ts';
+import { assertShellReady, loadNavigationCapabilities, loadShellLayout, readShellAlgorithms, regionSlots } from './shell.ts';
 import { appHref } from './links.ts';
 import { preflightNavigation, type NavigationResolution, type NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 import { RENDER_MODES } from './render-modes/index.ts';
@@ -644,7 +644,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const layoutId = options.layoutId ?? 'console';
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
   const layoutSource = loadShellLayout(layoutId, frontendDir).source;
-  const binding = renderer.layout(layoutId, layoutSource ?? { declaration: shellLayout, record: { declaration: shellLayout } });
+  const binding = renderer.layout(layoutId, layoutSource ?? { declaration: shellLayout, record: { declaration: shellLayout }, algorithms: readShellAlgorithms(layoutId, frontendDir) });
   binding.assertPrimaryNavPlacement?.({
     side: regionSlots(shellLayout, 'side', 'desktop'),
     header: regionSlots(shellLayout, 'header', 'desktop'),

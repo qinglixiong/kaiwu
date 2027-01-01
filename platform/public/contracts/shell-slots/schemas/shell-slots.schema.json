@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kaiwu.dev/schemas/shell-slots.schema.json",
-  "title": "kaiwu.shell-slots/2",
-  "description": "布局资产的标准语义槽位声明：固定 12 个跨项目语义槽位 + 固定壳能力目录；布局声明物理区域、槽位 → 区域的断点绑定与呈现形态；页面和业务模块只声明需要哪些语义槽位。",
+  "title": "kaiwu.shell-slots/3",
+  "description": "外壳资产的标准语义槽位声明：固定 16 个跨项目语义槽位 + 固定壳能力目录；外壳只声明物理区域、槽位落在哪个区、以及自己有哪些布局算法，呈现形态由区角色与算法给出的宽高在运行时定夺，不在这里写死。",
   "type": "object",
   "required": [
     "schema",
@@ -13,10 +13,15 @@
     "slots",
     "features"
   ],
+  "dependentRequired": {
+    "layouts": [
+      "defaultLayout"
+    ]
+  },
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "kaiwu.shell-slots/2"
+      "const": "kaiwu.shell-slots/3"
     },
     "layout": {
       "type": "string",
@@ -110,6 +115,30 @@
         "footer": { "$ref": "#/$defs/slotCapability" }
       }
     },
+    "layouts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "description": "这套外壳下并列的布局算法 id 清单；每套算法是一份独立文件（kaiwu.shell-layout/1），决定栅格、轨道、像素与动效。"
+    },
+    "defaultLayout": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "缺省选用的算法 id，必须在 layouts 里。"
+    },
+    "surfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "承载位声明：某个区在窄屏上不再占格子、改由承载面接住。承载位不是容器，不参与「页面有几个容器」的计数。",
+      "properties": {
+        "drawer": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "description": "窄屏时收进抽屉的区 id。"
+        }
+      }
+    },
     "features": {
       "type": "object",
       "additionalProperties": false,
@@ -147,8 +176,7 @@
     "placement": {
       "type": "object",
       "required": [
-        "region",
-        "presentation"
+        "region"
       ],
       "additionalProperties": false,
       "properties": {
@@ -156,11 +184,6 @@
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9-]*$",
           "description": "布局声明的物理区域 id，不是语义槽位名。"
-        },
-        "presentation": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9-]*$",
-          "description": "该区域承接此槽位的呈现形态（如 side-panel / menubar / drawer-list）。"
         },
         "order": {
           "type": "integer",

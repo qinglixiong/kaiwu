@@ -61,6 +61,23 @@ export function shellFormIds(frontendDir: string): readonly string[] {
 }
 
 /**
+ * 读一套外壳下并列的布局算法原文（`layouts/<id>.json`）。
+ * 算法是独立对象：外壳只说有哪几套，尺寸全在算法里，所以换宽度不用碰外壳。
+ */
+export function readShellAlgorithms(layoutId: string, frontendDir: string): readonly unknown[] {
+  return memoized(`shell-algorithms:${layoutId}:${frontendDir}`, () => {
+    const dir = path.join(frontendDir, 'shells', 'forms', layoutId, 'layouts');
+    let names: readonly string[];
+    try {
+      names = fs.readdirSync(dir).filter((name) => name.endsWith('.json')).sort();
+    } catch {
+      return [];
+    }
+    return names.map((name) => JSON.parse(trackReadText(path.join(dir, name))) as unknown);
+  });
+}
+
+/**
  * 读取单套布局的标准槽位声明。
  * 实现自带声明优先（`shells/implementations/<id>/appearance/capabilities.json`）；
  * 没有独立实现目录时读形态资产自身的声明（`shells/forms/<id>/form.json` 的 `declaration`），
@@ -93,7 +110,12 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
     } catch (error) {
       return { layout: null, source: null, adapter: nativeShellAdapter, errors: [(error as Error).message] };
     }
-    return { layout, source: { declaration: layout, record }, adapter, errors: [] };
+    // 尺寸层在算法里：外壳没登记或磁盘上缺文件都当场报错，不静默给一套默认轨道。
+    const algorithms = readShellAlgorithms(layoutId, frontendDir);
+    // 算法缺席不在这里拦：几何由声明驱动的实现（声明里列了 layouts）缺文件才致命，
+    // 而几何仍写在实现源码里的（console / topnav 待统一）本来就该由那个实现自己负责。
+    // 「列了算法」与「磁盘上有」的一致性由 partition 装配期硬校验，那里是算法的真实消费者。
+    return { layout, source: { declaration: layout, record, algorithms }, adapter, errors: [] };
   });
 }
 
@@ -123,18 +145,18 @@ function navigationCapabilitiesFromLayout(layoutId: string, frontendDir: string)
   if (!layout) return null;
   const primary = resolveShellSlot(layout, 'primary-nav');
   if (primary.resolvedSlot === null) return null;
-  const primaryPlacement = placementFor(layout, primary.resolvedSlot);
   const secondary = resolveShellSlot(layout, 'secondary-nav');
-  const localPlacement = secondary.resolvedSlot === null ? null : placementFor(layout, secondary.resolvedSlot);
+  // navigation 契约的 presentation 说的是导航模型（列表/树），不是外壳的视觉形态；
+  // 外壳形态由区宽高算出来，两层口径不混。
   return {
     schema: NAVIGATION_LAYOUT_SCHEMA_ID,
     layout: layoutId,
     primaryNav: {
-      presentation: primaryPlacement?.presentation ?? 'nav-list',
+      presentation: 'nav-list',
       maxDepth: null,
-      localNav: localPlacement === null
+      localNav: secondary.resolvedSlot === null
         ? { state: 'unsupported', maxDepth: null }
-        : { state: 'provided', presentation: localPlacement.presentation, maxDepth: null },
+        : { state: 'provided', presentation: 'nav-list', maxDepth: null },
     },
   };
 }

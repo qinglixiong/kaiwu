@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/2",
+    "schema": "kaiwu.shell-slots/3",
     "layout": "full-canvas",
     "version": "0.1.0",
     "title": "全画布",
@@ -21,7 +21,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "project-switcher",
             "anchor": "project-switcher"
           }
         }
@@ -66,7 +65,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "account-menu",
             "anchor": "user-menu"
           }
         }
@@ -76,7 +74,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "floating-layer",
             "anchor": "overlay"
           }
         }
@@ -86,7 +83,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "content-nav-button",
             "anchor": "primary-nav"
           }
         }
@@ -117,7 +113,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "page-header",
             "anchor": "page-header"
           }
         }
@@ -127,7 +122,6 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "main-content",
             "anchor": "main"
           }
         }
@@ -176,24 +170,10 @@
       "settings-center": {
         "state": "provided"
       }
-    }
-  },
-  "grid": {
-    "areas": [
-      "content"
+    },
+    "layouts": [
+      "standard"
     ],
-    "columns": [
-      {
-        "kind": "flex",
-        "weight": 1,
-        "min": 320
-      }
-    ],
-    "rows": [
-      {
-        "kind": "flex",
-        "weight": 1
-      }
-    ]
+    "defaultLayout": "standard"
   }
 }

@@ -5,7 +5,7 @@ import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/sr
 import { shellFormsDir } from '../../../frontend/shells/registry.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
-export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number; anchor?: string }
+export interface SlotBinding { breakpoint: string; region: string; /** 呈现形态是运行时由区角色与算法宽高定夺的，声明里没有这个字段。 */ presentation?: string; order?: number; anchor?: string }
 export interface SlotProjection {
   id: string; group: string; label: string; description: string; baseline: boolean;
   layouts: Array<{ layout: string; title: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
@@ -89,9 +89,10 @@ function bool(value: unknown): boolean { return value === true; }
 function bindingsOf(raw: unknown): SlotBinding[] {
   if (!isRecord(raw)) return [];
   return Object.entries(raw).flatMap(([breakpoint, value]) => {
-    if (!isRecord(value) || typeof value.region !== 'string' || typeof value.presentation !== 'string') return [];
+    if (!isRecord(value) || typeof value.region !== 'string') return [];
     return [{
-      breakpoint, region: value.region, presentation: value.presentation,
+      breakpoint, region: value.region,
+      ...(typeof value.presentation === 'string' ? { presentation: value.presentation } : {}),
       ...(typeof value.order === 'number' ? { order: value.order } : {}),
       ...(typeof value.anchor === 'string' ? { anchor: value.anchor } : {}),
     }];

@@ -1,0 +1,47 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "standard",
+  "title": "标准",
+  "grid": {
+    "areas": [
+      "menu menu",
+      "toolbar toolbar",
+      "tabs tabs",
+      "side content",
+      "side footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 232
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "fixed",
+        "px": 44
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
+      }
+    ]
+  }
+}

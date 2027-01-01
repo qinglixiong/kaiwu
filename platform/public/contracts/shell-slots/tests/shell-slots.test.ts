@@ -12,11 +12,10 @@ import {
   SHELL_SLOT_IDS,
   SHELL_SLOTS_SCHEMA_ID,
   SHELL_SLOT_ANCHOR_ATTRIBUTE,
-  SHELL_SLOT_PRESENTATION_MIN_HEIGHT,
-  collapsePresentationFor,
   slotAnchorSelector,
   placementFor,
   preflightShellSwitch,
+  presentationFor,
   resolveShellSlot,
   shellSlotDefinition,
   slotsInRegion,
@@ -28,28 +27,28 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 function slotCapabilities() {
   return {
-    'project-switcher': { state: 'provided', binding: { default: { region: 'side', presentation: 'side-switcher', order: 10 } } },
+    'project-switcher': { state: 'provided', binding: { default: { region: 'side', order: 10 } } },
     brand: { state: 'degraded', degradation: { target: 'project-switcher', mode: 'replace' } },
-    search: { state: 'provided', binding: { default: { region: 'header', presentation: 'search-field', order: 30 } } },
+    search: { state: 'provided', binding: { default: { region: 'header', order: 30 } } },
     notifications: { state: 'unsupported' },
     help: { state: 'degraded', degradation: { target: 'user-menu', mode: 'inline' } },
     settings: { state: 'degraded', degradation: { target: 'user-menu', mode: 'inline' } },
-    'user-menu': { state: 'provided', binding: { default: { region: 'side', presentation: 'account-footer', order: 100 } } },
-    overlay: { state: 'provided', binding: { default: { region: 'overlay', presentation: 'layer-stack', order: 10 } } },
+    'user-menu': { state: 'provided', binding: { default: { region: 'side', order: 100 } } },
+    overlay: { state: 'provided', binding: { default: { region: 'overlay', order: 10 } } },
     'primary-nav': {
       state: 'provided',
       binding: {
-        default: { region: 'side', presentation: 'side-panel', order: 20 },
-        mobile: { region: 'drawer', presentation: 'drawer-list', order: 10 },
+        default: { region: 'side', order: 20 },
+        mobile: { region: 'drawer', order: 10 },
       },
     },
-    'secondary-nav': { state: 'provided', binding: { default: { region: 'side', presentation: 'side-subnav', order: 30 } } },
-    topbar: { state: 'provided', binding: { default: { region: 'header', presentation: 'action-band', order: 10 } } },
-    tabs: { state: 'provided', binding: { default: { region: 'tabstrip', presentation: 'tab-strip', order: 10 } } },
-    'page-header': { state: 'provided', binding: { default: { region: 'content', presentation: 'page-head', order: 10 } } },
-    main: { state: 'provided', binding: { default: { region: 'content', presentation: 'page-body', order: 20 } } },
-    'detail-panel': { state: 'provided', binding: { default: { region: 'overlay', presentation: 'detail-inspector', order: 20 } } },
-    footer: { state: 'provided', binding: { default: { region: 'bottom', presentation: 'status-bar', order: 10 } } },
+    'secondary-nav': { state: 'provided', binding: { default: { region: 'side', order: 30 } } },
+    topbar: { state: 'provided', binding: { default: { region: 'header', order: 10 } } },
+    tabs: { state: 'provided', binding: { default: { region: 'tabstrip', order: 10 } } },
+    'page-header': { state: 'provided', binding: { default: { region: 'content', order: 10 } } },
+    main: { state: 'provided', binding: { default: { region: 'content', order: 20 } } },
+    'detail-panel': { state: 'provided', binding: { default: { region: 'overlay', order: 20 } } },
+    footer: { state: 'provided', binding: { default: { region: 'bottom', order: 10 } } },
   };
 }
 
@@ -79,6 +78,8 @@ function validLayout(): ShellLayoutDeclaration {
     version: '0.1.0',
     title: '测试五区布局',
     adapter: 'native',
+    layouts: ['standard'],
+    defaultLayout: 'standard',
     regions: [
       { id: 'side', label: '侧边分区', role: 'side' },
       { id: 'header', label: '顶栏带', role: 'header' },
@@ -106,17 +107,17 @@ function topnavLayout(): ShellLayoutDeclaration {
     ],
     slots: withAnchors({
       ...base.slots,
-      'project-switcher': { state: 'provided', binding: { default: { region: 'header', presentation: 'project-menu', order: 10 } } },
-      'user-menu': { state: 'provided', binding: { default: { region: 'header', presentation: 'account-menu', order: 90 } } },
-      'primary-nav': { state: 'provided', binding: { default: { region: 'header', presentation: 'menubar', order: 20 } } },
-      topbar: { state: 'provided', binding: { default: { region: 'header', presentation: 'action-band', order: 30 } } },
+      'project-switcher': { state: 'provided', binding: { default: { region: 'header', order: 10 } } },
+      'user-menu': { state: 'provided', binding: { default: { region: 'header', order: 90 } } },
+      'primary-nav': { state: 'provided', binding: { default: { region: 'header', order: 20 } } },
+      topbar: { state: 'provided', binding: { default: { region: 'header', order: 30 } } },
       tabs: { state: 'unsupported' },
       'secondary-nav': { state: 'degraded', degradation: { target: 'primary-nav', mode: 'inline' } },
-      'page-header': { state: 'provided', binding: { default: { region: 'content', presentation: 'page-head', order: 10 } } },
-      main: { state: 'provided', binding: { default: { region: 'content', presentation: 'page-body', order: 20 } } },
+      'page-header': { state: 'provided', binding: { default: { region: 'content', order: 10 } } },
+      main: { state: 'provided', binding: { default: { region: 'content', order: 20 } } },
       'detail-panel': { state: 'unsupported' },
       footer: { state: 'unsupported' },
-      overlay: { state: 'provided', binding: { default: { region: 'overlay', presentation: 'layer-stack', order: 10 } } },
+      overlay: { state: 'provided', binding: { default: { region: 'overlay', order: 10 } } },
     }) as unknown as ShellLayoutDeclaration['slots'],
   };
 }
@@ -150,7 +151,7 @@ describe('槽位 DOM 锚点契约', () => {
     const layout = validLayout() as unknown as Record<string, unknown>;
     const slots = layout.slots as Record<string, Record<string, unknown>>;
     const mainDefault = (slots['main']?.binding as Record<string, Record<string, unknown>>).default!;
-    const missing = { ...slots, main: { ...slots['main'], binding: { default: { region: mainDefault.region, presentation: mainDefault.presentation, order: mainDefault.order } } } };
+    const missing = { ...slots, main: { ...slots['main'], binding: { default: { region: mainDefault.region, order: mainDefault.order } } } };
     const bad = validateShellLayout({ ...layout, slots: missing });
     assert.equal(bad.ok, false);
     assert.ok(bad.errors.some((error) => error.includes('slots.main') && error.includes('anchor')));
@@ -165,7 +166,7 @@ describe('layout 声明校验', () => {
   it('合法布局通过校验，slot 词典固定且不混入物理区域名', () => {
     const result = validateShellLayout(validLayout());
     assert.deepEqual(result, { ok: true, errors: [] });
-    const raw = { ...validLayout(), slots: { ...validLayout().slots, rail: { state: 'provided', binding: { default: { region: 'side', presentation: 'x' } } } } } as unknown;
+    const raw = { ...validLayout(), slots: { ...validLayout().slots, rail: { state: 'provided', binding: { default: { region: 'side' } } } } } as unknown;
     const bad = validateShellLayout(raw);
     assert.equal(bad.ok, false);
     assert.ok(bad.errors.some((error) => error.includes('未知槽位：rail')));
@@ -208,13 +209,13 @@ describe('layout 声明校验', () => {
     assert.ok(noBinding.errors.some((error) => error.includes('state=provided 必须声明 binding')));
 
     const degradedWithBinding = structuredClone(validLayout());
-    degradedWithBinding.slots.brand.binding = { default: { region: 'side', presentation: 'brand-mark' } };
+    degradedWithBinding.slots.brand.binding = { default: { region: 'side' } };
     const degraded = validateShellLayout(degradedWithBinding);
     assert.equal(degraded.ok, false);
     assert.ok(degraded.errors.some((error) => error.includes('state=degraded 不得自行声明 binding')));
 
     const unsupportedWithBinding = structuredClone(validLayout());
-    unsupportedWithBinding.slots.notifications.binding = { default: { region: 'header', presentation: 'bell' } };
+    unsupportedWithBinding.slots.notifications.binding = { default: { region: 'header' } };
     const unsupported = validateShellLayout(unsupportedWithBinding);
     assert.equal(unsupported.ok, false);
     assert.ok(unsupported.errors.some((error) => error.includes('state=unsupported 不得声明 binding')));
@@ -252,11 +253,11 @@ describe('layout 声明校验', () => {
 describe('槽位解析与区域绑定', () => {
   it('同一 primary-nav 在五区布局落侧栏，在顶栏布局落 header 菜单条，窄屏落抽屉', () => {
     const consoleLayout = validLayout();
-    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'desktop'), { region: 'side', presentation: 'side-panel', order: 20, anchor: 'primary-nav' });
-    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'mobile'), { region: 'drawer', presentation: 'drawer-list', order: 10 });
+    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'desktop'), { region: 'side', order: 20, anchor: 'primary-nav' });
+    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'mobile'), { region: 'drawer', order: 10 });
 
     const topnav = topnavLayout();
-    assert.deepEqual(placementFor(topnav, 'primary-nav', 'desktop'), { region: 'header', presentation: 'menubar', order: 20, anchor: 'primary-nav' });
+    assert.deepEqual(placementFor(topnav, 'primary-nav', 'desktop'), { region: 'header', order: 20, anchor: 'primary-nav' });
     assert.equal(placementFor(topnav, 'tabs'), null);
   });
 
@@ -355,47 +356,31 @@ describe('切布局预检', () => {
   });
 });
 
-describe('槽位形态按区预算收拢', () => {
-  it('侧栏宽度决定导航形态：宽度是布局轨道给的，不是视口', () => {
-    const side = ['side', 'side'];
-    assert.equal(
-      collapsePresentationFor('primary-nav', side, { width: 232, height: 800 }, 'side-nav-tree'),
-      'side-nav-tree',
-      '232px 是平台侧栏实宽，放得下完整树',
-    );
-    assert.equal(
-      collapsePresentationFor('primary-nav', side, { width: 200, height: 800 }, 'side-nav-tree'),
-      'side-nav-tree-compact',
-      '200px 低于完整树阈值 208，收成紧凑树',
-    );
-    assert.equal(
-      collapsePresentationFor('primary-nav', side, { width: 144, height: 800 }, 'side-nav-tree'),
-      'side-rail',
-      '144px 低于紧凑树阈值 168，收成图标条',
-    );
-    assert.equal(
-      collapsePresentationFor('primary-nav', side, { width: 40, height: 800 }, 'side-nav-tree'),
-      'side-rail',
-      '连图标条轨道都不足时停在链尾，不静默消失',
-    );
+describe('槽位形态由「角色 + 方向 + 尺寸」判定', () => {
+  it('侧栏宽度决定导航形态：宽高是布局算法给的，不是视口', () => {
+    assert.equal(presentationFor('primary-nav', 'side', 'column', { width: 232, height: 800 }).presentation, 'nav-tree', '232px 是标准侧栏实宽，放得下完整树');
+    assert.equal(presentationFor('primary-nav', 'side', 'column', { width: 200, height: 800 }).presentation, 'nav-tree');
+    assert.equal(presentationFor('primary-nav', 'side', 'column', { width: 144, height: 800 }).presentation, 'nav-rail', '144px 放不下完整树，落成图标轨');
+    const tiny = presentationFor('primary-nav', 'side', 'column', { width: 40, height: 800 });
+    assert.equal(tiny.presentation, 'nav-entry', '连图标轨都不够时收成入口，不静默消失');
+    assert.equal(tiny.mount, 'trigger');
   });
 
-  it('高度不够时换承载面，而不是把内容硬塞进去', () => {
-    const content = ['content', 'content'];
-    assert.equal(
-      collapsePresentationFor('detail-panel', content, { width: 1200, height: 240 }, 'side-inspector'),
-      'side-inspector',
-      '240px 高放得下侧栏检查器',
-    );
-    assert.equal(
-      collapsePresentationFor('detail-panel', content, { width: 1200, height: 140 }, 'side-inspector'),
-      'overlay-inspector',
-      '140px 高低于检查器 160 的下限，改由浮层承载',
-    );
+  it('方向不对的形态不参与竞争：横带上的导航不会挑到竖树', () => {
+    assert.equal(presentationFor('primary-nav', 'header', 'row', { width: 1440, height: 48 }).presentation, 'nav-bar');
+    assert.equal(presentationFor('primary-nav', 'footer', 'row', { width: 1440, height: 56 }).presentation, 'nav-bar-icons');
   });
 
-  it('没登记收拢链的槽位保留声明形态，未登记高度需求的形态不受高度约束', () => {
-    assert.equal(collapsePresentationFor('main', ['content', 'content'], { width: 10, height: 10 }, 'main-content'), 'main-content');
-    assert.equal(SHELL_SLOT_PRESENTATION_MIN_HEIGHT['main-content'], undefined);
+  it('高不够时改由承载位承载，而不是把内容硬塞进去', () => {
+    const tall = presentationFor('primary-nav', 'header', 'row', { width: 1440, height: 48 });
+    assert.equal(tall.presentation, 'nav-bar');
+    assert.equal(tall.mount, 'inline');
+    const short = presentationFor('primary-nav', 'header', 'row', { width: 1440, height: 24 });
+    assert.equal(short.presentation, 'nav-entry', '24px 高的带放不下 32px 的横排导航');
+    assert.equal(short.mount, 'trigger');
+  });
+
+  it('角色进不去的区直接抛错，不静默换个样子塞进去', () => {
+    assert.throws(() => presentationFor('brand', 'footer', 'row', { width: 1200, height: 56 }), /没有任何适配形态/);
   });
 });

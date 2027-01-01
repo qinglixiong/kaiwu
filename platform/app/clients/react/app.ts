@@ -84,7 +84,11 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
     ?? (layoutRecord === undefined
       ? (REACT_SHELL_BINDINGS['console'] as ShellLayoutBinding)
       : createPartitionLayoutBinding(
-        { declaration: (layoutRecord as { declaration: never }).declaration, record: layoutRecord },
+        {
+          declaration: (layoutRecord as { declaration: never }).declaration,
+          record: layoutRecord,
+          algorithms: ((payload.model as Record<string, unknown>).layout as { layouts?: readonly unknown[] } | undefined)?.layouts ?? [],
+        },
         payload.layout,
       ));
   const trackInsertions = dataEntry?.insertionsOf?.(pageData as never) ?? dataEntry?.insertions;

@@ -1,0 +1,17 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "shell-layout",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.shell-layout/1",
+    "ShellLayoutAlgorithm / ShellGrid / ShellMotionDeclaration",
+    "SHELL_MOTION_KINDS / SHELL_LAYOUT_SCHEMA_ID",
+    "validateShellLayoutAlgorithm"
+  ],
+  "dependencies": ["layout-tracks"],
+  "thirdPartyDependencies": []
+}

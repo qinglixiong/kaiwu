@@ -1,0 +1,57 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "standard",
+  "title": "标准",
+  "grid": {
+    "areas": [
+      "rail panel content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "rail panel content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "fixed",
+        "px": 200
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  }
+}
