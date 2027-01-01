@@ -411,3 +411,34 @@ test('TEST-ENTRY-001 现状合法：本仓库没有任何全仓测试入口', ()
   const hits = codes(runArchLint({ repoRoot: ROOT }), 'TEST-ENTRY-001');
   assert.deepEqual(hits, [], `仓库里不该存在全仓入口：${JSON.stringify(hits)}`);
 });
+
+test('ARCH-021：资产模块 import 具体资产或写死样式路径必报；走投影的写法不误伤', (t) => {
+  const repo = makeFixtureRepo(t);
+  // 真实会犯的错：想给资产页加一个「直接引某个组件」的快捷入口，顺手写死了它的样式 URL。
+  writeRepoFile(
+    repo,
+    'platform/modules/assets/bad.ts',
+    [
+      "import { Button } from '../../../frontend/components/button/index.ts';",
+      "export const stylesheet = '/assets/button.css';",
+      'export const entry = Button;',
+    ].join('\n') + '\n',
+  );
+  writeRepoFile(
+    repo,
+    'platform/modules/assets/good.ts',
+    [
+      'interface Projection { readonly components: readonly { id: string }[] }',
+      'export function count(ctx: { projection: Projection }): number {',
+      "  return ctx.projection.components.length;",
+      '}',
+    ].join('\n') + '\n',
+  );
+
+  const report = runArchLint({ repoRoot: repo });
+  const hits = codes(report, 'ARCH-021');
+  assert.equal(hits.length, 2, `应检出 2 条 ARCH-021：${JSON.stringify(hits)}`);
+  assert.ok(hits.every((d) => d.file === 'platform/modules/assets/bad.ts'), '只该打具体资产清单的文件');
+  assert.ok(hits.some((d) => d.requiredFix.includes('ctx.projection')), '修复指引要指向投影');
+  assert.deepEqual(hits.map((d) => d.line).sort((a, b) => a - b), [1, 2]);
+});

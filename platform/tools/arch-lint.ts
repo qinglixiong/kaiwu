@@ -55,6 +55,25 @@ export interface LintDiagnostic {
  * 环境噪音（发布清单漂移、pstack 自带脚本）混进改动证据里，让人误以为改动弄坏了别处。
  * 这里挡三种能长出来的口子：多一个测试脚本、脚本里跑目录/通配、选测工具开全量开关。
  */
+
+/** 资产模块只许走投影：命中「import 具体资产」「写死外观文件路径」两类硬编码。 */
+interface AssetsProjectionViolation {
+  readonly line: number;
+  readonly kind: 'frontend-import' | 'stylesheet-path';
+  readonly detail: string;
+}
+
+function scanAssetsProjectionOnly(source: string): AssetsProjectionViolation[] {
+  const out: AssetsProjectionViolation[] = [];
+  for (const match of source.matchAll(/from\s+['"]([^'"]*frontend\/[^'"]*)['"]/g)) {
+    out.push({ line: lineNumberAt(source, match.index ?? 0), kind: 'frontend-import', detail: match[1] ?? '' });
+  }
+  for (const match of source.matchAll(/['"][^'"\n]*\.css['"]/g)) {
+    out.push({ line: lineNumberAt(source, match.index ?? 0), kind: 'stylesheet-path', detail: match[0] });
+  }
+  return out;
+}
+
 export function lintTestEntrypoints(repoRoot: string): LintDiagnostic[] {
   const diagnostics: LintDiagnostic[] = [];
   const make = (file: string, line: number, problem: string, rootCause: string, requiredFix: string): void => {
@@ -497,6 +516,30 @@ export function runArchLint(options: ArchLintOptions): ArchLintReport {
             'scanSourceForForbiddenImports 对该文件返回空数组',
           ],
           reference: 'implementation-rules.md 规则 4',
+        });
+      }
+    }
+
+    // ARCH-021：资产模块只许走投影——不 import 具体资产、不写死外观文件路径
+    if (relFile.startsWith('platform/modules/assets/')) {
+      for (const violation of scanAssetsProjectionOnly(source)) {
+        diagnostics.push({
+          code: 'ARCH-021',
+          rule: 'assets-projection-only',
+          file: relFile,
+          line: violation.line,
+          problem: violation.kind === 'frontend-import'
+            ? `资产模块直接依赖具体资产：'${violation.detail}'。`
+            : `资产模块写死外观文件路径：${violation.detail}。`,
+          rootCause:
+            '资产模块只负责把投影渲染成界面；一旦 import 具体资产或写死样式文件路径，就等于在平台里维护一份资产清单，新增资产必须改这里的代码，漏改就与真实资产脱节（implementation-rules.md 规则 2：单一事实源）。',
+          requiredFix:
+            '改成从 ctx.projection / 对应 loader 取资产，样式 URL 由资产 manifest 的 appearance 派生（platform/app/assets.ts），模块里不出现具体资产路径。',
+          acceptance: [
+            `重新运行 arch-lint 后 ${relFile} 不再出现 ARCH-021`,
+            'scanAssetsProjectionOnly 对该文件返回空数组',
+          ],
+          reference: 'implementation-rules.md 规则 2',
         });
       }
     }
