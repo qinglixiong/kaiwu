@@ -129,10 +129,18 @@ function requestTabsChange(key: string, value: string): void {
   document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key, value } }));
 }
 
+/**
+ * 同一份实现投影成三面：`all` 是单栏原样（上配置、下画布）；
+ * `controls` / `preview` 给双栏用——左栏配置、右栏活预览，两栏各自滚动。
+ * 不写第二套视图：分栏只决定「哪一半落哪个格子」。
+ */
+export type RuntimeConfigPart = 'all' | 'controls' | 'preview';
+
 export function renderRuntimeConfigView(
   showcase: readonly ShowcaseCatalogView[],
   realizations: readonly ModelRealizationEntry[],
   params: Readonly<Record<string, string>>,
+  part: RuntimeConfigPart = 'all',
 ): React.ReactElement {
   const selection = resolveRuntimeConfigSelection(showcase, realizations, params);
   if (!selection) return h(REmptyState, { message: '当前资产目录中还没有可运行的应用预览。' });
@@ -194,21 +202,27 @@ export function renderRuntimeConfigView(
 
   const jsonData = JSON.stringify({ target, catalog, brief: selection.briefMarkdown }).replace(/</g, '\\u003c');
 
+  const stage = h('div', { className: 'aw-ov-stage' },
+    stagebar,
+    h('div', { className: 'aw-ov-body' },
+      h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
+        h('div', { className: 'aw-ov-frame' },
+          h('div', { className: 'aw-ov-viewport', 'data-rcfg-viewport': '' },
+            h('iframe', {
+              'data-rcfg-iframe': '', 'data-aw-ov-iframe': '', 'data-rcfg-end': end.id, 'data-aw-w': end.width, 'data-aw-h': end.height,
+              src: frameSrc, width: end.width, height: end.height,
+              title: `${selection.shellTitle}活预览`, loading: 'eager',
+            }))))));
+
+  // 客户端脚本跟着控制行走：它读的就是这半边的选择状态。
+  const script = h('script', { type: 'application/json', 'data-rcfg-data': '', dangerouslySetInnerHTML: { __html: jsonData } });
+
   return h('section', {
-    className: 'aw-ov', 'data-rcfg-root': '', 'data-rcfg-shell': selection.shellId,
+    className: part === 'all' ? 'aw-ov' : `aw-ov aw-ov--only-${part}`,
+    'data-rcfg-root': '', 'data-rcfg-shell': selection.shellId, 'data-rcfg-part': part,
     'data-rcfg-fallback': selection.fallbackApplied ? 'true' : 'false', 'aria-label': '运行与配置',
   },
-    controlRows,
-    h('div', { className: 'aw-ov-stage' },
-      stagebar,
-      h('div', { className: 'aw-ov-body' },
-        h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
-          h('div', { className: 'aw-ov-frame' },
-            h('div', { className: 'aw-ov-viewport', 'data-rcfg-viewport': '' },
-              h('iframe', {
-                'data-rcfg-iframe': '', 'data-aw-ov-iframe': '', 'data-rcfg-end': end.id, 'data-aw-w': end.width, 'data-aw-h': end.height,
-                src: frameSrc, width: end.width, height: end.height,
-                title: `${selection.shellTitle}活预览`, loading: 'eager',
-              })))))),
-    h('script', { type: 'application/json', 'data-rcfg-data': '', dangerouslySetInnerHTML: { __html: jsonData } }));
+    part === 'preview' ? null : controlRows,
+    part === 'controls' ? null : stage,
+    part === 'preview' ? null : script);
 }

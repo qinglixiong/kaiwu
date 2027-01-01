@@ -11,10 +11,16 @@ import { resolveRuntimeConfigSelection } from '../models-view.ts';
 import { DEFAULT_BASELINE_CONFIG, buildPreviewCatalog } from '../models-switch-preview.ts';
 import { resolveTargetConfig } from '../../../public/contracts/model-system/src/index.ts';
 
+/**
+ * 整页 HTML：运行与配置现在是双栏（左配置、右预览），页面被投影成两半。
+ * 断言「画布在不在」「有没有内联样式」这类整页事实时必须两半合起来看。
+ */
 async function renderCanvas(ctx: Parameters<typeof assetsCatalog.load>[0], params: Record<string, string>) {
   const data = await assetsCatalog.load(ctx, params);
-  const html = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
-  return { data, html };
+  const main = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
+  const detail = assetsCatalog.detail?.(data);
+  const rest = detail === undefined ? '' : await DEFAULT_APP_RENDERER.render(detail as never);
+  return { data, html: `${main}${rest}` };
 }
 
 function tabButtonTag(html: string, value: string): string {
@@ -107,6 +113,34 @@ test('运行与配置画布：预留位与非法组合绝不静默选中——�
     assert.ok(html.includes('data-rcfg-fallback="true"'));
     assert.ok(tabButtonTag(html, 'node-host').includes('aria-selected="false"'));
     assert.ok(tabButtonTag(html, DEFAULT_BASELINE_CONFIG.deployTarget ?? 'cloudflare').includes('aria-selected="true"'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('双栏各落一半：左栏配置、右栏活预览，页面主体只出现一次', async () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-rcfg-split-')));
+  try {
+    const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
+    const data = await assetsCatalog.load(ctx, { view: 'models' });
+    const mainHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
+    const detailHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.detail?.(data) as never);
+
+    assert.ok(mainHtml.includes('data-rcfg-part="controls"') && mainHtml.includes('data-rcfg-controls'), '左栏缺配置行');
+    assert.ok(!mainHtml.includes('data-rcfg-iframe'), '左栏不该再塞预览画布');
+    assert.ok(detailHtml.includes('data-rcfg-part="preview"') && detailHtml.includes('data-rcfg-iframe'), '右栏缺活预览');
+    assert.ok(!detailHtml.includes('data-rcfg-controls'), '右栏不该重复配置行');
+
+    // 请求脚本只跟左栏走一份，避免两栏各带一份互相覆盖。
+    assert.ok(mainHtml.includes('data-rcfg-data'), '配置半边要带客户端脚本');
+    assert.ok(!detailHtml.includes('data-rcfg-data'), '预览半边不该再塞一份脚本');
+
+    assert.equal(data.kind, 'models');
+    assert.deepEqual(
+      assetsCatalog.insertionsOf?.(data)?.map((item) => `${item.point}:${item.kind}`),
+      ['primary-content:content', 'secondary-content:content'],
+    );
+    assert.equal(assetsCatalog.layoutOf?.(data), 'two-column');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
