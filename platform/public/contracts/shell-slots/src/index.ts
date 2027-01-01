@@ -456,17 +456,26 @@ function axisOf(budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresen
   return budget.width > budget.height ? 'row' : 'column';
 }
 
-export function presentationFor(
+export type ShellPresentationRejection = 'axis' | 'edge' | 'min-size' | 'max-height' | 'shares-with-main';
+
+/** 形态判定的完整结论：选中的形态，以及每个被排除的候选与原因。 */
+export interface ShellPresentationChoice {
+  readonly resolution: ShellSlotResolution;
+  readonly rejected: readonly { readonly id: string; readonly reason: ShellPresentationRejection }[];
+  /** 一个都放不下、被迫收进承载位时为 true。 */
+  readonly forced: boolean;
+}
+
+export function presentationChoiceFor(
   slot: ShellSlotId,
   regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
   regionEdge?: ShellRegionStickyEdge | 'none',
   options?: { readonly sharesWithMain?: boolean; readonly preferred?: string },
-): ShellSlotResolution {
+): ShellPresentationChoice {
   const definitions = SHELL_SLOT_PRESENTATIONS[slot] ?? [];
   const axis = axisOf(budget, regionAxis);
-  // 显式钉了形态：必须是这个槽位的形态之一、朝向与贴边成立、空间也装得下。
-  // 装不下就报错而不是静默换一个——「我指定了」变成别的长相，比直接失败更难查。
+  const rejected: { id: string; reason: ShellPresentationRejection }[] = [];
   if (options?.preferred !== undefined) {
     const pinned = definitions.find((def) => def.id === options.preferred);
     if (pinned === undefined) {
@@ -481,24 +490,46 @@ export function presentationFor(
     if (options.sharesWithMain === true && slot !== 'main' && pinned.mount !== 'trigger') {
       throw new Error(`形态「${pinned.id}」会在主内容区里占位；和业务内容挤同一个容器时只能钉入口形态`);
     }
-    return resolutionOf(pinned);
+    return { resolution: resolutionOf(pinned), rejected, forced: false };
   }
-  let candidates = definitions.filter((def) => fitsAxis(def.axis, axis) && fitsEdge(def.id, regionEdge));
-  // 和业务内容挤同一个容器时，除主内容自己以外的槽位都不许占位：它们只能是入口，点开才展开。
-  // 否则导航会从主内容区里切走一条 168px 的列，页面被挤到只剩半幅——这正是「主内容区唯一落点」的反面。
+  let candidates: readonly ShellPresentationDefinition[] = [];
+  const usable: ShellPresentationDefinition[] = [];
+  for (const def of definitions) {
+    if (!fitsAxis(def.axis, axis)) { rejected.push({ id: def.id, reason: 'axis' }); continue; }
+    if (!fitsEdge(def.id, regionEdge)) { rejected.push({ id: def.id, reason: 'edge' }); continue; }
+    usable.push(def);
+  }
+  candidates = usable;
   if (options?.sharesWithMain === true && slot !== 'main') {
-    const nonOccupying = candidates.filter((def) => def.mount === 'trigger');
-    if (nonOccupying.length > 0) candidates = nonOccupying;
+    const nonOccupying = usable.filter((def) => def.mount === 'trigger');
+    if (nonOccupying.length > 0) {
+      for (const def of usable) if (def.mount !== 'trigger') rejected.push({ id: def.id, reason: 'shares-with-main' });
+      candidates = nonOccupying;
+    }
   }
   if (candidates.length === 0) {
     throw new Error(`槽位 ${slot} 在「${axis}」走向的区里没有任何形态：这个槽位没法往这个方向铺`);
   }
-  const fit = candidates.find((def) => fits(def, budget));
-  if (fit !== undefined) return resolutionOf(fit);
-  // 都放不下：取需求最小的形态并强制走承载位，宁可收进浮层也不让它掉出界面。
+  for (const def of candidates) {
+    if (budget.width < def.minWidth || budget.height < def.minHeight) { rejected.push({ id: def.id, reason: 'min-size' }); continue; }
+    if (def.maxHeight !== undefined && budget.height > def.maxHeight) { rejected.push({ id: def.id, reason: 'max-height' }); continue; }
+    return { resolution: resolutionOf(def), rejected, forced: false };
+  }
   const smallest = [...candidates].sort((left, right) => (left.minWidth + left.minHeight) - (right.minWidth + right.minHeight))[0] as ShellPresentationDefinition;
-  if (smallest.mount === 'trigger') return resolutionOf(smallest);
-  return Object.freeze({ presentation: smallest.id, mount: 'trigger', surface: 'popover' });
+  const resolution = smallest.mount === 'trigger'
+    ? resolutionOf(smallest)
+    : Object.freeze({ presentation: smallest.id, mount: 'trigger', surface: 'popover' });
+  return { resolution, rejected, forced: true };
+}
+
+export function presentationFor(
+  slot: ShellSlotId,
+  regionAxis: ShellRegionAxis,
+  budget: ShellSlotBudget,
+  regionEdge?: ShellRegionStickyEdge | 'none',
+  options?: { readonly sharesWithMain?: boolean; readonly preferred?: string },
+): ShellSlotResolution {
+  return presentationChoiceFor(slot, regionAxis, budget, regionEdge, options).resolution;
 }
 
 /**
