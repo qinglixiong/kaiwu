@@ -1,0 +1,240 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/2",
+    "layout": "header-full-sidebar-content",
+    "version": "0.1.0",
+    "title": "顶栏通宽 + 侧栏 + 内容",
+    "description": "顶带横跨全宽占左上角，侧区从顶带之下开始。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "header",
+        "label": "顶栏带",
+        "role": "header",
+        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+      },
+      {
+        "id": "side",
+        "label": "侧区",
+        "role": "side",
+        "description": "通高侧区，垂直方向承载导航与分区树"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "role": "content",
+        "description": "主内容区，业务页面唯一落点"
+      }
+    ],
+    "slots": {
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "project-switcher",
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "brand": {
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
+        }
+      },
+      "search": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "search-field",
+            "anchor": "search"
+          }
+        }
+      },
+      "notifications": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "notifications-bell",
+            "anchor": "notifications"
+          }
+        }
+      },
+      "help": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "help-menu",
+            "anchor": "help"
+          }
+        }
+      },
+      "settings": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "settings-entry",
+            "anchor": "settings"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "account-menu",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "floating-layer",
+            "anchor": "overlay"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "side-nav-tree",
+            "anchor": "primary-nav"
+          }
+        }
+      },
+      "secondary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "side-subnav",
+            "anchor": "secondary-nav"
+          }
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "top-actions",
+            "anchor": "topbar"
+          }
+        }
+      },
+      "tabs": {
+        "state": "degraded",
+        "degradation": {
+          "target": "main",
+          "mode": "replace"
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "anchor": "main"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      },
+      "footer": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "provided"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "unsupported"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    }
+  },
+  "grid": {
+    "areas": [
+      "header header",
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 232
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "drawerRegions": [
+    "side"
+  ]
+}

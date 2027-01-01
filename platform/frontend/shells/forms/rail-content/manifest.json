@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "rail-content",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "title": "图标条 + 内容",
+  "description": "窄图标条代替完整侧栏，只放一级分区图标。",
+  "publicSurface": [
+    "form.json（rail-content 的 kaiwu.shell-slots/2 声明与轨道：区域、槽位落区、尺寸策略的唯一事实源）",
+    "由 partition 渲染（manifest.preview.renderer，一处声明）"
+  ],
+  "dependencies": [
+    "shell-slots",
+    "layout-tracks"
+  ],
+  "thirdPartyDependencies": [],
+  "preview": {
+    "renderer": "partition"
+  }
+}

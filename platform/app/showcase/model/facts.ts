@@ -375,11 +375,11 @@ export function componentFacts(component: ComponentProjection, catalogHref: Cata
         heading: '活样例',
         intro: '这些页面直接运行同一份组件代码：与外壳预览同一个工作台，可切明暗、切端。',
         contrast: '样例跟着代码变：改了组件，这里看到的立刻就是新的。',
-        stories: component.previews.map((story) => ({
-          title: story.title,
-          ...(story.description === undefined ? {} : { description: story.description }),
-          ends: story.ends,
-          href: catalogHref({ asset: component.id, story: story.id }),
+        views: component.previews.map((view) => ({
+          title: view.title,
+          ...(view.description === undefined ? {} : { description: view.description }),
+          ends: view.ends,
+          href: catalogHref({ asset: component.id, view: view.id }),
         })),
       },
     }),

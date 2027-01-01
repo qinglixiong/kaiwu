@@ -1,0 +1,50 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "tabs",
+  "kind": "component",
+  "category": "component",
+  "title": "页签",
+  "description": "页内切换：一级、二级与内联三种层级，窄屏横向滚动并带溢出快选。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "levels",
+      "title": "三种层级",
+      "description": "一级页签换视图、二级页签分分组、内联页签留在工具栏里。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "levels"
+      }
+    },
+    {
+      "id": "overflow",
+      "title": "溢出与快选",
+      "description": "页签多到放不下时整行不换行，靠滚动与「展开全部」快选。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "overflow"
+      }
+    }
+  ]
+}

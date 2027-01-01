@@ -37,6 +37,6 @@
     ]
   },
   "preview": {
-    "stories": "stories/checkbox.json"
+    "views": "views/checkbox.json"
   }
 }

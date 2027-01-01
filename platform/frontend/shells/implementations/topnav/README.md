@@ -25,6 +25,6 @@
 ## 依赖与预览
 
 1. **加载顺序**：`cockpit-tokens/{tokens,base,texture,shell-geometry.generated}.css` → `cockpit-theme/theme.css` → `base-primitives/{surface,button,row}.css` → `svg-icons/icon.css` → 本包 `appearance/shell.css`。
-2. **资产预览**：`stories/topnav-shell.json`（`kaiwu.asset-preview/1`），包含 `overview`（三端）、`navigation-menu`（桌面/平板）、`mobile-drawer`（手机）三个故事；每个故事通过 `props.slots` 声明覆盖的固定语义槽位，由统一应用资产体验中心按槽位分组展示。
+2. **资产预览**：`views/topnav-shell.json`（`kaiwu.asset-preview/1`），包含 `overview`（三端）、`navigation-menu`（桌面/平板）、`mobile-drawer`（手机）三个视图；每个视图通过 `props.slots` 声明覆盖的固定语义槽位，由统一应用资产体验中心按槽位分组展示。
 3. **统一应用切换**：组合根以 `?layout=topnav` 选择本布局；渲染前对当前项目 Profile 做槽位/壳能力预检及布局导航能力预检（`kaiwu.navigation-layout/1`），不满足明确阻断。
 4. **导航解析**：模块只声明 `navigation` / `navigationFor` 导航树与路由目标；导航根、局部导航、激活路径、面包屑与返回由平台 `navigation` 契约统一解析，topnav 只负责按 `menubar` / `drawer` 落位与递归呈现。

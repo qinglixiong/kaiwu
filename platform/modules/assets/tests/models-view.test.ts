@@ -69,7 +69,7 @@ test('运行与配置画布：URL 驱动真实活样例预览（形态、框架�
     assert.equal(sel.target.framework, 'vue');
     assert.equal(sel.target.storage, 'sqlite-store');
     assert.equal(sel.theme, 'dark');
-    assert.ok(sel.story.ends.some((e) => e.id === sel.end.id));
+    assert.ok(sel.view.ends.some((e) => e.id === sel.end.id));
     assert.ok(sel.frameSrc.includes('theme=dark'));
     assert.equal(sel.fallbackApplied, false);
     assert.ok(sel.briefMarkdown.includes('framework: vue'));

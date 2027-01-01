@@ -35,6 +35,6 @@
     "knownGaps": []
   },
   "preview": {
-    "stories": "stories/switch.json"
+    "views": "views/switch.json"
   }
 }

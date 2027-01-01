@@ -24,6 +24,6 @@
     "knownGaps": []
   },
   "preview": {
-    "stories": "stories/cascade-dropdown.json"
+    "views": "views/cascade-dropdown.json"
   }
 }

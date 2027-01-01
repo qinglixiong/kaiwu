@@ -1,0 +1,50 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "cascade-dropdown",
+  "kind": "component",
+  "category": "component",
+  "title": "下拉级联",
+  "description": "横向行末触发按钮拉起的多级竖列：hover 预览下一级、click 钉住，Esc / 点外部 / 再点触发器关闭。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "cascade",
+      "title": "两级级联：hover 预览、click 钉住",
+      "description": "点行末触发器展开第一级；hover 任一选项预览它的下一级，click 钉住并确认。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "cascade"
+      }
+    },
+    {
+      "id": "open",
+      "title": "打开态：钉住展开的两级竖列",
+      "description": "加载即在第 0 级钉住展开：第一级列与悬停后展开的第二级列同时可见。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "open"
+      }
+    }
+  ]
+}

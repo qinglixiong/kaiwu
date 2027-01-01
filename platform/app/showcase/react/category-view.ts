@@ -1,5 +1,5 @@
 /**
- * 品类样板间视图：只吃品类声明与故事目录，不读盘。
+ * 品类样板间视图：只吃品类声明与视图目录，不读盘。
  *
  * 目录装载留在 `category.ts`（服务端），本文件可在客户端复用同一份渲染。
  */
@@ -19,15 +19,15 @@ function variantLiveSample(variant: CategoryVariant, catalogs: readonly Showcase
   if (!catalog) {
     return h('p', { className: 'kw-muted' }, '资产清单里没有找到 ', h('code', null, variant.asset), '。');
   }
-  const story = catalog.stories[0];
-  if (!catalog.renderable || !story) {
-    return h('p', { className: 'kw-muted' }, `该变体没有声明故事预览（${catalog.diagnostic ?? '未提供 manifest.preview.stories'}）；真实形态由`, h('a', { href: catalogHref({ view: 'overview' }) }, '资产总览画布'), '承载。');
+  const view = catalog.views[0];
+  if (!catalog.renderable || !view) {
+    return h('p', { className: 'kw-muted' }, `该变体没有声明视图预览（${catalog.diagnostic ?? '未提供 manifest.preview.views'}）；真实形态由`, h('a', { href: catalogHref({ view: 'overview' }) }, '资产总览画布'), '承载。');
   }
-  const src = story.previewUrls[story.defaultTheme][story.defaultEnd] ?? story.previewUrl;
+  const src = view.previewUrls[view.defaultTheme][view.defaultEnd] ?? view.previewUrl;
   return h(React.Fragment, null,
     h('figure', { className: 'aw-cat-live' },
-      h('iframe', { src, title: `${catalog.title} · ${story.title} 活样例`, loading: 'lazy' })),
-    h('span', { className: 'aw-meta' }, `v${catalog.version} · 活样例 `, h('code', null, catalog.asset), ` / ${story.id}`));
+      h('iframe', { src, title: `${catalog.title} · ${view.title} 活样例`, loading: 'lazy' })),
+    h('span', { className: 'aw-meta' }, `v${catalog.version} · 活样例 `, h('code', null, catalog.asset), ` / ${view.id}`));
 }
 
 /** 品类样板间：收口 / 放开 / 变体矩阵（带活样例）/ 升格门槛。只投影声明与真实预览。 */

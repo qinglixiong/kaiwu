@@ -90,7 +90,7 @@ const field = (value: Value, name: string) => {
 
 function draw(graph: Graph, view: View, loops: Bug[] = []) {
   const found = [...bugs(graph), ...loops];
-  const { chart, stories } = project(graph, walk(graph), view, found);
+  const { chart, views } = project(graph, walk(graph), view, found);
   const spec: Spec = {
     module: "Test",
     variables: [],
@@ -109,7 +109,7 @@ function draw(graph: Graph, view: View, loops: Bug[] = []) {
     drawing: undefined,
     states: { distinct: graph.states.size, initial: 1, complete: true, cut: false },
   };
-  return { chart: mermaid(chart), report: report(result, found, chart, stories) };
+  return { chart: mermaid(chart), report: report(result, found, chart, views) };
 }
 
 const marked = (chart: string) => {

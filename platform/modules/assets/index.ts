@@ -33,14 +33,14 @@ function catalogNavNodes(ctx: AppContext, category: CategoryId): NavigationNodeD
     iconId: 'box',
     order: (assetIndex + 1) * 10,
     target: { routeId: 'assets.catalog', params: { asset: catalog.asset } },
-    children: catalog.stories.map((story, storyIndex) => ({
-      id: `assets.story.${slugId(catalog.asset)}.${slugId(story.id)}`,
+    children: catalog.views.map((view, storyIndex) => ({
+      id: `assets.view.${slugId(catalog.asset)}.${slugId(view.id)}`,
       kind: 'page' as const,
-      labelKey: story.title,
+      labelKey: view.title,
       iconId: 'file-text',
-      subtitle: story.ends.map((end) => end.label).join(' · '),
+      subtitle: view.ends.map((end) => end.label).join(' · '),
       order: (storyIndex + 1) * 10,
-      target: { routeId: 'assets.catalog', params: { asset: catalog.asset, story: story.id } },
+      target: { routeId: 'assets.catalog', params: { asset: catalog.asset, view: view.id } },
     })),
   }));
 }
@@ -83,21 +83,21 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
       children = projection.components.map((component, componentIndex) => ({
         id: `assets.component.${slugId(component.id)}`, kind: 'page' as const, labelKey: component.title, iconId: 'box', order: (componentIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { component: component.id } },
-        children: component.previews.map((story, storyIndex) => ({
-          id: `assets.story.${slugId(component.id)}.${slugId(story.id)}`, kind: 'page' as const, labelKey: story.title, iconId: 'file-text', order: (storyIndex + 1) * 10,
-          subtitle: story.ends.map((end) => phrase('breakpoint', end)).join(' · '),
-          target: { routeId: 'assets.catalog', params: { asset: component.id, story: story.id } },
+        children: component.previews.map((view, storyIndex) => ({
+          id: `assets.view.${slugId(component.id)}.${slugId(view.id)}`, kind: 'page' as const, labelKey: view.title, iconId: 'file-text', order: (storyIndex + 1) * 10,
+          subtitle: view.ends.map((end) => phrase('breakpoint', end)).join(' · '),
+          target: { routeId: 'assets.catalog', params: { asset: component.id, view: view.id } },
         })),
       }));
     } else if (category.id === 'page-template') {
-      // 页面模板一个模板一条主线：父节点是模板的多端活样例，子节点是它声明的故事。
+      // 页面模板一个模板一条主线：父节点是模板的多端活样例，子节点是它声明的视图。
       children = projection.pageTemplates.map((template, templateIndex) => ({
         id: `assets.template.${slugId(template.id)}`, kind: 'page' as const, labelKey: template.title, iconId: 'file-text', order: (templateIndex + 1) * 10,
         target: { routeId: 'assets.catalog', params: { asset: template.id } },
-        children: template.previews.map((story, storyIndex) => ({
-          id: `assets.template.${slugId(template.id)}.${slugId(story.id)}`, kind: 'page' as const, labelKey: story.title, iconId: 'file-text', order: (storyIndex + 1) * 10,
-          subtitle: story.ends.map((end) => phrase('breakpoint', end)).join(' · '),
-          target: { routeId: 'assets.catalog', params: { asset: template.id, story: story.id } },
+        children: template.previews.map((view, storyIndex) => ({
+          id: `assets.template.${slugId(template.id)}.${slugId(view.id)}`, kind: 'page' as const, labelKey: view.title, iconId: 'file-text', order: (storyIndex + 1) * 10,
+          subtitle: view.ends.map((end) => phrase('breakpoint', end)).join(' · '),
+          target: { routeId: 'assets.catalog', params: { asset: template.id, view: view.id } },
         })),
       }));
     } else if (category.id === 'theme') {
@@ -120,36 +120,32 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
     }
     return children.length === 0 ? { ...base, state: 'planned' } : { ...base, children };
   });
-  /** 一级「布局」的子树：13 种形态逐个列开，有活样例的形态把它的故事挂在下面。
-   *  「由哪个实现提供」是形态自己的属性（implementation），不再单独占一个导航分类。 */
+  /** 一级「布局」的子树：13 种形态各自就是一个资产。
+   *  形态只有一种样子，不出视图子节点；真有多视图的资产（组件、主题族）才展开。 */
   const formNodes: NavigationNodeDef[] = projection.shells
     .filter((shell) => shell.form)
     .map((shell, shellIndex) => {
-      const delivered = ctx.showcase.find((catalog) => catalog.asset === shell.implementation);
-      // 一个实现可能同时承载多种形态：只把「点名这个形态」的样例挂到它下面，不把实现的所有样例重复挂一遍。
-      const ownStories = delivered === undefined
-        ? []
-        : delivered.stories.filter((story) => story.props?.form === undefined || story.props.form === shell.id);
+      const catalog = ctx.showcase.find((item) => item.asset === shell.id);
       const base = {
         id: `assets.form.${slugId(shell.id)}`,
         kind: 'page' as const,
         labelKey: shell.title,
         iconId: 'layout-grid',
         order: (shellIndex + 1) * 10,
-        subtitle: delivered ? delivered.title : '声明形态',
+        subtitle: `${shell.regions.length} 区`,
         target: { routeId: 'assets.catalog', params: { facet: 'layout', shell: shell.id } },
       };
-      if (ownStories.length === 0) return base;
+      if (catalog === undefined || catalog.views.length <= 1) return base;
       return {
         ...base,
-        children: ownStories.map((story, storyIndex) => ({
-          id: `assets.story.${slugId(shell.implementation)}.${slugId(story.id)}`,
+        children: catalog.views.map((view, viewIndex) => ({
+          id: `assets.view.${slugId(shell.id)}.${slugId(view.id)}`,
           kind: 'page' as const,
-          labelKey: story.title,
+          labelKey: view.title,
           iconId: 'file-text',
-          order: (storyIndex + 1) * 10,
-          subtitle: story.ends.map((end) => end.label).join(' · '),
-          target: { routeId: 'assets.catalog', params: { asset: shell.implementation, story: story.id } },
+          order: (viewIndex + 1) * 10,
+          subtitle: view.ends.map((end) => end.label).join(' · '),
+          target: { routeId: 'assets.catalog', params: { asset: shell.id, view: view.id } },
         })),
       };
     });

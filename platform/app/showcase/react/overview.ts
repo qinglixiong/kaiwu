@@ -1,7 +1,7 @@
 /**
  * 资产中心总览：以真实外壳骨架作为唯一画布，把主题、槽位与外壳声明叠加在同一套真实界面上。
  *
- * 所有选项、计数、落点与状态都来自现行声明投影或活样例故事；页面不维护第二份资产清单，
+ * 所有选项、计数、落点与状态都来自现行声明投影或活样例视图；页面不维护第二份资产清单，
  * 也不画与真实前端无关的示意图。外壳、主题与查看层变化后，页面只重新投影当前组合。
  */
 import * as React from 'react';
@@ -16,7 +16,7 @@ import { LAYOUT_LABELS } from '../../layout-labels.ts';
 import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
 import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding, ThemeToken } from '../model/projection.ts';
-import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../index.ts';
+import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseAssetView } from '../index.ts';
 import { phrase, stateTone } from '../model/glossary.ts';
 import { linksHref, routePath, type RouteLinks } from '../../links.ts';
 
@@ -137,7 +137,7 @@ const DEFAULT_FORM_ID = 'header-tabs-sidebar-content-footer';
 /** 一级第一项是「布局」，但进门先看应用本体：完整预览 + 五维。 */
 const DEFAULT_FACET: TopFacetId = 'app';
 
-/** 没有预览故事时的端切换口径，与平台现有外壳样例一致。 */
+/** 没有预览视图时的端切换口径，与平台现有外壳样例一致。 */
 const PLATFORM_ENDS: readonly ShowcaseEndView[] = Object.freeze([
   { id: 'desktop' as AssetPreviewEnd, label: '桌面', width: 1440, height: 900 },
   { id: 'tablet' as AssetPreviewEnd, label: '平板', width: 1024, height: 768 },
@@ -401,10 +401,10 @@ function renderShellInspector(
 
 function renderPageTemplateInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const built = projection.pageTemplates.map((template) => {
-    const view = showcase.find((item) => item.asset === template.id);
-    const story = view?.stories[0];
-    const href = story
-      ? catalogHref({ asset: template.id, story: story.id })
+    const catalogView = showcase.find((item) => item.asset === template.id);
+    const assetView = catalogView?.views[0];
+    const href = assetView
+      ? catalogHref({ asset: template.id, view: assetView.id })
       : catalogHref({ asset: template.id });
     return h('a', { key: template.id, className: 'aw-ov-slot', href, 'data-ov-item': template.id },
       h('span', { className: 'aw-ov-slot-head' },
@@ -462,11 +462,11 @@ function renderAppInspector(dimensions: readonly AppDimension[]): React.ReactEle
 function renderComponentInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
   const items = projection.components.map((component) => {
     const view = showcase.find((item) => item.asset === component.id);
-    const firstStory = view?.stories[0];
-    const href = firstStory
-      ? catalogHref({ asset: component.id, story: firstStory.id })
+    const firstView = view?.views[0];
+    const href = firstView
+      ? catalogHref({ asset: component.id, view: firstView.id })
       : catalogHref({ component: component.id });
-    const storyCount = view?.stories.length ?? 0;
+    const storyCount = view?.views.length ?? 0;
     const chip = storyCount > 0
       ? h('span', { className: 'aw-ov-chip is-ok' }, `${storyCount} 活样例`)
       : h('span', { className: 'aw-ov-chip is-muted' }, '无视觉样例');
@@ -636,19 +636,19 @@ export function renderOverview(
     return h('section', { className: 'aw-ov-empty' },
       h('div', { className: 'kw-empty' }, h('p', null, '还没有登记应用外壳资产。')));
   }
-  // 布局形态由某个外壳实现，预览故事也归那个实现：选「顶栏 + 页签 + 侧栏 + 内容 + 底栏」就是看 console 的活样例。
+  // 布局形态由某个外壳实现，预览视图也归那个实现：选「顶栏 + 页签 + 侧栏 + 内容 + 底栏」就是看 console 的活样例。
   const catalog = showcase.find((item) => item.asset === initialShell.implementation)
     ?? showcase.find((item) => item.asset === initialShell.id);
-  // 一个实现可以承载多种形态：先按形态挑它自己的故事，别让切片永远只播第一条。
-  const storyOfForm = catalog?.stories.find((item) => item.props?.form === initialShell.id);
-  const story: ShowcaseStoryView | undefined = catalog?.renderable
-    ? (storyOfForm ?? catalog.stories.find((item) => item.id === 'overview') ?? catalog.stories[0])
+  // 一个实现可以承载多种形态：先按形态挑它自己的视图，别让切片永远只播第一条。
+  const storyOfForm = catalog?.views.find((item) => item.props?.form === initialShell.id);
+  const view: ShowcaseAssetView | undefined = catalog?.renderable
+    ? (storyOfForm ?? catalog.views.find((item) => item.id === 'overview') ?? catalog.views[0])
     : undefined;
-  const themes: readonly AssetPreviewTheme[] = story && story.themes.length > 0 ? story.themes : ['light', 'dark'];
-  // 没有预览故事时端切换仍在：三端是平台口径，不该等某个实现的样例才有。
-  const ends: readonly ShowcaseEndView[] = story?.ends.length ? story.ends : PLATFORM_ENDS;
+  const themes: readonly AssetPreviewTheme[] = view && view.themes.length > 0 ? view.themes : ['light', 'dark'];
+  // 没有预览视图时端切换仍在：三端是平台口径，不该等某个实现的样例才有。
+  const ends: readonly ShowcaseEndView[] = view?.ends.length ? view.ends : PLATFORM_ENDS;
   const initialEnd: ShowcaseEndView | undefined = ends.find((item) => item.id === params.end)
-    ?? ends.find((item) => item.id === story?.defaultEnd)
+    ?? ends.find((item) => item.id === view?.defaultEnd)
     ?? ends[0];
 
   const shell = initialShell;
@@ -662,7 +662,7 @@ export function renderOverview(
   const preferredTheme = params.theme ?? templateView.coordinates?.themeMode;
   const theme: AssetPreviewTheme = themes.includes(preferredTheme as AssetPreviewTheme)
     ? preferredTheme as AssetPreviewTheme
-    : (story?.defaultTheme ?? 'light');
+    : (view?.defaultTheme ?? 'light');
   const themeFamily = params.themeFamily !== undefined && projection.themes.some((item) => item.id === params.themeFamily)
     ? params.themeFamily
     : (templateView.instance?.coordinates.theme ?? projection.themes[0]?.id ?? 'cockpit-theme');
@@ -775,8 +775,8 @@ export function renderOverview(
     },
   }, h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
     h('path', { d: deviceIcons[entry.id] ?? deviceIcons['desktop']! }))));
-  const baseFrameSrc = story && initialEnd
-    ? ((story.previewUrls[theme] && story.previewUrls[theme][initialEnd.id]) || story.previewUrl)
+  const baseFrameSrc = view && initialEnd
+    ? ((view.previewUrls[theme] && view.previewUrls[theme][initialEnd.id]) || view.previewUrl)
     : '';
   const frameParams = [
     ...(themeFamily !== projection.themes[0]?.id ? [`themeFamily=${encodeURIComponent(themeFamily)}`] : []),
@@ -806,7 +806,7 @@ export function renderOverview(
       frameSrc !== '' && (!instance || allowsEntitlement(instance.provenance.license.entitlement, 'preview'))
         ? h('a', { className: 'aw-ov-fullscreen', 'data-aw-ov-fullscreen': '', href: frameSrc, target: '_blank', rel: 'noopener noreferrer' }, '全屏试玩')
         : h('span', { className: 'aw-ov-fullscreen is-locked' }, '全屏试玩需授权')));
-  const canvas = story && initialEnd
+  const canvas = view && initialEnd
     ? h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
         h('div', { className: 'aw-ov-frame', 'data-aw-ov-frame': '' },
           h('div', { className: 'aw-ov-viewport', 'data-aw-ov-viewport': '' },
@@ -817,7 +817,7 @@ export function renderOverview(
             }),
             h('div', { className: 'aw-ov-overlay', 'data-aw-ov-overlay': '' }))))
       : h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
-          h('div', { className: 'kw-empty' }, h('p', null, catalog ? '这套外壳还没有登记可运行的活样例故事。' : '没有找到这套外壳的活样例。')));
+          h('div', { className: 'kw-empty' }, h('p', null, catalog ? '这套外壳还没有登记可运行的活样例视图。' : '没有找到这套外壳的活样例。')));
 
   const extras = layer === 'app'
     ? renderAppInspector(appDimensions)

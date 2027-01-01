@@ -188,7 +188,7 @@ export type Labels = Answers & {
   notes: string[];
 };
 
-export type Story = { step?: string; state: Shape }[];
+export type View = { step?: string; state: Shape }[];
 
 export type ChartState = {
   path: string[];

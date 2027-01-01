@@ -1,0 +1,64 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "dialog",
+  "kind": "component",
+  "category": "component",
+  "title": "对话框",
+  "description": "模态确认与表单：开放态、尺寸、可关闭性与焦点行为由声明决定。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "notice",
+      "title": "常规确认",
+      "description": "中等尺寸的确认框：标题、正文与两个动作。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "notice"
+      }
+    },
+    {
+      "id": "destructive",
+      "title": "危险确认",
+      "description": "不可关闭的危险操作：只能明确选择删除或取消。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "destructive"
+      }
+    },
+    {
+      "id": "form",
+      "title": "表单对话框",
+      "description": "大尺寸对话框里放输入与选择，页脚动作固定在底部。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "form"
+      }
+    }
+  ]
+}

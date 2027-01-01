@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "header-tabs-sidebar-content-footer",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "title": "顶栏 + 页签 + 侧栏 + 内容 + 底栏",
+  "description": "五区完整形态：侧区通高，右侧自上而下顶带、页签带、内容、底带。",
+  "publicSurface": [
+    "form.json（header-tabs-sidebar-content-footer 的 kaiwu.shell-slots/2 声明与轨道：区域、槽位落区、尺寸策略的唯一事实源）",
+    "由 console 渲染（manifest.preview.renderer，一处声明）"
+  ],
+  "dependencies": [
+    "shell-slots",
+    "layout-tracks"
+  ],
+  "thirdPartyDependencies": [],
+  "preview": {
+    "renderer": "console"
+  }
+}

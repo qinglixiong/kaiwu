@@ -33,14 +33,14 @@ describe('静态导出', () => {
     const out = tempOut();
     const result = await exportStatic({ out, layout: 'console' });
     const statePage = path.join(out, 'assets/catalog/asset-console-overview/index.html');
-    assert.ok(fs.existsSync(statePage), '资产中心应按 states() 声明导出外壳故事状态页');
+    assert.ok(fs.existsSync(statePage), '资产中心应按 states() 声明导出外壳视图状态页');
     const html = fs.readFileSync(statePage, 'utf8');
     assert.ok(html.includes('href="/assets/catalog/asset-console-overview/"'), '导航应指向已导出的状态目录，而不是带查询的目录');
     assert.ok(!html.includes('/assets/preview/console?'), '预览链接应落到已导出的预览目录');
-    assert.match(html, /src="\/assets\/preview\/console\/story-overview-light-desktop\/"/, '预览 iframe 指向静态预览目录');
-    assert.ok(result.files.includes('assets/preview/console/story-overview-light-desktop/index.html'), '预览状态也要落成静态页');
+    assert.match(html, /src="\/assets\/preview\/console\/view-overview-light-desktop\/"/, '预览 iframe 指向静态预览目录');
+    assert.ok(result.files.includes('assets/preview/console/view-overview-light-desktop/index.html'), '预览状态也要落成静态页');
     assert.ok(result.files.includes('preview-client.js'), '预览页需要同一个预览客户端触发交互');
-    assert.ok(fs.existsSync(path.join(out, 'assets/preview/console/story-overview-light-desktop/index.html')));
+    assert.ok(fs.existsSync(path.join(out, 'assets/preview/console/view-overview-light-desktop/index.html')));
     fs.rmSync(out, { recursive: true, force: true });
   });
 

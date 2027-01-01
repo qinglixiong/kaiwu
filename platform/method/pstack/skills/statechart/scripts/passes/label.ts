@@ -14,7 +14,7 @@ import {
   sortBy,
   stateText,
   type Step,
-  type Story,
+  type View,
   tupleKey,
   type Vars,
   type View,
@@ -240,19 +240,19 @@ function tell<Id, B extends Told<Id>>(
   labelAt: (bug: B, k: number, from: Id) => string | Hidden,
 ) {
   const vars = (id: Id) => must(states, id).vars;
-  const stories = new Map<B, Story>();
+  const views = new Map<B, View>();
   for (const bug of found) {
-    const story: Story = [{ state: shapeAt(bug.start) }];
+    const view: View = [{ state: shapeAt(bug.start) }];
     let from: Id = bug.start;
     for (const [k, p] of bug.path.entries()) {
       const step = labelAt(bug, k, from);
       if (step === null) unlabeled(p.action, vars(from), vars(p.state), bug);
-      story.push({ step, state: shapeAt(p.state) });
+      view.push({ step, state: shapeAt(p.state) });
       from = p.state;
     }
-    stories.set(bug, story);
+    views.set(bug, view);
   }
-  return stories;
+  return views;
 }
 
 export const storiesOf = (

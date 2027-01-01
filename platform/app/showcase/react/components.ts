@@ -1,6 +1,6 @@
-/** 基础组件的平台预览渲染适配器：与外壳预览同一套 stories / 同一工作台，只把组件公开入口组合成整页。
+/** 基础组件的平台预览渲染适配器：与外壳预览同一套 views / 同一工作台，只把组件公开入口组合成整页。
  *
- * 分工：资产包声明 stories（哪个组件、哪些端与主题、故事变体）；本层负责把同一份组件源码渲染成
+ * 分工：资产包声明 views（哪个组件、哪些端与主题、视图变体）；本层负责把同一份组件源码渲染成
  * 可运行页面，并按变体组合成"先看什么、再看什么"的样例——组件代码一变，预览跟着变，不复制外观数值。
  */
 import { ASSET_COMPONENT_STYLESHEETS } from '../../assets.ts';
@@ -9,7 +9,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactCascadeDropdown, ReactTabs } from '../../renderers/react/ui.ts';
 import { ReactButton, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactSwitch, ReactTable, ReactToast } from '../../renderers/react/ui.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
+import type { AssetPreviewRenderer, AssetPreviewView } from '../../../public/contracts/asset-preview/src/index.ts';
 const h = React.createElement;
 const Button = ReactButton as unknown as React.ComponentType<Record<string, unknown>>;
 const Checkbox = ReactCheckbox as unknown as React.ComponentType<Record<string, unknown>>;
@@ -313,7 +313,7 @@ function tabsScene(variant: string | undefined): SceneResult {
   }
   const body = [
     group('一级页签（页内主视图）', row(tabs({ tabsKey: 'tabs-primary', items: [{ id: 'overview', label: '概览' }, { id: 'usage', label: '用量', count: 3 }, { id: 'settings', label: '设置' }], ariaLabel: '主导航视图' }))),
-    group('二级页签（页内分组）', row(tabs({ tabsKey: 'tabs-secondary', items: [{ id: 'code', label: '源码' }, { id: 'stories', label: '故事' }, { id: 'evidence', label: '证据' }], ariaLabel: '详情分组', level: 'secondary' }))),
+    group('二级页签（页内分组）', row(tabs({ tabsKey: 'tabs-secondary', items: [{ id: 'code', label: '源码' }, { id: 'views', label: '视图' }, { id: 'evidence', label: '证据' }], ariaLabel: '详情分组', level: 'secondary' }))),
     group('内联页签（工具栏内切换）', row(tabs({ tabsKey: 'tabs-inline', items: [{ id: 'list', label: '列表' }, { id: 'table', label: '表格' }, { id: 'card', label: '卡片' }], ariaLabel: '视图切换', inline: true }))),
   ].join('');
   return { body, icons: [] };
@@ -455,11 +455,11 @@ const SCENES: Readonly<Record<string, Scene>> = Object.freeze({
 
 function rendererFor(assetId: string, frontendDir: string): AssetPreviewRenderer {
   const scene = SCENES[assetId]!;
-  return (story, options) => {
-    const variant = typeof story.props?.variant === 'string' ? story.props.variant : undefined;
+  return (view, options) => {
+    const variant = typeof view.props?.variant === 'string' ? view.props.variant : undefined;
     const rendered = scene(variant);
     return docPage({
-      title: story.title,
+      title: view.title,
       theme: options.theme,
       body: rendered.body,
       icons: rendered.icons,

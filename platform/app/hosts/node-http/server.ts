@@ -242,7 +242,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       const previewMatch = /^\/assets\/preview\/([a-z0-9-]+)$/.exec(pathname);
       if (method === 'GET' && previewMatch) {
         const result = renderShowcasePreview(previewMatch[1] as string, {
-          story: url.searchParams.get('story'),
+          view: url.searchParams.get('view'),
           theme: url.searchParams.get('theme'),
           end: url.searchParams.get('end'),
           themeFamily: url.searchParams.get('themeFamily'),
@@ -301,7 +301,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           workspace: ctx.workspace ? { name: ctx.workspace.name, rootPath: ctx.workspace.rootPath, workspaceId: ctx.workspace.workspaceId, members: ctx.workspace.members.length, projects: ctx.workspace.members.filter((m) => m.kind === 'project').length } : null,
           nav: { rail, root: navView.root.mode },
           status: bottomStatus(ctx),
-          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length, showcase: ctx.showcase.length, showcaseStories: ctx.showcase.reduce((sum, item) => sum + item.stories.length, 0) },
+          counts: { profiles: ctx.profiles.length, catalog: ctx.catalog.length, studioDrafts: ctx.studioDrafts.length, pendingStudioDrafts: ctx.pendingStudioDrafts.length, showcase: ctx.showcase.length, showcaseStories: ctx.showcase.reduce((sum, item) => sum + item.views.length, 0) },
         });
         return;
       }

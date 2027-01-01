@@ -50,6 +50,6 @@
     "knownGaps": []
   },
   "preview": {
-    "stories": "stories/select.json"
+    "views": "views/select.json"
   }
 }

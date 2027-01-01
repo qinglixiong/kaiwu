@@ -153,12 +153,12 @@ test('组件详情：活样例来自组件自己的声明，页面不贴任何�
       assert.equal(html.includes('aw-shots'), false, `${component.id} 不得再贴运行截图：资产中心只做声明投影`);
       assert.equal(html.includes('/evidence/artifact/'), false, `${component.id} 不得引用证据位图`);
       if (component.previews.length === 0) {
-        assert.equal(html.includes('活样例'), false, `${component.id} 没有声明故事时不画活样例区块`);
+        assert.equal(html.includes('活样例'), false, `${component.id} 没有声明视图时不画活样例区块`);
       } else {
         assert.ok(html.includes('活样例'), `${component.id} 要提供活样例入口`);
-        for (const story of component.previews) {
-          const href = `/assets/catalog/?asset=${encodeURIComponent(component.id)}&story=${encodeURIComponent(story.id)}`.replace(/&/g, '&amp;');
-          assert.ok(html.includes(href), `${component.id} 的活样例 ${story.id} 要能直接打开`);
+        for (const view of component.previews) {
+          const href = `/assets/catalog/?asset=${encodeURIComponent(component.id)}&view=${encodeURIComponent(view.id)}`.replace(/&/g, '&amp;');
+          assert.ok(html.includes(href), `${component.id} 的活样例 ${view.id} 要能直接打开`);
         }
       }
       for (const gap of component.gaps) {

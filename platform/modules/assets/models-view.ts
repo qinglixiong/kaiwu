@@ -8,7 +8,7 @@ import { resolveTargetConfig } from '../../public/contracts/model-system/src/ind
 import { APP_SHAPES } from '../../app/app-shapes/index.ts';
 import { createAppShapeCombinationChecker } from '../../model/registry/switch.ts';
 import { RBadge, ReactTabs, REmptyState } from '../../app/renderers/react/ui.ts';
-import type { ShowcaseCatalogView, ShowcaseStoryView } from '../../app/showcase/index.ts';
+import type { ShowcaseCatalogView, ShowcaseAssetView } from '../../app/showcase/index.ts';
 import {
   DEFAULT_BASELINE_CONFIG,
   buildPreviewCatalog,
@@ -48,9 +48,9 @@ export interface RuntimeConfigSelection {
   readonly target: TargetConfig;
   readonly fallbackApplied: boolean;
   readonly catalog: readonly ModelRealizationEntry[];
-  readonly story: ShowcaseStoryView;
+  readonly view: ShowcaseAssetView;
   readonly theme: 'light' | 'dark';
-  readonly end: ShowcaseStoryView['ends'][number];
+  readonly end: ShowcaseAssetView['ends'][number];
   readonly frameSrc: string;
   readonly briefMarkdown: string;
 }
@@ -87,7 +87,7 @@ export function resolveRuntimeConfigSelection(
 ): RuntimeConfigSelection | null {
   const availableShells = SHELL_OPTIONS.filter((opt) => {
     const item = showcase.find((s) => s.asset === opt.id);
-    return Boolean(item && item.renderable && item.stories.length > 0);
+    return Boolean(item && item.renderable && item.views.length > 0);
   });
   if (availableShells.length === 0) return null;
 
@@ -100,14 +100,14 @@ export function resolveRuntimeConfigSelection(
   const requestedShell = params['mShell'] ?? 'console';
   const shellOpt = availableShells.find((o) => o.id === requestedShell) ?? availableShells[0]!;
   const catalogItem = showcase.find((s) => s.asset === shellOpt.id)!;
-  const story = catalogItem.stories[0]!;
+  const view = catalogItem.views[0]!;
 
-  const theme = story.themes.includes(params['theme'] as 'light' | 'dark')
+  const theme = view.themes.includes(params['theme'] as 'light' | 'dark')
     ? (params['theme'] as 'light' | 'dark')
-    : (story.themes.includes('light') ? 'light' : story.defaultTheme);
-  const defaultEnd = story.ends.find((e) => e.id === 'desktop') ?? story.ends[0]!;
-  const end = story.ends.find((e) => e.id === params['ends']) ?? defaultEnd;
-  const frameSrc = story.previewUrls[theme]?.[end.id] ?? story.previewUrl;
+    : (view.themes.includes('light') ? 'light' : view.defaultTheme);
+  const defaultEnd = view.ends.find((e) => e.id === 'desktop') ?? view.ends[0]!;
+  const end = view.ends.find((e) => e.id === params['ends']) ?? defaultEnd;
+  const frameSrc = view.previewUrls[theme]?.[end.id] ?? view.previewUrl;
 
   return {
     shellId: shellOpt.id,
@@ -115,7 +115,7 @@ export function resolveRuntimeConfigSelection(
     target,
     fallbackApplied: validTarget === null,
     catalog,
-    story,
+    view,
     theme,
     end,
     frameSrc,
@@ -145,7 +145,7 @@ export function renderRuntimeConfigView(
   const selection = resolveRuntimeConfigSelection(showcase, realizations, params);
   if (!selection) return h(REmptyState, { message: '当前资产目录中还没有可运行的应用预览。' });
 
-  const { target, catalog, theme, end, story, frameSrc } = selection;
+  const { target, catalog, theme, end, view, frameSrc } = selection;
 
   const COMPACT_LABELS: Readonly<Record<string, string>> = {
     ssr: '服务端', csr: '纯前端', static: '静态',
@@ -191,9 +191,9 @@ export function renderRuntimeConfigView(
         value: theme, ariaLabel: '预览明暗', inline: true, disablePicker: true,
         onChange: (value: string): void => requestTabsChange('rcfg-theme', value),
       }),
-      story.ends.length > 1
+      view.ends.length > 1
         ? h(ReactTabs, {
-            tabsKey: 'rcfg-end', items: story.ends.map((item) => ({ id: item.id, label: item.label })),
+            tabsKey: 'rcfg-end', items: view.ends.map((item) => ({ id: item.id, label: item.label })),
             value: end.id, ariaLabel: '预览端', inline: true, disablePicker: true,
             onChange: (value: string): void => requestTabsChange('rcfg-end', value),
           })

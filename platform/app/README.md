@@ -23,9 +23,9 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 
 宿主侧契约以 [ADR-20261230 应用装配契约](../governance/decisions/adr/ADR-20261230-应用装配契约.md) 为准（本 README 只写实现现状与操作命令）。
 
-渲染时机由**应用形态声明**决定，不写死：profile 的 `renderMode` 缺省 `ssr`（首屏服务端渲染 + 客户端接管），`csr` 只出壳、页面数据走 `/api/data`，`static` 由 `kaiwu.ts export` 在构建期把每个路由渲染成 `/<route 目录>/index.html`，只带标记与样式、不挂客户端入口。链接形态同一口径（ADR-20261230 D4）：`appHref(ctx, routeId, params)` 一律产出目录路径 `/route 目录/`（可带查询串），三种形态同一地址；服务端按同一路径规则分发，静态产物由目录索引承接；客户端用 `pushState`/`popstate` 接管页内跳转，`#/routeId` 只作为旧链接的一次性重定向入口。静态导出覆盖**路由默认态 + 路由声明的视图状态**：路由模块可选实现 `states(ctx)`，返回 `RouteViewState[]`（id 即状态目录名），导出器据此为每个状态渲染一页（如资产详情 `?asset=` 落到 `/assets/catalog/asset-<资产>-<故事>/`），并在构建期建索引 `ctx.staticStates`，`appHref` 命中索引就产出状态目录、参数退化为普通查询串。作用等价于生态里的 `generateStaticParams`（Next.js）/`getStaticPaths`（Astro）：状态是**声明**，不是枚举页面代码。
+渲染时机由**应用形态声明**决定，不写死：profile 的 `renderMode` 缺省 `ssr`（首屏服务端渲染 + 客户端接管），`csr` 只出壳、页面数据走 `/api/data`，`static` 由 `kaiwu.ts export` 在构建期把每个路由渲染成 `/<route 目录>/index.html`，只带标记与样式、不挂客户端入口。链接形态同一口径（ADR-20261230 D4）：`appHref(ctx, routeId, params)` 一律产出目录路径 `/route 目录/`（可带查询串），三种形态同一地址；服务端按同一路径规则分发，静态产物由目录索引承接；客户端用 `pushState`/`popstate` 接管页内跳转，`#/routeId` 只作为旧链接的一次性重定向入口。静态导出覆盖**路由默认态 + 路由声明的视图状态**：路由模块可选实现 `states(ctx)`，返回 `RouteViewState[]`（id 即状态目录名），导出器据此为每个状态渲染一页（如资产详情 `?asset=` 落到 `/assets/catalog/asset-<资产>-<视图>/`），并在构建期建索引 `ctx.staticStates`，`appHref` 命中索引就产出状态目录、参数退化为普通查询串。作用等价于生态里的 `generateStaticParams`（Next.js）/`getStaticPaths`（Astro）：状态是**声明**，不是枚举页面代码。
 
-资产中心的预览同理：`previewHref(ctx, asset, storyId, {theme, end})` 是预览链接的唯一出口，ssr/csr 回落到预览宿主路由 `/assets/preview/<asset>?...`，static 命中 `ctx.staticPreviews` 索引落到已导出的预览目录（导出器把每个资产的可渲染故事的「主题 × 端」组合都落成页面，并复制同一个 `preview-client.js` 供其接管交互）。因此静态站点里资产详情页的 iframe 不需要任何服务端。
+资产中心的预览同理：`previewHref(ctx, asset, storyId, {theme, end})` 是预览链接的唯一出口，ssr/csr 回落到预览宿主路由 `/assets/preview/<asset>?...`，static 命中 `ctx.staticPreviews` 索引落到已导出的预览目录（导出器把每个资产的可渲染视图的「主题 × 端」组合都落成页面，并复制同一个 `preview-client.js` 供其接管交互）。因此静态站点里资产详情页的 iframe 不需要任何服务端。
 
 - 工作区/项目核心 `tooling/workspace/manager` 是 Kaiwu 自身的本地领域能力，统一应用（上下文/工作区解析）、Studio 内核与根 CLI `workspace`/`project` 共用同一份实现并随 `kaiwu-cli` 分发；它不作为 Kaiwu 创建出来的产品运行依赖。
 - 统一应用随 `kaiwu-cli` 发布包一体分发：发布态由 `bin` 装配 bundled adapter 后调用 `server.ts` 的 `runAppCli`，前端资产、模板、Profile 与资产目录取自包内 `resources/`；开发态由 `dev-entry.ts` 装配平台 adapter，默认读仓库相对位置。
@@ -55,7 +55,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `clients/react/page-host.ts` | 页面宿主组件：轻提示（`kw:toast`）、`[data-tip]` 悬浮提示、`[data-copy-prompt]` 复制、`form[data-kw-post]` 提交与诉求确认（向 Dialog 发 `kw:dialog-open`）；节点由组件持有，不直接改其他 React 子树 |
 | `clients/react/previews.ts` | 资产预览组件：工作台画布缩放/放大/刷新与端、主题选择（选择只改 URL，页面按数据重渲染）、槽位目录筛选、总览画布缩放与区域贴片（portal 渲染进 `[data-aw-ov-overlay]`）、总览层级选择（`kw:tabs-change` / `kw:cascade-change` → URL） |
 | `dev-entry.ts` | 开发态入口（仅仓库内使用，不进发布包）：装配平台适配器后调用 `hosts/node-http/server.ts` 的 `runAppCli` |
-| `hosts/node-http/server.ts` | Node HTTP 宿主实现：本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?story=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&layout=&...`（服务端页面片段：同一棵 React 树序列化为 HTML，供无客户端场景与测试）、`/api/navigation?route=&layout=&...`（导航片段）、`/client.js`（统一应用客户端入口包）、`/preview-client.js`（资产预览客户端入口包），两者共用 `sendClientBundle`：开发态按需构建、发布态取打包产物 `resources/app/{client,preview-client}.js`、`/api/overlay?kind=&resourceId=`（浮层数据，客户端按 `kind` 登记同一份视图）、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
+| `hosts/node-http/server.ts` | Node HTTP 宿主实现：本地 HTTP 服务与 `runAppCli`（开发态与发布包共用）：`/?layout=console\|topnav`（非法布局 400）、`/assets/*.css`（资产样式路由表）、`/assets/preview/:assetId?view=&theme=&end=`（通用资产预览宿主，`end` 为 desktop/tablet/mobile）、`/api/context`、`/api/page?route=&layout=&...`（服务端页面片段：同一棵 React 树序列化为 HTML，供无客户端场景与测试）、`/api/navigation?route=&layout=&...`（导航片段）、`/client.js`（统一应用客户端入口包）、`/preview-client.js`（资产预览客户端入口包），两者共用 `sendClientBundle`：开发态按需构建、发布态取打包产物 `resources/app/{client,preview-client}.js`、`/api/overlay?kind=&resourceId=`（浮层数据，客户端按 `kind` 登记同一份视图）、`/api/health`、Studio 写入 API（`/api/studio/drafts`、`/api/studio/drafts/<name>/plan`、`/api/studio/drafts/<name>/approve`、`/api/studio/drafts/<name>/create`） |
 | `assets.ts` | 统一资产样式路由表（`ASSET_ROUTES`）与 `layoutId → 壳样式栈` 映射（`layoutStylesheets(layoutId)`，`console` / `topnav`），供渲染与 HTTP 服务共用 |
 | `page-requirements.ts` | 页面需求派生：从模块注册（`KAIWU_MODULES` + `buildShellProfile`）得到"每个页面要求哪些语义槽位、叫什么名字"，供资产中心反向显示使用方与切壳缺位 |
 | `showcase/model/projection.ts` | 声明投影：读取槽位契约、各外壳 `appearance/capabilities.json`、组件/主题 manifest、品牌声明，并按调用方传入的页面需求一并投影 |
@@ -65,12 +65,12 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `showcase/preview-renderers.ts` | 预览渲染框架登记：`PREVIEW_RENDERERS` 按框架登记工厂表（`react` 可用、`vue` 保留位），`previewFactoriesFor(framework)` 按名取、保留位与未登记名字即抛错；`showcaseCatalogViews` / `renderShowcasePreview` 的框架参数由此解析，换框架只加一行 |
 | `showcase/react/factories.ts` | 资产 id → 平台侧预览渲染适配器（React 一家）；换框架＝在 `showcase/<framework>/` 补同形状工厂表并在 `preview-renderers.ts` 登记一行，资产声明不改 |
 | `showcase/vue/index.ts` | Vue 预览渲染适配器保留位：`createVuePreviewFactories()` 签名先定死，被调用即抛错 |
-| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 stories、校验预览描述（多端 `ends`、六层 `category`、故事 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
+| `showcase/index.ts` | 通用资产体验中心：按 `manifest.preview` 发现 views、校验预览描述（多端 `ends`、六层 `category`、视图 `props.slots`），汇总应用内工作台视图，按资产 id 调用平台渲染适配器 |
 | `showcase/model/preview-document.ts` | 预览文档信封：样式表 + sprite + `<div id="preview-root">` 首屏标记 + 转义序列化的 `window.__KAIWU_PREVIEW__` + `/preview-client.js`，与统一应用同一套「服务端出标记、框架接管」形态 |
 | `clients/react/preview.ts` | 资产预览客户端：读 `window.__KAIWU_PREVIEW__`，按 `layout` 选 console/topnav 绑定 `createRoot(#preview-root)`，主题按钮改文档 `data-theme` 并重算顶栏动作文案与按下态 |
 | `showcase/react/components.ts` | 组件预览适配器：结构一律由组件公开绑定出标记（`Button()`/`Table()`/`Input()`/`Select()`/`Dialog()`/`Tabs()`/`CascadeDropdown()`），需要交互的样例包一层 `data-kw-mount`（带可序列化 props），由 `/preview-client.js` 用同一个绑定接管，不内联任何行为脚本 |
-| `showcase/react/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事由模型声明 `narrow + drawerOpen` 默认展开） |
-| `showcase/react/topnav.ts` | topnav 布局的平台预览渲染适配器：装配顶栏演示模型、分组菜单与规划/禁用状态、图标 sprite、顶栏壳样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉故事默认展开） |
+| `showcase/react/console.ts` | Console 布局的平台预览渲染适配器：装配演示模型、图标 sprite、资产样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉视图由模型声明 `narrow + drawerOpen` 默认展开） |
+| `showcase/react/topnav.ts` | topnav 布局的平台预览渲染适配器：装配顶栏演示模型、分组菜单与规划/禁用状态、图标 sprite、顶栏壳样式栈与主题交互，按 `end` 输出对应端独立 HTML（手机抽屉视图默认展开） |
 | `html.ts` | HTML 转义与通用片段 |
 
 ## 已挂载模块（`platform/modules`）
@@ -81,7 +81,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio-core` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
-| assets 资产中心 | `assets.catalog` | 资产体验中心声明投影工作台：通过 `navigationFor` 声明主导航子树（主题令牌 → 槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 契约与绑定），每类资产由 `showcase/react/blocks.ts` 的区块清单装配（声明 → 事实槽 → 区块三层），页面模板已建类型（列表页）挂活样例、其余类型与业务区块标待建；外壳内保留多端故事预览与能力资产目录 | — |
+| assets 资产中心 | `assets.catalog` | 资产体验中心声明投影工作台：通过 `navigationFor` 声明主导航子树（主题令牌 → 槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 契约与绑定），每类资产由 `showcase/react/blocks.ts` 的区块清单装配（声明 → 事实槽 → 区块三层），页面模板已建类型（列表页）挂活样例、其余类型与业务区块标待建；外壳内保留多端视图预览与能力资产目录 | — |
 
 ## 当前边界（未完成项）
 

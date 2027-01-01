@@ -84,6 +84,6 @@
     ]
   },
   "preview": {
-    "stories": "stories/list.json"
+    "views": "views/list.json"
   }
 }

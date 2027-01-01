@@ -30,7 +30,7 @@ import type {
 } from '../../../frontend/shells/implementations/console/src/assembly.ts';
 import { shellFormsDir } from '../../../frontend/shells/registry.ts';
 import type { PartitionCell } from '../../../frontend/shells/implementations/partition/src/assembly.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
+import type { AssetPreviewRenderer, AssetPreviewView } from '../../../public/contracts/asset-preview/src/index.ts';
 import { DemoPageHeader, DemoMain, DEMO_CSS, demoNavSections } from './demo-page.ts';
 import { previewDocumentHtml } from '../model/preview-document.ts';
 
@@ -75,10 +75,10 @@ const layoutCache = new Map<string, PartitionLayout>();
 function layoutOf(frontendDir: string, form: string): PartitionLayout {
   const cached = layoutCache.get(form);
   if (cached) return cached;
-  const file = path.join(shellFormsDir(frontendDir), `${form}.json`);
-  if (!fs.existsSync(file)) throw new Error(`没有这个形态声明：${file}`);
+  const file = path.join(shellFormsDir(frontendDir), form, 'form.json');
+  if (!fs.existsSync(file)) throw new Error(`没有这个形态资产：${file}`);
   const layout = partitionLayoutOf(JSON.parse(fs.readFileSync(file, 'utf8')) as unknown);
-  if (layout.id !== form) throw new Error(`形态声明的 id（${layout.id}）与文件名（${form}.json）不一致`);
+  if (layout.id !== form) throw new Error(`形态声明的 id（${layout.id}）与资产目录（${form}）不一致`);
   layoutCache.set(form, layout);
   return layout;
 }
@@ -240,9 +240,10 @@ function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown
 }
 
 export function createPartitionPreviewRenderer(frontendDir: string): AssetPreviewRenderer {
-  return (story: AssetPreviewStory, options) => {
-    const form = typeof story.props?.form === 'string' ? story.props.form : undefined;
-    if (form === undefined) throw new Error('分区外壳的预览故事必须声明 props.form：要知道预览哪一种形态');
+  return (view: AssetPreviewView, options) => {
+    // 画哪个形态由宿主传入的资产身份决定：形态就是资产，不在视图 props 里再记一遍。
+    const form = options.asset ?? (typeof view.props?.form === 'string' ? view.props.form : undefined);
+    if (form === undefined) throw new Error('分区外壳预览缺少资产身份：要知道预览哪一种形态');
     const layout = layoutOf(frontendDir, form);
     const dark = options.theme === 'dark';
     const family = options.themeFamily ?? 'cockpit-theme';

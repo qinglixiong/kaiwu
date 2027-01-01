@@ -84,10 +84,10 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     // 每种布局形态都有自己的活样例：切形态就是切真预览，帧里跑的正是该形态的分区预览。
     const rail = await render({ view: 'overview', facet: 'layout', shell: 'rail-panel-content' });
     assert.ok(rail.includes('data-aw-ov-frame'), '布局形态出真预览帧');
-    assert.ok(rail.includes('story=rail-panel-content'), '帧地址指向该形态自己的预览故事');
+    assert.ok(rail.includes('preview/rail-panel-content'), '帧地址指向该形态自己的预览');
     assert.ok(rail.includes('data-aw-ov-shell="rail-panel-content"'), '外层标记当前形态');
     const mono = await render({ view: 'overview', facet: 'layout', shell: 'full-canvas' });
-    assert.ok(mono.includes('data-aw-ov-shell="full-canvas"') && mono.includes('story=full-canvas'), '全画布形态同样出它自己的预览');
+    assert.ok(mono.includes('data-aw-ov-shell="full-canvas"') && mono.includes('preview/full-canvas'), '全画布形态同样出它自己的预览');
 
     const themeHtml = await render({ view: 'overview', facet: 'theme', themeFamily: 'paper-theme' });
     for (const family of ['cockpit-theme', 'paper-theme', 'indigo-theme']) {
@@ -130,17 +130,17 @@ test('模板库独立卡片视图与加载闭环：选中后加载到预览区�
     const base = await render({ view: 'overview', instance: 'console-operations', case: 'delivery' });
     assert.ok(base.includes('data-aw-ov-loaded-instance="console-operations"'), '选中卡片后加载到预览区');
     assert.ok(base.includes('data-aw-ov-fullscreen'), '授权允许时提供全屏试玩入口');
-    assert.ok(base.includes('侧边导航外壳') && base.includes('驾驶舱运营台'), '实例坐标与标题来自目录投影');
+    assert.ok(base.includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏') && base.includes('驾驶舱运营台'), '实例坐标（形态名）与标题来自目录投影');
     assert.ok(base.includes('case=delivery'), '预览 iframe 携带案例内容变量');
 
     const paper = await render({ view: 'overview', instance: 'console-operations', themeFamily: 'paper-theme', theme: 'dark' });
     assert.ok(paper.includes('data-aw-ov-theme-family="paper-theme"'), '换主题族只改主题族坐标');
     assert.ok(paper.includes('data-aw-ov-theme="dark"'), '明暗是主题自带模式坐标');
     assert.ok(paper.includes('themeFamily=paper-theme'), '预览 iframe 落到主题族样式');
-    assert.ok(paper.includes('侧边导航外壳'), '换主题族不改变外壳坐标');
+    assert.ok(paper.includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏'), '换主题族不改变外壳坐标');
 
     const topnav = await render({ view: 'overview', instance: 'topnav-workspace', case: 'projects' });
-    assert.ok(topnav.includes('data-aw-ov-shell="topnav"') && topnav.includes('data-aw-ov-loaded-instance="topnav-workspace"')
+    assert.ok(topnav.includes('data-aw-ov-shell="header-content"') && topnav.includes('data-aw-ov-loaded-instance="topnav-workspace"')
       && topnav.includes('case=projects'), '换实例与案例可复现视图');
 
     const invalid = await render({ view: 'overview', instance: 'console-operations', shell: 'ghost-shell' });

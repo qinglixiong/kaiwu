@@ -8,7 +8,7 @@
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "kaiwu.asset-preview/1",
-    "AssetPreviewCatalog / AssetPreviewStory / AssetPreviewEnd / AssetPreviewCategory / AssetPreviewKind / AssetPreviewTheme",
+    "AssetPreviewCatalog / AssetPreviewView / AssetPreviewEnd / AssetPreviewCategory / AssetPreviewKind / AssetPreviewTheme",
     "validateAssetPreviewCatalog",
     "assetPreviewUrl"
   ],

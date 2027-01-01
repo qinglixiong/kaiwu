@@ -22,8 +22,5 @@
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed"
-  },
-  "preview": {
-    "stories": "stories/topnav-shell.json"
   }
 }

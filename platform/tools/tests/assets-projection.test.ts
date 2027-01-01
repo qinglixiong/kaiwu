@@ -35,7 +35,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(brandDetail.includes('project-switcher') && brandDetail.includes('side-switcher') && brandDetail.includes('project-menu'));
     assert.ok(brandDetail.includes('kaiwu.brand.json'));
 
-    const shell = await page({ asset: 'console', story: 'overview' });
+    const shell = await page({ asset: 'console', view: 'overview' });
     assert.ok(shell.includes('外壳声明投影') && shell.includes('物理区域') && shell.includes('槽位绑定'));
     assert.ok(shell.includes('data-kw-tabs="aw-end-mode"') && shell.includes('data-kw-tabs="aw-theme"'), '工作台端/主题切换也使用标准 Tabs 组件');
     assert.ok(shell.includes('导航承载能力'));

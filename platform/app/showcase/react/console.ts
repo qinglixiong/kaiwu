@@ -5,7 +5,7 @@ import { ASSET_STYLESHEETS } from '../../assets.ts';
 import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
 import { createConsoleShellBinding, type ConsoleShellReactModel } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
 import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from '../../../frontend/shells/implementations/console/src/assembly.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
+import type { AssetPreviewRenderer, AssetPreviewView } from '../../../public/contracts/asset-preview/src/index.ts';
 import { DEMO_CSS, DemoPage, demoNavSections } from './demo-page.ts';
 import { previewDocumentHtml } from '../model/preview-document.ts';
 
@@ -16,8 +16,8 @@ const SHELL_ICON_IDS: readonly string[] = [
   'menu', 'sun', 'moon', 'search', 'settings', 'x', 'user', 'circle-help', 'chevron-down', 'plus', 'download', 'filter', 'save', 'refresh-cw',
 ];
 
-function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omit<ConsoleShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {
-  const variant = String(story.props?.variant ?? 'overview');
+function shellModel(view: AssetPreviewView, frontendDir: string): { model: Omit<ConsoleShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {
+  const variant = String(view.props?.variant ?? 'overview');
   const navSections = demoNavSections(variant);
   const topActions: ConsoleTopAction[] = [
     { id: 'refresh', label: '刷新', iconId: 'refresh-cw' },
@@ -60,9 +60,9 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omi
         { id: 'delivery', label: '客户交付', href: '/workspace/overview/' },
       ],
     },
-    accountName: story.props?.variant === 'states' ? '体验账号' : '演示用户',
+    accountName: view.props?.variant === 'states' ? '体验账号' : '演示用户',
     accountSubtitle: 'Local · 资产预览',
-    accountInitial: story.props?.variant === 'states' ? '体' : '演',
+    accountInitial: view.props?.variant === 'states' ? '体' : '演',
     accountMenuItems,
     navSections,
     topActions,
@@ -89,7 +89,7 @@ function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omi
 
 /** 由统一应用按 frontendDir 注入资产根，渲染器消费 console React 绑定与组件 React 绑定。 */
 export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewRenderer {
-  return (story, options) => {
+  return (view, options) => {
     const icon = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): React.ReactElement => {
       const className = iconOptions?.className === undefined ? 'kw-icon' : `kw-icon ${iconOptions.className}`;
       return React.createElement('svg', {
@@ -97,15 +97,15 @@ export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewR
         strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
       }, React.createElement('use', { href: `#icon-${resolveAppIconName(iconId, frontendDir)}` }));
     };
-    const { model, spriteIds } = shellModel(story, frontendDir);
+    const { model, spriteIds } = shellModel(view, frontendDir);
     const dark = options.theme === 'dark';
     const family = options.themeFamily ?? 'cockpit-theme';
     const theme = `${family.replace(/-theme$/, '')}${dark ? '-dark' : ''}`;
     const topActions = (model.topActions ?? []).map((action) => action.id === 'theme'
       ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
       : action);
-    // 故事状态用模型声明，不靠预览脚本点出来：手机故事直接以抽屉打开态出标记。
-    const stateProps = story.props?.variant === 'mobile' ? { drawerOpen: true, narrow: true } : {};
+    // 视图状态用模型声明，不靠预览脚本点出来：手机视图直接以抽屉打开态出标记。
+    const stateProps = view.props?.variant === 'mobile' ? { drawerOpen: true, narrow: true } : {};
     const overlay = React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。');
     const shellMarkup = renderToStaticMarkup(React.createElement(ConsoleShell as unknown as React.FC<Record<string, unknown>>, {
       ...model,

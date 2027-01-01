@@ -327,7 +327,7 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
     const labels = { ...DEFAULT_LABELS, ...(model.labels ?? {}) };
     const sections = model.navSections ?? [];
     // 壳层交互状态：菜单单一打开态、抽屉显隐、浮层宽度；SSR 时初始值即静态标记。
-    // 初始打开态由模型声明（故事与静态快照用），运行时由点击切换。
+    // 初始打开态由模型声明（视图与静态快照用），运行时由点击切换。
     const [openMenu, setOpenMenu] = useState<string | null>(model.openMenu ?? null);
     const [drawerOpen, setDrawerOpen] = useState(model.drawerOpen === true);
     const [panelWidth, setPanelWidth] = useState(0);

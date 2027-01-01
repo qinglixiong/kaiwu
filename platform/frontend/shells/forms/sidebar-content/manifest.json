@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "sidebar-content",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "title": "侧栏 + 内容",
+  "description": "左侧通高侧区，右侧主内容区，无顶带。",
+  "publicSurface": [
+    "form.json（sidebar-content 的 kaiwu.shell-slots/2 声明与轨道：区域、槽位落区、尺寸策略的唯一事实源）",
+    "由 partition 渲染（manifest.preview.renderer，一处声明）"
+  ],
+  "dependencies": [
+    "shell-slots",
+    "layout-tracks"
+  ],
+  "thirdPartyDependencies": [],
+  "preview": {
+    "renderer": "partition"
+  }
+}
