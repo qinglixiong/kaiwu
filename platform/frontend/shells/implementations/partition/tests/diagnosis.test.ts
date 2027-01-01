@@ -30,6 +30,8 @@ const { SHELL_SLOT_PRESENTATIONS } = await import('../../../../../public/contrac
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 const BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
+/** 空间装不下的三类静态分类：互斥，一个诊断事件只落在其中一类。 */
+const SHORTFALL_CODES: readonly string[] = ['entry-shortfall', 'unhostable', 'space-short-unclassified'];
 
 function families(): readonly string[] {
   return readdirSync(FORMS_DIR, { withFileTypes: true })
@@ -107,27 +109,28 @@ describe('诊断器与求值器同源', () => {
 
 describe('forced 逐条归因', () => {
   const expected = [
-    // 族 / 算法 / 断点 / 槽位 / 容器 / 归因 / 原始声明 / 来源
-    ['region-4', 'vs-code', 'mobile', 'user-menu', 'bottom', 'invalid-declaration', 'rail', 'derived'],
-    ['region-5', 'vs-code', 'desktop', 'topbar', 'dock', 'needs-resize-or-reshape', 'dock', 'layout'],
-    ['region-5', 'vs-code', 'tablet', 'topbar', 'dock', 'needs-resize-or-reshape', 'dock', 'layout'],
-    ['region-5', 'vs-code', 'mobile', 'topbar', 'dock', 'needs-resize-or-reshape', 'dock', 'layout'],
-    ['region-6', 'vs-code', 'desktop', 'search', 'menu', 'invalid-declaration', 'menu', 'layout'],
-    ['region-6', 'vs-code', 'desktop', 'topbar', 'dock', 'needs-resize-or-reshape', 'dock', 'layout'],
-    ['region-6', 'vs-code', 'tablet', 'search', 'menu', 'invalid-declaration', 'menu', 'layout'],
-    ['region-6', 'vs-code', 'tablet', 'topbar', 'dock', 'needs-resize-or-reshape', 'dock', 'layout'],
-    ['region-6', 'vs-code', 'mobile', 'search', 'menu', 'invalid-declaration', 'menu', 'layout'],
-    ['region-6', 'vs-code', 'mobile', 'topbar', 'dock', 'needs-resize-or-reshape', 'dock', 'layout'],
+    // 族 / 算法 / 断点 / 槽位 / 容器 / 分类 / 原始声明 / 来源
+    // 分类只看「非尺寸过滤后还剩谁」：入口还在就只能是 entry-shortfall，一个都不剩才是 unhostable。
+    ['region-4', 'vs-code', 'mobile', 'user-menu', 'bottom', 'entry-shortfall', 'rail', 'derived'],
+    ['region-5', 'vs-code', 'desktop', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
+    ['region-5', 'vs-code', 'tablet', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
+    ['region-5', 'vs-code', 'mobile', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
+    ['region-6', 'vs-code', 'desktop', 'search', 'menu', 'entry-shortfall', 'menu', 'layout'],
+    ['region-6', 'vs-code', 'desktop', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
+    ['region-6', 'vs-code', 'tablet', 'search', 'menu', 'entry-shortfall', 'menu', 'layout'],
+    ['region-6', 'vs-code', 'tablet', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
+    ['region-6', 'vs-code', 'mobile', 'search', 'menu', 'entry-shortfall', 'menu', 'layout'],
+    ['region-6', 'vs-code', 'mobile', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
   ] as const;
 
-  it('恰好 10 条，逐条对得上归因、原始声明与来源', () => {
-    const forced = diagnoseAll().filter((item) => item.code === 'forced-fit');
+  it('恰好 10 条，逐条对得上分类、原始声明与来源', () => {
+    const forced = diagnoseAll().filter((item) => SHORTFALL_CODES.includes(item.code));
     assert.equal(forced.length, expected.length);
     for (const [family, algorithm, breakpoint, slot, region, verdict, declaredRegion, placementSource] of expected) {
       const hit = forced.find((item) => item.layout === family && item.algorithm === algorithm
         && item.breakpoint === breakpoint && item.slot === slot);
       assert.ok(hit, `缺少 ${family}/${algorithm}/${breakpoint}/${slot}`);
-      assert.equal(hit.verdict, verdict, `${family}/${algorithm}/${breakpoint}/${slot} 归因`);
+      assert.equal(hit.code, verdict, `${family}/${algorithm}/${breakpoint}/${slot} 分类`);
       assert.equal(hit.region, region);
       assert.equal(hit.declaredRegion, declaredRegion, `${family}/${algorithm}/${breakpoint}/${slot} 原始声明`);
       assert.equal(hit.placementSource, placementSource);
@@ -135,34 +138,37 @@ describe('forced 逐条归因', () => {
     }
   });
 
-  it('region-4 user-menu：推导把账号入口塞进 22 高底带，且有别的容器装得下', () => {
-    const hit = diagnoseAll().find((item) => item.code === 'forced-fit' && item.layout === 'region-4'
+  it('region-4 user-menu：账号入口塞进 22 高底带，入口自己就放不下', () => {
+    const hit = diagnoseAll().find((item) => item.code === 'entry-shortfall' && item.layout === 'region-4'
       && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
     assert.ok(hit);
     assert.deepEqual(hit.evidence.budget, { width: 390, height: 22 });
     assert.equal(hit.evidence.budgetKnown, true);
-    assert.ok((hit.evidence.alternatives as readonly unknown[]).length >= 1, '必须证明别处装得下，才敢判错位');
+    assert.ok((hit.evidence.eligibleTrigger as readonly string[]).length >= 1, '还能收成入口，所以只能是入口不足，不是无承载');
+    // 错位事实（别处装得下）继续留在证据里，但分类只回答「为什么这个容器放不下」，两件事不混。
+    assert.deepEqual(hit.evidence.alternatives, [{ region: 'content', presentation: 'account-avatar' }]);
     const gap = hit.evidence.gapPx as { width: number; height: number };
     assert.ok(gap.height > 0, '底带高度确实不够');
   });
 
-  it('region-5/6 topbar：容器形状与形态上限矛盾，但同档没有替代容器，不许判成错位', () => {
-    const hits = diagnoseAll().filter((item) => item.code === 'forced-fit' && item.slot === 'topbar');
+  it('region-5/6 topbar：没有属于这个容器的形态（无入口、只超高度上限）→ unhostable', () => {
+    const hits = diagnoseAll().filter((item) => item.code === 'unhostable' && item.slot === 'topbar');
     assert.equal(hits.length, 6);
     for (const hit of hits) {
-      assert.equal(hit.verdict, 'needs-resize-or-reshape');
+      assert.deepEqual(hit.evidence.eligibleTrigger, [], 'topbar 形态表里没有入口形态，不能算入口不足');
+      assert.equal(hit.evidence.outcome, 'infeasible', '只用 maxHeight 违约，结论是不可承载而不是硬塞');
       assert.equal((hit.evidence.alternatives as readonly unknown[]).length, 0);
       assert.ok((hit.evidence.heightExceedPx as number) > 0, '必须给出超出上限多少像素');
     }
   });
 
-  it('region-6 search：菜单条差 2px，且侧栏装得下', () => {
-    const hit = diagnoseAll().find((item) => item.code === 'forced-fit' && item.layout === 'region-6'
+  it('region-6 search：菜单条差 2px，入口形态还在，所以是入口不足', () => {
+    const hit = diagnoseAll().find((item) => item.code === 'entry-shortfall' && item.layout === 'region-6'
       && item.breakpoint === 'desktop' && item.slot === 'search');
     assert.ok(hit);
-    assert.equal(hit.verdict, 'invalid-declaration');
     assert.deepEqual(hit.evidence.gapPx, { width: 0, height: 2 });
-    assert.ok((hit.evidence.alternatives as readonly unknown[]).length > 0);
+    assert.ok((hit.evidence.eligibleTrigger as readonly string[]).length > 0);
+    assert.ok((hit.evidence.alternatives as readonly unknown[]).length > 0, '侧栏装得下，错位事实仍要留在证据里');
   });
 });
 
@@ -334,7 +340,7 @@ describe('诊断证据可复现：未知不算已知，缺失不算通过', () =
       for (const algorithm of shell.layouts) {
         for (const breakpoint of BREAKPOINTS) {
           for (const item of diagnoseRun(shell, algorithm.id, breakpoint, wiring).items) {
-            if (item.code !== 'forced-fit') continue;
+            if (!SHORTFALL_CODES.includes(item.code)) continue;
             for (const alternative of item.evidence.alternatives as readonly { region: string }[]) {
               const budget = regionTrackBudget(shell, algorithm, alternative.region, breakpoint);
               assert.notEqual(budget.width, Number.MAX_SAFE_INTEGER, `${family}/${algorithm.id}/${breakpoint} 把预算未知的 ${alternative.region} 当成了可行替代`);
@@ -420,7 +426,7 @@ describe('诊断证据可复现：未知不算已知，缺失不算通过', () =
         },
       },
     };
-    const forced = diagnoseRun(broken, 'vs-code', 'mobile', wiring).items.find((item) => item.code === 'forced-fit' && item.slot === 'user-menu');
+    const forced = diagnoseRun(broken, 'vs-code', 'mobile', wiring).items.find((item) => SHORTFALL_CODES.includes(item.code) && item.slot === 'user-menu');
     assert.ok(forced);
     assert.equal(forced.evidence.degradationTarget, 'no-such-slot');
     assert.equal(forced.evidence.degradationRealized, false, '本档声明的降级目标不存在就谈不上兑现');

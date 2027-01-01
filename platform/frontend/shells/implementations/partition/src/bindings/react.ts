@@ -72,6 +72,16 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
     const model: PartitionShellModel = createPartitionModel(props.layout, props.breakpoint ?? 'desktop', props.algorithm ?? props.layout.defaultLayout);
     const filled = props.renderSlot !== undefined;
     const slotNode = (slot: PartitionSlotEntry, cell: PartitionCell, key: string) => {
+      // 不可承载：没有任何形态属于这个容器。不冒充正常形态，插一个明确的标记节点，
+      // 让预览与真实页面都看得见「这里放不了」，而不是悄悄消失或硬塞一个形状。
+      if (slot.presentation === undefined) {
+        return React.createElement('span', {
+          key,
+          className: 'kw-pt-slot kw-pt-slot-unhostable',
+          'data-kw-slot': slot.id,
+          'data-kw-unhostable': '',
+        });
+      }
       const injected = props.renderSlot?.({ slot, regionId: cell.regionId, axis: cell.axis, main: cell.slots.some((slot) => slot.id === 'main'), density: cell.density });
       return React.createElement(
         injected === undefined ? 'span' : 'div',
@@ -80,6 +90,7 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
           className: injected === undefined ? 'kw-pt-slot' : 'kw-pt-slot kw-pt-fill',
           'data-kw-slot': slot.id,
           'data-kw-presentation': slot.presentation,
+          ...(slot.outcome.kind === 'forced' ? { 'data-kw-forced': '' } : {}),
         },
         injected === undefined ? slot.presentation : injected,
       );

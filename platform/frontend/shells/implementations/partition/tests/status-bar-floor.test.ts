@@ -31,7 +31,8 @@ describe('状态栏下限：22 成立，21 不成立', () => {
     const choice = presentationChoiceFor('footer', 'row', { width: 1440, height: 22 });
     assert.equal(choice.resolution.presentation, 'status-bar');
     assert.equal(choice.resolution.mount, 'inline');
-    assert.equal(choice.forced, false, '22 是实测下限，不该被迫收承载位');
+    assert.deepEqual(choice.violations, [], '22 是实测下限，不该有任何尺寸违约');
+    assert.equal(choice.infeasible, false, '22 是实测下限，不该被判不可承载');
   });
 
   it('再少 1px 就不成立：22 是精确下限，不是随便取的值', () => {
@@ -54,7 +55,7 @@ describe('状态栏下限：22 成立，21 不成立', () => {
       for (const algorithm of algorithms) {
         for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
           for (const evaluation of evaluateSlots(layout, breakpoint, algorithm.id)) {
-            if (evaluation.slot === 'footer' && evaluation.forced) forced.push(`${family.name}/${algorithm.id}/${breakpoint}`);
+            if (evaluation.slot === 'footer' && evaluation.outcome.kind !== 'chosen') forced.push(`${family.name}/${algorithm.id}/${breakpoint}`);
           }
         }
       }

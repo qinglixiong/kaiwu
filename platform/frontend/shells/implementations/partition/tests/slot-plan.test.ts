@@ -91,6 +91,8 @@ describe('容器分工：每个区装什么，行业口径说了算', () => {
         const width = Number.parseInt(cell.regionCss.match(/width:\s*(\d+)px/)?.[1] ?? '', 10);
         if (!Number.isFinite(width) || width > 56) continue;
         for (const slot of cell.slots) {
+          // 不可承载的槽位不冒充形态：它不参与这条形态断言，由诊断单独计入 unhostable。
+          if (slot.presentation === undefined) continue;
           assert.ok(
             RAIL_PRESENTATIONS.has(slot.presentation),
             `${layout.id}/${algorithmId} 的 ${cell.regionId}（${width}px）里 ${slot.id} 用了 ${slot.presentation}：图标条只放图标级入口`,
@@ -152,14 +154,28 @@ describe('容器分工：每个区装什么，行业口径说了算', () => {
     }
   });
 
-  it('每套档的每个槽位形态都在这份清单里：声明不许写出不存在的形态', () => {
+  it('全形态真实性：每个输出的形态都能追回声明，挂载方式与承载位也逐字段等于声明', () => {
+    const unhostable: string[] = [];
     eachModel((layout, algorithmId, model) => {
       for (const cell of [...model.cells, ...model.drawers, ...model.floating.map((slot) => ({ regionId: 'floating', slots: [slot] }))]) {
         for (const slot of cell.slots) {
-          const known = (SHELL_SLOT_PRESENTATIONS[slot.id as keyof typeof SHELL_SLOT_PRESENTATIONS] ?? []).some((definition) => definition.id === slot.presentation);
-          assert.ok(known, `${layout.id}/${algorithmId} 的 ${slot.id} 用了不存在的形态 ${slot.presentation}`);
+          const definitions = SHELL_SLOT_PRESENTATIONS[slot.id as keyof typeof SHELL_SLOT_PRESENTATIONS] ?? [];
+          // 没有形态 = 不可承载。它不许带着某个形态名出现，也不许悄悄消失（装配仍保留这条占位）。
+          if (slot.presentation === undefined) {
+            unhostable.push(`${layout.id}/${algorithmId} ${slot.id}`);
+            assert.equal(slot.outcome.kind, 'infeasible', `${layout.id}/${algorithmId} 的 ${slot.id} 没有形态却不是不可承载`);
+            assert.equal(slot.mount, undefined, `${layout.id}/${algorithmId} 的 ${slot.id} 不可承载却带了挂载方式`);
+            continue;
+          }
+          const declared = definitions.find((definition) => definition.id === slot.presentation);
+          assert.ok(declared, `${layout.id}/${algorithmId} 的 ${slot.id} 用了不存在的形态 ${slot.presentation}`);
+          // 挂载方式与承载位只从声明读：求值器不写这两个字段，也就不可能伪造一个没声明过的承载方式。
+          assert.equal(slot.mount, declared!.mount, `${layout.id}/${algorithmId} 的 ${slot.id} 挂载方式与声明不一致`);
+          assert.equal(slot.surface, declared!.surface, `${layout.id}/${algorithmId} 的 ${slot.id} 承载位与声明不一致`);
         }
       }
     });
+    // 每套档里今天只有 region-5/6 的 topbar 在 240 高停靠区里不可承载；多一个少一个都要重新判断，不许无声扩散。
+    assert.equal(unhostable.length, 2, `不可承载槽位数量变了：${unhostable.join('；')}`);
   });
 });

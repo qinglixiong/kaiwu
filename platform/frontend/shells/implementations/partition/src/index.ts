@@ -43,15 +43,23 @@ export {
 } from './bindings/react.ts';
 
 export {
+  budgetSharingOf,
   choiceContextFor,
   evaluateSlots,
+  finalizeEvaluations,
   placementAt,
   placementFacts,
+  presentedOf,
   resolveChoice,
   scopedLayoutFor,
+  type BudgetSharingFact,
   type ShellChoiceContext,
   type SlotEvaluation,
+  type SlotEvaluationDraft,
+  type SlotFeasibility,
+  type SlotOutcome,
   type ShellPlacementSource,
+  type SpaceCertainty,
 } from './evaluation.ts';
 export {
   diagnoseRun,

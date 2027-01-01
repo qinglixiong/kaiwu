@@ -53,6 +53,10 @@ function renderShell(props: PartitionShellProps): VNode {
   const filled = props.renderSlot !== undefined;
 
   const slotNode = (slot: PartitionSlotEntry, cell: PartitionCell): VNode => {
+    // 与 React 绑定同一条规则：不可承载就插标记节点，不拿形态名冒充可挂载结论。
+    if (slot.presentation === undefined) {
+      return el('span', { class: 'kw-pt-slot kw-pt-slot-unhostable', 'data-kw-slot': slot.id, 'data-kw-unhostable': '', key: slot.id }) as VNode;
+    }
     const injected = props.renderSlot?.({ slot, regionId: cell.regionId, axis: cell.axis, main: cell.slots.some((item) => item.id === 'main'), density: cell.density });
     return el(
       injected === undefined ? 'span' : 'div',
@@ -60,6 +64,7 @@ function renderShell(props: PartitionShellProps): VNode {
         class: injected === undefined ? 'kw-pt-slot' : 'kw-pt-slot kw-pt-fill',
         'data-kw-slot': slot.id,
         'data-kw-presentation': slot.presentation,
+        ...(slot.outcome.kind === 'forced' ? { 'data-kw-forced': '' } : {}),
         key: slot.id,
       },
       injected === undefined ? slot.presentation : injected,

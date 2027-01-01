@@ -20,7 +20,7 @@ registerHooks({
   },
 });
 
-const { partitionLayoutOf, evaluateSlots } = await import('../src/index.ts');
+const { partitionLayoutOf, evaluateSlots, presentedOf } = await import('../src/index.ts');
 const { validateSlotCapabilities, SHELL_SLOT_PRESENTATIONS } = await import('../../../../../public/contracts/shell-slots/src/index.ts');
 type ProjectProfile = import('../../../../../public/contracts/shell-slots/src/index.ts').ShellProjectProfile;
 
@@ -67,17 +67,20 @@ describe('能力契约：形态能兑现的、应用要保住的、授权允许�
     const nav = evaluateSlots(five, 'desktop', 'standard', {
       'primary-nav': { requires: ['interaction.navigation.multi-level'] },
     }).find((item) => item.slot === 'primary-nav');
-    assert.equal(nav?.presentation, 'nav-tree', '232 侧栏能兑现多级，应选完整树');
+    assert.equal(nav?.outcome.kind === 'infeasible' ? undefined : nav?.outcome.presentation, 'nav-tree', '232 侧栏能兑现多级，应选完整树');
 
     // 48 宽图标轨装得下，但兑现不了多级——能力先于空间，所以不许因为「放得下」就选它。
     // 合法出路只有「收进承载位、打开仍是完整树」，这才是能力没丢的空间降级。
     const { layout: three } = layoutOf('region-3');
     const rail = evaluateSlots(three, 'desktop', 'vs-code', { 'primary-nav': { requires: ['interaction.navigation.multi-level'] } })
       .find((item) => item.slot === 'primary-nav');
-    assert.notEqual(rail?.presentation, 'nav-rail', '装得下但丢能力的形态不能被选中');
-    assert.equal(rail?.presentation, 'nav-tree');
-    assert.equal(rail?.mount, 'trigger', '保能力的方式是收成入口，点开仍是完整树');
-    assert.equal(rail?.forced, true);
+    assert.notEqual(rail?.outcome.kind === 'infeasible' ? undefined : rail?.outcome.presentation, 'nav-rail', '装得下但丢能力的形态不能被选中');
+    // 48 宽的图标轨放不下 168 深的树：现在如实报「用了真实声明的 nav-tree、但差宽」，
+    // 不再像以前那样把它伪造成「收成入口 + popover」——那个承载方式契约里没有、渲染层也没实现。
+    assert.equal(rail?.outcome.kind === 'infeasible' ? undefined : rail?.outcome.presentation, 'nav-tree');
+    assert.equal(rail?.outcome.kind, 'forced');
+    assert.deepEqual(rail?.outcome.kind === 'forced' ? rail.outcome.violations.map((item) => [item.field, item.required, item.available]) : [], [['minWidth', 168, 48]]);
+    assert.equal(presentedOf(rail!)?.mount, 'inline', '挂载方式只从形态声明读，不许求值另写');
 
     // 一个形态都兑现不了、也没有授权时，必须当场报错，不许静默装配。
     assert.throws(
@@ -95,7 +98,7 @@ describe('能力契约：形态能兑现的、应用要保住的、授权允许�
         allow: [{ capability: 'interaction.navigation.multi-level', to: 'nav-rail' }],
       },
     }).find((item) => item.slot === 'primary-nav');
-    assert.equal(nav?.presentation, 'nav-rail');
+    assert.equal(nav?.outcome.kind === 'infeasible' ? undefined : nav?.outcome.presentation, 'nav-rail');
     assert.deepEqual(nav?.granted?.map((grant) => [grant.capability, grant.to]), [
       ['interaction.navigation.multi-level', 'nav-rail'],
     ], '降级结论必须写清放弃了什么、依据哪条授权');

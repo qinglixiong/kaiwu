@@ -171,8 +171,10 @@ function projectShell(
 export interface SlotEvaluationView {
   readonly slot: string;
   readonly region: string;
-  readonly presentation: string;
+  /** 不可承载时为空：界面据此说「这里放不了」，不拿最接近的声明冒充选中。 */
+  readonly presentation?: string;
   readonly forced: boolean;
+  readonly unhostable: boolean;
   readonly granted: number;
 }
 
@@ -192,15 +194,16 @@ function evaluatedFacts(
       evaluateSlots(layout, breakpoint, algorithm.id).map((item): SlotEvaluationView => ({
         slot: item.slot,
         region: item.region,
-        presentation: item.presentation,
-        forced: item.forced,
+        ...(item.outcome.kind === 'infeasible' ? {} : { presentation: item.outcome.presentation }),
+        forced: item.outcome.kind === 'forced',
+        unhostable: item.outcome.kind === 'infeasible',
         granted: item.granted?.length ?? 0,
       })),
     ]));
     return {
       minWidth: minWidthAt(layout, algorithm, 'desktop'),
       slots: desktop.length,
-      forced: desktop.filter((item) => item.forced).length,
+      forced: desktop.filter((item) => item.outcome.kind === 'forced').length,
       evaluated,
     };
   } catch {

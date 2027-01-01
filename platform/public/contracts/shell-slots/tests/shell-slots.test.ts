@@ -15,8 +15,11 @@ import {
   slotAnchorSelector,
   placementFor,
   preflightShellSwitch,
+  presentationById,
   presentationFor,
   resolveShellSlot,
+  surfaceRequirementOf,
+  withSurfaceMinimum,
   shellSlotDefinition,
   slotsInRegion,
   validateShellLayout,
@@ -378,6 +381,51 @@ describe('槽位形态由「方向 + 尺寸」判定', () => {
     const short = presentationFor('primary-nav', 'row', { width: 1440, height: 24 });
     assert.equal(short.presentation, 'nav-entry', '24px 高的带放不下 32px 的横排导航');
     assert.equal(short.mount, 'trigger');
+  });
+
+  it('surfaceMin 只认正整数宽高：0、负数、小数、NaN、无穷、字符串与多余字段都拒绝', () => {
+    const illegal: readonly unknown[] = [
+      0,
+      -1,
+      1.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '320',
+      { width: 320, height: 240, depth: 12 },
+    ];
+    for (const value of illegal) {
+      assert.throws(
+        () => surfaceRequirementOf('search-icon', value),
+        /surfaceMin/,
+        `surfaceMin 接受了非法值 ${String(value)}：它不是可执行的最低可用空间契约`,
+      );
+    }
+    assert.throws(() => surfaceRequirementOf('search-icon', { width: 0, height: 240 }), /surfaceMin\.width/);
+    assert.throws(() => surfaceRequirementOf('search-icon', { height: 240 }), /surfaceMin\.width/);
+    // 合法输入被冻结成不可变对象，调用方拿不到可改的引用。
+    const requirement = surfaceRequirementOf('search-icon', { width: 280, height: 240 });
+    assert.deepEqual(requirement, { width: 280, height: 240 });
+    assert.ok(Object.isFrozen(requirement));
+  });
+
+  it('只有入口形态能声明 surfaceMin：就地展开没有承载位，声明即抛错', () => {
+    const inline = presentationById('nav-tree');
+    assert.ok(inline !== undefined);
+    assert.equal(inline!.mount, 'inline');
+    assert.throws(() => withSurfaceMinimum(inline!, { width: 280, height: 240 }), /不是入口形态/);
+
+    const trigger = presentationById('search-icon');
+    assert.equal(trigger!.mount, 'trigger');
+    const withMin = withSurfaceMinimum(trigger!, { width: 280, height: 240 });
+    assert.deepEqual(withMin.surfaceMin, { width: 280, height: 240 });
+    // 原声明不被改写：形态表是冻结的单一事实源。
+    assert.equal(trigger!.surfaceMin, undefined);
+  });
+
+  it('surfaceMin 缺省不等于违约：入口形态没量过就如实留空，交给运行时确认', () => {
+    const unmeasured = presentationById('account-avatar');
+    assert.equal(unmeasured!.mount, 'trigger');
+    assert.equal(unmeasured!.surfaceMin, undefined, '没量过的形态不许编一个下限');
   });
 
   it('主内容区是平台的硬约束：必须 provided、跨断点同一个区、自己滚且不钉边', () => {

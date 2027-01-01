@@ -20,7 +20,7 @@ registerHooks({
   },
 });
 
-const { partitionLayoutOf, createPartitionModel, evaluateSlots } = await import('../src/index.ts');
+const { partitionLayoutOf, createPartitionModel, evaluateSlots, presentedOf } = await import('../src/index.ts');
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 
@@ -53,13 +53,17 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
         const model = createPartitionModel(layout, breakpoint, algorithm);
         const assembled = new Map<string, { region: string; presentation: string; mount: string }>();
         for (const cell of [...model.cells, ...model.drawers]) {
-          for (const slot of cell.slots) assembled.set(slot.id, { region: cell.regionId, presentation: slot.presentation, mount: slot.mount });
+          for (const slot of cell.slots) {
+            if (slot.presentation === undefined) continue;
+            assembled.set(slot.id, { region: cell.regionId, presentation: slot.presentation, mount: slot.mount ?? '' });
+          }
         }
         for (const evaluation of evaluateSlots(layout, breakpoint, algorithm)) {
           const hit = assembled.get(evaluation.slot);
           if (hit === undefined) continue; // 被 scoped 收窄掉的（这套档没画出来的容器）
+          const presented = presentedOf(evaluation);
           assert.deepEqual(
-            { region: evaluation.region, presentation: evaluation.presentation, mount: evaluation.mount },
+            { region: evaluation.region, presentation: presented?.presentation ?? '', mount: presented?.mount ?? '' },
             hit,
             `${family}/${algorithm}/${breakpoint} 的 ${evaluation.slot} 求值与装配不一致`,
           );
@@ -85,7 +89,7 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
     const layout = layoutOf('region-5');
     const nav = evaluateSlots(layout, 'desktop', 'standard').find((item) => item.slot === 'primary-nav');
     assert.ok(nav, '导航槽位必须出现在求值结果里');
-    assert.equal(nav!.presentation, 'nav-tree', '232 侧栏里导航是完整树');
+    assert.equal(nav!.outcome.kind === 'infeasible' ? undefined : nav!.outcome.presentation, 'nav-tree', '232 侧栏里导航是完整树');
     const reasons = new Map(nav!.rejected.map((item) => [item.id, item.reason]));
     assert.equal(reasons.get('nav-bar'), 'axis', '横排形态在竖条里应记「走向」被排除');
   });
@@ -98,8 +102,8 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
       for (const algorithm of algorithmIds(family)) {
         for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
           for (const evaluation of evaluateSlots(layout, breakpoint, algorithm)) {
-            if (evaluation.region === '' || evaluation.presentation === '') empty.push(`${family}/${algorithm}/${breakpoint} ${evaluation.slot}`);
-            if (evaluation.forced) forced.push(`${family}/${algorithm}/${breakpoint} ${evaluation.slot}`);
+            if (evaluation.region === '' || presentedOf(evaluation)?.presentation === '') empty.push(`${family}/${algorithm}/${breakpoint} ${evaluation.slot}`);
+            if (evaluation.outcome.kind === 'forced') forced.push(`${family}/${algorithm}/${breakpoint} ${evaluation.slot}`);
           }
         }
       }
