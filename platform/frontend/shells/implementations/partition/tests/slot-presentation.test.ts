@@ -1,0 +1,96 @@
+/**
+ * 槽位形态层：同一套外壳下，区给的空间变化会让槽位自己换形态，外壳一个字都不用改。
+ *
+ * 这三条断言覆盖用户要的整条链：
+ *  - 宽够 → 就地展开（详情栏 240 给 inspector）
+ *  - 收窄一档 → 自动落承载位（208 给 inspector-drawer，走抽屉）
+ *  - 再收到放不下 → 落入口按钮（导航树 168 以下依次换图标轨、入口）
+ * 最后一条证明「槽位绝不允许无声消失」。
+ */
+
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('.ts')) {
+      return { format: 'module', shortCircuit: true, source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8'), { mode: 'strip' }) };
+    }
+    return nextLoad(url, context);
+  },
+});
+
+const { partitionLayoutOf, createPartitionModel } = await import('../src/index.ts');
+
+const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
+
+function layoutOf(id: string) {
+  const dir = path.join(FORMS_DIR, id);
+  const algorithms = readdirSync(path.join(dir, 'layouts'))
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => JSON.parse(readFileSync(path.join(dir, 'layouts', name), 'utf8')) as Record<string, unknown>);
+  return partitionLayoutOf(JSON.parse(readFileSync(path.join(dir, 'form.json'), 'utf8')) as unknown, algorithms);
+}
+
+/** 找槽位落在哪个格子、被定成了哪种形态；没有落位就是没落位，不编一个出来。 */
+function slotOf(layout: unknown, algorithmId: string, slotId: string) {
+  const model = createPartitionModel(layout as never, 'desktop', algorithmId);
+  const cells = [...model.cells, ...model.drawers];
+  const cell = cells.find((item) => item.slots.some((slot) => slot.id === slotId));
+  const slot = cell?.slots.find((item) => item.id === slotId);
+  return slot === undefined ? null : { presentation: slot.presentation, mount: slot.mount, surface: slot.surface, regionId: cell!.regionId };
+}
+
+describe('槽位形态：空间决定长相，外壳只声明落区', () => {
+  it('详情槽位：240 宽就地铺开，收窄到 208 自动落抽屉', () => {
+    const layout = layoutOf('rail-panel-content');
+
+    const standard = slotOf(layout, 'standard', 'detail-panel');
+    assert.deepEqual(
+      { presentation: standard?.presentation, mount: standard?.mount, regionId: standard?.regionId },
+      { presentation: 'inspector', mount: 'inline', regionId: 'panel' },
+      '标准档 panel 240 宽应该就地渲染详情检查器',
+    );
+
+    const compact = slotOf(layout, 'compact', 'detail-panel');
+    assert.deepEqual(
+      { presentation: compact?.presentation, mount: compact?.mount, surface: compact?.surface },
+      { presentation: 'inspector-drawer', mount: 'trigger', surface: 'drawer' },
+      '紧凑档 panel 208 宽不够就地，必须自己收成抽屉，而不是挤成 208 的窄条',
+    );
+  });
+
+  it('横底面板不算详情栏：sidebar-content-panel-footer 的 detail-panel 保持不支持', () => {
+    const layout = layoutOf('sidebar-content-panel-footer');
+    assert.equal(slotOf(layout, 'standard', 'detail-panel'), null, '横底面板方向与详情栏不符，不该硬挂进去');
+  });
+
+  it('主导航三级收敛：同一个落区从 232 一路收到 40，形态依次降级且始终在', () => {
+    const base = layoutOf('sidebar-content');
+    const probe = (px: number) => {
+      const layout = { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `probe-${px}`, title: '探针', grid: { areas: ['side content'], columns: [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] } }] };
+      return slotOf(layout, `probe-${px}`, 'primary-nav');
+    };
+
+    assert.equal(probe(232)?.presentation, 'nav-tree', '标准侧栏放完整树');
+    assert.equal(probe(160)?.presentation, 'nav-rail', '168 以下树放不下，自己收成图标轨');
+    const narrow = probe(40);
+    assert.equal(narrow?.presentation, 'nav-entry', '40 宽连图标轨都放不下，收成一个入口');
+    assert.equal(narrow?.mount, 'trigger', '入口形态必须走承载位，不能原地挤');
+  });
+
+  it('15 套外壳里至少有一套真的提供就地详情栏', () => {
+    const providers = readdirSync(FORMS_DIR, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .filter((id) => existsSync(path.join(FORMS_DIR, id, 'form.json')))
+      .filter((id) => {
+        const declaration = (JSON.parse(readFileSync(path.join(FORMS_DIR, id, 'form.json'), 'utf8')) as { declaration: { slots?: Record<string, { state?: string }> } }).declaration;
+        return declaration.slots?.['detail-panel']?.state === 'provided';
+      });
+    assert.ok(providers.length >= 1, `没有任何外壳提供 detail-panel：${providers.join('、')}`);
+  });
+});

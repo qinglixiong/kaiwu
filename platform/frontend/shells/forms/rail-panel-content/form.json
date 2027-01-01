@@ -143,7 +143,13 @@
         }
       },
       "detail-panel": {
-        "state": "unsupported"
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "panel",
+            "anchor": "detail-panel"
+          }
+        }
       },
       "footer": {
         "state": "unsupported"
