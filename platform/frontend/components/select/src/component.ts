@@ -21,6 +21,9 @@ export interface SelectProps {
   options?: SelectOption[] | undefined;
   value?: string | number | undefined;
   placeholder?: string | undefined;
+  searchable?: boolean | undefined;
+  searchPlaceholder?: string | undefined;
+  onSearch?: ((query: string) => void) | undefined;
   size?: SelectSize | undefined;
   open?: boolean | undefined;
   disabled?: boolean | undefined;
@@ -36,7 +39,7 @@ export interface SelectProps {
 
 const PROPS: readonly string[] = [
   'options', 'value', 'placeholder', 'size', 'open', 'disabled', 'invalid', 'name', 'id', 'label',
-  'onChange', 'onOpenChange', 'aria-label',
+  'onChange', 'onOpenChange', 'aria-label', 'searchable', 'searchPlaceholder', 'onSearch',
 ];
 const SIZES: readonly SelectSize[] = Object.freeze(['sm', 'md', 'lg']);
 
@@ -54,6 +57,8 @@ export function Select(props: SelectProps = {}, content?: unknown): VNode {
   pickBool('Select', 'invalid', props.invalid);
   const onChange = pickFn<NonNullable<SelectProps['onChange']>>('Select', 'onChange', props.onChange);
   const onOpenChange = pickFn<NonNullable<SelectProps['onOpenChange']>>('Select', 'onOpenChange', props.onOpenChange);
+  pickBool('Select', 'searchable', props.searchable);
+  pickFn<NonNullable<SelectProps['onSearch']>>('Select', 'onSearch', props.onSearch);
   const options = validateDeclarativeOptions(props.options);
   const model = createSelectModel({ options, disabled });
   let state: SelectState = initialSelectState(model, props.value);

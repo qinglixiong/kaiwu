@@ -417,6 +417,18 @@ export function AssetOverviewHost(): React.ReactElement | null {
         patchRouteParams({ view: 'overview', themeFamily: value });
         return;
       }
+      if (key === 'ov-region') {
+        patchRouteParams({ view: 'overview', region: value === '__all' ? '' : value, insp: '' });
+        return;
+      }
+      if (key === 'ov-dim-slot') {
+        patchRouteParams({ view: 'overview', facet: 'slot', item: value === '__all' ? '' : value, region: '' });
+        return;
+      }
+      if (key === 'ov-dim-interaction') {
+        patchRouteParams({ view: 'overview', facet: 'component', item: value === '__all' ? '' : value, region: '' });
+        return;
+      }
       if (key === 'ov-item') {
         patchRouteParams({ view: 'overview', item: value === '__all' ? '' : value });
         return;
@@ -429,7 +441,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-region', 'ov-dim-slot', 'ov-dim-interaction', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 
@@ -467,7 +479,19 @@ export function AssetOverviewHost(): React.ReactElement | null {
 
     document.addEventListener('kw:ov-toggle-sub', onToggleSub);
     document.addEventListener('kw:ov-open-library', onOpenLibrary);
+    const onDimFilter = (event: Event): void => {
+      const detail = (event as CustomEvent<{ key?: string; query?: string }>).detail ?? {};
+      if (detail.key === undefined || detail.query === undefined) return;
+      const dim = document.querySelector<HTMLElement>(`[data-ov-dim="${detail.key}"]`);
+      if (dim === null) return;
+      const query = detail.query.trim().toLowerCase();
+      for (const option of dim.querySelectorAll<HTMLElement>('.select__option')) {
+        option.hidden = query !== '' && !(option.textContent ?? '').toLowerCase().includes(query);
+      }
+    };
+
     document.addEventListener('kw:tabs-change', onTabsChange);
+    document.addEventListener('kw:ov-filter', onDimFilter);
     document.addEventListener('kw:ov-region', onRegion);
     document.addEventListener('click', onClick);
 
@@ -475,6 +499,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
       document.removeEventListener('kw:ov-toggle-sub', onToggleSub);
       document.removeEventListener('kw:ov-open-library', onOpenLibrary);
       document.removeEventListener('kw:tabs-change', onTabsChange);
+      document.removeEventListener('kw:ov-filter', onDimFilter);
       document.removeEventListener('kw:ov-region', onRegion);
       document.removeEventListener('click', onClick);
     };

@@ -17,6 +17,9 @@ export interface SelectBindingProps {
   value?: SelectValue | undefined;
   disabled?: boolean | undefined;
   open?: boolean | undefined;
+  searchable?: boolean | undefined;
+  searchPlaceholder?: string | undefined;
+  onSearch?: ((query: string) => void) | undefined;
   onChange?: ((value: SelectValue) => void) | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
   [key: string]: unknown;

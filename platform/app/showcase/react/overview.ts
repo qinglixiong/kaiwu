@@ -5,7 +5,7 @@
  * 也不画与真实前端无关的示意图。外壳、主题与查看层变化后，页面只重新投影当前组合。
  */
 import * as React from 'react';
-import { ReactButton, ReactTabs } from '../../renderers/react/ui.ts';
+import { ReactButton, ReactSelect, ReactTabs } from '../../renderers/react/ui.ts';
 import type { CascadeOption } from '../../../frontend/components/cascade-nav/index.ts';
 import type { AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS, slotAnchorSelector } from '../../../public/contracts/shell-slots/src/index.ts';
@@ -124,6 +124,16 @@ const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
 const FACET_ALIASES: Readonly<Record<string, TopFacetId>> = Object.freeze({
   outer: 'layout', shells: 'layout', shell: 'layout', region: 'layout', whole: 'layout', tokens: 'theme', slots: 'slot',
 });
+
+/** 导航呈现是 kaiwu.navigation-layout/1 的自由字符串；展示层给常见值中文业务标签，未知值原样保留。 */
+const NAVIGATION_PRESENTATION_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  'side-panel': '侧栏面板',
+  menubar: '顶栏菜单',
+  'menubar-panel': '顶栏菜单面板',
+});
+function navigationLabelOf(presentation: string | undefined): string {
+  return presentation === undefined ? '' : (NAVIGATION_PRESENTATION_LABELS[presentation] ?? presentation);
+}
 
 
 interface OverviewSlot {
@@ -565,7 +575,90 @@ function renderThemeInspector(
     h('div', { className: 'aw-ov-theme-list' }, ...rows)));
 }
 
-/** 资产总览：逐级胶囊收拢导航（第 1 行展开第 2 行、第 2 行展开第 3 行）+ 真实外壳骨架画布。 */
+/**
+ * 横向应用组成维度条：一行表达「一个应用由哪些方面组成、当前值是什么」。
+ *
+ * 六个职责面（外壳 / 导航 / 布局区域 / 区域与槽位 / 设计 / 交互）全部由现行声明投影驱动，
+ * 每项显示当前值，点开浮出可搜索滚动菜单；选项不手写第二份清单，规模随资产池增长。
+ * 导航与外壳、区域与布局、交互与组件声明存在绑定关系，切换维度即改对应声明坐标并重新预检。
+ */
+interface OverviewDimensionInput {
+  projection: AssetProjection;
+  shell: ShellProjection;
+  placements: readonly OverviewSlot[];
+  themeFamily: string;
+  theme: string;
+  activeTopId: TopFacetId;
+  subItems: readonly { id: string; label: string }[];
+  subValue: string;
+  themeItems: readonly { id: string; label: string }[];
+  selectedRegion: string;
+}
+
+function dimensionsOfOverview(input: OverviewDimensionInput): React.ReactElement[] {
+  const { projection, shell, placements, themeFamily, theme, activeTopId, subItems, subValue, themeItems, selectedRegion } = input;
+  const emitTabs = (key: string, value: string): void => {
+    if (typeof document === 'undefined') return;
+    document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key, value } }));
+  };
+  const emitFilter = (key: string, query: string): void => {
+    if (typeof document === 'undefined') return;
+    document.dispatchEvent(new CustomEvent('kw:ov-filter', { detail: { key, query } }));
+  };
+  const dim = (
+    key: string, label: string, options: readonly { id: string; label: string }[], value: string, tabsKey: string,
+  ): React.ReactElement => h('div', { key, className: 'aw-ov-dim', 'data-ov-dim': key, 'data-ov-searchable': 'true' },
+    h('span', { className: 'aw-ov-dim-key' }, label),
+    h(ReactSelect, {
+      size: 'sm',
+      options: options.map((item) => ({ value: item.id, label: item.label })),
+      value,
+      'aria-label': label,
+      searchable: true,
+      searchPlaceholder: `搜索${label}`,
+      onChange: (next: string | number) => emitTabs(tabsKey, String(next)),
+      onSearch: (query: string) => emitFilter(key, query),
+    }));
+
+  const navigationOptions = projection.shells.map((item) => ({
+    id: item.id,
+    label: navigationLabelOf(item.navigation.presentation) || item.title,
+  }));
+  const regionOptions: { id: string; label: string }[] = [
+    { id: '__all', label: `全部区域 · ${shell.regions.length}` },
+    ...shell.regions.map((region) => ({ id: region.id, label: region.label })),
+  ];
+  const slotOptions: { id: string; label: string }[] = [
+    { id: '__all', label: `全部槽位 · ${placements.length}` },
+    ...placements.map((slot) => ({ id: slot.id, label: `${slot.label} · ${slot.regionLabel || '无落点'}` })),
+  ];
+  const interactionOptions: { id: string; label: string }[] = [
+    { id: '__all', label: `${projection.components.length} 项交互能力` },
+    ...projection.components.map((component) => ({ id: component.id, label: component.title })),
+  ];
+  // 外壳视角下「子项」即当前外壳的语义槽位，默认组成视图直接呈现槽位而非重复列外壳清单。
+  const slotFacet = activeTopId === 'slot' || activeTopId === 'layout';
+  const itemLabel = slotFacet ? '槽位' : TOP_FACETS.find((facet) => facet.id === activeTopId)?.label ?? '子项';
+  const itemOptions = slotFacet ? slotOptions : subItems;
+  const itemValue = slotFacet ? (subValue === shell.id ? '__all' : subValue) : subValue;
+
+  const dims: React.ReactElement[] = [
+    dim('shell', '外壳', projection.shells.map((item) => ({ id: item.id, label: item.title })), shell.id, 'ov-shell'),
+    dim('navigation', '导航', navigationOptions, shell.id, 'ov-shell'),
+    dim('region', '布局区域', regionOptions, selectedRegion === '' ? '__all' : selectedRegion, 'ov-region'),
+  ];
+  if (itemOptions.length > 0) {
+    dims.push(dim('item', itemLabel, itemOptions, itemValue, slotFacet ? 'ov-dim-slot' : 'ov-item'));
+  }
+  dims.push(
+    dim('themeFamily', '设计', projection.themes.map((item) => ({ id: item.id, label: item.title })), themeFamily, 'ov-theme-family'),
+  );
+  if (themeItems.length > 0) dims.push(dim('theme', '明暗', themeItems, theme, 'ov-theme'));
+  dims.push(dim('interaction', '交互', interactionOptions,
+    activeTopId === 'component' && subValue !== '' ? subValue : '__all', 'ov-dim-interaction'));
+  return dims;
+}
+
 export function renderOverview(
   projection: AssetProjection,
   showcase: readonly ShowcaseCatalogView[],
@@ -649,6 +742,8 @@ export function renderOverview(
     }
   })();
 
+  const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
+
   const controls = h('div', { className: 'aw-ov-controls', 'data-aw-ov-controls': '' },
     h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '0' },
       h(ReactTabs, {
@@ -670,19 +765,12 @@ export function renderOverview(
           document.dispatchEvent(new CustomEvent('kw:ov-open-library'));
         },
       }, '模板库')),
-    h('div', { className: 'aw-ov-row', 'data-aw-ov-row': '1', 'data-ov-sub-row': '' },
-      h(ReactTabs, {
-        level: 'secondary', tabsKey: activeTop.id === 'theme' ? 'ov-theme-family' : activeTop.subTabsKey,
-        items: subItems, value: subValue, ariaLabel: `${activeTop.label}子项`,
-        inline: true, disablePicker: true,
-        onChange: (value: string): void => {
-          if (typeof document === 'undefined') return;
-          const key = activeTop.id === 'theme' ? 'ov-theme-family' : activeTop.subTabsKey;
-          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key, value } }));
-        },
+    h('div', { className: 'aw-ov-row aw-ov-dimbar', 'data-aw-ov-row': '1', 'data-ov-sub-row': '', 'data-ov-dimensions': '' },
+      ...dimensionsOfOverview({
+        projection, shell, placements, themeFamily, theme, activeTopId: activeTop.id,
+        subItems, subValue, themeItems, selectedRegion: selectedRegionParam,
       })));
 
-  const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
   const deviceIcons: Readonly<Record<string, string>> = Object.freeze({
     desktop: 'M3 4h18v11H3zM8 19h8M12 15v4',
     tablet: 'M6 3h12v18H6zM11 18h2',
@@ -710,21 +798,21 @@ export function renderOverview(
     : `${baseFrameSrc}${baseFrameSrc.includes('?') ? '&' : '?'}${frameParams.join('&')}`;
   const instance = templateView.instance;
   const instanceErrors = [...templateCatalog.errors, ...templateView.errors];
+  const preflightOk = shell.preflight.ok;
+  const preflightBadge = h('span', {
+    className: `aw-ov-preflight${preflightOk ? ' is-ok' : ' is-bad'}`,
+    'data-aw-ov-preflight': preflightOk ? 'ok' : 'rejected',
+    title: preflightOk ? '当前外壳满足基线槽位与壳能力预检' : shell.preflight.diagnostics.join('；'),
+  }, preflightOk ? '预检通过' : `预检拒绝 ${shell.preflight.diagnostics.length} 项`);
   const stagebar = h('div', { className: 'aw-ov-stagebar' },
     h('div', { className: 'aw-ov-context', 'data-aw-ov-context': '' },
       h('strong', null, shell.title),
       h('span', { className: 'aw-ov-version' }, `v${shell.version}`),
       h('span', { className: 'aw-ov-sep' }, '·'),
       h('span', null, themeTitle),
+      preflightBadge,
       instance ? h('span', { className: 'aw-ov-loaded-instance', 'data-aw-ov-loaded-instance': instance.id }, instance.title) : null),
     h('div', { className: 'aw-ov-endbar' },
-      h(ReactTabs, {
-        level: 'secondary', tabsKey: 'ov-theme', items: themeItems, value: theme, ariaLabel: '主题明暗模式', inline: true, disablePicker: true,
-        onChange: (value: string): void => {
-          if (typeof document === 'undefined') return;
-          document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key: 'ov-theme', value } }));
-        },
-      }),
       ends.length > 0 ? h('div', { className: 'aw-ov-devices', role: 'group', 'aria-label': '预览端' }, ...deviceButtons) : null,
       frameSrc !== '' && (!instance || allowsEntitlement(instance.provenance.license.entitlement, 'preview'))
         ? h('a', { className: 'aw-ov-fullscreen', 'data-aw-ov-fullscreen': '', href: frameSrc, target: '_blank', rel: 'noopener noreferrer' }, '全屏试玩')
@@ -772,7 +860,8 @@ export function renderOverview(
       instanceErrors.length > 0
         ? h('div', { className: 'aw-ov-instance-error', 'data-aw-ov-instance-error': '' }, instanceErrors.join('；'))
         : null,
-      h('div', { className: 'aw-ov-body has-inspector' }, canvas, extras)),
+      h('div', { className: 'aw-ov-body' }, canvas)),
+    h('div', { className: 'aw-ov-inspector-row', 'data-aw-ov-inspector-row': '' }, extras),
     h('details', { className: 'aw-ov-directory', 'data-ov-chain-details': '' },
       h('summary', null, `资产链摘要 · ${summary.provided} 提供 / ${summary.degraded} 降级`),
       renderChain(projection, shell, summary, themeTitle, themeLabel, catalogHref)),

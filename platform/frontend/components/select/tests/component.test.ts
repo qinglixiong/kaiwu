@@ -53,4 +53,18 @@ describe('select 能力资产 · 结构/值/校验/键盘/无障碍/事件委托
     assert.match(html, /data-select-value="c"/);
     assert.match(html, /data-open="false"/);
   });
+
+  it('可搜索大列表：展开时渲染搜索输入与独立浮层，收起时隐藏列表但保留 aria-controls 目标', () => {
+    const open = renderToHtml(Select({ id: 'pick', options: OPTIONS, open: true, searchable: true, searchPlaceholder: '搜索外壳' }));
+    assert.match(open, /class="select__popover"/);
+    assert.match(open, /class="select__search"/);
+    assert.match(open, /placeholder="搜索外壳"/);
+    assert.match(open, /class="select__menu select__menu--inline"/);
+    assert.doesNotMatch(open, /\bon[a-z]+=/i);
+    const closed = renderToHtml(Select({ id: 'pick', options: OPTIONS, searchable: true }));
+    assert.match(closed, /<div class="select__popover" hidden=""><ul class="select__menu select__menu--inline" id="pick-listbox" role="listbox" hidden="">/);
+    assert.doesNotMatch(closed, /class="select__search"/);
+    assert.match(closed, /aria-controls="pick-listbox"/);
+    assert.match(closed, /甲/);
+  });
 });

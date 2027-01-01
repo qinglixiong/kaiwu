@@ -16,6 +16,15 @@ function tabsGroupText(html: string, tabsKey: string): string {
   return rest.slice(0, end > 0 ? end : 2000);
 }
 
+function dimText(html: string, key: string): string {
+  const marker = `data-ov-dim="${key}"`;
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, `应渲染应用组成维度 ${key}`);
+  const rest = html.slice(start);
+  const next = rest.indexOf('data-ov-dim="', marker.length);
+  return next > 0 ? rest.slice(0, next) : rest.slice(0, 1200);
+}
+
 test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模板/区块/组件/契约七级并列，主题族为真实多套', async () => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-ov-std-')));
   try {
@@ -31,7 +40,7 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模�
     assert.ok(!html.includes('kw-cdrop'));
 
     const topStart = html.indexOf('data-kw-tabs="ov-top"');
-    const topEnd = html.indexOf('data-kw-tabs="ov-shell"');
+    const topEnd = html.indexOf('data-ov-sub-row');
     const topGroup = html.slice(topStart, topEnd);
     const labels = ['外壳', '槽位', '主题', '模板', '区块', '组件', '契约'];
     const positions = labels.map((label) => topGroup.indexOf(`>${label}<`));
@@ -41,8 +50,17 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模�
     assert.ok(html.includes('data-aw-ov-library'), '模板库是预览区外的独立入口，不塞进预览区');
     assert.ok(!html.includes('data-kw-tabs="ov-instance"'), '预览区不出现模板实例/案例条');
 
-    assert.ok(tabsGroupText(html, 'ov-shell').includes('顶栏导航外壳'));
-    assert.ok(tabsGroupText(html, 'ov-shell').includes('侧边导航外壳'));
+    assert.ok(dimText(html, 'shell').includes('顶栏导航外壳'));
+    assert.ok(dimText(html, 'shell').includes('侧边导航外壳'));
+    for (const key of ['shell', 'navigation', 'region', 'themeFamily', 'theme', 'interaction']) {
+      assert.ok(dimText(html, key).includes('data-ov-searchable="true"'), `应用组成维度 ${key} 可搜索滚动`);
+    }
+    assert.ok(dimText(html, 'navigation').includes('侧栏'), '导航维度显示当前外壳的导航呈现');
+    assert.ok(dimText(html, 'region').includes('侧边分区'), '布局区域维度来自当前外壳物理区域声明');
+    assert.ok(dimText(html, 'themeFamily').includes('data-ov-searchable="true"'), '设计维度可搜索，承载 20+ 套');
+    assert.ok(html.includes('data-aw-ov-preflight="ok"'), '预检结论由公开契约 preflightShellSwitch 求值');
+    assert.ok(!html.includes('data-kw-tabs="ov-theme"'), '明暗只在应用组成维度条出现一次，不保留第二套控件');
+    assert.ok(html.includes('data-aw-ov-inspector-row') && !html.includes('has-inspector'), '预览独占整行，详情区下移独立成行');
     assert.ok(!html.includes('data-kw-tabs="ov-region-tab"'), '区域不再单独占一行胶囊');
     assert.ok(html.includes('data-ov-insp-tabs') && html.includes('data-kw-tabs="ov-insp"'), '右侧详情区提供按分区/按槽位切换');
     assert.ok(!html.includes('aw-ov-region-list') && !html.includes('data-ov-pick-region="side"'), '画布已标注分区，右侧不重复列分区清单');
@@ -62,8 +80,8 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模�
     assert.ok(flatSlots.includes('data-aw-ov-insp="slot"') && flatSlots.includes('aw-ov-slot-row'), '按槽位视角平铺全量槽位列表');
     assert.ok(flatSlots.includes('data-ov-slot-item="primary-nav"') && flatSlots.includes('data-ov-slot-item="tabs"'), '平铺列表不受分区筛选限制');
     assert.ok(!flatSlots.includes('aw-ov-region-list'), '按槽位视角同样不列分区清单');
-    assert.ok(tabsGroupText(html, 'ov-theme').includes('深色') && tabsGroupText(html, 'ov-theme').includes('浅色'),
-      '画布工具条提供当前主题自带的明暗模式');
+    assert.ok(dimText(html, 'theme').includes('深色') && dimText(html, 'theme').includes('浅色'),
+      '应用组成维度条提供当前主题自带的明暗模式');
     for (const end of ['desktop', 'tablet', 'mobile']) {
       assert.ok(html.includes(`data-ov-device="${end}"`) && html.includes('<svg'), `端切换提供 ${end} 图标按钮`);
     }
@@ -76,7 +94,7 @@ test('资产总览行业标准层级：外壳（含区域）/槽位/主题/模�
 
     const slotHtml = await render({ view: 'overview', facet: 'slot' });
     assert.ok(slotHtml.includes('data-aw-ov-top="slot"'));
-    assert.ok(tabsGroupText(slotHtml, 'ov-item').includes('主导航'), '槽位一级展示槽位清单');
+    assert.ok(dimText(slotHtml, 'item').includes('主导航'), '槽位一级展示槽位清单');
 
     const legacy = await render({ view: 'overview', facet: 'region' });
     assert.ok(legacy.includes('data-aw-ov-top="layout"'));

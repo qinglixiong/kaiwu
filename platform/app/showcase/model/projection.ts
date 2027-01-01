@@ -1,7 +1,13 @@
 /** 资产中心声明投影：直接从平台现行契约/布局/组件/主题/契约 manifest 读取，不维护第二份手写副本。 */
 import fs from 'node:fs';
 import path from 'node:path';
-import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import {
+  BASELINE_FEATURES,
+  BASELINE_SLOTS,
+  preflightShellSwitch,
+  SHELL_SLOT_DEFINITIONS,
+  type ShellLayoutDeclaration,
+} from '../../../public/contracts/shell-slots/src/index.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number; anchor?: string }
@@ -16,6 +22,8 @@ export interface ShellProjection {
   regions: Array<{ id: string; label: string; role: string; description: string }>;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
+  /** 基线槽位与壳能力预检结论：由公开契约 preflightShellSwitch 对声明求值，视图不另写兼容判断。 */
+  preflight: { ok: boolean; diagnostics: readonly string[] };
 }
 export interface ComponentPreviewStory {
   id: string; title: string; description?: string; ends: string[];
@@ -135,9 +143,14 @@ function loadShells(frontendDir: string): ShellProjection[] {
     });
     const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
     const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
+    const preflightResult = preflightShellSwitch(caps as unknown as ShellLayoutDeclaration, {
+      id: 'app-shell', layout: entry.name,
+      pages: [{ id: 'app-shell', title: '应用全局外壳', requires: [...BASELINE_SLOTS], requiresFeatures: [...BASELINE_FEATURES] }],
+    });
     shells.push({
       id: str(caps.layout, entry.name), title: str(caps.title, entry.name), description: str(caps.description), version: str(caps.version),
       regions, slots: slotsWithResolved,
+      preflight: { ok: preflightResult.ok, diagnostics: preflightResult.diagnostics.map((item) => item.message) },
       navigation: {
         ...(primary && typeof primary.presentation === 'string' ? { presentation: primary.presentation } : {}),
         ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),

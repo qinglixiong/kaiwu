@@ -236,6 +236,23 @@ function selectScene(variant: string | undefined): SceneResult {
     { value: 'review', label: '评审中' },
     { value: 'shipped', label: '已发布' },
   ];
+  if (variant === 'search') {
+    const many = [
+      ...options,
+      { value: 'archived', label: '已归档' },
+      { value: 'blocked', label: '阻塞中' },
+      { value: 'verified', label: '已验收' },
+      { value: 'planning', label: '规划中' },
+      { value: 'rejected', label: '已驳回' },
+    ];
+    const body = [
+      group('可搜索浮层', `${note('展开后先输入关键字过滤，列表受控替换 options；收起态仍保留隐藏 listbox 供 aria-controls 引用。')}${row(
+        col(select({ id: 'sel-search', label: '项目状态（可搜索）', size: 'sm', options: many, value: 'review', searchable: true, searchPlaceholder: '搜索状态' })),
+        col(select({ id: 'sel-search-open', label: '项目状态（展开搜索）', size: 'sm', options: many, value: 'review', searchable: true, searchPlaceholder: '搜索状态', open: true })),
+      )}`),
+    ].join('');
+    return { body, icons: SELECT_ICONS };
+  }
   if (variant === 'sizes') {
     const body = [
       group('三种尺寸', col(

@@ -3,6 +3,7 @@ export type SelectSize = 'sm' | 'md' | 'lg';
 export interface SelectOption { value: string | number; label: string; disabled?: boolean; }
 export interface SelectProps {
   options?: SelectOption[]; value?: string | number; placeholder?: string; size?: SelectSize;
+  searchable?: boolean; searchPlaceholder?: string; onSearch?: (query: string) => void;
   open?: boolean; disabled?: boolean; invalid?: boolean; name?: string; id?: string; label?: string;
   'aria-label'?: string;
   onChange?: (value: string | number) => void;

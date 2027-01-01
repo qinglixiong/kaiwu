@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "components",
   "side": "frontend",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "index.ts 公开入口（跨包只从这里 import Select 与类型，不 import 内部 src/）",
@@ -15,6 +15,7 @@
     "createReactSelectBinding(ReactApi) / createVueSelectBinding(VueApi)（S06 注入式宿主绑定）",
     "SELECT_VECTORS / SELECT_HOST_SCENARIOS / runSelectCoreConformance（共享 conformance）",
     "createSelectBehavior(props): Behavior（兼容轻量适配器）",
+    "searchable / searchPlaceholder / onSearch（可搜索大列表：独立浮层 + 受控过滤回调，核心状态机不另造过滤规则）",
     "appearance/look.css + appearance/appearance.json（独立组件皮肤，只消费驾驶舱令牌）",
     "开合与显式关闭（点击触发、Esc、确认候选项）消费平台统一触发契约 trigger-contract 的 closed / pinned 两态与关闭白名单",
     "appearance/look.css 由平台应用样式栈登记为 /assets/select.css（与令牌/主题同栈加载，页面与预览不内联）"

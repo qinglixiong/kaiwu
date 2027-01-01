@@ -4,6 +4,8 @@
 
 Select 标准下拉能力：S05 可移植状态机（core）、WAI-ARIA APG Combobox 声明式结构（role=combobox/listbox/option）、展开/方向键/Escape/选择、禁用选项跳过与无障碍属性，以及 S06 注入式 React/Vue 宿主绑定（首个可移植核心 + 多宿主闭环）。
 
+`searchable` 打开独立浮层：搜索框与可滚动列表在浮层内，收起态保留隐藏的 listbox 保证 `aria-controls` 始终指向真实节点；`searchPlaceholder` 定制提示，`onSearch(query)` 由消费侧通过 `options` 受控过滤，核心状态机不增加第二套过滤规则。
+
 ## 契约面
 
 - 公开入口 `index.ts`：跨包只从这里 import 本包能力与类型，不直接引用 `src/` 内部文件。

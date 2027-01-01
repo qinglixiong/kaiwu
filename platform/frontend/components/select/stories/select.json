@@ -4,7 +4,7 @@
   "kind": "component",
   "category": "component",
   "title": "选择器",
-  "description": "从固定选项里选一个：触发器加 listbox 弹层，支持展开、校验与禁用。",
+  "description": "从固定选项里选一个：触发器加 listbox 弹层，支持展开、校验、禁用与可搜索浮层。",
   "ends": {
     "desktop": {
       "label": "桌面",
@@ -44,6 +44,20 @@
       "defaultTheme": "light",
       "props": {
         "variant": "sizes"
+      }
+    },
+    {
+      "id": "search",
+      "title": "可搜索大列表",
+      "description": "展开后浮出搜索框与滚动列表，选项由消费侧受控过滤；收起态保留隐藏 listbox 保证 aria-controls 有真实目标。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "search"
       }
     }
   ]

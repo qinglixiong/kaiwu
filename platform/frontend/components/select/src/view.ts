@@ -48,6 +48,11 @@ export function renderSelectView(
   const explicitAriaLabel = typeof props['aria-label'] === 'string' && props['aria-label'] ? props['aria-label'] : undefined;
   const accessibleName = explicitAriaLabel ?? label;
   const placeholder = typeof props['placeholder'] === 'string' && props['placeholder'] ? props['placeholder'] : undefined;
+  const searchable = pickBool('Select', 'searchable', props['searchable']);
+  const searchPlaceholder = typeof props['searchPlaceholder'] === 'string' && props['searchPlaceholder'] ? props['searchPlaceholder'] : '搜索';
+  const onSearch = typeof props['onSearch'] === 'function'
+    ? props['onSearch'] as (query: string) => void
+    : undefined;
   const name = typeof props['name'] === 'string' && props['name'] ? props['name'] : undefined;
   const dataAria = dataAriaProps(props);
   const menuId = menuIdFor(id);
@@ -93,7 +98,7 @@ export function renderSelectView(
 
   const menu = h(
     'ul',
-    { class: 'select__menu', id: menuId, role: 'listbox', hidden: state.open ? undefined : true },
+    { class: searchable ? 'select__menu select__menu--inline' : 'select__menu', id: menuId, role: 'listbox', hidden: state.open ? undefined : true },
     model.options.map((option, index) =>
       h(
         'li',
@@ -112,6 +117,20 @@ export function renderSelectView(
     ),
   );
 
+  const search = searchable && state.open
+    ? h('input', {
+        type: 'search',
+        class: 'select__search',
+        placeholder: searchPlaceholder,
+        'aria-label': accessibleName ? `${accessibleName}搜索` : '搜索选项',
+        onInput: (event: { target?: { value?: string } } | undefined) => onSearch?.(String(event?.target?.value ?? '')),
+      })
+    : null;
+  // 可搜索选择器收起时仍保留隐藏的 listbox，保证 aria-controls 始终指向真实节点，SSR 也能表达全量候选项。
+  const menuLayer = searchable
+    ? (state.open ? h('div', { class: 'select__popover' }, [search, menu]) : h('div', { class: 'select__popover', hidden: true }, menu))
+    : menu;
+
   return h(
     'div',
     {
@@ -126,7 +145,7 @@ export function renderSelectView(
     [
       label ? h('label', { class: 'select__label', for: id }, label) : null,
       trigger,
-      menu,
+      menuLayer,
       name
         ? h('input', {
             type: 'hidden',
