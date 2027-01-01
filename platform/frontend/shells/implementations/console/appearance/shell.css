@@ -662,7 +662,7 @@ a.kw-nav-row { text-decoration: none; }
 }
 
 /* 窄屏：顶栏只留图标，搜索文字与快捷键提示收起。 */
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .kw-topsearch-label,
   .kw-topsearch-key {
     display: none;
