@@ -83,6 +83,12 @@ test('reserved selection is blocked with friendly Chinese explanation and never 
   }
 });
 
+async function renderWholePage(data: Awaited<ReturnType<typeof assetsCatalog.load>>): Promise<string> {
+  const main = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
+  const detail = assetsCatalog.detail?.(data);
+  return detail === undefined ? main : `${main}${await DEFAULT_APP_RENDERER.render(detail as never)}`;
+}
+
 test('URL params round-trip cleanly and ?view=models SSR HTML renders runtime config canvas without showing reserved as active', async () => {
   const parsed = parseConfigsFromParams({ cfgFw: 'vue', cfgStore: 'sqlite-store' });
   assert.equal(parsed.baseline.framework, 'react');
@@ -96,14 +102,15 @@ test('URL params round-trip cleanly and ?view=models SSR HTML renders runtime co
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: REPO_ROOT });
     const data = await assetsCatalog.load(ctx, { view: 'models', cfgFw: 'vue', cfgStore: 'sqlite-store' });
-    const html = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
+    // 运行与配置是双栏：配置在左栏、预览与预检条在右栏，整页事实要两半合起来看。
+    const html = await renderWholePage(data);
     assert.ok(html.includes('data-rcfg-root'));
     assert.ok(html.includes('data-rcfg-precheck="ok"'));
     assert.ok(html.includes('data-kw-tabs-value="vue"'));
     assert.ok(html.includes('data-kw-tabs-value="sqlite-store"'));
 
     const blockedData = await assetsCatalog.load(ctx, { view: 'models', cfgDeploy: 'node-host' });
-    const blockedHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(blockedData));
+    const blockedHtml = await renderWholePage(blockedData);
     assert.ok(blockedHtml.includes('data-rcfg-fallback="true"'));
     assert.ok(blockedHtml.includes('data-rcfg-precheck="ok"'));
     const nodeHostBtn = blockedHtml.match(/<button[^>]*data-kw-tabs-value="node-host"[^>]*>/)?.[0] ?? '';

@@ -14,6 +14,7 @@ import { renderLearningJourney } from './journey-view.ts';
 import { LayoutsView } from './layouts-view.ts';
 import { collectLayoutConsumers, consumersByLayout, type LayoutConsumers } from '../../app/layout-consumers.ts';
 import type { LayoutCarriage } from '../../app/layout-carriage.ts';
+import type { PageLayoutId } from '../../public/contracts/page-layout/src/index.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/model/projection.ts';
@@ -334,22 +335,26 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   titleOf(data: AssetsData): string {
     return data.title;
   },
-  /** 组件详情天然是主从：主区看活样例，从区看状态矩阵与依赖。 */
-  layoutOf(data: AssetsData): 'split-detail' | undefined {
-    return data.kind === 'component' ? 'split-detail' : undefined;
+  /** 组件详情是主从（样例 + 检查器）；模型工作台是双栏（左配置、右预览）。 */
+  layoutOf(data: AssetsData): PageLayoutId | undefined {
+    if (data.kind === 'component') return 'split-detail';
+    if (data.kind === 'models') return 'two-column';
+    return undefined;
   },
   /** 组件详情是这套分区唯一的真实样本：拿投影里第一个带活样例的组件去点它。 */
   layoutSamples(ctx: AppContext): readonly Readonly<Record<string, string>>[] {
     const probe = ctx.projection.components.find((component) => component.previews.length > 0) ?? ctx.projection.components[0];
     // 带参就是组件详情（主从），不带参是该路由的默认视图（仍是单栏）——同一条路由两套分区都要显形。
-    return probe === undefined ? [{}] : [{ component: probe.id }, {}];
+    return probe === undefined ? [{}] : [{ component: probe.id }, { view: 'models' }, {}];
   },
   insertionsOf(data: AssetsData) {
-    return data.kind === 'component'
-      ? [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }] as const
-      : undefined;
+    if (data.kind === 'component') return [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }] as const;
+    if (data.kind === 'models') return [{ point: 'primary-content', kind: 'content' }, { point: 'secondary-content', kind: 'content' }] as const;
+    return undefined;
   },
   detail(data: AssetsData): React.ReactNode {
+    // 双栏的右栏就是同一份配置视图的预览半边：一份实现，两个落点。
+    if (data.kind === 'models') return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], data.params, 'preview');
     if (data.kind !== 'component') return undefined;
     const component = data.projection.components.find((item) => item.id === data.params['component']);
     if (component === undefined) return undefined;
@@ -412,7 +417,7 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
         : renderCategoryPage(data.category, data.showcase, catalogHref);
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
-      case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params);
+      case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params, 'controls');
       case 'layout': return data.layoutCarriage
         ? h(LayoutsView, {
           shellIds: data.layoutCarriage.shellIds,
