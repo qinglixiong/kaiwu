@@ -10,9 +10,7 @@ import type { CascadeOption } from '../../../frontend/components/cascade-nav/ind
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS, slotAnchorSelector } from '../../../public/contracts/shell-slots/src/index.ts';
 import { allowsEntitlement } from '../../../public/contracts/template-instance/src/index.ts';
-import { PAGE_LAYOUT_IDS } from '../../../public/contracts/page-layout/src/index.ts';
 import type { TemplateCoordinates, TemplateEnd, TemplatePageLayout, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
-import { LAYOUT_LABELS } from '../../layout-labels.ts';
 import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
 import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding, ThemeToken } from '../model/projection.ts';

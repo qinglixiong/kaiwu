@@ -11,11 +11,7 @@ import type { ModelGraph } from '../../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../../public/contracts/model-system/src/index.ts';
 import { renderRuntimeConfigView } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
-import { LayoutsView } from './layouts-view.ts';
 // 只按类型消费：台账模块会遍历注册表、装载页面，值引入会把 node:fs 拖进浏览器包。
-import type { LayoutConsumerRow, LayoutConsumers } from '../../app/layout-consumers.ts';
-import type { LayoutCarriage } from '../../app/layout-carriage.ts';
-import type { PageLayoutId } from '../../public/contracts/page-layout/src/index.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseAssetView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/model/projection.ts';

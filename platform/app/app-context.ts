@@ -12,7 +12,6 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
-import type { LayoutCarriage } from './layout-carriage.ts';
 import type { TemplateInstance } from '../public/contracts/template-instance/src/index.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 

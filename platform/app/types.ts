@@ -1,4 +1,3 @@
-import type { PageInsertion, PageLayoutId } from '../public/contracts/page-layout/src/index.ts';
 import type { ShellLayoutDeclaration } from '../public/contracts/shell-slots/src/index.ts';
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
@@ -10,8 +9,6 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
-import type { LayoutCarriage } from './layout-carriage.ts';
-import type { LayoutConsumers } from './layout-consumers.ts';
 import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;

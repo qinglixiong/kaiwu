@@ -7,7 +7,6 @@ import { createRoot } from 'react-dom/client';
 import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
 import { ShellClientController, applyTheme, errorText, specHref } from '../shell-controller.ts';
-import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';
 import type { ShellLayoutBinding } from '../../types.ts';
 import { REACT_SHELL_BINDINGS } from '../../renderers/react/shell-bindings.ts';

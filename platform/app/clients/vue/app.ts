@@ -8,7 +8,6 @@ import type { App as VueApp } from 'vue';
 import { createApp } from 'vue';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';
 import { ShellClientController, applyTheme, errorText, specHref } from '../shell-controller.ts';
-import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import { VUE_SHELL_BINDINGS, vueShellIcon } from '../../renderers/vue/shell-bindings.ts';
 import type { ShellLayoutBinding } from '../../types.ts';
 

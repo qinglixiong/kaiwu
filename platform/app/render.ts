@@ -4,8 +4,6 @@
 import { createHash } from 'node:crypto';
 import { memoizedAsync } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
-import { PAGE_LAYOUT_IDS, layoutTracks } from '../public/contracts/page-layout/src/index.ts';
-import { pageLayoutById } from './page-layouts.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, loadShellLayout, readShellAlgorithms, regionSlots } from './shell.ts';
@@ -14,7 +12,6 @@ import { preflightNavigation, type NavigationResolution, type NavigationTarget }
 import { RENDER_MODES } from './render-modes/index.ts';
 import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { renderDocumentEnvelope } from './document-envelope.ts';
-import { assertPageLayoutUsage } from './page-layout-usage.ts';
 import type { AppContext, AppRenderer, ShellContentTracks, ShellIconNode, ShellLayoutBinding } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
@@ -633,7 +630,6 @@ function clientPayload(
 
 /** 唯一 Render Pipeline 的壳文档装配：AppShape 解析 → load 求值 → 模型装配 → 能力预检 → 薄绑定 → 序列化 → Document Envelope。 */
 /** 分区投影在 content-tracks.ts：服务端与客户端共用同一份，避免两侧算出不同结构。 */
-import { contentTracksFor, pageLayoutOf, type ContentTracksModel } from './content-tracks.ts';
 
 export { contentTracksFor, pageLayoutOf };
 

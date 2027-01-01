@@ -25,7 +25,6 @@ import {
   type PageLayoutRequirement,
   type ShellLayoutAnswer,
 } from '../public/contracts/page-layout/src/index.ts';
-import { pageLayoutById } from './page-layouts.ts';
 import { nativeShellAdapter, resolveShellAdapter, type ShellAdapter } from './shell-adapters/index.ts';
 import type { KaiwuModule } from './types.ts';
 

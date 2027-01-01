@@ -19,8 +19,6 @@ import { evaluateConformance } from '../model/engine/conformance.ts';
 import { solveComposition } from '../model/engine/solve.ts';
 import type { AppIntent } from '../model/composition/types.ts';
 import { resolveAppShape } from './app-shapes/index.ts';
-import { buildLayoutCarriage } from './layout-carriage.ts';
-import { collectLayoutConsumers } from './layout-consumers.ts';
 import { REACT_SHELL_BINDINGS } from './renderers/react/shell-bindings.ts';
 import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {

@@ -5,7 +5,6 @@
  * 不依赖 Node、DOM 或任何具体资产；商业资产目录与授权由外部源适配器提供，
  * 平台仓库只保留窄协议与自有样例，不持有私有资产清单或凭证。
  */
-import { PAGE_LAYOUT_IDS, type PageLayoutId } from '../../page-layout/src/index.ts';
 
 export const TEMPLATE_INSTANCE_SCHEMA_ID = 'kaiwu.template-instance/1' as const;
 export const TEMPLATE_SOURCE_KINDS = ['local-fs', 'private-registry', 'hosted-catalog'] as const;

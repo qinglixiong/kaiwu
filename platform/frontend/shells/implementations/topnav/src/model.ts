@@ -3,8 +3,6 @@
  * 不 import React / Vue，也不反向依赖 platform/app；输出结构供 React 与 Vue 薄绑定共用。
  */
 import type { NavigationResolution, NavigationTarget, ResolvedNavigationNode, ResolvedNavigationSection } from '../../../../../public/contracts/navigation/src/index.ts';
-import { contentCells } from '../../../../../public/contracts/page-layout/src/index.ts';
-import type { PageRegionScroll } from '../../../../../public/contracts/page-layout/src/index.ts';
 import type { TopnavAccountMenuItem, TopnavContentTracks, TopnavNavContext, TopnavNavItem, TopnavNavSection, TopnavTopAction } from './assembly.ts';
 
 export type NavHrefPolicy = (target: NavigationTarget) => string;

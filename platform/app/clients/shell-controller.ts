@@ -3,7 +3,6 @@
  * 主题与浮层的全部客户端状态机和 DOM 事件接线，不 import React 也不 import Vue。
  * 路由口径（resolveRoutePath / tabIdFor / initialTabs）与历史 React 客户端完全同源。
  */
-import type { PageInsertion } from '../../public/contracts/page-layout/src/index.ts';
 import { resolveRoutePath, specHref } from '../links.ts';
 
 export { specHref } from '../links.ts';

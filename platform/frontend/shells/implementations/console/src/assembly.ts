@@ -2,7 +2,6 @@
  * 五区 Console Shell 的模型类型（结构与渲染由框架绑定产出）。
  * 内容区分几条轨道、每格放什么由本文件定死，绑定只负责画。
  */
-import { contentCells, type PageLayoutTracks, type PageRegionScroll } from '../../../../../public/contracts/page-layout/src/index.ts';
 
 
 export type ConsoleIconSize = 'xs' | 'sm' | 'md' | 'lg';
