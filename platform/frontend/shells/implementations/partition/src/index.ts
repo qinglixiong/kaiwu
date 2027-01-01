@@ -38,3 +38,5 @@ export {
   type PartitionShellProps,
   type PartitionSlotContext,
 } from './bindings/react.ts';
+
+export { evaluateSlots, type SlotEvaluation, type ShellPlacementSource } from './evaluation.ts';
