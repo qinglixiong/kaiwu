@@ -1,0 +1,28 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "vs-code-explorer",
+  "title": "VS Code 资源管理器",
+  "grid": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 300
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 VS Code 资源管理器：VS Code 资源管理器 的排布与尺寸。"
+}

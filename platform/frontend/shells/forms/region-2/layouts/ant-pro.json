@@ -1,0 +1,28 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "ant-pro",
+  "title": "Ant Design Pro",
+  "grid": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 208
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 Ant Design Pro：Ant Design Pro 的排布与尺寸。"
+}

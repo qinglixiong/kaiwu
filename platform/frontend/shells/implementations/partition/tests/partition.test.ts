@@ -91,14 +91,14 @@ describe('外壳承担的形态', () => {
 
   /** 有据的取值：每个数要么是成熟设计系统的实际值，要么是驾驶舱调好的实测值，出处见 README「尺寸取值」。 */
   const ALLOWED_PX: Readonly<Record<string, readonly number[]>> = {
-    header: [56, 48, 44],
+    header: [64, 56, 48, 44],
     menu: [36, 32],
     toolbar: [48, 40],
     tabs: [40, 36],
     tabstrip: [40, 36],
-    side: [240, 232, 192],
+    side: [320, 300, 240, 232, 208, 192],
     rail: [48],
-    panel: [240, 208, 192],
+    panel: [320, 300, 240, 208, 192],
     bottom: [28, 24],
     footer: [28, 24, 56],
   };
@@ -160,11 +160,11 @@ describe('外壳承担的形态', () => {
   });
 
   it('每套外壳各一份声明，id 唯一且与目录名一致', () => {
-    // 14 套：每套外壳按「有哪几个容器」只留一份。同容器集合的两种摆法归成同一套外壳的多套算法
-    // （原 header-full-sidebar-content 已并进 header-sidebar-content 的 flush 档），不另立外壳。
-    assert.equal(SHELLS.length, 14);
+    // 每套外壳按「有哪几个容器」只留一份。同容器集合的不同排布归成同一套外壳的多套布局
+    // （region-2 就是「一个副区 + 主内容」这一套，侧栏/图标条/顶栏 8 种布局挂在它下面），不另立外壳。
+    assert.equal(SHELLS.length, 15);
     const ids = SHELLS.map((layout) => layout.id);
-    assert.equal(new Set(ids).size, 14);
+    assert.equal(new Set(ids).size, 15);
     for (const id of ids) assert.ok(existsSync(path.join(FORMS_DIR, id, 'form.json')), `缺少外壳声明文件 ${id}/form.json`);
   });
 

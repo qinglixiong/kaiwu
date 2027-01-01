@@ -1,0 +1,28 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "jira",
+  "title": "Jira",
+  "grid": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 320
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 Jira：Jira 的排布与尺寸。"
+}
