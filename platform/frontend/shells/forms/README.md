@@ -1,14 +1,30 @@
 # 布局形态（`shells/forms/`）
 
-一族外壳一个资产目录，目录名就是资产 id：`region-1` … `region-6`，数字是容器数。一族声明「可以用哪些容器位」，`layouts/` 下的每套布局说「这次真正出现哪几个、各在哪、多宽」。资产中心「外壳」维度列的就是这 6 个目录。
+一族外壳一个资产目录，目录名就是资产 id：`region-1` … `region-6`，**数字是这个族每套布局实际出现的容器数**（1 区就是单容器，5 区就是侧栏+顶栏+页签+内容+状态栏这 5 个）。
+
+`form.json` 的 `regions` 是**候选位池**，通常多于这个数：5 区的池子里有 9 个候选位（多加停靠面板、侧面板、图标条、底栏），因为它要同时支撑 vs-code 那套排法；具体哪几个出现、各在哪、多宽，由 `layouts/` 下每套档说了算。所以「几区」看布局，不看池子。
+
+资产中心「外壳」维度列的就是这 6 个目录。
 
 ## 一个形态目录里有什么
 
 | 文件 | 说什么 |
 | --- | --- |
 | `form.json` | `kaiwu.shell-slots/4` 声明：容器位池（`regions`）、每个槽位落在哪个区。尺寸不写在这里。 |
-| `layouts/<名字>.json` | `kaiwu.shell-layout/1`：这套布局真正出现哪几个容器、`grid.areas` 怎么排、`kaiwu.layout-tracks/1` 的列/行轨道。尺寸只在这里。 |
+| `layouts/<名字>.json` | `kaiwu.shell-layout/1`：这套布局真正出现哪几个容器、`grid.areas` 怎么排、`kaiwu.layout-tracks/1` 的列/行轨道，以及 `source` 出处。尺寸只在这里。 |
 | `manifest.json` | 能力声明。`preview.renderer` 说这一族由哪个实现画（六族都是 `partition`），归属只写这一处。 |
+
+## 尺寸的出处（`source`）
+
+每套档必填 `source`，写明这套数从哪来。三档之分就是「真对标」和「照着像」的分界：
+
+| `kind` | 意思 | 要求 |
+| --- | --- | --- |
+| `spec` | 设计系统或产品文档写明的值（如 Pro `siderWidth = 208`、Carbon side nav 256、VS Code Activity Bar 48） | `url` 必填，指向那一条规范 |
+| `measured` | 产品里量出来的值，官方没有单列（如 Atlassian top nav 56、GitHub header 64、Jira 页签带 40） | `url` 必填，指向产品/量测依据 |
+| `chosen` | 官方本来没有这个数，平台按密度定的（如驾驶舱 232、VS Code 面板高 240、GitHub footer 24） | `basis` 要写清定的是哪几个数 |
+
+`basis` 写具体条目名或字段名，不写「对标某产品」这种形容词。测试里有一条守着它：没有出处、或自称 spec/measured 却给不出地址的档，直接红。
 
 ## 区的行为字段
 

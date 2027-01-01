@@ -76,14 +76,14 @@ test('通用预览宿主按形态渲染真界面：区结构、主题、样式�
   }
 
   // 点名一套布局：同一外壳换档，画出来的就是那档的栅格。
-  const fiveJira = renderShowcasePreview('region-5', { theme: 'light', end: 'desktop', algorithm: 'jira' }, FRONTEND);
-  assert.equal(fiveJira.status, 200);
-  assert.match(fiveJira.html, /grid-template-columns:240px/, '点名 jira 档就该按 240 侧栏排');
+  const fiveVs = renderShowcasePreview('region-5', { theme: 'light', end: 'desktop', algorithm: 'vs-code' }, FRONTEND);
+  assert.equal(fiveVs.status, 200);
+  assert.match(fiveVs.html, /grid-template-columns:48px 300px/, '点名 vs-code 档就该按 48 图标条 + 300 侧栏排');
   assert.equal(renderShowcasePreview('region-5', { theme: 'light', end: 'desktop', algorithm: 'nope' }, FRONTEND).status, 400, '没挂在这套外壳下的档名要 400，不静默回默认');
   const railPanel = renderShowcasePreview('region-3', { theme: 'light', end: 'desktop', algorithm: 'vs-code' }, FRONTEND);
   assert.equal(railPanel.status, 200);
   assert.match(railPanel.html, /grid-template-columns:48px 300px/, 'vs-code 档是 48 图标条 + 300 面板');
-  assert.match(railPanel.html, /data-kw-region="panel"[\s\S]*?data-kw-slot="detail-panel"/, '中间面板承载二级导航槽位 detail-panel');
+  assert.match(railPanel.html, /data-kw-region="side"[\s\S]*?data-kw-slot="primary-nav"/, '图标条右侧的侧栏承载主导航');
 
   const three = renderShowcasePreview('region-6', { theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(three.status, 200, '三层上带形态在手机端也要能出图');

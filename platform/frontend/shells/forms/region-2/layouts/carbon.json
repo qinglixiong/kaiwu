@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "carbon",
   "title": "Carbon",
+  "source": {
+    "product": "Carbon",
+    "kind": "spec",
+    "basis": "UI shell header height 48",
+    "url": "https://v10.carbondesignsystem.com/components/UI-shell-header/style/"
+  },
+  "description": "顶部 48 通栏，下面内容。",
   "grid": {
     "areas": [
       "header",
@@ -24,6 +31,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 Carbon：Carbon 的排布与尺寸。"
+  }
 }

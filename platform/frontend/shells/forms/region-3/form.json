@@ -247,8 +247,9 @@
       "atlassian",
       "github",
       "jira",
+      "mui-bottom-nav",
       "vs-code",
-      "mui-bottom-nav"
+      "carbon"
     ],
     "defaultLayout": "ant-pro"
   }

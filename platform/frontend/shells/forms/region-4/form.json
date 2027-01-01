@@ -253,9 +253,9 @@
     },
     "layouts": [
       "ant-pro",
+      "jira",
       "atlassian",
       "github",
-      "jira",
       "vs-code"
     ],
     "defaultLayout": "ant-pro"

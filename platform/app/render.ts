@@ -556,7 +556,7 @@ function assertNavigationReady(layoutId: string, frontendDir: string, view: Navi
  * 布局绑定的唯一解析出口：登记实现优先，没有登记的实现走形态资产（分区摆放引擎）。
  * 首屏与导航更新必须走同一处，否则一条路径会拿到"缺少框架绑定"的错误。
  */
-function shellBindingFor(renderer: AppRenderer, layoutId: string, frontendDir: string): ShellLayoutBinding {
+export function shellBindingFor(renderer: AppRenderer, layoutId: string, frontendDir: string): ShellLayoutBinding {
   const source = loadShellLayout(layoutId, frontendDir).source;
   if (source !== undefined && source !== null) return renderer.layout(layoutId, source);
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);

@@ -1,0 +1,39 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "carbon",
+  "title": "Carbon",
+  "source": {
+    "product": "Carbon",
+    "kind": "spec",
+    "basis": "UI shell header 48；side nav 256",
+    "url": "https://v10.carbondesignsystem.com/components/UI-shell-header/style/"
+  },
+  "description": "顶栏 48 通宽，侧栏 256，内容。",
+  "grid": {
+    "areas": [
+      "header header",
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 256
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  }
+}

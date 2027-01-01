@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "ant-pro",
   "title": "Ant Design Pro",
+  "source": {
+    "product": "Ant Design Pro",
+    "kind": "spec",
+    "basis": "siderWidth 208 / header 56 / 页签 40；footer 24 为平台取值",
+    "url": "https://procomponents.ant.design/components/layout/"
+  },
+  "description": "顶栏和页签都通宽，侧栏 208 在页签之下，底部页脚。",
   "grid": {
     "areas": [
       "header header",
@@ -38,6 +45,5 @@
         "px": 24
       }
     ]
-  },
-  "description": "对标 Ant Design Pro：顶栏通宽 56、侧栏 208、页签 40、底栏 24。"
+  }
 }

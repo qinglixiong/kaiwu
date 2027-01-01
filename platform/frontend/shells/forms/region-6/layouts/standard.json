@@ -2,6 +2,12 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "standard",
   "title": "工作台",
+  "source": {
+    "product": "Kaiwu",
+    "kind": "chosen",
+    "basis": "工作台定稿值：菜单 36 / 工具条 48 / 页签 40 / 侧栏 240 / 页脚 28"
+  },
+  "description": "菜单和工具条、页签都通宽，下面侧栏 240 加内容，底部页脚。",
   "grid": {
     "areas": [
       "menu menu",
@@ -43,6 +49,5 @@
         "px": 28
       }
     ]
-  },
-  "description": "工作台现用排布：菜单栏 36、工具栏 48、页签 40 通宽，侧栏 240 通高，底栏 28。"
+  }
 }

@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "vs-code-explorer",
   "title": "VS Code 资源管理器",
+  "source": {
+    "product": "VS Code",
+    "kind": "measured",
+    "basis": "Primary Side Bar 默认宽约 300（官方无固定值，settings 里可拖）",
+    "url": "https://code.visualstudio.com/docs/configure/custom-layout"
+  },
+  "description": "左侧资源管理器 300，右侧编辑器。",
   "grid": {
     "areas": [
       "side content"
@@ -23,6 +30,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 VS Code 资源管理器：VS Code 资源管理器 的排布与尺寸。"
+  }
 }

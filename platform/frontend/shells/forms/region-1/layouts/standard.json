@@ -2,6 +2,12 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "standard",
   "title": "全幅",
+  "source": {
+    "product": "Kaiwu",
+    "kind": "chosen",
+    "basis": "单列满幅：平台自定，没有外部参照；内容最小 320 与各档一致"
+  },
+  "description": "只有一个内容容器，满幅铺开。",
   "grid": {
     "areas": [
       "content"
@@ -19,6 +25,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "整页给内容，没有顶栏、侧栏、底栏。"
+  }
 }

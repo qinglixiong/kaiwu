@@ -251,9 +251,8 @@
     "layouts": [
       "standard",
       "compact",
-      "vs-code",
-      "jira",
-      "ant-pro"
+      "ant-pro",
+      "vs-code"
     ],
     "defaultLayout": "standard"
   }

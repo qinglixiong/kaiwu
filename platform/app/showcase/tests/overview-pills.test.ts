@@ -55,7 +55,8 @@ test('资产总览：一级 App Shell/Slots/App/Templates/Components/Themes/Cont
 
     // 布局候选挂在外壳下：换壳则整组换掉，不混入别族的档。
     const fiveLayouts = tabsGroupText(html, 'ov-dim-layout');
-    for (const title of ['驾驶舱', '驾驶舱紧凑', 'VS Code', 'Jira', 'Ant Design Pro']) {
+    // 五区四套：两套驾驶舱定稿值 + Pro + VS Code（都是真 5 容器；凑不出真 5 容器的档不留）。
+    for (const title of ['驾驶舱', '驾驶舱紧凑', 'VS Code', 'Ant Design Pro']) {
       assert.ok(fiveLayouts.includes(`data-kw-tabs-label="${title}"`), `五区布局含 ${title}`);
     }
     const region2 = await render({ view: 'overview', facet: 'app', shell: 'region-2' });

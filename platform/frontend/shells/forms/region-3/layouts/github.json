@@ -2,6 +2,13 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "github",
   "title": "GitHub",
+  "source": {
+    "product": "GitHub Primer",
+    "kind": "measured",
+    "basis": "App header 实测 64；Pane 宽实测约 300",
+    "url": "https://primer.style/product/components/page-layout/"
+  },
+  "description": "顶栏 64 通宽，下面左栏 300 加内容。",
   "grid": {
     "areas": [
       "header header",
@@ -28,6 +35,5 @@
         "weight": 1
       }
     ]
-  },
-  "description": "对标 GitHub：顶栏通宽 64，侧栏 300 从顶栏下方起。"
+  }
 }

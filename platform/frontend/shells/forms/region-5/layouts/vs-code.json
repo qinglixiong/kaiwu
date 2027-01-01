@@ -2,10 +2,17 @@
   "schema": "kaiwu.shell-layout/1",
   "id": "vs-code",
   "title": "VS Code",
+  "source": {
+    "product": "VS Code",
+    "kind": "spec",
+    "basis": "Activity Bar 48 / Side Bar 约 300 / Status Bar 22；面板高 240 为平台取值（官方为视口 35%）",
+    "url": "https://code.visualstudio.com/docs/configure/custom-layout"
+  },
+  "description": "图标条 48 与侧栏 300 通高，编辑器下方是 240 面板，最底状态栏 22。",
   "grid": {
     "areas": [
-      "rail panel content",
-      "rail panel dock",
+      "rail side content",
+      "rail side dock",
       "bottom bottom bottom"
     ],
     "columns": [
@@ -37,6 +44,5 @@
         "px": 22
       }
     ]
-  },
-  "description": "对标 VS Code 完整版：图标条 48 + 资源管理器 300 + 编辑器 + 底部面板 240 + 状态栏 22。"
+  }
 }
