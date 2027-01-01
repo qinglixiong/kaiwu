@@ -1,4 +1,4 @@
-export declare const SHELL_SLOTS_SCHEMA_ID: 'kaiwu.shell-slots/2';
+export declare const SHELL_SLOTS_SCHEMA_ID: 'kaiwu.shell-slots/5';
 
 export declare const SHELL_SLOT_GROUPS: readonly ['global', 'navigation', 'content'];
 export type ShellSlotGroup = 'global' | 'navigation' | 'content';
@@ -125,11 +125,9 @@ export interface ShellSlotPlacement {
   order?: number;
   anchor?: string;
 }
+/** 落区只有一份：断点不改落区，所以没有 desktop/tablet/mobile 覆盖。 */
 export interface ShellSlotBinding {
   default: ShellSlotPlacement;
-  desktop?: ShellSlotPlacement;
-  tablet?: ShellSlotPlacement;
-  mobile?: ShellSlotPlacement;
 }
 export type ShellDegradationMode = 'inline' | 'replace';
 export interface ShellDegradation {
@@ -146,7 +144,7 @@ export interface ShellFeatureCapability {
   degradation?: ShellDegradation;
 }
 export interface ShellLayoutDeclaration {
-  schema: 'kaiwu.shell-slots/2';
+  schema: 'kaiwu.shell-slots/5';
   layout: string;
   version: string;
   title: string;
@@ -155,12 +153,39 @@ export interface ShellLayoutDeclaration {
   regions: readonly ShellRegionDefinition[];
   slots: Readonly<Record<ShellSlotId, ShellSlotCapability>>;
   features: Readonly<Record<ShellFeatureId, ShellFeatureCapability>>;
+  /** 并列的布局算法 id（同目录 `layouts/<id>.json`），顺序即资产总览的展示顺序。 */
+  layouts: readonly string[];
+  /** 这个入口默认用哪套算法，必须是 layouts 之一。 */
+  defaultLayout: string;
+  /** 承载位：窄档把哪些区收进抽屉 / 浮层。不占常驻面积，不算容器。 */
+  surfaces?: Readonly<Partial<Record<ShellSurface, readonly string[]>>>;
 }
+
+/** 磁盘上的外壳声明（`form.json`）：有哪几个容器、能力上允许哪些槽位；落区在布局档里。 */
+export interface ShellFormDeclaration extends Omit<ShellLayoutDeclaration, 'slots'> {
+  slots: Readonly<Partial<Record<ShellSlotId, { state: ShellCapabilityState }>>>;
+}
+
+/** 一套布局档里跟落区有关的那部分（结构上等同布局算法的 `containers` / `degraded`）。 */
+export interface ShellPlacementSource {
+  readonly containers?: Readonly<Record<string, readonly {
+    readonly slot: string;
+    readonly anchor?: string;
+    readonly presentation?: string;
+    readonly section?: ShellSlotSection;
+  }[]>>;
+  readonly degraded?: Readonly<Record<string, { readonly target: string; readonly mode?: ShellDegradationMode }>>;
+}
+
+export declare function placementsFrom(source: ShellPlacementSource): Readonly<Record<ShellSlotId, ShellSlotCapability>>;
+export declare function withLayoutPlacements(declaration: ShellFormDeclaration, source: ShellPlacementSource): ShellLayoutDeclaration;
 export interface ShellContractValidationResult {
   ok: boolean;
   errors: readonly string[];
 }
 export declare function validateShellLayout(value: unknown): ShellContractValidationResult;
+/** 磁盘形状的轻校验：容器、能力状态、登记关系；落区合法性由验证合并后的 `validateShellLayout` 判。 */
+export declare function validateShellForm(value: unknown): ShellContractValidationResult;
 
 export interface ResolvedShellSlot {
   slot: ShellSlotId;
@@ -169,7 +194,7 @@ export interface ResolvedShellSlot {
   chain: readonly ShellSlotId[];
 }
 export declare function resolveShellSlot(layout: ShellLayoutDeclaration, slot: ShellSlotId): ResolvedShellSlot;
-export declare function placementFor(layout: ShellLayoutDeclaration, slot: ShellSlotId, breakpoint?: ShellBreakpoint): ShellSlotPlacement | null;
+export declare function placementFor(layout: ShellLayoutDeclaration, slot: ShellSlotId): ShellSlotPlacement | null;
 export interface ShellRegionSlotEntry {
   slot: ShellSlotId;
   resolvedSlot: ShellSlotId;
@@ -177,7 +202,7 @@ export interface ShellRegionSlotEntry {
   presentation: string;
   order: number;
 }
-export declare function slotsInRegion(layout: ShellLayoutDeclaration, regionId: string, breakpoint?: ShellBreakpoint): ShellRegionSlotEntry[];
+export declare function slotsInRegion(layout: ShellLayoutDeclaration, regionId: string): ShellRegionSlotEntry[];
 
 export interface ResolvedShellFeature {
   feature: ShellFeatureId;

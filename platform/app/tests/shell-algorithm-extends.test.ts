@@ -9,6 +9,7 @@ function algorithm(id: string, extra: Partial<ShellLayoutAlgorithm> = {}): Shell
     title: id,
     mainContainer: 'content',
     source: { product: 'Kaiwu', kind: 'chosen', basis: '测试夹具：只验合并逻辑，不指向任何产品' },
+    containers: { content: [{ slot: 'main', section: 'body' }] },
     grid: {
       areas: ['side header', 'side content'],
       columns: [{ kind: 'fixed', px: 232 }, { kind: 'flex', weight: 1, min: 320 }],

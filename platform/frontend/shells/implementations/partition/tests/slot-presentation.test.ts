@@ -36,6 +36,24 @@ function layoutOf(id: string) {
   return partitionLayoutOf(JSON.parse(readFileSync(path.join(dir, 'form.json'), 'utf8')) as unknown, algorithms);
 }
 
+/**
+ * 造一套探针档：只换栅格里的尺寸，落区抄默认档。
+ *
+ * 探针必须是一套**完整的档**（有 mainContainer、每个容器收谁），因为它要证明的是「同一份落区声明，
+ * 空间变了形态就跟着变」；少写落区就等于换了一份声明，那就证明不了。
+ */
+function withProbe(base: Record<string, unknown>, id: string, grid: unknown, sourceId?: string) {
+  const layouts = base.layouts as Array<Record<string, unknown>>;
+  const layoutSlots = base.layoutSlots as Record<string, unknown>;
+  const from = sourceId ?? (base.defaultLayout as string);
+  const source = layouts.find((item) => item.id === from)!;
+  return {
+    ...base,
+    layouts: [...layouts, { ...source, id, title: `探针 ${id}`, grid }],
+    layoutSlots: { ...layoutSlots, [id]: layoutSlots[from] },
+  };
+}
+
 /** 找槽位落在哪个格子、被定成了哪种形态；没有落位就是没落位，不编一个出来。 */
 function slotOf(layout: unknown, algorithmId: string, slotId: string) {
   const model = createPartitionModel(layout as never, 'desktop', algorithmId);
@@ -48,12 +66,11 @@ function slotOf(layout: unknown, algorithmId: string, slotId: string) {
 describe('槽位形态：空间决定长相，外壳只声明落区', () => {
   it('详情槽位：240 宽就地铺开，收窄到 208 自动落抽屉', () => {
     // 探针算法：只换 panel 的宽度，外壳一个字不动——形态变了是因为空间变了，不是因为在壳里写死了。
-    const base = layoutOf('region-3');
-    // 探针自己把详情栏声明到 panel 上：这里测的是「空间 → 形态」，不该依赖某族恰好这么声明。
-    const withDetail = { ...base, slots: { ...base.slots, 'detail-panel': { state: 'provided', binding: { default: { region: 'panel', anchor: 'detail-panel' } } } } };
+    // 用真把详情栏放在 panel 上的族（region-4/atlassian），只把 panel 收窄：测的是「空间 → 形态」。
+    const base = layoutOf('region-4') as unknown as Record<string, unknown>;
     const probe = (px: number) => {
-      const grid = { areas: ['rail panel content'], columns: [{ kind: 'fixed', px: 48 }, { kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] };
-      return { ...withDetail, layouts: [...withDetail.layouts, { schema: 'kaiwu.shell-layout/1', id: `panel-${px}`, title: '探针', grid }] };
+      const grid = { areas: ['side header panel', 'side content panel'], columns: [{ kind: 'fixed', px: 320 }, { kind: 'flex', weight: 1, min: 320 }, { kind: 'fixed', px }], rows: [{ kind: 'fixed', px: 56 }, { kind: 'flex', weight: 1 }] };
+      return withProbe(base, `panel-${px}`, grid, 'atlassian');
     };
 
     const standard = slotOf(probe(240), 'panel-240', 'detail-panel');
@@ -77,10 +94,10 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
   });
 
   it('主导航三级收敛：同一个落区从 232 一路收到 40，形态依次降级且始终在', () => {
-    const base = layoutOf('region-2');
+    const base = layoutOf('region-2') as unknown as Record<string, unknown>;
     const probe = (px: number) => {
-      const layout = { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `probe-${px}`, title: '探针', grid: { areas: ['side content'], columns: [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] } }] };
-      return slotOf(layout, `probe-${px}`, 'primary-nav');
+      const grid = { areas: ['side content'], columns: [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] };
+      return slotOf(withProbe(base, `probe-${px}`, grid), `probe-${px}`, 'primary-nav');
     };
 
     assert.equal(probe(232)?.presentation, 'nav-tree', '标准侧栏放完整树');
@@ -92,10 +109,10 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
 
   it('图标条 48 里的文字槽位退成图标，不把文字裁在区外', () => {
     // 探针：把项目切换器与账号放进一条 48 宽的条里，看它们自己怎么退——不依赖哪一族恰好这么排。
-    const base = layoutOf('region-2');
+    const base = layoutOf('region-2') as unknown as Record<string, unknown>;
     const probe = (px: number) => {
       const grid = { areas: ['side content'], columns: [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] };
-      return { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `icon-${px}`, title: '探针', grid }] };
+      return withProbe(base, `icon-${px}`, grid);
     };
     const icon = probe(48);
     assert.equal(slotOf(icon, 'icon-48', 'project-switcher')?.presentation, 'switcher-icon', '48 宽里项目切换器只留图标入口');

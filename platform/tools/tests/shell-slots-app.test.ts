@@ -33,12 +33,11 @@ test('region-5 资产通过契约校验，语义槽位绑定到真实物理区�
   assert.equal(layout.layout, 'region-5');
   // 族里的 regions 是候选位池，不是这套布局画出来的容器；某档实际画哪些容器看那档的栅格。
   assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'tabstrip', 'rail', 'side', 'panel', 'content', 'dock', 'footer', 'bottom']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', anchor: 'primary-nav', order: 30 });
-  // 窄端只落区、不落锚点：锚点是这一档排出来的位置，换档就变。
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'side', order: 30 });
+  assert.deepEqual(placementFor(layout, 'primary-nav'), { region: 'side', anchor: 'primary-nav', order: 2, section: 'body' });
+  // 落区只有一份：窄端只是尺寸变了，位置还是同一个区（旧模型的 mobile 覆盖已删除）。
+  assert.deepEqual(placementFor(layout, 'primary-nav'), { region: 'side', anchor: 'primary-nav', order: 2, section: 'body' });
   assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
-  assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'desktop'), true);
-  assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'mobile'), true);
+  assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side'), true);
   assert.deepEqual(regionSlots(layout, 'content').map((entry) => entry.slot).sort(), ['main', 'overlay', 'page-header']);
   // 侧栏装标识、一级树、账号：二级导航并进主导航的树里，不再单列一份。
   assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'user-menu']);
@@ -108,5 +107,5 @@ test('单区族也满足底线槽位：导航落进主内容区，页签与底�
   const layout = loadShellLayout('region-1', FRONTEND).layout!;
   // 单区没有页签条：页签并进主内容区的页头，这是声明事实而不是缺漏。
   assert.equal(resolveShellSlot(layout, 'tabs').resolvedSlot, 'main');
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'content', anchor: 'primary-nav', order: 30 });
+  assert.deepEqual(placementFor(layout, 'primary-nav'), { region: 'content', anchor: 'primary-nav', order: 2, section: 'body' });
 });
