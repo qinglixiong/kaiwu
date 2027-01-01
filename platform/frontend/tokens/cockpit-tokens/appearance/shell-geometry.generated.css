@@ -12,9 +12,9 @@
   --kw-c-topbar-height: var(--kw-c-shell-row-height);
   --kw-c-topbar-window-controls: 0px;
   --kw-c-tabbar-height: var(--kw-c-shell-row-height);
-  --kw-c-rail-width: 240px;
+  --kw-c-rail-width: 232px;
   --kw-c-rail-collapsed-width: 0px;
-  --kw-c-rail-flyout-width: 240px;
+  --kw-c-rail-flyout-width: 232px;
   --kw-c-rail-motion: 200ms;
   --kw-c-rail-ease: ease;
   --kw-c-rail-flyout-motion: 200ms;

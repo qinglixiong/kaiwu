@@ -56,22 +56,21 @@
 
 ## 尺寸取值
 
-同一种部件在所有外壳、所有档里只有一个值；数值取成熟设计系统的实际值，不自编。
+每个数要么是成熟设计系统的实际值，要么是驾驶舱调好的实测值。**外壳之间不互相看齐**：一套外壳用哪套值是产品决定，控制台的 48 不因为别的外壳写 56 就得改。
 
-| 部件（区） | 常规档 | 紧凑档 | 出处 |
+| 部件（区） | 常规 | 紧凑 | 出处 |
 |---|---|---|---|
-| 顶栏带 `header` | 56 | 48 | Atlassian top nav 56；Carbon header 48（MUI dense 48） |
-| 菜单栏 `menu` | 36 | 32 | VS Code title bar 35 ≈ 36 |
+| 顶栏 `header` | 56 | 48 | Atlassian 顶栏 56、Carbon header 48；控制台用 48（紧凑 44） |
+| 菜单栏 `menu` | 36 | 32 | VS Code 标题栏 35 ≈ 36 |
 | 工具栏 `toolbar` | 48 | 40 | Carbon toolbar 48 |
-| 页签带 `tabs` / `tabstrip` | 40 | 36 | Ant line tabs 40；VS Code editor tab 35 ≈ 36 |
-| 侧栏 `side` | 240 | 192 | MUI Drawer 240；192 落在 `<200` 的紧凑区间，写 200 会压线判成常规等于没生效 |
+| 页签带 `tabs` / `tabstrip` | 40 | 36 | Ant line tabs 40；VS Code 编辑页签 35 ≈ 36 |
+| 侧栏 `side` | 240 | 192 | MUI Drawer 240；192 落在 `<200` 紧凑区间；控制台用 232 |
 | 图标轨 `rail` | 48 | 48 | VS Code Activity Bar 48、Carbon rail 48；行业没有更窄的第二档，就不编一档 |
 | 面板 `panel` | 240 | 208 | MUI Drawer 240 |
-| 状态带 `bottom` / `footer` | 28 | 24 | VS Code status bar 22 取整到带高 |
+| 状态带 `bottom` / 普通 `footer` | 28 | 24 | VS Code 状态栏 22，取整到带高；控制台用 24 |
 | 底栏导航（`header-content-bottomnav` 的 `footer`） | 56 | 56 | MUI Bottom Navigation 56 |
 
-「同一个名字必须同一个值」由测试守着：按区名＋档位分组，一组里出现两个像素值就失败。
-底栏导航例外，它叫「底栏导航」，名字不同就是另一个部件，取 56。
+守两条：**同一套外壳的同一档里，一个名字只有一张脸**；**每个数都在这张表里**。测试按区 id 分组跑全部 14 套外壳的桌面／平板／手机档，写了表外的数或同一壳内两个值就失败。底带按名字分家——状态带 28|24，底栏导航 56。
 
 ## 断点
 

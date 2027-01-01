@@ -89,20 +89,34 @@ describe('外壳承担的形态', () => {
     return hits.size === 1 ? [...hits][0] : undefined;
   }
 
-  it('同一个名字的部件只有一个像素值：同区名同档不许出现两个数', () => {
-    // 顶栏在四套外壳里各写一个高度、状态带一处 24 一处 28，读的人会以为它们本来就是不同的东西。
-    // 一个名字就是一个部件，取一个值；要换值就改这一处，不要在别的外壳里另写一个。
-    const seen = new Map<string, { px: number; where: string }>();
+  /** 有据的取值：每个数要么是成熟设计系统的实际值，要么是驾驶舱调好的实测值，出处见 README「尺寸取值」。 */
+  const ALLOWED_PX: Readonly<Record<string, readonly number[]>> = {
+    header: [56, 48, 44],
+    menu: [36, 32],
+    toolbar: [48, 40],
+    tabs: [40, 36],
+    tabstrip: [40, 36],
+    side: [240, 232, 192],
+    rail: [48],
+    panel: [240, 208, 192],
+    bottom: [28, 24],
+    footer: [28, 24, 56],
+  };
+
+  it('尺寸只有两种毛病：壳内同名两个值，或落不进有据的取值表', () => {
+    // 不比较外壳之间的大小——一套外壳用哪套值是产品决定，驾驶舱调好的 48 就该留着。
+    // 守的是两件更硬的事：同一套外壳的同一档里，一个名字只有一张脸；每个数都说得清出处。
+    const insideShell = new Map<string, { px: number; where: string }>();
     for (const layout of SHELLS) {
       const labelOf = new Map(layout.regions.map((region) => [region.id, region.label]));
       for (const algorithm of layout.layouts) {
         const desktopTier = algorithm.id.endsWith('compact') ? '紧凑' : '常规';
         const views = [
-          ['desktop', desktopTier, algorithm.grid],
-          ['tablet', '平板', algorithm.tablet],
-          ['mobile', '手机', algorithm.mobile],
+          [desktopTier, algorithm.grid],
+          ['平板', algorithm.tablet],
+          ['手机', algorithm.mobile],
         ] as const;
-        for (const [view, tier, grid] of views) {
+        for (const [tier, grid] of views) {
           if (grid === undefined) continue;
           for (const isRow of [true, false]) {
             const list = isRow ? grid.rows : grid.columns;
@@ -111,14 +125,21 @@ describe('外壳承担的形态', () => {
               const region = regionAt(grid.areas, index, isRow);
               if (region === undefined) return;
               const label = labelOf.get(region) ?? region;
-              const key = `${label}@${tier}`;
-              const where = `${layout.id}/${algorithm.id}/${view}`;
-              const known = seen.get(key);
+              const where = `${layout.id}/${algorithm.id}/${tier}`;
+              const allowed = ALLOWED_PX[region];
+              assert.ok(allowed !== undefined, `${where} 的「${label}」（${region}）没有登记取值，新部件先补 README「尺寸取值」`);
+              assert.ok(allowed.includes(track.px), `${where} 的「${label}」写了 ${track.px}，不在有据取值 ${allowed.join('/')} 里`);
+              // 同一个 `footer` 落两种带：状态带 28|24，底栏导航 56——按名字分开，不靠猜。
+              if (region === 'footer' && track.px === 56) {
+                assert.equal(layout.id, 'header-content-bottomnav', `${where} 的底带写成 56 却不像底栏导航`);
+              }
+              const key = `${layout.id}|${label}|${algorithm.id}|${tier}`;
+              const known = insideShell.get(key);
               if (known === undefined) {
-                seen.set(key, { px: track.px, where });
+                insideShell.set(key, { px: track.px, where });
                 return;
               }
-              assert.equal(track.px, known.px, `${key} 有两套取值：${known.where} 用 ${known.px}，${where} 用 ${track.px}；同一种部件只能一个值`);
+              assert.equal(track.px, known.px, `${label}@${algorithm.id} 在 ${layout.id} 里有两套取值：${known.where} 用 ${known.px}，${where} 用 ${track.px}`);
             });
           }
         }
