@@ -8,7 +8,7 @@
     "columns": [
       {
         "kind": "fixed",
-        "px": 200
+        "px": 192
       },
       {
         "kind": "flex",
@@ -33,6 +33,12 @@
         "kind": "fixed",
         "px": 24
       }
+    ],
+    "areas": [
+      "side header",
+      "side tabstrip",
+      "side content",
+      "side bottom"
     ]
   }
 }
