@@ -334,7 +334,9 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('page-body', '页面主体', 'both', 0, 0),
   ]),
   'detail-panel': Object.freeze([
-    presentation('inspector', '详情检查器', 'column', 280, 160),
+    // 就地详情栏的宽度门槛取 240：MUI Drawer 与 Ant 的默认侧栏都是 240，
+    // 面板区轨道写到 240 就能就地铺开，收窄到 240 以下自动落抽屉（inspector-drawer）。
+    presentation('inspector', '详情检查器', 'column', 240, 160),
     presentation('inspector-drawer', '抽屉检查器', 'both', 0, 0, 'trigger', 'drawer'),
   ]),
   footer: Object.freeze([
