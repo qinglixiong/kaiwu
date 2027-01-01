@@ -58,6 +58,11 @@ export interface KaiwuAppPayload {
 
 export interface ClientViewEntry {
   view(data: never): unknown;
+  /** 页面内容区分区；与页面契约同形，客户端接管内容区时按它重算轨道。 */
+  layout?: string;
+  layoutOf?(data: never): string | undefined;
+  /** 从区内容；同样按当前数据在客户端求，不从载荷搬服务端造好的元素。 */
+  detail?(data: never): unknown;
 }
 
 export interface ClientOverlayEntry {
@@ -398,10 +403,11 @@ export class ShellClientController {
     this.listeners.clear();
   }
 
-  buildModel(pageNode: unknown, overlayNode: unknown, icon: unknown): Record<string, unknown> {
+  buildModel(pageNode: unknown, overlayNode: unknown, icon: unknown, contentTracks?: unknown): Record<string, unknown> {
     const { state, dark } = this.snapshot;
     return {
       ...this.payload.model,
+      ...(contentTracks === undefined ? {} : { contentTracks }),
       tabs: state.tabs.map((tab) => ({ ...tab, href: specHref(tab.viewId) })),
       ...(state.nav === null ? {} : { navSections: state.nav.sections, navContext: state.nav.context }),
       page: pageNode,
