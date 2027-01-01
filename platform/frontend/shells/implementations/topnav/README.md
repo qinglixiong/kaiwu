@@ -6,7 +6,7 @@
 
 ## 槽位绑定
 
-完整声明见 `appearance/capabilities.json`（`kaiwu.shell-slots/1`，布局 id `topnav`）：
+完整声明见 `appearance/capabilities.json`（`kaiwu.shell-slots/2`，布局 id `topnav`）：
 
 - `primary-nav`：桌面落 `header / menubar`，手机落 `drawer / drawer-list`。
 - 导航承载声明：`appearance/navigation.json`（`kaiwu.navigation-layout/1`）声明 `primaryNav` 为 `menubar`、任意深度、支持局部导航（`menubar-panel`）；局部导航下顶栏以单个根菜单承载局部树，`utilities/system` 分区保持独立，窄屏抽屉显示根标题/返回与递归菜单，内容区顶部输出面包屑。

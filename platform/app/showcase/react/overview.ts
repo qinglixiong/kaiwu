@@ -639,8 +639,10 @@ export function renderOverview(
   // 布局形态由某个外壳实现，预览故事也归那个实现：选「顶栏 + 页签 + 侧栏 + 内容 + 底栏」就是看 console 的活样例。
   const catalog = showcase.find((item) => item.asset === initialShell.implementation)
     ?? showcase.find((item) => item.asset === initialShell.id);
+  // 一个实现可以承载多种形态：先按形态挑它自己的故事，别让切片永远只播第一条。
+  const storyOfForm = catalog?.stories.find((item) => item.props?.form === initialShell.id);
   const story: ShowcaseStoryView | undefined = catalog?.renderable
-    ? (catalog.stories.find((item) => item.id === 'overview') ?? catalog.stories[0])
+    ? (storyOfForm ?? catalog.stories.find((item) => item.id === 'overview') ?? catalog.stories[0])
     : undefined;
   const themes: readonly AssetPreviewTheme[] = story && story.themes.length > 0 ? story.themes : ['light', 'dark'];
   // 没有预览故事时端切换仍在：三端是平台口径，不该等某个实现的样例才有。
@@ -814,33 +816,6 @@ export function renderOverview(
               title: `${shell.title} · ${initialEnd.label}`, loading: 'eager',
             }),
             h('div', { className: 'aw-ov-overlay', 'data-aw-ov-overlay': '' }))))
-    : shell.grid
-      // 没有活样例的布局形态，画布按它自己的格网声明画出来：区域位置、槽位落点都是声明的事实。
-      ? h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '', 'data-aw-ov-skeleton': shell.id },
-          h('div', { className: 'aw-ov-frame', 'data-aw-ov-frame': '' },
-            h('div', {
-              className: 'aw-ov-partition', 'data-aw-ov-partition': shell.id,
-              style: {
-                display: 'grid',
-                gridTemplateColumns: shell.grid.columns.join(' '),
-                gridTemplateRows: shell.grid.rows.join(' '),
-                gridTemplateAreas: shell.grid.areas.map((row) => `'${row}'`).join(' '),
-              },
-            },
-              ...shell.regions.map((region) => {
-                const here = shell.slots.flatMap((slot) => {
-                  const binding = slot.bindings.find((item) => item.region === region.id);
-                  return binding ? [{ slot: slot.slot, presentation: binding.presentation }] : [];
-                });
-                return h('div', {
-                  key: region.id, className: 'aw-ov-partition-region', 'data-aw-ov-region-box': region.id,
-                  style: { gridArea: region.id },
-                },
-                  h('span', { className: 'aw-ov-partition-label' }, region.label),
-                  ...here.map((bindingSlot) => h('span', {
-                    key: bindingSlot.slot, className: 'aw-ov-partition-slot', 'data-aw-ov-canvas-slot': bindingSlot.slot,
-                  }, slotLabelOf(bindingSlot.slot), ` · ${phrase('presentation', bindingSlot.presentation)}`)));
-              }))))
       : h('div', { className: 'aw-ov-canvas', 'data-aw-ov-canvas': '' },
           h('div', { className: 'kw-empty' }, h('p', null, catalog ? '这套外壳还没有登记可运行的活样例故事。' : '没有找到这套外壳的活样例。')));
 

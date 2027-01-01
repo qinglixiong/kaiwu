@@ -7,7 +7,7 @@
   "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "kaiwu.shell-slots/1",
+    "kaiwu.shell-slots/2",
     "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
     "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_REGION_ROLES / SHELL_REGION_ROLE_PLACEMENT",
     "ShellLayoutDeclaration / validateShellLayout / resolveShellSlot / placementFor / slotsInRegion",

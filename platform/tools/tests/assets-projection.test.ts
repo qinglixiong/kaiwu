@@ -69,7 +69,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.equal(theme.includes('换主题会发生什么'), false, '主题页只投影变量声明，不放叙述性流程文案');
 
     const contract = await page({ contract: 'shell-slots' });
-    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/1'));
+    assert.ok(contract.includes('shell-slots') && contract.includes('kaiwu.shell-slots/2'));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -626,3 +626,52 @@ a.kw-crumb:hover { color: var(--kw-s-color-label-primary); text-decoration: unde
 /* 左栏滚动区撑满后，系统「管理」区才能真正沉底 */
 .kw-nav { min-height: 100%; box-sizing: border-box; }
 a.kw-nav-row { text-decoration: none; }
+
+/* 顶栏右侧工具簇：全局搜索 → 帮助 → 设置 → 保存态，次序固定，窄屏只收搜索的文字。 */
+.kw-topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+}
+
+.kw-topsearch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+  height: var(--kw-s-size-control-md);
+  padding-inline: var(--kw-s-space-field);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
+  border-radius: var(--kw-s-radius-sm);
+  background: var(--kw-s-color-bg-surface);
+  color: var(--kw-s-color-label-tertiary);
+  font-family: var(--kw-s-font-family-text);
+  font-size: var(--kw-s-font-caption);
+  line-height: var(--kw-s-leading-caption);
+  cursor: pointer;
+}
+
+.kw-topsearch:hover {
+  border-color: var(--kw-s-color-border-l1);
+  color: var(--kw-s-color-label-secondary);
+}
+
+.kw-topsearch-key {
+  padding-inline: var(--kw-s-space-inline);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
+  border-radius: var(--kw-s-radius-sm);
+}
+
+/* 窄屏：顶栏只留图标，搜索文字与快捷键提示收起。 */
+@media (max-width: 900px) {
+  .kw-topsearch-label,
+  .kw-topsearch-key {
+    display: none;
+  }
+  .kw-topsearch {
+    padding-inline: 0;
+    width: var(--kw-s-size-control-md);
+    justify-content: center;
+    border-color: transparent;
+    background: transparent;
+  }
+}

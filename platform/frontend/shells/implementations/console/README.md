@@ -4,7 +4,7 @@
 
 Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`tabstrip`/`content`/`bottom`），`right-overlay` 是可选覆盖槽位而非第六区。
 
-0.8.0 起，本包通过 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）声明**物理区域 + 12 个固定语义槽位的能力状态与绑定**：`primary-nav` 落到 `side / side-panel`（手机断点覆写为 `drawer / drawer-list`），`topbar` 落到 `header / action-band`，`page-header` 与 `main` 落到 `content`，`brand` 显式降级到 `project-switcher`。`rail`、`tabstrip` 等只是本布局的物理区域/表现名，不再出现在模块注册的语义槽位里；能力声明合法性与切布局预检由 `shell-slots` 公开契约和统一应用组合根负责。
+0.8.0 起，本包通过 `appearance/capabilities.json`（`kaiwu.shell-slots/2`）声明**物理区域 + 16 个固定语义槽位的能力状态与绑定**：`primary-nav` 落到 `side / side-panel`（手机断点覆写为 `drawer / drawer-list`），`topbar` 落到 `header / action-band`，`page-header` 与 `main` 落到 `content`，`brand` 显式降级到 `project-switcher`。`rail`、`tabstrip` 等只是本布局的物理区域/表现名，不再出现在模块注册的语义槽位里；能力声明合法性与切布局预检由 `shell-slots` 公开契约和统一应用组合根负责。
 
 0.9.0 起通过 `appearance/navigation.json`（`kaiwu.navigation-layout/1`）声明主导航为 `side-panel`、支持任意深度与局部导航；装配器消费统一解析后的导航上下文，在侧栏顶部渲染返回、根标题与面包屑，局部树由平台递归渲染，并在内容区顶部输出面包屑；页面不得再自绘侧栏。
 
@@ -20,7 +20,7 @@ Kaiwu 唯一统一应用的全局五区 Shell 物理布局（`rail`/`topbar`/`ta
 - Tabstrip（SHELL-04）：`openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin`
 - Right Overlay Host（SHELL-06）：`openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES`
 - Bottom 状态聚合（SHELL-05）：`deriveBottomStatus / maxLevel`
-- 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`（槽位布局声明 `kaiwu.shell-slots/1`）、`appearance/navigation.json`（导航承载声明 `kaiwu.navigation-layout/1`）、`stories/console-shell.json`（`kaiwu.asset-preview/1`，每个故事通过 `props.slots` 声明覆盖的语义槽位）
+- 外观与预览：`appearance/shell.css`、`appearance/appearance.json`、`appearance/capabilities.json`（槽位布局声明 `kaiwu.shell-slots/2`）、`appearance/navigation.json`（导航承载声明 `kaiwu.navigation-layout/1`）、`stories/console-shell.json`（`kaiwu.asset-preview/1`，每个故事通过 `props.slots` 声明覆盖的语义槽位）
 - React 19 官方薄绑定（0.10.0）：`createConsoleShellBinding(ReactApi)` 返回 `ConsoleShell` 与导航/标签/状态/动作/工具条/视图切换组件；注入 `createElement`/`Fragment`，不 import React、不打包框架。组件直接从 `ConsoleShellModel` 生成 React 元素，保持与 legacy 字符串装配器相同的 DOM 契约（id / class / data-* / aria-*），并用独立消费者验证 SSR 与 hydration；`tests/react-binding.test.ts` 在真实浏览器归一化对比两种输出结构一致。
 - HTML 装配器（0.5.0，迁移期兼容）：`renderConsoleShell(model, icon)`、`renderConsoleNav`、`renderConsoleNavSections`、`renderConsoleNavButton`、`renderConsoleTabs`、`renderConsoleStatuses`、`renderConsoleTopActions`、`renderConsoleToolbar`、`renderConsoleViewToggle`、`consoleShellRuntimeScript()`；输出驾驶舱完整结构：左栏通高（`kw-rail-space + aside#rail`）与右内容列（`kw-main-col` 内依次 `kw-topbar-band`、`kw-tabs`、`kw-center`、`kw-bottom-wrap`），以及移动抽屉、右浮层、账号/项目切换菜单、顶栏动作带（`#top-more` 溢出）、悬浮工具条、视图切换、保存胶囊。导航叶项默认输出 `<a href="#/route">`（planned/disabled 为 `aria-disabled` span），分组为 button + `.kw-nav-group/.kw-nav-children/.kw-nav-chevron`。壳交互运行时由 `renderConsoleShell` 自动内联，页面只通过 `kw:tabs-close`/`kw:tabs-close-all`/`kw:overlay-close` 事件协作
 - 预览故事：`stories/console-shell.json` 由统一应用资产中心通过 `/assets/preview/console?story=&theme=` 实时渲染；静态 HTML 仅在测试需要时按需生成，不入库、不作为入口。

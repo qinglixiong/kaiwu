@@ -16,9 +16,9 @@ test('两套真实外壳都能承载平台全部三套分区', () => {
 
 test('答不出浮层的外壳在主从分区上被点名缺什么，不静默通过', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'kaiwu-shell-'));
-  mkdirSync(path.join(dir, 'shells', 'narrow', 'appearance'), { recursive: true });
+  mkdirSync(path.join(dir, 'shells', 'implementations', 'narrow', 'appearance'), { recursive: true });
   writeFileSync(
-    path.join(dir, 'shells', 'narrow', 'appearance', 'layout-answer.json'),
+    path.join(dir, 'shells', 'implementations', 'narrow', 'appearance', 'layout-answer.json'),
     JSON.stringify({
       schema: 'kaiwu.page-layout-answer/1',
       shell: 'narrow',
@@ -40,9 +40,9 @@ test('答复文件缺失或与外壳目录不符时装配前就失败并说明�
   assert.ok(missing.errors[0]?.includes('无法读取外壳承载答复'));
 
   const dir = mkdtempSync(path.join(tmpdir(), 'kaiwu-shell-'));
-  mkdirSync(path.join(dir, 'shells', 'console', 'appearance'), { recursive: true });
+  mkdirSync(path.join(dir, 'shells', 'implementations', 'console', 'appearance'), { recursive: true });
   writeFileSync(
-    path.join(dir, 'shells', 'console', 'appearance', 'layout-answer.json'),
+    path.join(dir, 'shells', 'implementations', 'console', 'appearance', 'layout-answer.json'),
     JSON.stringify({ schema: 'kaiwu.page-layout-answer/1', shell: 'topnav', answers: [{ requirement: 'second-column', basis: 'content' }] }),
   );
   const mismatched = loadShellLayoutAnswer('console', dir);

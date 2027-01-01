@@ -154,3 +154,74 @@
 .kw-project-switch.is-icon .kw-project-chevron,
 .kw-account-bar.is-icon .kw-nav-label,
 .kw-account-bar.is-icon .kw-account-chevron { display: none; }
+
+/* 全局搜索：一枚带快捷键提示的搜索按钮（点开是命令面板），不常驻一个输入框。 */
+.kw-pt-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+  height: var(--kw-s-size-control-md);
+  padding-inline: var(--kw-s-space-field);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
+  border-radius: var(--kw-s-radius-sm);
+  background: var(--kw-s-color-bg-surface);
+  color: var(--kw-s-color-label-tertiary);
+  font-family: var(--kw-s-font-family-text);
+  font-size: var(--kw-s-font-caption);
+  line-height: var(--kw-s-leading-caption);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kw-pt-search:hover {
+  border-color: var(--kw-s-color-border-l1);
+  color: var(--kw-s-color-label-secondary);
+}
+
+.kw-pt-search-label {
+  color: inherit;
+}
+
+.kw-pt-search-key {
+  padding-inline: var(--kw-s-space-inline);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
+  border-radius: var(--kw-s-radius-sm);
+  color: var(--kw-s-color-label-tertiary);
+}
+
+/* 二级导航：侧区里当前分区展开后的子项，缩进一层，激活项自己点亮。 */
+.kw-pt-subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: var(--kw-s-space-inline);
+}
+
+.kw-pt-subnav-title {
+  padding-inline: var(--kw-s-space-field);
+  font-size: var(--kw-s-font-caption);
+  line-height: var(--kw-s-leading-caption);
+  color: var(--kw-s-color-label-tertiary);
+}
+
+.kw-pt-subnav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+  height: var(--kw-s-size-control-md);
+  padding-inline: var(--kw-s-space-field);
+  border-radius: var(--kw-s-radius-sm);
+  color: var(--kw-s-color-label-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.kw-pt-subnav-item:hover {
+  color: var(--kw-s-color-label-primary);
+}
+
+.kw-pt-subnav-item.is-active {
+  background: var(--kw-s-color-bg-surface);
+  color: var(--kw-s-color-label-primary);
+}

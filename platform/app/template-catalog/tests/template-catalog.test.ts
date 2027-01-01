@@ -55,7 +55,7 @@ test('非法实例文件点名报错，不静默丢弃', () => {
       coordinates: { shell: 'unknown-shell', theme: 'cockpit-theme', themeMode: 'light', pageTemplate: 'template-list', ends: ['desktop'] },
       content: { defaultCase: 'default', cases: [{ id: 'default', title: '默认', values: {} }] },
       provenance: { source: 'local-fs', uri: 'local://bad', license: { owner: 'x', entitlement: 'preview' } },
-      contracts: { shellSlots: 'kaiwu.shell-slots/1', assetPreview: 'kaiwu.asset-preview/1' },
+      contracts: { shellSlots: 'kaiwu.shell-slots/2', assetPreview: 'kaiwu.asset-preview/1' },
     }));
     const result = loadLocalInstances(dir, dimensions);
     assert.equal(result.ok, false);

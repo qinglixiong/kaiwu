@@ -9,7 +9,7 @@ export declare const TEMPLATE_ENDS: readonly ['desktop', 'tablet', 'mobile'];
 export type TemplateEnd = 'desktop' | 'tablet' | 'mobile';
 export declare const TEMPLATE_PAGE_LAYOUTS: readonly ['single', 'split-detail', 'two-column'];
 export type TemplatePageLayout = 'single' | 'split-detail' | 'two-column';
-export declare const SUPPORTED_TEMPLATE_CONTRACTS: Readonly<{ shellSlots: 'kaiwu.shell-slots/1'; assetPreview: 'kaiwu.asset-preview/1' }>;
+export declare const SUPPORTED_TEMPLATE_CONTRACTS: Readonly<{ shellSlots: 'kaiwu.shell-slots/2'; assetPreview: 'kaiwu.asset-preview/1' }>;
 
 export interface TemplateCoordinates {
   shell: string;

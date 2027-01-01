@@ -739,7 +739,7 @@
         "createShellState(options): ShellState",
         "createConsoleShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；ConsoleShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
         "isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot",
-        "appearance/capabilities.json（kaiwu.shell-slots/1：物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
+        "appearance/capabilities.json（kaiwu.shell-slots/2：物理区域 + 16 固定语义槽位绑定 + 壳能力声明）",
         "REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue",
         "openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES",
         "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",
@@ -778,11 +778,11 @@
       ],
       "publicSurface": [
         "partitionLayoutOf(record)（形态声明文件 → 布局：唯一解析入口，缺字段与非法 grid 当场报错）",
-        "bindingsFor(layout) / featuresFor(layout) / declarationFor(layout, version)（按区域集合推导 12 个语义槽位的落区与呈现形态）",
+        "bindingsFor(layout) / featuresFor(layout) / declarationFor(layout, version)（按区域集合推导 16 个语义槽位的落区与呈现形态）",
         "resolvePartitionGrid(layout, breakpoint) / partitionGeometry(layout, breakpoint)（几何与断点收敛：窄屏把侧区摘出 grid 转抽屉，剩层排成单列）",
         "createPartitionModel(layout, breakpoint)（纯数据模型：格子、被抽屉化的区、浮层槽位）",
         "createPartitionShellBinding(ReactApi)（React 薄绑定：可注入槽位内容与区域样式，不注入则渲染呈现形态标签的骨架态）",
-        "shells/forms/<id>.json（每份形态的 kaiwu.shell-slots/1 声明与 grid，是形态的唯一事实源；implementation 标出该形态由哪个外壳实现）"
+        "shells/forms/<id>.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源；implementation 标出该形态由哪个外壳实现）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/shells/implementations/partition --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> partition",
@@ -805,13 +805,13 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/frontend/shells/implementations/topnav/contract.d.ts",
-      "summary": "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
+      "summary": "appearance/capabilities.json（kaiwu.shell-slots/2：header/content/overlay/drawer 物理区域 + 16 固定语义槽位绑定 + 壳能力声明）",
       "dependencies": [
         "cockpit-tokens",
         "shell-slots"
       ],
       "publicSurface": [
-        "appearance/capabilities.json（kaiwu.shell-slots/1：header/content/overlay/drawer 物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
+        "appearance/capabilities.json（kaiwu.shell-slots/2：header/content/overlay/drawer 物理区域 + 16 固定语义槽位绑定 + 壳能力声明）",
         "createTopnavShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；TopnavShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
         "renderTopnavShell(model, icon) / renderTopnavTopActions(items, icon)（标准顶栏 + 内容区 HTML 装配：顶栏主导航与分组菜单、项目切换、账号菜单、窄屏抽屉、右浮层）",
         "appearance/navigation.json（kaiwu.navigation-layout/1：menubar 主导航、局部导航根菜单承载能力）",
@@ -1179,10 +1179,10 @@
       "contractSurface": true,
       "removable": true,
       "contract": "platform/public/contracts/shell-slots/contract.d.ts",
-      "summary": "kaiwu.shell-slots/1",
+      "summary": "kaiwu.shell-slots/2",
       "dependencies": [],
       "publicSurface": [
-        "kaiwu.shell-slots/1",
+        "kaiwu.shell-slots/2",
         "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
         "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_REGION_ROLES / SHELL_REGION_ROLE_PLACEMENT",
         "ShellLayoutDeclaration / validateShellLayout / resolveShellSlot / placementFor / slotsInRegion",

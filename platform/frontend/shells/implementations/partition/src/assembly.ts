@@ -5,7 +5,7 @@
  * 所以切换布局只换 layoutId，业务页面与绑定代码都不改。
  */
 
-import type { ShellBreakpoint } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_SLOT_PRECEDENCE, type ShellBreakpoint, type ShellSlotId } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 import { bindingsFor, declarationFor } from './binding-rules.ts';
 import { regionCssClass, resolvePartitionGrid } from './geometry.ts';
@@ -63,7 +63,8 @@ export function createPartitionModel(
     const entry: PartitionSlotEntry = {
       id,
       presentation: placement.presentation,
-      order: placement.order ?? 0,
+      // 区内次序不在形态声明里各写一遍：没写就用契约的统一次序兜底。
+      order: placement.order ?? SHELL_SLOT_PRECEDENCE[id as ShellSlotId] ?? 0,
     };
     if (placement.presentation === 'floating-layer') {
       floating.push(entry);
@@ -89,7 +90,7 @@ export function createPartitionModel(
   };
 }
 
-/** 供外壳契约校验用的完整声明（`kaiwu.shell-slots/1`）。 */
+/** 供外壳契约校验用的完整声明（`kaiwu.shell-slots/2`）。 */
 export function shellDeclarationOf(layout: PartitionLayout, version = '0.1.0') {
   return declarationFor(layout, version);
 }

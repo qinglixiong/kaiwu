@@ -41,7 +41,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | `context.ts` | 从真实本地数据装配上下文：工作区状态、项目、Studio 规划草稿、已建项目上下文、资产目录、模板、Bottom 状态输入 |
 | `links.ts` | 链接口径：`routePath` / `resolveRoutePath` / `specHref` / `appHref` 只产出目录路径（静态命中状态索引时落到状态目录），页面内链接用可序列化的 `RouteLinks`+`linksHref` 下发给视图；页面与外壳都不拼 URL |
 | `registry.ts` | 模块注册与统一导航解析：静态 `navigation` + 动态 `navigationFor(ctx)` 合并，按 `kaiwu.navigation/1` 过滤、计算激活路径、导航根、局部导航与面包屑；Bottom 状态聚合（`deriveBottomStatus`） |
-| `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/1`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
+| `shell.ts` | 槽位组合根：读取布局 `appearance/capabilities.json`（`kaiwu.shell-slots/2`）、校验声明、从模块页面需求生成项目 Profile、对目标布局执行切布局预检，并解析区域/断点下的槽位绑定 |
 | `render.ts` | 唯一 Render Pipeline：无 React/Vue 直绑、无 `layoutId` 分支；模型经布局绑定的 `navigationModel`/`shellModel` 装配，槽位预检走绑定声明，节点经 `ctx.renderer` 序列化并交给 `document-envelope.ts` 产出完整文档；`renderShellDocument` / `renderShellDocumentCached` / `renderNavigationUpdate` 均为异步（后两者经 `memoizedAsync` 走 fs-track 依赖缓存，key 含框架名）；`clientScript: false` 时不产出应用载荷与 `/client.js`（静态导出用） |
 | `document-envelope.ts` | 统一 Document Envelope：平台壳、静态导出与产品 `product-host.ts` 共用的唯一 HTML 文档拼装（`<!doctype html>`、样式表、内联 CSS、载荷注入、脚本与 `inlineJson`），不读占位模板 |
 | `renderers/` | 渲染框架的并列位：`index.ts` 是 `RENDERERS` / `DEFAULT_RENDERER` / `DEFAULT_APP_RENDERER` / `appRendererFor()` 登记表；`react/` 与 `vue/` 均已 `available`（各自实现 `AppRenderer` 与 `shell-bindings.ts` 布局绑定表），`vue/renderer.ts` 经 `vue/server-renderer` 真实序列化；加一家＝新增目录并在登记表加一行，注册表、页面契约与管线不改 |

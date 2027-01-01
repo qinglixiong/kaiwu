@@ -183,7 +183,7 @@ function renderSlotCatalog(projection: AssetProjection, catalogHref: CatalogHref
   return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
     h('div', { className: 'aw-head' }, h('div', null,
       h('h2', { className: 'kw-section-title', id: 'showcase-title' }, '槽位目录'),
-      h('p', { className: 'kw-muted' }, '平台能承载哪些内容：', `${projection.slots.length} 个语义槽位，直接投影自 `, h('code', null, 'kaiwu.shell-slots/1'), ' 与各外壳 ', h('code', null, 'appearance/capabilities.json'), '。先在这里认识有哪些位置，再进外壳看它们各自摆在哪。'))),
+      h('p', { className: 'kw-muted' }, '平台能承载哪些内容：', `${projection.slots.length} 个语义槽位，直接投影自 `, h('code', null, 'kaiwu.shell-slots/2'), ' 与各外壳 ', h('code', null, 'appearance/capabilities.json'), '。先在这里认识有哪些位置，再进外壳看它们各自摆在哪。'))),
     renderSlotCoverageMatrix(projection, catalogHref),
     h('div', { className: 'aw-ov-filterbar' },
       h(ReactInput, { type: 'search', label: '快速定位', placeholder: '筛选槽位名称、说明或标识…', autocomplete: 'off', 'data-aw-filter': '' }),
@@ -202,7 +202,7 @@ function renderNotFound(title: string, hint: string): React.ReactElement {
 function renderWorkbench(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], params: Record<string, string>): React.ReactElement {
   const selection = resolveSelection(showcase, params);
   const declaredShell = projection.shells.find((item) => item.id === (params['asset'] ?? ''));
-  // 布局形态先要能看清自己：区域划分 + 12 个槽位落点都由声明投影而来，不依赖是否有预览故事。
+  // 布局形态先要能看清自己：区域划分 + 16 个槽位落点都由声明投影而来，不依赖是否有预览故事。
   if (declaredShell && selection?.catalog.asset !== declaredShell.id) {
     return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
       h('div', { className: 'aw-head' }, h('div', null,

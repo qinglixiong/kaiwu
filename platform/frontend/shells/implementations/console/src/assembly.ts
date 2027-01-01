@@ -180,6 +180,9 @@ export interface ConsoleShellLabels {
   overlay: string;
   moreActions: string;
   resizePanel: string;
+  search: string;
+  help: string;
+  settings: string;
 }
 
 /** 内容区一格：分区投影翻成外壳能直接画的格子。 */

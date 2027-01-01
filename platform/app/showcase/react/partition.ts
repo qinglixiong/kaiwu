@@ -23,6 +23,7 @@ import {
   createConsoleShellBinding,
 } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
 import type {
+  ConsoleNavButton,
   ConsoleNavSection,
   ConsoleTabView,
   ConsoleTopAction,
@@ -46,7 +47,7 @@ ${DEMO_CSS}
 `;
 
 const ICON_IDS: readonly string[] = [
-  'layout-grid', 'menu', 'bell', 'user', 'chevron-down', 'plus', 'download', 'filter', 'trash-2',
+  'layout-grid', 'menu', 'search', 'bell', 'circle-help', 'settings', 'user', 'chevron-down', 'plus', 'download', 'filter', 'trash-2',
   'home', 'folder', 'layers', 'package', 'chart-column', 'file-text', 'table', 'image', 'users', 'settings', 'circle-help',
   'save', 'refresh-cw', 'panel-left', 'ellipsis', 'sun', 'moon', 'x', 'panel-left-open', 'panel-left-close',
 ];
@@ -122,6 +123,49 @@ function accountBar(icon: IconRenderer, iconOnly = false): React.ReactElement {
 }
 
 /**
+ * 全局搜索：行业惯例是一枚带快捷键提示的搜索按钮（点开是命令面板），不是一个常驻输入框。
+ * 区域只给得出图标宽时就只留图标，语义不变。
+ */
+function searchEntry(icon: IconRenderer, iconOnly = false): React.ReactElement {
+  if (iconOnly) {
+    return React.createElement('button', { type: 'button', className: 'kw-btn is-ghost is-md', 'aria-label': '搜索' },
+      icon('search', { size: 'sm' }));
+  }
+  return React.createElement('button', { type: 'button', className: 'kw-pt-search', 'aria-label': '全局搜索' },
+    icon('search', { size: 'sm' }),
+    React.createElement('span', { className: 'kw-pt-search-label' }, '搜索'),
+    React.createElement('kbd', { className: 'kw-pt-search-key' }, '⌘K'));
+}
+
+/** 帮助与设置：顶带里的单图标入口，落在账号菜单左边。 */
+function iconEntry(icon: IconRenderer, iconId: string, label: string): React.ReactElement {
+  return React.createElement('button', { type: 'button', className: 'kw-btn is-ghost is-md', 'aria-label': label, title: label },
+    icon(iconId, { size: 'sm' }));
+}
+
+/**
+ * 二级导航：当前分区展开后的子项。
+ * 落侧区时是一段缩进列表；落顶带或底带没有纵向空间，由推导规则并进主导航，不在这里硬塞。
+ */
+function secondaryNav(icon: IconRenderer, iconOnly = false): React.ReactElement {
+  const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+  const group = sections.find((section) => section.items.some((item) => item.children !== undefined));
+  const parent = group?.items.find((item) => item.children !== undefined);
+  const children: readonly ConsoleNavButton[] = parent?.children ?? [];
+  if (iconOnly) {
+    return React.createElement('nav', { className: 'kw-pt-railicons', 'aria-label': '二级导航' },
+      ...children.map((item) => React.createElement('span', {
+        key: item.id, className: 'kw-btn is-ghost is-md', title: item.label, 'aria-label': item.label,
+      }, icon(item.iconId ?? 'menu', { size: 'sm' }))));
+  }
+  return React.createElement('nav', { className: 'kw-pt-subnav', 'aria-label': `${parent?.label ?? '当前分区'}内的二级导航` },
+    React.createElement('span', { className: 'kw-pt-subnav-title' }, parent?.label ?? '当前分区'),
+    ...children.map((item) => React.createElement('a', {
+      key: item.id, className: `kw-pt-subnav-item${item.active === true ? ' is-active' : ''}`, href: '/#',
+    }, icon(item.iconId ?? 'menu', { size: 'sm' }), React.createElement('span', { className: 'kw-nav-label' }, item.label))));
+}
+
+/**
  * 主导航：同一个槽位在四种区域形状下长出四种形态。
  * 侧区是完整导航树（可展开），顶带放不下就收成一个按钮，底带是一排图标，内容区退化成按钮。
  */
@@ -168,6 +212,14 @@ function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown
       return projectSwitch(icon, iconOnly);
     case 'primary-nav':
       return iconOnly ? railIcons(icon) : primaryNav(context, icon);
+    case 'secondary-nav':
+      return secondaryNav(icon, iconOnly);
+    case 'search':
+      return searchEntry(icon, iconOnly);
+    case 'help':
+      return iconEntry(icon, 'circle-help', '帮助');
+    case 'settings':
+      return iconEntry(icon, 'settings', '设置');
     case 'notifications':
       return React.createElement('button', { type: 'button', className: 'kw-btn is-ghost is-md', 'aria-label': '通知' }, icon('bell', { size: 'sm' }));
     case 'user-menu':

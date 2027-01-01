@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-slots/1",
+  "schema": "kaiwu.shell-slots/2",
   "layout": "topnav",
   "version": "0.1.0",
   "title": "顶栏导航外壳",
@@ -38,7 +38,6 @@
         "default": {
           "region": "header",
           "presentation": "project-menu",
-          "order": 10,
           "anchor": "project-switcher"
         }
       }
@@ -50,8 +49,38 @@
         "mode": "replace"
       }
     },
+    "search": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "search-field",
+          "anchor": "search"
+        }
+      }
+    },
     "notifications": {
       "state": "unsupported"
+    },
+    "help": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "help-menu",
+          "anchor": "help"
+        }
+      }
+    },
+    "settings": {
+      "state": "provided",
+      "binding": {
+        "default": {
+          "region": "header",
+          "presentation": "settings-entry",
+          "anchor": "settings"
+        }
+      }
     },
     "user-menu": {
       "state": "provided",
@@ -59,7 +88,6 @@
         "default": {
           "region": "header",
           "presentation": "account-menu",
-          "order": 60,
           "anchor": "user-menu"
         }
       }
@@ -70,7 +98,6 @@
         "default": {
           "region": "overlay",
           "presentation": "layer-stack",
-          "order": 10,
           "anchor": "overlay"
         }
       }
@@ -81,14 +108,19 @@
         "default": {
           "region": "header",
           "presentation": "menubar",
-          "order": 20,
           "anchor": "primary-nav"
         },
         "mobile": {
           "region": "drawer",
-          "presentation": "drawer-list",
-          "order": 10
+          "presentation": "drawer-list"
         }
+      }
+    },
+    "secondary-nav": {
+      "state": "degraded",
+      "degradation": {
+        "target": "primary-nav",
+        "mode": "inline"
       }
     },
     "topbar": {
@@ -97,7 +129,6 @@
         "default": {
           "region": "header",
           "presentation": "action-band",
-          "order": 40,
           "anchor": "topbar"
         }
       }
@@ -111,7 +142,6 @@
         "default": {
           "region": "content",
           "presentation": "page-head",
-          "order": 10,
           "anchor": "page-header"
         }
       }
@@ -122,7 +152,6 @@
         "default": {
           "region": "content",
           "presentation": "page-body",
-          "order": 20,
           "anchor": "main"
         }
       }
@@ -133,7 +162,6 @@
         "default": {
           "region": "overlay",
           "presentation": "detail-inspector",
-          "order": 20,
           "anchor": "detail-panel"
         }
       }

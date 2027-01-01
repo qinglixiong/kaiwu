@@ -36,7 +36,7 @@
     }
   },
   "contracts": {
-    "shellSlots": "kaiwu.shell-slots/1",
+    "shellSlots": "kaiwu.shell-slots/2",
     "assetPreview": "kaiwu.asset-preview/1"
   }
 }

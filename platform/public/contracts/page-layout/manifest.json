@@ -20,6 +20,6 @@
     "PageLayoutUsage / PageInsertion / PageLayoutUsageCheck",
     "validatePageLayoutUsage / checkPageLayoutUsage"
   ],
-  "dependencies": ["shell-slots/1"],
+  "dependencies": ["shell-slots/2"],
   "thirdPartyDependencies": []
 }

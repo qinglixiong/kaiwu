@@ -74,7 +74,7 @@ function anchorPlacement(
   return target ? { region: target.id, presentation } : undefined;
 }
 
-/** 按区域集合推导 12 个语义槽位的完整绑定；`undefined` 表示该布局连内容区都没有（声明非法）。 */
+/** 按区域集合推导 16 个语义槽位的完整绑定；`undefined` 表示该布局连内容区都没有（声明非法）。 */
 export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotId, ShellSlotCapability>> {
   const index = indexRegions(layout);
   const content = index.byRole('content');
@@ -94,6 +94,16 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
   }
   slots.brand = degradedTo('project-switcher');
   if (account) slots['user-menu'] = provided('user-menu', account.region, account.presentation, 40);
+  // 全局搜索与帮助、设置都优先顶带；没有顶带的窄形态就地并进更靠外的入口，不各自造一条带。
+  slots.search = index.has('header')
+    ? provided('search', index.byRole('header')!.id, 'search-field', 45)
+    : degradedTo('primary-nav', 'inline');
+  slots.help = index.has('header')
+    ? provided('help', index.byRole('header')!.id, 'help-menu', 65)
+    : degradedTo('user-menu', 'inline');
+  slots.settings = index.has('header')
+    ? provided('settings', index.byRole('header')!.id, 'settings-entry', 68)
+    : degradedTo('user-menu', 'inline');
   slots.notifications = index.has('header')
     ? provided('notifications', index.byRole('header')!.id, 'notifications-bell', 50)
     : degradedTo('user-menu');
@@ -105,6 +115,11 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
     slots['primary-nav'] = provided('primary-nav', nav.region, nav.presentation, 60);
     slots['project-switcher'] = provided('project-switcher', nav.region, 'project-switcher', 70);
   }
+  // 二级导航只在有侧区时独立成块（侧栏的二级树）；落到顶带或底带的形态没有纵向空间，
+  // 并进主导航就地展开，而不是硬塞进一条横向的带里。
+  slots['secondary-nav'] = index.has('side')
+    ? provided('secondary-nav', index.byRole('side')!.id, 'side-subnav', 62)
+    : degradedTo('primary-nav', 'inline');
   slots.tabs = tabs ? provided('tabs', tabs.id, 'tab-strip', 80) : degradedTo('main', 'replace');
   slots.footer = footer ? provided('footer', footer.id, 'status-bar', 100) : unsupportedTo();
   // 详情栏只在某些页面出现，属页面布局的从区；外壳不占常驻副区。
@@ -145,10 +160,10 @@ export function featuresFor(layout: PartitionLayout): Readonly<Record<ShellFeatu
   };
 }
 
-/** 合成一份可交给外壳契约校验的完整声明（`kaiwu.shell-slots/1`）。 */
+/** 合成一份可交给外壳契约校验的完整声明（`kaiwu.shell-slots/2`）。 */
 export function declarationFor(layout: PartitionLayout, version: string): ShellLayoutDeclaration {
   return {
-    schema: 'kaiwu.shell-slots/1',
+    schema: 'kaiwu.shell-slots/2',
     layout: layout.id,
     version,
     title: layout.title,
