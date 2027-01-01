@@ -17,6 +17,7 @@ import {
   SHELL_SLOT_IDS,
   presentationsOf,
   type ShellBreakpoint,
+  type ShellSlotCapability,
   type ShellSlotCapabilityRequirement,
   type ShellSlotDefinition,
   type ShellSlotId,
@@ -597,31 +598,49 @@ export function diagnoseShell(
   }
   const declaredRequirements = options.runtimeWiring?.declaredRequirements ?? 0;
   const runtimeWired = options.runtimeWiring?.requirementsWired ?? false;
-  const declaredDegraded = Object.entries(layout.slots)
-    .filter(([, capability]) => capability?.state === 'degraded')
-    .map(([slot]) => slot);
+  // 能力声明按「每套算法的有效声明」统计：档级覆盖优先，没覆盖才回落族级。
+  // 只看 layout.slots 会漏掉只有某套算法声明了降级的情况。
+  const effectiveOf = (algorithmId: string, slot: string): ShellSlotCapability | undefined =>
+    layout.layoutSlots?.[algorithmId]?.[slot] ?? layout.slots[slot];
+  const slotsOfAlgorithm = (algorithmId: string): readonly string[] =>
+    [...new Set([...Object.keys(layout.slots), ...Object.keys(layout.layoutSlots?.[algorithmId] ?? {})])].sort();
+  const declaredByAlgorithm: Record<string, string[]> = {};
+  for (const algorithm of layout.layouts) {
+    declaredByAlgorithm[algorithm.id] = slotsOfAlgorithm(algorithm.id)
+      .filter((slot) => effectiveOf(algorithm.id, slot)?.state === 'degraded');
+  }
+  const declaredTotal = Object.values(declaredByAlgorithm).reduce((total, slots) => total + slots.length, 0);
+  // 同一族级降级会在每套算法里各生效一次，124 与 24 不是一回事，两个数都要给，避免读成 124 个不同槽位。
+  const declaredDistinct = new Set(Object.values(declaredByAlgorithm).flat()).size;
+
   // 逐档求值在这里只为统计；某档求不出来时记「不可判定」，不许把异常抛给整族诊断——
   // 那会让前面已经定位好的逐槽结论一起丢掉（真实资产一旦出现定不出形态的槽位就会这样）。
-  const runs = layout.layouts.flatMap((algorithm) =>
-    (['desktop', 'tablet', 'mobile'] as const).map((breakpoint) => {
+  const runsByAlgorithm = layout.layouts.map((algorithm) => ({
+    algorithm: algorithm.id,
+    runs: (['desktop', 'tablet', 'mobile'] as const).map((breakpoint) => {
       try {
-        return { items: evaluateSlots(layout, breakpoint, algorithm.id, options.requirements) };
+        return { items: evaluateSlots(layout, breakpoint, algorithm.id, options.requirements) as readonly SlotEvaluation[] | null };
       } catch {
         return { items: null };
       }
-    }));
-  const known = runs.filter((run): run is { items: readonly SlotEvaluation[] } => run.items !== null);
-  const evaluationUnavailable = known.length === runs.length ? undefined : `${runs.length - known.length} 档求值失败`;
+    }),
+  }));
+  const flatRuns = runsByAlgorithm.flatMap((entry) => entry.runs);
+  const known = flatRuns.filter((run): run is { items: readonly SlotEvaluation[] } => run.items !== null);
+  const evaluationUnavailable = known.length === flatRuns.length ? undefined : `${flatRuns.length - known.length} 档求值失败`;
   const grantedCount = evaluationUnavailable === undefined
     ? known.reduce((total, run) => total + run.items.filter((item) => item.granted !== undefined).length, 0)
     : null;
   const unrealized: string[] = [];
   const undecidable: string[] = [];
-  for (const slot of declaredDegraded) {
-    const target = layout.slots[slot]?.degradation?.target;
-    if (target === undefined) { unrealized.push(slot); continue; }
-    if (known.some((run) => run.items.some((item) => item.slot === target))) continue;
-    (evaluationUnavailable === undefined ? unrealized : undecidable).push(slot);
+  for (const entry of runsByAlgorithm) {
+    for (const slot of declaredByAlgorithm[entry.algorithm] ?? []) {
+      const target = effectiveOf(entry.algorithm, slot)?.degradation?.target;
+      if (target === undefined) { unrealized.push(`${entry.algorithm}/${slot}`); continue; }
+      const carried = entry.runs.some((run) => run.items?.some((item) => item.slot === target) === true);
+      if (carried) continue;
+      (entry.runs.every((run) => run.items !== null) ? unrealized : undecidable).push(`${entry.algorithm}/${slot}`);
+    }
   }
   items.push({
     code: 'capability-uncovered',
@@ -633,14 +652,16 @@ export function diagnoseShell(
     evidence: {
       declaredRequirements,
       runtimeWired,
-      declaredDegraded: declaredDegraded.length,
+      declaredDegraded: declaredTotal,
+      declaredDegradedDistinctSlots: declaredDistinct,
+      declaredDegradedByAlgorithm: declaredByAlgorithm,
       runtimeGranted: grantedCount,
       declaredDegradedUnrealized: unrealized,
       declaredDegradedUndecidable: undecidable,
       ...(evaluationUnavailable === undefined ? {} : { evaluationUnavailable }),
       note: '声明层 degraded 与求值层 granted 是两种语义，禁止合并计数；runtimeGranted 为 null 表示求值不可得',
     },
-    message: `${layout.id}：应用声明能力要求 ${declaredRequirements} 条，运行时${runtimeWired ? '已' : '未'}接入；声明降级 ${declaredDegraded.length} 条、求值授权降级 ${grantedCount === null ? '不可判定' : `${grantedCount} 条`}（两套语义）`,
+    message: `${layout.id}：应用声明能力要求 ${declaredRequirements} 条，运行时${runtimeWired ? '已' : '未'}接入；声明降级 ${declaredTotal} 条（按 ${layout.layouts.length} 套算法的有效声明计，去重后 ${declaredDistinct} 个槽位）、求值授权降级 ${grantedCount === null ? '不可判定' : `${grantedCount} 条`}（两套语义）`,
   });
   return items;
 }

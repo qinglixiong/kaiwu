@@ -115,11 +115,11 @@ node platform/tools/check-shell-assets.ts --json     # 机读
 
 **抽屉预算**：`MAX_SAFE_INTEGER` 是「预算未知」的哨兵，不是真实尺寸。落在这种区里的形态一律标 `budgetKnown=false`；若它比兜底形态更丰富，再加 `overOptimistic`——表示未经真实空间验证，不是验证通过。
 
-**能力三计数**：`declaredRequirements`（应用声明了几条要求）、`runtimeWired`（生产求值路径是否接入）、`declaredDegraded` / `runtimeGranted`（声明层降级与求值层授权降级，两套语义分开记）。声明层 `degraded` 不等于运行时 `granted`；`runtimeGranted` 为 `null` 表示有档求值失败、这个数不可得，不补 0。
+**能力三计数**：`declaredRequirements`（应用声明了几条要求）、`runtimeWired`（生产求值路径是否接入）、`declaredDegraded` / `runtimeGranted`（声明层降级与求值层授权降级，两套语义分开记）。`declaredDegraded` 按**每套算法的有效声明**统计（档级覆盖优先、没覆盖才回落族级），同一族级降级会在多套算法里各算一次，所以另给 `declaredDegradedDistinctSlots` 与 `declaredDegradedByAlgorithm`，别把「按算法计数」读成「多少个不同槽位」。声明层 `degraded` 不等于运行时 `granted`；`runtimeGranted` 为 `null` 表示有档求值失败、这个数不可得，不补 0。
 
 **降级声明按本档读**：`degradation` 属于整套能力，档级覆盖会连它一起覆盖。诊断只按本次算法读，不拿默认档顶替；目标槽位在本档求值结果里不存在，就算不上兑现。
 
-**边界**：诊断只解释结论，不改资产、不动形态下限、不碰 `regionTrackBudget`。加载复用 `platform/app/shell.ts`，其 `errors[]` 原样报为 `schema-invalid`；已知缺口是算法文件 `JSON.parse` 异常在加载层没有被转成 `errors[]`，这类异常如实记为加载校验缺口，不在诊断器里另补文件系统校验。每条结论带 `repairOwner`（`loader` / `asset` / `evaluation-geometry` / `runtime-wiring` / `application`），报告按归属分开计数，避免把求值缺陷或加载中断算到资产头上。
+**边界**：诊断只解释结论，不改资产、不动形态下限、不碰 `regionTrackBudget`。加载复用 `platform/app/shell.ts`：它返回的 `failure` 标明失败发生在哪一层——`read`/`parse`/`algorithm`/`adapter` 还没读到声明就断了，记为 `loader-failure`；只有 `declaration`（读到之后校验不通过、目录与声明 id 不符）才记 `schema-invalid`。`form.json` 坏 JSON 与算法文件坏 JSON 同一口径，都在加载层。诊断器不补文件系统校验。每条结论带 `repairOwner`（`loader` / `asset` / `evaluation-geometry` / `runtime-wiring` / `application`），报告按归属分开计数，避免把求值缺陷或加载中断算到资产头上。
 
 ## 断点与迟滞
 

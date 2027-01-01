@@ -71,16 +71,20 @@ function loadFamily(family: string, frontendDir: string): FamilyResult {
     };
   }
   if (loaded.layout === null || loaded.source === null) {
+    // 加载层自己标了失败在哪一层：读到声明之后才不合法才是声明问题，其余（读不到、解析坏、
+    // 算法文件坏、适配器选到保留位）都还没轮到判断声明，不能记成资产非法。
+    const phase = loaded.failure ?? 'declaration';
+    const assetProblem = phase === 'declaration';
     return {
       items: loaded.errors.map((message) => ({
-        code: 'schema-invalid' as const,
+        code: assetProblem ? ('schema-invalid' as const) : ('loader-failure' as const),
         severity: 'error' as const,
         layout: family,
         algorithm: '*',
         breakpoint: '*' as const,
-        repairOwner: 'asset' as const,
-        evidence: { phase: 'validate', message, note: '由加载层校验得出，属声明问题' },
-        message: `${family} 加载未通过：${message}`,
+        repairOwner: assetProblem ? ('asset' as const) : ('loader' as const),
+        evidence: { phase, message, note: assetProblem ? '读到声明后发现不合法，属声明问题' : '声明还没读出来就断了，此处不判断声明对错' },
+        message: `${family} 加载未通过（${phase}）：${message}`,
       })),
       combinations: 0,
     };

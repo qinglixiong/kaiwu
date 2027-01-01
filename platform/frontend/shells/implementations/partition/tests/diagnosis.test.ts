@@ -38,6 +38,15 @@ function families(): readonly string[] {
     .sort();
 }
 
+function loadRaw(family: string): { raw: unknown; docs: readonly unknown[] } {
+  const base = path.join(FORMS_DIR, family);
+  const raw = JSON.parse(readFileSync(path.join(base, 'form.json'), 'utf8')) as unknown;
+  const layoutsDir = path.join(base, 'layouts');
+  const docs = readdirSync(layoutsDir).filter((name) => name.endsWith('.json')).sort()
+    .map((name) => JSON.parse(readFileSync(path.join(layoutsDir, name), 'utf8')) as unknown);
+  return { raw, docs };
+}
+
 function load(family: string) {
   const base = path.join(FORMS_DIR, family);
   const raw = JSON.parse(readFileSync(path.join(base, 'form.json'), 'utf8')) as unknown;
@@ -370,7 +379,7 @@ describe('诊断证据可复现：未知不算已知，缺失不算通过', () =
     const hit = report.items.find((item) => item.code === 'loader-failure');
     assert.ok(hit, '解析中断必须报 loader-failure');
     assert.equal(hit.repairOwner, 'loader');
-    assert.equal(report.counts['schema-invalid'], 0, '加载中断时不能顺手报一堆声明非法');
+    assert.equal(report.counts['schema-invalid'] ?? 0, 0, '加载中断时不能顺手报一堆声明非法');
   });
 
   it('钉形态的声明能被静态检查看见', () => {
@@ -416,5 +425,78 @@ describe('诊断证据可复现：未知不算已知，缺失不算通过', () =
     assert.equal(forced.evidence.degradationTarget, 'no-such-slot');
     assert.equal(forced.evidence.degradationRealized, false, '本档声明的降级目标不存在就谈不上兑现');
     assert.notEqual(forced.verdict, 'declared-degradation');
+  });
+});
+
+describe('加载层与声明层的边界：读到声明之前不算声明问题', () => {
+  const wiring = { runtimeWiring: { requirementsWired: false, declaredRequirements: 0 } } as const;
+
+  async function withTempFamily(mutate: (dir: string) => void): Promise<Awaited<ReturnType<typeof import('../../../../../tools/check-shell-assets.ts').checkShellAssets>>> {
+    const { mkdtempSync, cpSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(path.join(tmpdir(), 'shell-assets-'));
+    cpSync(path.join(FORMS_DIR, 'region-1'), path.join(root, 'shells/forms/region-1'), { recursive: true });
+    mutate(path.join(root, 'shells/forms/region-1'));
+    const { checkShellAssets } = await import('../../../../../tools/check-shell-assets.ts');
+    const report = checkShellAssets({ family: 'region-1', frontendDir: root });
+    rmSync(root, { recursive: true, force: true });
+    return report;
+  }
+
+  it('form.json 坏 JSON 记加载层失败，不记声明非法', async () => {
+    const { writeFileSync } = await import('node:fs');
+    const report = await withTempFamily((dir) => writeFileSync(path.join(dir, 'form.json'), '{ not json'));
+    assert.equal(report.counts['schema-invalid'] ?? 0, 0);
+    assert.ok((report.counts['loader-failure'] ?? 0) > 0);
+    assert.equal(report.items[0]?.repairOwner, 'loader');
+  });
+
+  it('读到声明之后才发现不合法，才记 schema-invalid', async () => {
+    const { readFileSync, writeFileSync } = await import('node:fs');
+    const report = await withTempFamily((dir) => {
+      const raw = JSON.parse(readFileSync(path.join(dir, 'form.json'), 'utf8')) as Record<string, unknown>;
+      const declaration = raw.declaration as Record<string, unknown>;
+      writeFileSync(path.join(dir, 'form.json'), JSON.stringify({ declaration: { ...declaration, layout: 'another-family' } }));
+    });
+    assert.ok((report.counts['schema-invalid'] ?? 0) > 0, '分数不符要算声明问题');
+    assert.equal(report.counts['loader-failure'] ?? 0, 0);
+  });
+
+  it('算法级降级进入全局能力汇总', () => {
+    const { raw, docs } = loadRaw('region-4');
+    const declaration = JSON.parse(JSON.stringify(raw)) as { declaration: Record<string, unknown> };
+    const layoutSlots = declaration.declaration.layoutSlots as Record<string, Record<string, unknown>>;
+    const perLayout = layoutSlots['vs-code'] as Record<string, unknown>;
+    const family = (declaration.declaration.slots as Record<string, Record<string, unknown>>)['user-menu'];
+    perLayout['user-menu'] = { ...family, state: 'degraded', degradation: { target: 'main', mode: 'replace' } };
+    // 族级不含这条降级：只有 vs-code 档声明了，汇总必须按算法统计才看得见。
+    const familyState = (declaration.declaration.slots as Record<string, Record<string, unknown>>)['user-menu']?.state;
+    assert.notEqual(familyState, 'degraded');
+    const layout = partitionLayoutOf(declaration, docs);
+    const capability = diagnoseShell(layout, wiring).find((item) => item.code === 'capability-uncovered');
+    assert.ok(capability);
+    const byAlgorithm = capability.evidence.declaredDegradedByAlgorithm as Record<string, string[]>;
+    assert.ok(byAlgorithm['vs-code']?.includes('user-menu'), '档级声明的降级要出现在该档汇总里');
+    assert.ok(!byAlgorithm['ant-pro']?.includes('user-menu'), '没声明这一档就不该计入');
+    assert.equal(capability.evidence.declaredDegraded,
+      Object.values(byAlgorithm).reduce((total, slots) => total + slots.length, 0), '总数必须等于按算法统计之和');
+  });
+
+  it('钉形态经过真正的解析入口仍被保留', () => {
+    const { raw, docs } = loadRaw('region-4');
+    const declaration = JSON.parse(JSON.stringify(raw)) as { declaration: Record<string, unknown> };
+    const layoutSlots = declaration.declaration.layoutSlots as Record<string, Record<string, unknown>>;
+    const perLayout = layoutSlots['vs-code'] as Record<string, Record<string, unknown>>;
+    const primary = perLayout['primary-nav'] as { binding?: { default?: Record<string, unknown> } } | undefined;
+    assert.ok(primary?.binding?.default, '前提：vs-code 档声明了 primary-nav 的落区');
+    primary.binding.default.presentation = 'floating-layer';
+    const layout = partitionLayoutOf(declaration, docs);
+    assert.equal(
+      (layout.layoutSlots?.['vs-code']?.['primary-nav']?.binding?.default as { presentation?: string } | undefined)?.presentation,
+      'floating-layer',
+      '解析入口必须保留 presentation，否则静态检查永远看不到它',
+    );
+    const hit = staticChecks(layout, 'vs-code').find((item) => item.slot === 'primary-nav' && item.evidence.reason === 'unknown-presentation');
+    assert.ok(hit);
   });
 });

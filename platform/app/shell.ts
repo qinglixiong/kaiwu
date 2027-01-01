@@ -21,12 +21,20 @@ import { NAVIGATION_LAYOUT_SCHEMA_ID, validateNavigationLayoutCapabilities, type
 import { nativeShellAdapter, resolveShellAdapter, type ShellAdapter } from './shell-adapters/index.ts';
 import type { KaiwuModule } from './types.ts';
 
+/**
+ * 加载失败发生在哪一层：`read`/`parse`/`algorithm`/`adapter` 属于「还没读到声明就断了」，
+ * 这时连声明是否合法都无从判断；`declaration` 才是读到之后发现不合法。两类不能混算。
+ */
+export type ShellLayoutLoadFailure = 'read' | 'parse' | 'algorithm' | 'adapter' | 'declaration';
+
 export interface ShellLayoutLoadResult {
   layout: ShellLayoutDeclaration | null;
   /** 原始资产记录（形态文件全文），装配网格时需要。 */
   source: ShellLayoutSource | null;
   /** 布局声明指定的壳适配器；选到保留位时装配失败、不静默降级。 */
   adapter: ShellAdapter;
+  /** 失败发生在哪一层；成功时为 undefined。 */
+  failure?: ShellLayoutLoadFailure;
   errors: readonly string[];
 }
 
@@ -118,22 +126,22 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
     })();
     const raw: unknown = (record as { declaration?: unknown } | null)?.declaration;
     if (record === null) {
-      return { layout: null, source: null, adapter: nativeShellAdapter, errors: [`无法读取外壳声明：${formFile}`] };
+      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'parse', errors: [`无法读取外壳声明：${formFile}`] };
     }
     const validation = validateShellLayout(raw);
-    if (!validation.ok) return { layout: null, source: null, adapter: nativeShellAdapter, errors: validation.errors };
+    if (!validation.ok) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: validation.errors };
     const layout = raw as ShellLayoutDeclaration;
-    if (layout.layout !== layoutId) return { layout: null, source: null, adapter: nativeShellAdapter, errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
+    if (layout.layout !== layoutId) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
     let adapter: ShellAdapter;
     try {
       adapter = resolveShellAdapter(layout.adapter);
     } catch (error) {
-      return { layout: null, source: null, adapter: nativeShellAdapter, errors: [(error as Error).message] };
+      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'adapter', errors: [(error as Error).message] };
     }
     // 尺寸层在算法里：外壳没登记或磁盘上缺文件都当场报错，不静默给一套默认轨道。
     const algorithmResult = readShellAlgorithmsWithErrors(layoutId, frontendDir);
     const algorithms = algorithmResult.algorithms;
-    if (algorithmResult.errors.length > 0) return { layout: null, source: null, adapter: nativeShellAdapter, errors: algorithmResult.errors };
+    if (algorithmResult.errors.length > 0) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'algorithm', errors: algorithmResult.errors };
     // 算法缺席不在这里拦：几何由声明驱动的实现（声明里列了 layouts）缺文件才致命，
     // 而几何仍写在实现源码里的（console / topnav 待统一）本来就该由那个实现自己负责。
     // 「列了算法」与「磁盘上有」的一致性由 partition 装配期硬校验，那里是算法的真实消费者。
