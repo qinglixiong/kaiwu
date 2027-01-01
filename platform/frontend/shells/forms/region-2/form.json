@@ -1,0 +1,207 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/4",
+    "layout": "region-2",
+    "version": "0.1.0",
+    "title": "2 区",
+    "description": "两个容器：一个副区 + 主内容区。副区用哪一类、多宽由布局决定——侧栏、图标条、顶栏都能挂在这一套外壳下。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "side",
+        "label": "侧栏",
+        "scroll": "region",
+        "axis": "column"
+      },
+      {
+        "id": "rail",
+        "label": "图标条",
+        "scroll": "region",
+        "axis": "column"
+      },
+      {
+        "id": "header",
+        "label": "顶栏",
+        "scroll": "page",
+        "sticky": "top",
+        "safeArea": true,
+        "axis": "row"
+      },
+      {
+        "id": "content",
+        "label": "内容",
+        "scroll": "region",
+        "axis": "column"
+      }
+    ],
+    "slots": {
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "brand": {
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
+        }
+      },
+      "search": {
+        "state": "degraded",
+        "degradation": {
+          "target": "primary-nav",
+          "mode": "inline"
+        }
+      },
+      "notifications": {
+        "state": "degraded",
+        "degradation": {
+          "target": "user-menu",
+          "mode": "replace"
+        }
+      },
+      "help": {
+        "state": "degraded",
+        "degradation": {
+          "target": "user-menu",
+          "mode": "inline"
+        }
+      },
+      "settings": {
+        "state": "degraded",
+        "degradation": {
+          "target": "user-menu",
+          "mode": "inline"
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "overlay"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "primary-nav"
+          }
+        }
+      },
+      "secondary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "anchor": "secondary-nav"
+          }
+        }
+      },
+      "topbar": {
+        "state": "degraded",
+        "degradation": {
+          "target": "page-header",
+          "mode": "inline"
+        }
+      },
+      "tabs": {
+        "state": "degraded",
+        "degradation": {
+          "target": "main",
+          "mode": "replace"
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "main"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      },
+      "footer": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "provided"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "unsupported"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    },
+    "layouts": [
+      "ant-pro",
+      "mui-drawer",
+      "vs-code-explorer",
+      "jira",
+      "vs-code-activity",
+      "carbon",
+      "atlassian",
+      "github"
+    ],
+    "defaultLayout": "mui-drawer"
+  }
+}

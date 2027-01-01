@@ -1,0 +1,28 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "mui-drawer",
+  "title": "MUI Drawer",
+  "grid": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 MUI Drawer：MUI Drawer 的排布与尺寸。"
+}

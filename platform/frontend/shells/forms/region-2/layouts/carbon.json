@@ -1,0 +1,29 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "carbon",
+  "title": "Carbon",
+  "grid": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 Carbon：Carbon 的排布与尺寸。"
+}

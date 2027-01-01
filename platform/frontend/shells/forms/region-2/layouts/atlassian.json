@@ -1,0 +1,29 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "atlassian",
+  "title": "Atlassian",
+  "grid": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 Atlassian：Atlassian 的排布与尺寸。"
+}

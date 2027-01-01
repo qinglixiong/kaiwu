@@ -169,8 +169,19 @@ function loadShells(frontendDir: string): ShellProjection[] {
     if (claimed.has(id)) continue;
     claimed.add(id);
     const preview = manifest && isRecord(manifest.preview) ? manifest.preview : undefined;
+    // 一套外壳可以挂多套布局，每套只用其中几个容器位（region-2 声明了侧栏/图标条/顶栏三个候选位，
+    // 任何一套布局只用其中一个）。展示按默认布局真正出现的区来算，否则「2 区」会被算成 4 区。
+    const defaultAlgorithm = str(decl.defaultLayout);
+    const algorithmDoc = defaultAlgorithm === '' ? undefined : readJson(path.join(base, 'layouts', `${defaultAlgorithm}.json`));
+    const areas = algorithmDoc && isRecord(algorithmDoc.grid) && Array.isArray(algorithmDoc.grid.areas)
+      ? algorithmDoc.grid.areas.filter((row): row is string => typeof row === 'string')
+      : [];
+    const usedTokens = new Set(areas.join(' ').split(/\s+/).filter(Boolean));
+    const scoped = usedTokens.size === 0 || !Array.isArray(decl.regions)
+      ? decl
+      : { ...decl, regions: decl.regions.filter((region) => isRecord(region) && typeof region.id === 'string' && usedTokens.has(region.id)) };
     shells.push(projectShell(
-      decl, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
+      scoped, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
       str(preview?.renderer), true, undefined,
     ));
   }

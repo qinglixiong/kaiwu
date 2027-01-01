@@ -1,0 +1,28 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "vs-code-activity",
+  "title": "VS Code 活动栏",
+  "grid": {
+    "areas": [
+      "rail content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "description": "对标 VS Code 活动栏：VS Code 活动栏 的排布与尺寸。"
+}

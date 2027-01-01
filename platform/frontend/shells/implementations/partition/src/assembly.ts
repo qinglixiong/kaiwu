@@ -125,8 +125,21 @@ export function createPartitionModel(
 ): PartitionShellModel {
   const algorithm = algorithmOfLayout(layout, algorithmId);
   const resolved = resolvePartitionGrid(layout, algorithm, breakpoint);
-  const capabilities = bindingsFor(layout);
-  const regionById = new Map(layout.regions.map((region) => [region.id, region]));
+  // 一套外壳可以挂多套布局：每套只用到其中几个容器位。这里把视角收窄成本次真正出现的区，
+  // 否则槽位会被绑到这套布局根本没画的容器上、整块消失。指向未出现容器的声明失效，退回推导。
+  const used = new Set<string>([...resolved.visibleRegions, ...resolved.drawerRegions]);
+  const scoped: PartitionLayout = used.size === 0 || used.size === layout.regions.length
+    ? layout
+    : {
+        ...layout,
+        regions: layout.regions.filter((region) => used.has(region.id)),
+        slots: Object.fromEntries(Object.entries(layout.slots).filter(([, capability]) => {
+          const region = capability?.binding?.default?.region;
+          return region === undefined || used.has(region);
+        })),
+      };
+  const capabilities = bindingsFor(scoped);
+  const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
   const byRegion = new Map<string, { id: string; order: number }[]>();
   const floating: PartitionSlotEntry[] = [];
   for (const [id, capability] of Object.entries(capabilities)) {
@@ -147,7 +160,7 @@ export function createPartitionModel(
   }
   const pick = (id: string): PartitionCell | undefined => {
     const region = regionById.get(id);
-    return region ? cellOf(layout, algorithm, region, breakpoint, byRegion) : undefined;
+    return region ? cellOf(scoped, algorithm, region, breakpoint, byRegion) : undefined;
   };
   return {
     layoutId: layout.id,
