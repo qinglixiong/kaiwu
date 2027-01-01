@@ -11,31 +11,40 @@
         "id": "side",
         "label": "侧区",
         "role": "side",
-        "description": "通高侧区，垂直方向承载导航与分区树"
+        "description": "通高侧区，垂直方向承载导航与分区树",
+        "scroll": "region"
       },
       {
         "id": "header",
         "label": "顶栏带",
         "role": "header",
-        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+        "description": "横向顶带，承载品牌、账号、动作与全局入口",
+        "scroll": "page",
+        "sticky": true,
+        "safeArea": true
       },
       {
         "id": "tabs",
         "label": "页签带",
         "role": "tabs",
-        "description": "横向页签带，承载多视图并行"
+        "description": "横向页签带，承载多视图并行",
+        "scroll": "page",
+        "sticky": true
       },
       {
         "id": "content",
         "label": "主内容区",
         "role": "content",
-        "description": "主内容区，业务页面唯一落点"
+        "description": "主内容区，业务页面唯一落点",
+        "scroll": "region"
       },
       {
         "id": "footer",
         "label": "底栏带",
         "role": "footer",
-        "description": "横向底带，承载状态、进度或移动端主导航"
+        "description": "横向底带，承载状态、进度或移动端主导航",
+        "scroll": "page",
+        "safeArea": true
       }
     ],
     "slots": {

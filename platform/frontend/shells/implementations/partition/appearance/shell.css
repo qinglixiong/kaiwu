@@ -36,7 +36,7 @@
   padding: var(--kw-s-space-field);
   border: var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l2);
   border-radius: var(--kw-s-radius-sm);
-  background: var(--kw-s-color-bg-surface);
+  background: var(--kw-s-color-bg-layer-1);
 }
 
 .kw-pt-region-label {
@@ -95,18 +95,18 @@
 
 /* 真内容态的区域边界：只由底色与一条分隔线表达，不画框。 */
 .kw-pt-filled[data-kw-region-role="side"] {
-  background: var(--kw-s-color-bg-surface);
+  background: var(--kw-s-color-bg-layer-1);
   border-right: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
 }
 
 .kw-pt-filled[data-kw-region-role="header"],
 .kw-pt-filled[data-kw-region-role="tabs"] {
-  background: var(--kw-s-color-bg-surface);
+  background: var(--kw-s-color-bg-layer-1);
   border-bottom: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
 }
 
 .kw-pt-filled[data-kw-region-role="footer"] {
-  background: var(--kw-s-color-bg-surface);
+  background: var(--kw-s-color-bg-layer-1);
   border-top: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
 }
 
@@ -164,7 +164,7 @@
   padding-inline: var(--kw-s-space-field);
   border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
   border-radius: var(--kw-s-radius-sm);
-  background: var(--kw-s-color-bg-surface);
+  background: var(--kw-s-color-bg-layer-1);
   color: var(--kw-s-color-label-tertiary);
   font-family: var(--kw-s-font-family-text);
   font-size: var(--kw-s-font-caption);
@@ -222,6 +222,94 @@
 }
 
 .kw-pt-subnav-item.is-active {
-  background: var(--kw-s-color-bg-surface);
+  background: var(--kw-s-color-bg-layer-1);
   color: var(--kw-s-color-label-primary);
 }
+
+/*
+ * 窄档抽屉：被摘出网格的区域不消失，改成侧滑抽屉，并自带开合入口与遮罩。
+ * 开关是复选框，SSR 可渲染、无运行状态；真实应用要受控时替换同名控件的 props 即可。
+ */
+.kw-pt-drawer-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kw-pt-drawer-open {
+  position: absolute;
+  z-index: var(--kw-s-z-topbar);
+  top: var(--kw-s-space-inline);
+  inset-inline-start: var(--kw-s-space-inline);
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--kw-s-radius-sm);
+  background: var(--kw-s-color-bg-layer-1);
+  border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
+  cursor: pointer;
+}
+
+.kw-pt-drawer-bars {
+  display: block;
+  width: 14px;
+  height: 2px;
+  background: var(--kw-s-color-label-primary);
+  box-shadow: 0 -5px 0 var(--kw-s-color-label-primary), 0 5px 0 var(--kw-s-color-label-primary);
+}
+
+.kw-pt-drawer {
+  position: absolute;
+  z-index: var(--kw-s-z-drawer);
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(280px, 84%);
+  padding-block: var(--kw-s-space-inline);
+  background: var(--kw-s-color-bg-layer-2);
+  box-shadow: 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-l2);
+  transform: translateX(-101%);
+  transition: transform .18s ease;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 抽屉里的区各自占满宽度、按内容撑高，不互相挤压。 */
+.kw-pt-drawer > .kw-pt-region {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+/* 图标条进了抽屉就横着排：280 宽里竖一列图标没有意义。 */
+.kw-pt-drawer > .kw-pt-region[data-kw-region-density="icon"],
+.kw-pt-drawer > .kw-pt-region[data-kw-region-density="icon"] > .kw-pt-region-fill,
+.kw-pt-drawer > .kw-pt-region[data-kw-region-density="icon"] :is(.kw-pt-railicons) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--kw-s-space-field);
+  overflow-x: auto;
+}
+
+.kw-pt-drawer > .kw-pt-region[data-kw-region-density="icon"] {
+  padding-inline: var(--kw-s-space-field);
+}
+
+.kw-pt-drawer-scrim {
+  position: absolute;
+  z-index: calc(var(--kw-s-z-drawer) - 1);
+  inset: 0;
+  display: none;
+  background: var(--kw-s-color-bg-mask-soft);
+}
+
+.kw-pt-drawer-toggle:checked ~ .kw-pt-drawer { transform: none; }
+.kw-pt-drawer-toggle:checked ~ .kw-pt-drawer-scrim { display: block; }
+
+.kw-pt[data-kw-breakpoint="mobile"] .kw-pt-drawer-open { display: grid; }
+/* 抽屉开着时入口让位，避免压在抽屉标题上。 */
+.kw-pt-drawer-toggle:checked ~ .kw-pt-drawer-open { display: none; }

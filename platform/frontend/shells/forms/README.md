@@ -10,6 +10,19 @@
 | `manifest.json` | 能力声明。`preview.renderer` 说这个形态由哪个实现画（`partition` / `console`），归属只写这一处。 |
 | `.capability.json` / `version.json` | 能力描述与版本。 |
 
+## 区的行为字段
+
+`regions[]` 除了 `id/label/role/density`，还说清这个区在页面里怎么活。缺省值都写在契约里，声明只写与缺省不同的：
+
+| 字段 | 取值 | 意思 |
+| --- | --- | --- |
+| `scroll` | `page`（缺省） / `region` | 谁滚：`region` 是区自己滚（主内容区、侧栏面板，面板内容再多也不把整页顶走）；`page` 随整页滚。 |
+| `sticky` | 布尔 | 整页滚时钉在边上（顶栏、页签带）。 |
+| `safeArea` | 布尔 | 贴安全区（手机刘海、底部指示条），顶边与底边的区才需要。 |
+| `collapse` | `{ at, density }` | 到 `at` 这一档及更窄时换成更紧的密度档：`icon` 48px、`compact` 200px（`SHELL_REGION_DENSITY_WIDTH_PX`）。列宽随之换，槽位内容按新密度退化。 |
+
+密度档是给槽位内容看的信号，不是样式开关：`icon` 档的区只放图标入口，导航在那里就是图标条；放不下完整导航树是区宽决定的，不是导航槽位改了自己的身份。
+
 ## 不写什么
 
 - **不写视图清单**：一个形态只有一种样子，宿主派生唯一视图（`view=default`），不在资产里另编一份样例清单。

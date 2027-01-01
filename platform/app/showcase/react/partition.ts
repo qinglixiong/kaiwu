@@ -251,6 +251,8 @@ export function createPartitionPreviewRenderer(frontendDir: string): AssetPrevie
     const icon = iconRenderer(frontendDir);
     const shellMarkup = renderToStaticMarkup(React.createElement(PartitionShell as unknown as React.FC<Record<string, unknown>>, {
       layout,
+      // 端 → 断点：不接这一步几何就永远按桌面画，手机视口里横向溢出。
+      breakpoint: options.end,
       renderSlot: (context: PartitionSlotContext) => slotContent(context, icon),
       // 只有图标条（density: icon）才自填充图标；其余空区保持空，等槽位补齐后落真内容。
       renderRegionFill: (cell: PartitionCell) => (cell.density === 'icon' ? railIcons(icon) : null),

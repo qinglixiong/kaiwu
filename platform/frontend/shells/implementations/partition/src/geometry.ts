@@ -10,9 +10,10 @@
  */
 
 import type { ShellBreakpoint } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_BREAKPOINTS, SHELL_REGION_DENSITY_WIDTH_PX } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { LayoutRegionRect, LayoutTrack } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import { layoutTracksCss, resolveLayoutRegions } from '../../../../../public/contracts/layout-tracks/src/index.ts';
-import type { PartitionGrid, PartitionLayout } from './declaration.ts';
+import type { PartitionGrid, PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 
 export interface ResolvedPartitionGrid {
   readonly areas: readonly string[];
@@ -30,6 +31,29 @@ export interface PartitionGeometry {
   readonly layoutId: string;
   readonly breakpoint: ShellBreakpoint;
   readonly grid: ResolvedPartitionGrid;
+}
+
+/**
+ * 区自身的滚动与粘附：外壳一旦撑满视口，就该说清「谁滚」。
+ * `region` 的区自己滚（面板不把整页顶走），`page` 的区随页滚；sticky 的区整页滚时钉边。
+ */
+export function regionCss(region: PartitionRegionSpec, breakpoint: ShellBreakpoint): string {
+  const parts: string[] = [];
+  if (region.scroll === 'region') {
+    parts.push('overflow:auto', 'overscroll-behavior:contain', 'min-height:0');
+  } else if (region.sticky) {
+    parts.push('position:sticky', `z-index:${region.role === 'footer' ? 2 : 3}`);
+    if (region.role === 'footer') parts.push('bottom:0');
+    else parts.push('top:0');
+  }
+  if (region.safeArea) {
+    const edge = region.role === 'footer' ? 'bottom' : 'top';
+    parts.push(`padding-${edge}:max(var(--kw-shell-safe-${edge},0px), env(safe-area-inset-${edge}))`);
+  }
+  if (densityAt({ regions: [region] } as unknown as PartitionLayout, region.id, breakpoint) === 'icon') {
+    parts.push('overflow-x:hidden');
+  }
+  return parts.join(';');
 }
 
 export function regionCssClass(regionId: string): string {
@@ -67,13 +91,58 @@ function singleColumn(grid: PartitionGrid, drop: ReadonlySet<string>): Partition
   return { areas: representatives, columns: [FLUID], rows: heights };
 }
 
+/**
+ * 折叠档是否在这一档生效：`at` 表示「这一档及更窄」。
+ * 桌面永远不折叠；tablet 在平板与手机生效；mobile 只在手机生效。
+ */
+export function collapseActiveAt(
+  collapse: { readonly at: ShellBreakpoint } | undefined,
+  breakpoint: ShellBreakpoint,
+): boolean {
+  if (collapse === undefined) return false;
+  const order = SHELL_BREAKPOINTS.indexOf(breakpoint);
+  const from = SHELL_BREAKPOINTS.indexOf(collapse.at);
+  return order >= 0 && from >= 0 && order <= from;
+}
+
+/** 某档下这个区实际用的密度：折叠档命中就换成更紧的那一档。 */
+export function densityAt(layout: PartitionLayout, regionId: string, breakpoint: ShellBreakpoint): string {
+  const region = layout.regions.find((item) => item.id === regionId);
+  if (region === undefined) return 'regular';
+  if (region.collapse && collapseActiveAt(region.collapse, breakpoint)) return region.collapse.density;
+  return region.density;
+}
+
+/**
+ * 折叠档的像素落实：把属于这个区的那几列换成密度档固定宽，其余轨道不动。
+ * 列的归属按 grid areas 判定——某行第 i 格写的就是这个区，那第 i 列就是它的。
+ */
+function applyCollapse(grid: PartitionGrid, layout: PartitionLayout, breakpoint: ShellBreakpoint): PartitionGrid {
+  const targets = new Map<number, number>();
+  matrixOf(grid.areas).forEach((row) => {
+    row.forEach((token, index) => {
+      if (token === '.') return;
+      const density = densityAt(layout, token, breakpoint);
+      const px = SHELL_REGION_DENSITY_WIDTH_PX[density as 'regular' | 'compact' | 'icon'];
+      if (px > 0) targets.set(index, px);
+    });
+  });
+  if (targets.size === 0) return grid;
+  const columns = grid.columns.map((track, index) => {
+    const px = targets.get(index);
+    if (px === undefined) return track;
+    return Object.freeze({ kind: 'fixed' as const, px });
+  });
+  return { ...grid, columns };
+}
+
 function gridFor(layout: PartitionLayout, breakpoint: ShellBreakpoint): PartitionGrid {
   if (breakpoint === 'desktop') return layout.grid;
   const declared = breakpoint === 'tablet' ? layout.tablet : layout.mobile;
-  if (declared) return declared;
-  if (breakpoint === 'mobile') return singleColumn(layout.grid, new Set(layout.drawerRegions ?? []));
-  // 平板档：形态没声明 tablet 就先沿用桌面轨道；收窄要连带切密度档，属于下一批的折叠档。
-  return layout.grid;
+  if (declared) return applyCollapse(declared, layout, breakpoint);
+  if (breakpoint === 'mobile') return applyCollapse(singleColumn(layout.grid, new Set(layout.drawerRegions ?? [])), layout, breakpoint);
+  // 平板档：没声明 tablet 就沿用桌面轨道，但折叠档照常生效（侧栏收成图标条）。
+  return applyCollapse(layout.grid, layout, breakpoint);
 }
 
 function styleOf(grid: PartitionGrid): string {

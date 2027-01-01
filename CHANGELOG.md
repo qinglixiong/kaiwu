@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 布局承载：断点几何、区的滚动归属与窄档抽屉
+- 预览按端出几何：`/assets/preview/<form>?end=mobile` 现在真的按手机档求解格子，此前无论选哪一端都按桌面画，三列形态在 390 宽里横向溢出。
+- 区的行为写进声明（`kaiwu.shell-slots/2` 新增 `scroll` / `sticky` / `safeArea` / `collapse`）：谁滚（主内容区与侧栏面板自己滚，面板内容再多也不顶走整页）、谁钉边（顶栏与页签带）、谁贴安全区（顶边与底边的区）、到哪一档收成更紧的密度（`icon` 48px / `compact` 200px）。13 种形态的声明逐区补齐。
+- 密度档成为槽位内容的信号：同一段导航落在 icon 档的区里就是图标条，落在常规区里是导航树；区宽决定内容长什么样，槽位不改自己的身份。
+- 窄档被摘出网格的区改成抽屉，并自带开合入口与遮罩（`data-kw-drawer` / `data-kw-drawer-open`）；没有入口的抽屉等于功能不可达，这段由外壳统一提供。
+- 修掉一个失效令牌：分区外壳里 8 处 `--kw-s-color-bg-surface` 在主题里没有定义，底色一直是透明的，统一换成 `bg-layer-1`（抽屉为 `bg-layer-2`）。
+- console 承载的形态补窄档适配：浮动工具条在 ≤768 移到内容区底部，不再压住页头按钮；页签行可横滚。
+
 ### 布局形态升为独立资产（取消样例清单这一层）
 - 13 种外壳级形态各自成为一个资产：`shells/forms/<id>/` 目录下 `form.json` 声明 + `manifest.json`，资产中心「布局」维度列的就是这 13 个资产，一种形态一个条目、一种样子，不再挂二级样例节点。
 - 资产预览的口径统一为「视图（view）」：`AssetPreviewStory` / `stories/` / `manifest.preview.stories` 全部更名为 `AssetPreviewView` / `views/` / `manifest.preview.views`，不再有编造的中间层。

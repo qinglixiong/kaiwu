@@ -159,6 +159,17 @@ export const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, Shell
 export const SHELL_REGION_DENSITIES = ['regular', 'compact', 'icon'] as const;
 export type ShellRegionDensity = (typeof SHELL_REGION_DENSITIES)[number];
 
+/** 区滚动归属：`page` 整页滚（外壳不裁切），`region` 这个区自己滚（外面板撑满视口）。缺省 page。 */
+export const SHELL_REGION_SCROLLS = ['page', 'region'] as const;
+export type ShellRegionScroll = (typeof SHELL_REGION_SCROLLS)[number];
+
+/** 密度档对应的固定像素宽（regular 不覆盖，沿用声明的轨道宽）。icon 48 与 Material 导航条一致。 */
+export const SHELL_REGION_DENSITY_WIDTH_PX: Readonly<Record<ShellRegionDensity, number>> = Object.freeze({
+  regular: 0,
+  compact: 200,
+  icon: 48,
+});
+
 export const SHELL_ADAPTER_KINDS = ['native', 'web-component', 'iframe'] as const;
 export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
 
@@ -168,6 +179,17 @@ export interface ShellRegionDefinition {
   role: ShellRegionRole;
   /** 缺省 regular。只描述空间宽窄，不含语义。 */
   density?: ShellRegionDensity;
+  /** 缺省 page：整页滚。主内容区通常声明 region，自己滚、别把整页顶栏顶走。 */
+  scroll?: ShellRegionScroll;
+  /** 整页滚时钉在边上（顶栏 / 页签带 / 底栏）。 */
+  sticky?: boolean;
+  /** 贴安全区（手机刘海与底部指示条）：padding 取 max(设计值, env(safe-area-inset-*))。 */
+  safeArea?: boolean;
+  /**
+   * 窄档收成更紧的密度档：`at` 表示「这一档及更窄」，比如 tablet 起把侧栏收成图标条。
+   * 行业做法即导航栏 compact / icon 档（Material 的 rail、Fluent 的 LeftCompact）。
+   */
+  collapse?: { at: ShellBreakpoint; density: ShellRegionDensity };
   description?: string;
 }
 
@@ -373,7 +395,10 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
       const at = `regions[${index}]`;
       if (!isRecord(region)) { errors.push(`${at} 必须是对象`); return; }
       for (const key of Object.keys(region)) {
-        if (key !== 'id' && key !== 'label' && key !== 'role' && key !== 'density' && key !== 'description') errors.push(`${at}.${key} 不是允许的字段`);
+        if (key !== 'id' && key !== 'label' && key !== 'role' && key !== 'density' && key !== 'scroll'
+          && key !== 'sticky' && key !== 'safeArea' && key !== 'collapse' && key !== 'description') {
+          errors.push(`${at}.${key} 不是允许的字段`);
+        }
       }
       if (typeof region.id !== 'string' || !SLUG.test(region.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
       else if (regionIds.has(region.id)) errors.push(`${at}.id 重复：${region.id}`);
@@ -385,6 +410,23 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
       if (region.density !== undefined
         && (typeof region.density !== 'string' || !(SHELL_REGION_DENSITIES as readonly string[]).includes(region.density))) {
         errors.push(`${at}.density 必须是 ${SHELL_REGION_DENSITIES.join('/')}`);
+      }
+      if (region.scroll !== undefined && !(SHELL_REGION_SCROLLS as readonly string[]).includes(region.scroll as string)) {
+        errors.push(`${at}.scroll 必须是 ${SHELL_REGION_SCROLLS.join('/')}`);
+      }
+      if (region.sticky !== undefined && typeof region.sticky !== 'boolean') errors.push(`${at}.sticky 必须是布尔`);
+      if (region.safeArea !== undefined && typeof region.safeArea !== 'boolean') errors.push(`${at}.safeArea 必须是布尔`);
+      const collapse = region.collapse;
+      if (collapse !== undefined) {
+        if (!isRecord(collapse)) errors.push(`${at}.collapse 必须是对象`);
+        else {
+          if (!(SHELL_BREAKPOINTS as readonly string[]).includes(collapse.at as string)) {
+            errors.push(`${at}.collapse.at 必须是 ${SHELL_BREAKPOINTS.join('/')}`);
+          }
+          if (!(SHELL_REGION_DENSITIES as readonly string[]).includes(collapse.density as string)) {
+            errors.push(`${at}.collapse.density 必须是 ${SHELL_REGION_DENSITIES.join('/')}`);
+          }
+        }
       }
       if (region.description !== undefined && typeof region.description !== 'string') errors.push(`${at}.description 必须是字符串`);
     });

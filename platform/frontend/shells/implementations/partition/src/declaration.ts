@@ -10,8 +10,8 @@
  */
 
 import type { ShellRegionRole, ShellSlotCapability, ShellSlotPlacement } from '../../../../../public/contracts/shell-slots/src/index.ts';
-import type { ShellRegionDensity } from '../../../../../public/contracts/shell-slots/src/index.ts';
-import { SHELL_REGION_DENSITIES, SHELL_REGION_ROLES, SHELL_SLOT_IDS } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellBreakpoint, ShellRegionDensity, ShellRegionScroll } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_BREAKPOINTS, SHELL_REGION_DENSITIES, SHELL_REGION_ROLES, SHELL_REGION_SCROLLS, SHELL_SLOT_IDS } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { LayoutTrack } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import { validateLayoutTracks } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 
@@ -33,6 +33,14 @@ export interface PartitionRegionSpec {
   readonly density: ShellRegionDensity;
   /** 区域角色，取自外壳契约的封闭枚举；同一角色可出现多次（三层上带、双列侧栏）。 */
   readonly role: ShellRegionRole;
+  /** 缺省 page（整页滚）；主内容区通常 region（自己滚）。 */
+  readonly scroll: ShellRegionScroll;
+  /** 整页滚时钉在边上。 */
+  readonly sticky: boolean;
+  /** 贴安全区（手机刘海与底部指示条）。 */
+  readonly safeArea: boolean;
+  /** 窄档收成更紧的密度档；`at` 表示「这一档及更窄」。 */
+  readonly collapse?: { readonly at: ShellBreakpoint; readonly density: ShellRegionDensity };
   readonly description: string;
 }
 
@@ -111,11 +119,34 @@ function regionsOf(value: unknown): readonly PartitionRegionSpec[] {
     if (!(SHELL_REGION_DENSITIES as readonly string[]).includes(density)) {
       throw new Error(`region ${id} 的 density ${density} 不在外壳契约的封闭枚举里：${SHELL_REGION_DENSITIES.join(' / ')}`);
     }
+    const scrollRaw = item.scroll === undefined ? 'page' : text(item.scroll, `regions[${id}].scroll`);
+    if (!(SHELL_REGION_SCROLLS as readonly string[]).includes(scrollRaw)) {
+      throw new Error(`region ${id} 的 scroll ${scrollRaw} 不在外壳契约的封闭枚举里：${SHELL_REGION_SCROLLS.join(' / ')}`);
+    }
+    const collapseRaw = item.collapse;
+    const collapse = collapseRaw === undefined
+      ? undefined
+      : (() => {
+        if (!isRecord(collapseRaw)) throw new Error(`region ${id} 的 collapse 必须是对象`);
+        const at = text(collapseRaw.at, `regions[${id}].collapse.at`);
+        if (!(SHELL_BREAKPOINTS as readonly string[]).includes(at)) {
+          throw new Error(`region ${id} 的 collapse.at ${at} 不是断点：${SHELL_BREAKPOINTS.join(' / ')}`);
+        }
+        const to = text(collapseRaw.density, `regions[${id}].collapse.density`);
+        if (!(SHELL_REGION_DENSITIES as readonly string[]).includes(to)) {
+          throw new Error(`region ${id} 的 collapse.density ${to} 不在密度枚举里：${SHELL_REGION_DENSITIES.join(' / ')}`);
+        }
+        return Object.freeze({ at: at as ShellBreakpoint, density: to as ShellRegionDensity });
+      })();
     return Object.freeze({
       id,
       label: text(item.label, `regions[${id}].label`),
       density: density as ShellRegionDensity,
       role: role as ShellRegionRole,
+      scroll: scrollRaw as ShellRegionScroll,
+      sticky: item.sticky === true,
+      safeArea: item.safeArea === true,
+      ...(collapse === undefined ? {} : { collapse }),
       description: typeof item.description === 'string' ? item.description : '',
     });
   }));

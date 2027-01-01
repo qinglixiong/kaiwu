@@ -82,6 +82,57 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
       if (content === undefined || content === null) return [];
       return [React.createElement('div', { key: `${cell.regionId}-fill`, className: 'kw-pt-region-fill' }, content)];
     };
+    const regionNode = (cell: PartitionCell, inGrid: boolean) =>
+      React.createElement(
+        'section',
+        {
+          key: cell.regionId,
+          className: `kw-pt-region ${cell.className}${filled ? ' kw-pt-filled' : ''}${props.regionClassName?.(cell) ? ` ${props.regionClassName(cell)}` : ''}`,
+          // 区域名就是 grid-template-areas 里的名字，靠它落格；抽屉里的区不落格。
+          style: inGrid ? { gridArea: cell.regionId, ...styleObjectOf(cell.regionCss) } : { ...styleObjectOf(cell.regionCss) },
+          'data-kw-region': cell.regionId,
+          'data-kw-region-role': cell.role,
+          // 密度写进 DOM：抽屉里图标条要横排、面板要竖排，CSS 靠它区分，不靠类名猜。
+          'data-kw-region-density': cell.density,
+        },
+        ...(filled ? [] : [React.createElement('span', { key: `${cell.regionId}-label`, className: 'kw-pt-region-label' }, cell.label)]),
+        ...cell.slots.map((slot) => slotNode(slot, cell, slot.id)),
+        ...regionFillOf(cell),
+      );
+    /**
+     * 窄档被摘出网格的区域改成抽屉：没有入口的抽屉等于功能不可达，
+     * 所以外壳自己给开合入口与遮罩，不要求每个应用各写一遍。
+     * 用复选框承载开合，免状态、SSR 可渲染；真实应用要受控可换成同名 props。
+     */
+    const drawers = model.drawers.length > 0
+      ? [
+        React.createElement('input', {
+          key: '__drawer-toggle',
+          type: 'checkbox',
+          id: 'kw-pt-drawer-toggle',
+          className: 'kw-pt-drawer-toggle',
+          'aria-label': '展开侧栏',
+        }),
+        React.createElement('label', {
+          key: '__drawer-open',
+          htmlFor: 'kw-pt-drawer-toggle',
+          className: 'kw-pt-drawer-open',
+          'data-kw-drawer-open': '',
+        }, React.createElement('span', { className: 'kw-pt-drawer-bars', 'aria-hidden': 'true' })),
+        React.createElement('label', {
+          key: '__drawer-scrim',
+          htmlFor: 'kw-pt-drawer-toggle',
+          className: 'kw-pt-drawer-scrim',
+          'data-kw-drawer-scrim': '',
+          'aria-hidden': 'true',
+        }),
+        React.createElement(
+          'aside',
+          { key: '__drawer', className: 'kw-pt-drawer', 'data-kw-drawer': '' },
+          ...model.drawers.map((cell) => regionNode(cell, false)),
+        ),
+      ]
+      : [];
     return React.createElement(
       'div',
       {
@@ -90,31 +141,17 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
         'data-kw-breakpoint': model.breakpoint,
         style: styleObjectOf(model.style),
       },
-      ...model.cells.map((cell) =>
-        React.createElement(
-          'section',
-          {
-            key: cell.regionId,
-            className: `kw-pt-region ${cell.className}${filled ? ' kw-pt-filled' : ''}${props.regionClassName?.(cell) ? ` ${props.regionClassName(cell)}` : ''}`,
-            // 区域名就是 grid-template-areas 里的名字，靠它落格；不靠 DOM 顺序自动流。
-            style: { gridArea: cell.regionId },
-            'data-kw-region': cell.regionId,
-            'data-kw-region-role': cell.role,
-          },
-          ...(filled ? [] : [React.createElement('span', { key: `${cell.regionId}-label`, className: 'kw-pt-region-label' }, cell.label)]),
-          ...cell.slots.map((slot) => slotNode(slot, cell, slot.id)),
-          ...regionFillOf(cell),
-        ),
-      ),
+      ...model.cells.map((cell) => regionNode(cell, true)),
       ...(model.floating.length > 0
         ? [
           React.createElement(
             'div',
             { key: '__floating', className: 'kw-pt-floating', 'data-kw-floating': '' },
-            ...model.floating.map((slot) => slotNode(slot, { regionId: 'overlay', label: '浮层', role: 'overlay', density: 'regular', className: '', slots: [] }, slot.id)),
+            ...model.floating.map((slot) => slotNode(slot, { regionId: 'overlay', label: '浮层', role: 'overlay', density: 'regular', className: '', regionCss: '', slots: [] }, slot.id)),
           ),
         ]
         : []),
+      ...drawers,
     );
   };
 }
