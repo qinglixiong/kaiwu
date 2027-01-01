@@ -29,7 +29,6 @@ export interface PageDefinition<Data> {
   /** 该页额外样式表（相对站点根）。 */
   readonly stylesheets?: readonly string[];
   /** 该页内容区分区；缺省 single。要主从/双栏必须显式声明，外壳据此切格。 */
-  readonly layout?: PageLayoutId;
   /** 该页渲染时机；缺省跟随应用形态。 */
   readonly renderMode?: 'static' | 'ssr' | 'csr';
 }

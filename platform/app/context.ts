@@ -283,8 +283,6 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
 }
 
 async function assembleAppContext(root: string | undefined, renderMode: RenderMode, resourcesRoot: string | undefined, now: string | undefined, framework: string, appRenderer: AppContext['renderer']): Promise<AppContext> {
-  // 台账的懒加载结果挂在这次装配上：闭包自引用上下文，只在第一次被调用时现算。
-  let layoutConsumersPromise: Promise<import('./layout-consumers.ts').LayoutConsumers> | undefined;
   const context: AppContext = {} as AppContext;
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
@@ -328,16 +326,6 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     }),
     modelGraph,
     modelRealizations: collectRealizationCatalog(resourcesRoot ?? REPO_ROOT).items.map((i) => i.realization),
-    // 布局矩阵同样只在这里读盘：外壳清单与「绑定是否已按轨道切格」都取自绑定登记，
-    // 页面模块因此拿到的是可序列化结论，不必自己读文件。
-    layoutCarriage: buildLayoutCarriage(
-      Object.values(REACT_SHELL_BINDINGS).map((binding) => ({
-        shellId: binding.layoutId,
-        ready: binding.consumesContentTracks === true,
-      })),
-    ),
-    // 台账按需现算并记忆化：没有哪个页面会白付这笔钱，第二次要同一份结论也不再跑一遍。
-    layoutConsumers: () => (layoutConsumersPromise ??= collectLayoutConsumers(context)),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,

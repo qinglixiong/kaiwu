@@ -43,7 +43,6 @@ export interface AppContextSeed {
   liveModelOverview?: LiveModelOverview;
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
-  layoutCarriage?: LayoutCarriage;
   categoryCatalog?: CategoryCatalog;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
