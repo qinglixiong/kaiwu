@@ -243,6 +243,10 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-frame{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;max-width:100%;max-height:100%}
 .aw-ov-viewport{position:relative;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-canvas);box-shadow:var(--kw-s-shadow-1);flex:none}
 .aw-ov-viewport iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;background:transparent;display:block}
+.aw-ov-partition{width:min(880px,100%);height:min(560px,100%);gap:6px;padding:6px;box-sizing:border-box;background:var(--kw-s-color-surface-canvas);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);box-shadow:var(--kw-s-shadow-1);overflow:hidden}
+.aw-ov-partition-region{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:6px 8px;box-sizing:border-box;border:var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l2);border-radius:var(--kw-s-radius-sm);background:var(--kw-s-color-bg-surface)}
+.aw-ov-partition-label{font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-caption);color:var(--kw-s-color-label-tertiary);letter-spacing:.02em}
+.aw-ov-partition-slot{font-size:var(--kw-s-font-caption);line-height:var(--kw-s-leading-caption);color:var(--kw-s-color-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aw-ov-overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
 /* 分区标注默认淡出：不指过来就只剩一条极淡的界线，画布上看到的是真实外壳而不是调试层。 */
 .aw-ov-region-hot{position:absolute;pointer-events:auto;display:block;padding:0;border:var(--kw-s-border-hairline) solid color-mix(in srgb,var(--ov-tone) 18%,transparent);border-radius:var(--kw-s-radius-small);background:transparent;cursor:pointer;box-sizing:border-box;transition:border-color .14s ease,background .14s ease,box-shadow .14s ease}

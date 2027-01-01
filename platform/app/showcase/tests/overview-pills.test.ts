@@ -81,6 +81,16 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
       assert.ok(html.includes(`data-ov-device="${end}"`) && html.includes('<svg'), `端切换提供 ${end} 图标按钮`);
     }
 
+    // 没有活样例的布局形态，画布按自己的格网声明画出来：切完形状就变，不靠手工截图。
+    const rail = await render({ view: 'overview', facet: 'layout', shell: 'rail-panel-content' });
+    assert.ok(rail.includes('data-aw-ov-partition="rail-panel-content"'), '布局形态按自己的格网声明成画');
+    for (const region of ['rail', 'panel', 'content']) {
+      assert.ok(rail.includes(`data-aw-ov-region-box="${region}"`), `分区 ${region} 有自己的盒子`);
+    }
+    assert.ok(rail.includes('data-aw-ov-canvas-slot="primary-nav"'), '槽位落点画在它所属的分区里');
+    const mono = await render({ view: 'overview', facet: 'layout', shell: 'full-canvas' });
+    assert.equal((mono.match(/data-aw-ov-region-box=/g) ?? []).length, 1, '全画布只有一个主内容区');
+
     const themeHtml = await render({ view: 'overview', facet: 'theme', themeFamily: 'paper-theme' });
     for (const family of ['cockpit-theme', 'paper-theme', 'indigo-theme']) {
       assert.ok(themeHtml.includes(`data-ov-theme-family="${family}"`), `主题检查器列出真实主题族 ${family}`);

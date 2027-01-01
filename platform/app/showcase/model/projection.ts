@@ -11,12 +11,16 @@ export interface SlotProjection {
 }
 /** 页面需求（由模块注册派生）：哪些页面要求哪些槽位，供资产中心显示"谁在用它"。 */
 export interface PageRequirementView { id: string; title: string; requires: string[] }
+/** 形态的格网声明：列宽、行高、区域矩阵，直接来自布局变体。 */
+export interface PartitionGridView { columns: string[]; rows: string[]; areas: string[] }
 export interface ShellProjection {
   id: string; title: string; description: string; version: string;
   /** 形态还是实现：带 layouts/*.json 的目录产出形态条目，具体外壳目录产出实现条目。 */
   form: boolean;
   /** 这条形态由哪个外壳包实现。 */
   implementation: string;
+  /** 形态自己的格网声明；没有就是实现型外壳，画布走活样例。 */
+  grid?: PartitionGridView;
   regions: Array<{ id: string; label: string; role: string; description: string }>;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
@@ -111,9 +115,20 @@ function selectorBlock(css: string, selector: string): string {
   return '';
 }
 
+function gridOf(raw: unknown): PartitionGridView | undefined {
+  if (!isRecord(raw)) return undefined;
+  const columns = stringsOfLocal(raw.columns);
+  const rows = stringsOfLocal(raw.rows);
+  const areas = stringsOfLocal(raw.areas);
+  return columns.length > 0 && rows.length > 0 && areas.length > 0 ? { columns, rows, areas } : undefined;
+}
+function stringsOfLocal(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+}
+
 function projectShell(
   decl: JsonRecord, id: string, title: string, description: string, version: string,
-  implementation: string, form: boolean, nav: JsonRecord | undefined,
+  implementation: string, form: boolean, nav: JsonRecord | undefined, grid?: PartitionGridView,
 ): ShellProjection {
   const regions = Array.isArray(decl.regions) ? decl.regions.filter(isRecord).map((region) => ({
     id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
@@ -141,6 +156,7 @@ function projectShell(
     : slots.find((slot) => slot.slot === 'primary-nav')?.bindings[0]?.presentation;
   return {
     id, title, description, version, form, implementation, regions, slots: slotsWithResolved,
+    ...(grid === undefined ? {} : { grid }),
     navigation: {
       ...(presentation === undefined ? {} : { presentation }),
       ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
@@ -173,7 +189,7 @@ function loadShells(frontendDir: string): ShellProjection[] {
       claimed.add(id);
       forms.push(projectShell(
         decl, id, str(decl.title, id), str(decl.description), str(decl.version || '0.1.0'),
-        str(raw?.implementation, entry.name), true, undefined,
+        str(raw?.implementation, entry.name), true, undefined, gridOf(raw?.grid),
       ));
     }
   }
