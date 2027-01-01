@@ -1,0 +1,96 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "topnav",
+  "kind": "layout",
+  "category": "app-shell",
+  "title": "顶栏导航外壳",
+  "description": "三区：顶栏、内容、底栏。主导航在顶栏横向排开，宽够、高不够，所以每一项只放一个入口。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "tablet": {
+      "label": "平板",
+      "width": 1024,
+      "height": 768
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "overview",
+      "title": "总览",
+      "description": "顶栏主导航横排，右侧搜索与帮助；内容区通栏。",
+      "ends": [
+        "desktop",
+        "tablet"
+      ],
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "slots": [
+          "brand",
+          "search",
+          "primary-nav",
+          "tabs",
+          "main"
+        ]
+      }
+    },
+    {
+      "id": "navigation-menu",
+      "title": "主导航 · 菜单展开",
+      "description": "点顶栏一项，展开它自己的导航树；宽够高不够，所以一项只放一个入口。",
+      "ends": [
+        "desktop"
+      ],
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "slots": [
+          "brand",
+          "search",
+          "primary-nav",
+          "main",
+          "footer"
+        ]
+      }
+    },
+    {
+      "id": "mobile-drawer",
+      "title": "手机 · 抽屉导航",
+      "description": "窄屏下主导航收进抽屉，顶栏只留标题与入口按钮。",
+      "ends": [
+        "mobile"
+      ],
+      "defaultEnd": "mobile",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "slots": [
+          "brand",
+          "primary-nav",
+          "tabs",
+          "main"
+        ]
+      }
+    }
+  ]
+}
