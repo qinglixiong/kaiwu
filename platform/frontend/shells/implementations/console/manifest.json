@@ -10,7 +10,7 @@
     "createShellState(options): ShellState",
     "createConsoleShellBinding(ReactApi)（React 19 官方薄绑定：注入 createElement/Fragment，不 import React；ConsoleShell 等组件直接从模型生成 React 元素，DOM 契约与 legacy HTML 装配器等价，含独立消费者 SSR/hydration 测试）",
     "isDrawer / railWidth / gridTemplate / rightOverlayBox / isOverlaySlot",
-    "appearance/capabilities.json（kaiwu.shell-slots/1：物理区域 + 12 固定语义槽位绑定 + 壳能力声明）",
+    "appearance/capabilities.json（kaiwu.shell-slots/2：物理区域 + 16 固定语义槽位绑定 + 壳能力声明）",
     "REGIONS / OVERLAY_SLOTS / GEOMETRY / GEOMETRY_VARS / geometryValue",
     "openOverlay / pushOverlay / topOverlay / closeOverlay / clearOverlays / overlayWidthFor / OVERLAY_POLICIES",
     "openTab / activateTab / closeTab / closeOtherTabs / closeRightTabs / retainContextTabs / overflowTabs / setTabDirty / togglePin",

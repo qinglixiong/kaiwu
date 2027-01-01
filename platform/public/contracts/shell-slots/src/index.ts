@@ -1,8 +1,8 @@
 /**
- * 标准语义槽位契约（kaiwu.shell-slots/1）的纯字典、布局声明校验、区域绑定解析与切壳预检。
+ * 标准语义槽位契约（kaiwu.shell-slots/2）的纯字典、布局声明校验、区域绑定解析与切壳预检。
  * 语义槽位跨项目/布局固定；物理区域与呈现形态由布局声明，绑定进区域，不进入槽位名称。
  */
-export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/1' as const;
+export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/2' as const;
 
 export const SHELL_SLOT_GROUPS = ['global', 'navigation', 'content'] as const;
 export type ShellSlotGroup = (typeof SHELL_SLOT_GROUPS)[number];
@@ -29,13 +29,23 @@ export interface ShellSlotDefinition {
   order: number;
 }
 
+/**
+ * 16 个标准语义槽位：跨项目、跨布局固定。它回答的是「任何应用都必须回答的几件事」，
+ * 而不是「界面上有哪些块」——块在哪里、长什么样由布局声明。
+ * 分组口径：全局入口（我是谁、我在哪个范围、怎么找、怎么求助与设置、我的账号、浮层）
+ * / 导航（往哪儿走、下一层、全局动作、并行视图）/ 内容（这页是什么、正文、详情、状态）。
+ */
 export const SHELL_SLOT_IDS = [
   'project-switcher',
   'brand',
+  'search',
   'notifications',
+  'help',
+  'settings',
   'user-menu',
   'overlay',
   'primary-nav',
+  'secondary-nav',
   'topbar',
   'tabs',
   'page-header',
@@ -46,23 +56,51 @@ export const SHELL_SLOT_IDS = [
 export type ShellSlotId = (typeof SHELL_SLOT_IDS)[number];
 
 export const SHELL_SLOT_DEFINITIONS: readonly ShellSlotDefinition[] = Object.freeze([
-  { id: 'project-switcher', group: 'global', label: '项目切换', description: '项目切换入口与当前项目标识', baseline: true, order: 10 },
+  { id: 'project-switcher', group: 'global', label: '项目切换', description: '项目切换入口与当前项目标识（我在哪个范围）', baseline: true, order: 10 },
   { id: 'brand', group: 'global', label: '品牌标识', description: '产品名称、标识与入口', baseline: true, order: 20 },
-  { id: 'notifications', group: 'global', label: '通知', description: '消息与通知入口（可选增强）', baseline: false, order: 30 },
-  { id: 'user-menu', group: 'global', label: '用户菜单', description: '账号入口：头像/身份、「设置」与退出登录', baseline: true, order: 40 },
-  { id: 'overlay', group: 'global', label: '浮层', description: '弹窗、提示、抽屉与设置模态框等顶层浮层容器', baseline: true, order: 50 },
+  { id: 'search', group: 'global', label: '全局搜索', description: '跨模块搜索与命令面板入口（找东西，不先想它在哪个菜单）', baseline: false, order: 30 },
+  { id: 'notifications', group: 'global', label: '通知', description: '消息与通知入口（可选增强）', baseline: false, order: 40 },
+  { id: 'help', group: 'global', label: '帮助', description: '帮助中心、快捷键与反馈入口（可选增强）', baseline: false, order: 50 },
+  { id: 'settings', group: 'global', label: '设置入口', description: '偏好与配置入口；设置页本体走浮层或独立路由（可选增强）', baseline: false, order: 60 },
+  { id: 'user-menu', group: 'global', label: '用户菜单', description: '账号入口：头像/身份、设置与退出登录', baseline: true, order: 70 },
+  { id: 'overlay', group: 'global', label: '浮层', description: '弹窗、提示、抽屉与设置模态框等顶层浮层容器', baseline: true, order: 80 },
   { id: 'primary-nav', group: 'navigation', label: '主导航', description: '模块与页面导航树（固定语义，不限定视觉位置与形态）', baseline: true, order: 10 },
-  { id: 'topbar', group: 'navigation', label: '顶栏', description: '全局操作区（主题、折叠、工具入口）', baseline: true, order: 20 },
-  { id: 'tabs', group: 'navigation', label: '页签', description: '已打开页面标签条与关闭动作（可选增强）', baseline: false, order: 30 },
+  { id: 'secondary-nav', group: 'navigation', label: '二级导航', description: '当前模块内的次级导航（子菜单、分组树），不占主导航的位置', baseline: false, order: 20 },
+  { id: 'topbar', group: 'navigation', label: '顶栏动作', description: '全局操作区（主题、折叠、工具入口）', baseline: true, order: 30 },
+  { id: 'tabs', group: 'navigation', label: '页签', description: '已打开页面标签条与关闭动作（可选增强）', baseline: false, order: 40 },
   { id: 'page-header', group: 'content', label: '页头', description: '页面标题、面包屑与页面级动作区', baseline: true, order: 10 },
   { id: 'main', group: 'content', label: '主内容', description: '当前页面的主内容容器（必填槽位）', baseline: true, order: 20 },
   { id: 'detail-panel', group: 'content', label: '右侧详情', description: '右栏/抽屉式详情面板（可选增强）', baseline: false, order: 30 },
-  { id: 'footer', group: 'content', label: '底栏', description: '状态信息与版本等底栏内容（可选增强）', baseline: false, order: 40 },
+  { id: 'footer', group: 'content', label: '底部状态', description: '状态信息与版本等底栏内容（可选增强）', baseline: false, order: 40 },
 ]);
 
 const SLOT_BY_ID: Readonly<Record<ShellSlotId, ShellSlotDefinition>> = Object.freeze(
   Object.fromEntries(SHELL_SLOT_DEFINITIONS.map((definition) => [definition.id, definition])) as Record<ShellSlotId, ShellSlotDefinition>,
 );
+
+/**
+ * 槽位在同一区域内的默认先后次序：跨分组统一，数字小的靠前。
+ * 布局只在想故意调次序时才在绑定里写 order；不写就用这一份，平台的观感因此跨形态一致，
+ * 不必让每种形态把 16 个数字各抄一遍（抄出来的顺序还会互相矛盾）。
+ */
+export const SHELL_SLOT_PRECEDENCE: Readonly<Record<ShellSlotId, number>> = Object.freeze({
+  'project-switcher': 10,
+  brand: 20,
+  'primary-nav': 30,
+  'secondary-nav': 40,
+  topbar: 50,
+  search: 60,
+  notifications: 70,
+  help: 80,
+  settings: 90,
+  'user-menu': 100,
+  tabs: 110,
+  'page-header': 120,
+  main: 130,
+  'detail-panel': 140,
+  footer: 150,
+  overlay: 160,
+});
 
 export const BASELINE_SLOTS: readonly ShellSlotId[] = Object.freeze(SHELL_SLOT_DEFINITIONS.filter((item) => item.baseline).map((item) => item.id));
 
@@ -176,7 +214,7 @@ export interface ShellFeatureCapability {
 }
 
 export interface ShellLayoutDeclaration {
-  schema: 'kaiwu.shell-slots/1';
+  schema: 'kaiwu.shell-slots/2';
   layout: string;
   version: string;
   title: string;
@@ -353,7 +391,7 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
   }
 
   const slots = isRecord(value.slots) ? value.slots : undefined;
-  if (!slots) errors.push('slots 必须是对象并覆盖 12 个标准槽位');
+  if (!slots) errors.push(`slots 必须是对象并覆盖 ${SHELL_SLOT_IDS.length} 个标准槽位`);
   if (slots) {
     for (const key of Object.keys(slots)) {
       if (!isSlotId(key)) errors.push(`slots 含未知槽位：${key}`);
@@ -471,7 +509,8 @@ export function placementFor(layout: ShellLayoutDeclaration, slot: ShellSlotId, 
   if (resolved.resolvedSlot === null) return null;
   const binding = layout.slots[resolved.resolvedSlot]?.binding;
   if (!binding) return null;
-  return binding[breakpoint] ?? binding.default;
+  const placement = binding[breakpoint] ?? binding.default;
+  return { ...placement, order: placement.order ?? SHELL_SLOT_PRECEDENCE[resolved.resolvedSlot] };
 }
 
 export interface ShellRegionSlotEntry {
@@ -496,7 +535,7 @@ export function slotsInRegion(layout: ShellLayoutDeclaration, regionId: string, 
       resolvedSlot: resolved.resolvedSlot,
       region: placement.region,
       presentation: placement.presentation,
-      order: placement.order ?? definition.order,
+      order: placement.order ?? SHELL_SLOT_PRECEDENCE[definition.id],
       rank: index,
     });
   });

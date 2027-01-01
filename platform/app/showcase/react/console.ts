@@ -13,7 +13,7 @@ const { ConsoleShell } = createConsoleShellBinding(React);
 
 const SHELL_ICON_IDS: readonly string[] = [
   'package', 'layout-grid', 'ellipsis', 'trash-2', 'panel-left', 'panel-left-open', 'panel-left-close',
-  'menu', 'sun', 'moon', 'x', 'user', 'circle-help', 'chevron-down', 'plus', 'download', 'filter', 'save', 'refresh-cw',
+  'menu', 'sun', 'moon', 'search', 'settings', 'x', 'user', 'circle-help', 'chevron-down', 'plus', 'download', 'filter', 'save', 'refresh-cw',
 ];
 
 function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omit<ConsoleShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {

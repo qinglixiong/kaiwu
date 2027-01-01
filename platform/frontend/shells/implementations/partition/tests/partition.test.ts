@@ -84,7 +84,7 @@ describe('分区外壳承担的形态', () => {
     }
   });
 
-  it('12 个槽位全覆盖，且 5 个必需槽位都有落点', () => {
+  it('16 个槽位全覆盖，且 5 个必需槽位都有落点', () => {
     for (const layout of LAYOUTS) {
       const slots = bindingsFor(layout);
       for (const slot of SHELL_SLOT_IDS) {

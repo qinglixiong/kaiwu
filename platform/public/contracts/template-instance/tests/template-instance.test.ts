@@ -56,7 +56,7 @@ test('坐标必须落在平台封闭维度内，实例不得反向扩充维度',
 
 test('契约版本不兼容、授权分级与内容寻址不合法时明确拒绝', () => {
   const instance = validInstance();
-  const badContract = validateTemplateInstance({ ...instance, contracts: { ...instance.contracts, shellSlots: 'kaiwu.shell-slots/2' } }, dimensions);
+  const badContract = validateTemplateInstance({ ...instance, contracts: { ...instance.contracts, shellSlots: 'kaiwu.shell-slots/1' } }, dimensions);
   assert.equal(badContract.ok, false);
   assert.ok(badContract.errors.some((error) => error.includes('contracts.shellSlots')));
   const badHash = validateTemplateInstance({

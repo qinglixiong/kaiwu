@@ -38,6 +38,7 @@ export interface TopnavShellVueModel {
 const DEFAULT_LABELS: TopnavShellLabels = {
   workspace: '工作区', project: '项目', account: '本地用户', skipToContent: '跳到主内容', primaryNav: '主导航',
   overlay: '详情', close: '关闭', openNav: '打开导航', closeNav: '关闭导航', resizePanel: '调整面板宽度',
+  search: '搜索', help: '帮助', settings: '设置',
 };
 
 function badgeNode(item: TopnavNavItem): unknown {

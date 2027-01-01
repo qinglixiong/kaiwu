@@ -57,6 +57,9 @@ const DEFAULT_LABELS: TopnavShellLabels = {
   openNav: '打开主导航',
   closeNav: '关闭主导航',
   resizePanel: '调整面板宽度',
+  search: '搜索',
+  help: '帮助',
+  settings: '设置',
 };
 
 export function createTopnavShellBinding(React: TopnavReactApi): {
@@ -371,6 +374,20 @@ export function createTopnavShellBinding(React: TopnavReactApi): {
             desktopNav(sections, model.icon, model.navContext, menu)),
           h('div', { className: 'tn-header-actions' },
             h('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作', 'data-kw-slot': 'topbar' }, TopActions({ items: model.topActions ?? [], icon: model.icon })),
+            // 顶栏里没有侧区可放的地方：搜索、帮助、设置三个入口按统一次序挤在动作组与账号之间。
+            h('div', { className: 'tn-tools' },
+              h('button', {
+                type: 'button', className: 'kw-btn is-ghost is-md is-icon-only tn-tool', 'data-kw-slot': 'search',
+                'aria-label': labels.search, title: `${labels.search}（⌘K）`,
+              }, model.icon('search', { size: 'sm' })),
+              h('button', {
+                type: 'button', className: 'kw-btn is-ghost is-md is-icon-only tn-tool', 'data-kw-slot': 'help',
+                'aria-label': labels.help, title: labels.help,
+              }, model.icon('circle-help', { size: 'sm' })),
+              h('button', {
+                type: 'button', className: 'kw-btn is-ghost is-md is-icon-only tn-tool', 'data-kw-slot': 'settings',
+                'aria-label': labels.settings, title: labels.settings,
+              }, model.icon('settings', { size: 'sm' }))),
             accountArea(model, model.icon, labels, menu))),
         h('main', { className: 'tn-content kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
           model.contentTracks === undefined

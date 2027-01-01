@@ -28,7 +28,7 @@
 **跨资产约定**
 
 - 所有组件包只通过仓内唯一的公开入口 `index.ts` 暴露能力与类型，跨包不直接引用 `src/`；组件皮肤 `appearance/look.css` 统一登记在平台应用样式栈（`platform/app/assets.ts`），预览与业务页面同栈加载，不内联副本。
-- 应用外壳的 12 个固定语义槽位属于 [`shell-slots`](../public/contracts/shell-slots/)（`kaiwu.shell-slots/1`）；导航树、局部导航、激活路径与切换预检属于 [`navigation`](../public/contracts/navigation/)（`kaiwu.navigation/1`）。外壳声明它提供哪些区域、每个槽位落在哪个区域、三档断点怎么变、以及承载要求的答复；页面布局只声明内容区的区域切分、插入点与对外壳的承载要求；业务模块只声明槽位与导航需求，页面不自绘导航。
+- 应用外壳的 16 个固定语义槽位属于 [`shell-slots`](../public/contracts/shell-slots/)（`kaiwu.shell-slots/2`）；导航树、局部导航、激活路径与切换预检属于 [`navigation`](../public/contracts/navigation/)（`kaiwu.navigation/1`）。外壳声明它提供哪些区域、每个槽位落在哪个区域、三档断点怎么变、以及承载要求的答复；页面布局只声明内容区的区域切分、插入点与对外壳的承载要求；业务模块只声明槽位与导航需求，页面不自绘导航。
 - 品类与样板间以[品类目录](../governance/standards/品类目录.json)（`kaiwu.category-catalog/1`）和[设计系统与组件标准](../governance/standards/设计系统与组件标准.md) §8 为唯一 owner：一份共享契约 + 若干变体资产 + 一间可点可看的样板间；当前样板间入口在资产中心 `?view=category&category=dropdown`。
 - 资产体验中心由统一应用 `#/assets.catalog` 的声明投影工作台承担，默认落地页为真实运行外壳上的资产总览；预览入口、层级与交互规则见[资产预览与体验中心 ADR](../governance/decisions/adr/ADR-20261229-资产预览与体验中心.md)与设计系统标准 §7.4，不在本页重复实现细节。
 - 成熟度只写在各资产自己的 `manifest.json`（`maturity.level` / `maturity.knownGaps`），由资产中心直接投影；不另建汇总清单、报告或台账。

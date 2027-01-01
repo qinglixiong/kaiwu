@@ -28,7 +28,10 @@ function slotCapabilities() {
   return {
     'project-switcher': { state: 'provided', binding: { default: { region: 'side', presentation: 'side-switcher', order: 10 } } },
     brand: { state: 'degraded', degradation: { target: 'project-switcher', mode: 'replace' } },
+    search: { state: 'provided', binding: { default: { region: 'header', presentation: 'search-field', order: 30 } } },
     notifications: { state: 'unsupported' },
+    help: { state: 'degraded', degradation: { target: 'user-menu', mode: 'inline' } },
+    settings: { state: 'degraded', degradation: { target: 'user-menu', mode: 'inline' } },
     'user-menu': { state: 'provided', binding: { default: { region: 'side', presentation: 'account-footer', order: 100 } } },
     overlay: { state: 'provided', binding: { default: { region: 'overlay', presentation: 'layer-stack', order: 10 } } },
     'primary-nav': {
@@ -38,6 +41,7 @@ function slotCapabilities() {
         mobile: { region: 'drawer', presentation: 'drawer-list', order: 10 },
       },
     },
+    'secondary-nav': { state: 'provided', binding: { default: { region: 'side', presentation: 'side-subnav', order: 30 } } },
     topbar: { state: 'provided', binding: { default: { region: 'header', presentation: 'action-band', order: 10 } } },
     tabs: { state: 'provided', binding: { default: { region: 'tabstrip', presentation: 'tab-strip', order: 10 } } },
     'page-header': { state: 'provided', binding: { default: { region: 'content', presentation: 'page-head', order: 10 } } },
@@ -105,6 +109,7 @@ function topnavLayout(): ShellLayoutDeclaration {
       'primary-nav': { state: 'provided', binding: { default: { region: 'header', presentation: 'menubar', order: 20 } } },
       topbar: { state: 'provided', binding: { default: { region: 'header', presentation: 'action-band', order: 30 } } },
       tabs: { state: 'unsupported' },
+      'secondary-nav': { state: 'degraded', degradation: { target: 'primary-nav', mode: 'inline' } },
       'page-header': { state: 'provided', binding: { default: { region: 'content', presentation: 'page-head', order: 10 } } },
       main: { state: 'provided', binding: { default: { region: 'content', presentation: 'page-body', order: 20 } } },
       'detail-panel': { state: 'unsupported' },
@@ -115,8 +120,8 @@ function topnavLayout(): ShellLayoutDeclaration {
 }
 
 describe('shell-slots 标准词典', () => {
-  it('固定 12 个语义槽位，3 个分组与平台底线槽位不随布局改变', () => {
-    assert.equal(SHELL_SLOT_IDS.length, 12);
+  it('固定 16 个语义槽位，3 个分组与平台底线槽位不随布局改变', () => {
+    assert.equal(SHELL_SLOT_IDS.length, 16);
     assert.deepEqual([...SHELL_SLOT_GROUPS], ['global', 'navigation', 'content']);
     assert.deepEqual(SHELL_SLOT_DEFINITIONS.map((item) => item.id), [...SHELL_SLOT_IDS]);
     assert.deepEqual([...BASELINE_SLOTS], ['project-switcher', 'brand', 'user-menu', 'overlay', 'primary-nav', 'topbar', 'page-header', 'main']);
@@ -266,9 +271,9 @@ describe('槽位解析与区域绑定', () => {
     const layout = validLayout();
     assert.deepEqual(slotsInRegion(layout, 'content').map((entry) => entry.slot), ['page-header', 'main']);
     assert.deepEqual(slotsInRegion(layout, 'overlay').map((entry) => entry.slot), ['overlay', 'detail-panel']);
-    assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'user-menu']);
+    assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'secondary-nav', 'user-menu']);
     assert.deepEqual(slotsInRegion(layout, 'drawer', 'mobile').map((entry) => entry.slot), ['primary-nav']);
-    assert.deepEqual(slotsInRegion(topnavLayout(), 'header').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'topbar', 'user-menu']);
+    assert.deepEqual(slotsInRegion(topnavLayout(), 'header').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'search', 'topbar', 'user-menu']);
   });
 });
 

@@ -71,6 +71,9 @@ const DEFAULT_LABELS: ConsoleShellLabels = {
   overlay: '详情',
   moreActions: '更多页面动作',
   resizePanel: '调整面板宽度',
+  search: '搜索',
+  help: '帮助',
+  settings: '设置',
 };
 
 function navStateClass(item: ConsoleNavButton, active: boolean): string {
@@ -160,7 +163,11 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
           title: item.label,
           onClick: (event: Event) => { event.preventDefault(); onToggleGroup(item.id); },
         }, navLabel(groupBase, icon), icon('chevron-down', { size: 'xs', className: `kw-nav-chevron${expanded ? '' : ' is-closed'}` })),
-        h('div', { className: `kw-nav-children${expanded ? ' is-open' : ''}` },
+        h('div', {
+          className: `kw-nav-children${expanded ? ' is-open' : ''}`,
+          // 二级导航就是主导航里展开的那一段子项：槽位锚点打在这里，不另起一块重复的子项列表。
+          'data-kw-slot': 'secondary-nav',
+        },
           h('div', { className: 'kw-nav-children-inner' },
             children.map((child, index) => h(React.Fragment ?? 'div', { key: child.id ?? index }, NavButton({ item: child, icon, depth: depth + 1, expandedGroups, onToggleGroup }))))));
     }
@@ -660,6 +667,26 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
     const toolbar = Toolbar({ items: model.toolbar ?? [], icon: model.icon });
     const viewToggle = ViewToggle({ items: model.viewToggle ?? [] });
     const saveChip = model.saveLabel ? h('span', { className: 'kw-save-chip' }, model.saveLabel) : null;
+    // 顶栏右侧工具簇：全局搜索先于通知与账号，帮助与设置贴着账号左边，是各家控制台的一致次序。
+    const topTools = h('div', { className: 'kw-topbar-tools' },
+      h('button', {
+        type: 'button', className: 'kw-topsearch', id: 'global-search', 'data-kw-slot': 'search',
+        'aria-label': labels.search, title: labels.search,
+        onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:search-open'); },
+      },
+        model.icon('search', { size: 'sm' }),
+        h('span', { className: 'kw-topsearch-label' }, labels.search),
+        h('kbd', { className: 'kw-topsearch-key' }, '⌘K')),
+      h('button', {
+        type: 'button', className: 'kw-btn is-md is-ghost is-icon-only', id: 'help-entry', 'data-kw-slot': 'help',
+        'aria-label': labels.help, title: labels.help,
+        onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:help-open'); },
+      }, model.icon('circle-help', { size: 'sm' })),
+      h('button', {
+        type: 'button', className: 'kw-btn is-md is-ghost is-icon-only', id: 'settings-entry', 'data-kw-slot': 'settings',
+        'aria-label': labels.settings, title: labels.settings,
+        onClick: (event: Event) => { event.preventDefault(); emitShellEvent('kw:settings-open'); },
+      }, model.icon('settings', { size: 'sm' })));
     const overlayPanelStyle = overlayWidth > 0 ? { width: `${overlayWidth}px` } : undefined;
 
     return [
@@ -697,7 +724,7 @@ export function createConsoleShellBinding(React: ConsoleReactApi): {
                     onBlur: () => schedulePreviewClose(),
                   }, railToggleIcon)),
                 h('div', { className: 'kw-top-center', id: 'top-actions', 'data-kw-slot': 'topbar' }, topActions),
-                h('div', { className: 'kw-topbar-actions' }, saveChip))),
+                h('div', { className: 'kw-topbar-actions' }, topTools, saveChip))),
             h('div', { className: 'kw-tabs kw-panel', 'data-region': 'tabstrip' },
               h('div', { className: 'kw-tabbar kw-row' },
                 h('nav', { className: 'kw-tabstrip', id: 'tabs', 'aria-label': labels.tabs, 'data-kw-slot': 'tabs' }, tabs),

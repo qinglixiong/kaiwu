@@ -35,8 +35,9 @@ const validateDeclaredPageLayouts = () => {
 
 const SHELLS = ['console', 'topnav'] as const;
 
+// 外壳在 0.9 起分两层：形态声明在 shells/forms，实现在 shells/implementations/<id>。
 function readShellFile(shell: string, file: string): unknown {
-  return JSON.parse(readFileSync(new URL(`../../../../frontend/shells/${shell}/appearance/${file}`, import.meta.url), 'utf8')) as unknown;
+  return JSON.parse(readFileSync(new URL(`../../../../frontend/shells/implementations/${shell}/appearance/${file}`, import.meta.url), 'utf8')) as unknown;
 }
 
 test('内置页面分区声明全部合规，且键与枚举一一对应', () => {

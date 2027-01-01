@@ -118,5 +118,8 @@ export interface TopnavShellLabels {
   openNav: string;
   closeNav: string;
   resizePanel: string;
+  search: string;
+  help: string;
+  settings: string;
 }
 

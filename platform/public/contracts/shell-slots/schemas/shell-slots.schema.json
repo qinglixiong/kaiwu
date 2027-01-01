@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kaiwu.dev/schemas/shell-slots.schema.json",
-  "title": "kaiwu.shell-slots/1",
+  "title": "kaiwu.shell-slots/2",
   "description": "布局资产的标准语义槽位声明：固定 12 个跨项目语义槽位 + 固定壳能力目录；布局声明物理区域、槽位 → 区域的断点绑定与呈现形态；页面和业务模块只声明需要哪些语义槽位。",
   "type": "object",
   "required": [
@@ -16,7 +16,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "kaiwu.shell-slots/1"
+      "const": "kaiwu.shell-slots/2"
     },
     "layout": {
       "type": "string",

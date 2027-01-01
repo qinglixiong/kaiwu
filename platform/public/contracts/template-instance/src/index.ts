@@ -15,7 +15,7 @@ export const TEMPLATE_ENDS = ['desktop', 'tablet', 'mobile'] as const;
 /** 页面分区维度不在此处定义：唯一事实源是页面布局契约，这里只做客串引用。 */
 export const TEMPLATE_PAGE_LAYOUTS = PAGE_LAYOUT_IDS;
 export const SUPPORTED_TEMPLATE_CONTRACTS = Object.freeze({
-  shellSlots: 'kaiwu.shell-slots/1',
+  shellSlots: 'kaiwu.shell-slots/2',
   assetPreview: 'kaiwu.asset-preview/1',
 });
 

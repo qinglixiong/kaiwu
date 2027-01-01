@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/1",
+    "schema": "kaiwu.shell-slots/2",
     "layout": "header-sidebar-content-footer",
     "version": "0.1.0",
     "title": "顶栏 + 侧栏 + 内容 + 底栏",
@@ -33,36 +33,13 @@
       }
     ],
     "slots": {
-      "main": {
+      "project-switcher": {
         "state": "provided",
         "binding": {
           "default": {
-            "region": "content",
-            "presentation": "main-content",
-            "order": 30,
-            "anchor": "main"
-          }
-        }
-      },
-      "page-header": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "presentation": "page-header",
-            "order": 10,
-            "anchor": "page-header"
-          }
-        }
-      },
-      "overlay": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "presentation": "floating-layer",
-            "order": 90,
-            "anchor": "overlay"
+            "region": "side",
+            "presentation": "project-switcher",
+            "anchor": "project-switcher"
           }
         }
       },
@@ -73,14 +50,13 @@
           "mode": "replace"
         }
       },
-      "user-menu": {
+      "search": {
         "state": "provided",
         "binding": {
           "default": {
             "region": "header",
-            "presentation": "account-menu",
-            "order": 60,
-            "anchor": "user-menu"
+            "presentation": "search-field",
+            "anchor": "search"
           }
         }
       },
@@ -90,19 +66,47 @@
           "default": {
             "region": "header",
             "presentation": "notifications-bell",
-            "order": 50,
             "anchor": "notifications"
           }
         }
       },
-      "topbar": {
+      "help": {
         "state": "provided",
         "binding": {
           "default": {
             "region": "header",
-            "presentation": "top-actions",
-            "order": 40,
-            "anchor": "topbar"
+            "presentation": "help-menu",
+            "anchor": "help"
+          }
+        }
+      },
+      "settings": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "settings-entry",
+            "anchor": "settings"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "account-menu",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "floating-layer",
+            "anchor": "overlay"
           }
         }
       },
@@ -112,19 +116,27 @@
           "default": {
             "region": "side",
             "presentation": "side-nav-tree",
-            "order": 20,
             "anchor": "primary-nav"
           }
         }
       },
-      "project-switcher": {
+      "secondary-nav": {
         "state": "provided",
         "binding": {
           "default": {
             "region": "side",
-            "presentation": "project-switcher",
-            "order": 5,
-            "anchor": "project-switcher"
+            "presentation": "side-subnav",
+            "anchor": "secondary-nav"
+          }
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "top-actions",
+            "anchor": "topbar"
           }
         }
       },
@@ -135,19 +147,38 @@
           "mode": "replace"
         }
       },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "anchor": "main"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      },
       "footer": {
         "state": "provided",
         "binding": {
           "default": {
             "region": "footer",
             "presentation": "status-bar",
-            "order": 100,
             "anchor": "footer"
           }
         }
-      },
-      "detail-panel": {
-        "state": "unsupported"
       }
     },
     "features": {

@@ -385,3 +385,10 @@
 .tn-drawer-back { align-self: flex-start; }
 .tn-drawer-context-title { display: flex; align-items: center; gap: var(--kw-c-nav-gap); font-weight: var(--kw-s-weight-heading); color: var(--kw-s-color-label-primary); min-width: 0; }
 .tn-drawer-context-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 顶栏右侧工具簇：搜索/帮助/设置三个图标入口，排在动作组与账号之间。 */
+.tn-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sh-gap, var(--kw-s-space-inline));
+}

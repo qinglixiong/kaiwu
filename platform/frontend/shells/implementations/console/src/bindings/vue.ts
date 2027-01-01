@@ -49,6 +49,7 @@ const DEFAULT_LABELS: ConsoleShellLabels = {
   tabs: '已打开的页面', globalStatus: '全局状态', close: '关闭', closeAllTabs: '关闭全部标签', hideRail: '隐藏侧栏',
   toggleRail: '收起侧栏', expandRail: '展开侧栏', openRail: '打开导航', closeRail: '关闭导航', overlay: '详情',
   moreActions: '更多页面动作', resizePanel: '调整面板宽度',
+  search: '搜索', help: '帮助', settings: '设置',
 };
 
 const emitShellEvent = (name: string, detail?: Record<string, unknown>): void => {

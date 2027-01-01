@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/1",
+    "schema": "kaiwu.shell-slots/2",
     "layout": "rail-content",
     "version": "0.1.0",
     "title": "图标条 + 内容",
@@ -22,36 +22,13 @@
       }
     ],
     "slots": {
-      "main": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "presentation": "main-content",
-            "order": 30,
-            "anchor": "main"
-          }
-        }
-      },
-      "page-header": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "presentation": "page-header",
-            "order": 10,
-            "anchor": "page-header"
-          }
-        }
-      },
-      "overlay": {
+      "project-switcher": {
         "state": "provided",
         "binding": {
           "default": {
             "region": "rail",
-            "presentation": "floating-layer",
-            "order": 90,
-            "anchor": "overlay"
+            "presentation": "project-switcher",
+            "anchor": "project-switcher"
           }
         }
       },
@@ -62,15 +39,11 @@
           "mode": "replace"
         }
       },
-      "user-menu": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "rail",
-            "presentation": "account-menu",
-            "order": 60,
-            "anchor": "user-menu"
-          }
+      "search": {
+        "state": "degraded",
+        "degradation": {
+          "target": "primary-nav",
+          "mode": "inline"
         }
       },
       "notifications": {
@@ -80,11 +53,38 @@
           "mode": "replace"
         }
       },
-      "topbar": {
+      "help": {
         "state": "degraded",
         "degradation": {
-          "target": "page-header",
+          "target": "user-menu",
           "mode": "inline"
+        }
+      },
+      "settings": {
+        "state": "degraded",
+        "degradation": {
+          "target": "user-menu",
+          "mode": "inline"
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "account-menu",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "floating-layer",
+            "anchor": "overlay"
+          }
         }
       },
       "primary-nav": {
@@ -93,20 +93,25 @@
           "default": {
             "region": "rail",
             "presentation": "bottom-nav-icons",
-            "order": 20,
             "anchor": "primary-nav"
           }
         }
       },
-      "project-switcher": {
+      "secondary-nav": {
         "state": "provided",
         "binding": {
           "default": {
             "region": "rail",
-            "presentation": "project-switcher",
-            "order": 5,
-            "anchor": "project-switcher"
+            "presentation": "side-subnav",
+            "anchor": "secondary-nav"
           }
+        }
+      },
+      "topbar": {
+        "state": "degraded",
+        "degradation": {
+          "target": "page-header",
+          "mode": "inline"
         }
       },
       "tabs": {
@@ -116,10 +121,30 @@
           "mode": "replace"
         }
       },
-      "footer": {
-        "state": "unsupported"
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "anchor": "main"
+          }
+        }
       },
       "detail-panel": {
+        "state": "unsupported"
+      },
+      "footer": {
         "state": "unsupported"
       }
     },

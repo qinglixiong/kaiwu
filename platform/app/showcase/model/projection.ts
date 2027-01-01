@@ -60,7 +60,7 @@ export interface ThemeProjection {
 }
 export interface ContractProjection {
   id: string; version: string; kind: string; publicSurface: string[];
-  /** 契约标识（形如 kaiwu.shell-slots/1），从公开面里读到的协议名。 */
+  /** 契约标识（形如 kaiwu.shell-slots/2），从公开面里读到的协议名。 */
   schemaId?: string;
   dependencies: string[];
   /** 其它资产在 manifest 里声明的依赖里出现本契约的清单。 */
