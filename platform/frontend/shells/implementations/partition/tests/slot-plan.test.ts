@@ -175,7 +175,8 @@ describe('容器分工：每个区装什么，行业口径说了算', () => {
         }
       }
     });
-    // 每套档里今天只有 region-5/6 的 topbar 在 240 高停靠区里不可承载；多一个少一个都要重新判断，不许无声扩散。
-    assert.equal(unhostable.length, 2, `不可承载槽位数量变了：${unhostable.join('；')}`);
+    // 今天放不了的正好这三处：240 高的停靠区放不下动作带，30 高的菜单条放不下 32 高的搜索入口。
+    // 清单钉死：多一处、少一处都要重新判断，不许无声扩散。
+    assert.deepEqual([...new Set(unhostable)].sort(), ['region-5/vs-code topbar', 'region-6/vs-code search', 'region-6/vs-code topbar']);
   });
 });

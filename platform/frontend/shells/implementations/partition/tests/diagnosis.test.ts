@@ -430,7 +430,7 @@ describe('诊断证据可复现：未知不算已知，缺失不算通过', () =
     assert.ok(forced);
     assert.equal(forced.evidence.degradationTarget, 'no-such-slot');
     assert.equal(forced.evidence.degradationRealized, false, '本档声明的降级目标不存在就谈不上兑现');
-    assert.notEqual(forced.verdict, 'declared-degradation');
+    assert.equal(forced.verdict, undefined, '只有应用写了放弃授权才有 verdict；声明了降级链不等于这条链接上了');
   });
 });
 

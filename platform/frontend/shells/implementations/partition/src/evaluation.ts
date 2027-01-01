@@ -58,14 +58,14 @@ export function placementAt(
 }
 
 /**
- * 求值真正选了什么：用哪个形态、差在哪几个字段、还是根本没有可挂载的形态。
+ * 求值真正选了什么：装得下就给出形态，装不下就明说装不下。
  *
- * 三个分支互相排斥，且没有第四种「暂定」——空间证据够不够是 `spaceCertainty` 的事，
- * 混进这里就会出现「同一个对象同时维护 outcome 和一个可能漂移的布尔」。
+ * 只有两态，因为「用真实声明的形态但尺寸不够」不是第三种结论——那就是装不下。
+ * 没有授权来源的强制挂载一律不存在：把装不下的形态挂上去只会裁掉内容或交互目标。
+ * 空间证据够不够不在这里，那是 `spaceCertainty` 的事。
  */
 export type SlotOutcome =
   | { readonly kind: 'chosen'; readonly presentation: string }
-  | { readonly kind: 'forced'; readonly presentation: string; readonly violations: readonly ShellSizeViolation[] }
   | { readonly kind: 'infeasible'; readonly nearest: readonly string[]; readonly violations: readonly ShellSizeViolation[] };
 
 /**
@@ -113,7 +113,7 @@ export function presentedOf(evaluation: SlotEvaluation): {
   readonly surface?: ShellSurface;
 } | undefined {
   const outcome = evaluation.outcome;
-  if (outcome.kind === 'infeasible') return undefined;
+  if (outcome.kind !== 'chosen') return undefined;
   const definition = presentationById(outcome.presentation);
   if (definition === undefined) return undefined;
   return Object.freeze({
@@ -159,11 +159,6 @@ export function budgetSharingOf(evaluations: readonly SlotEvaluationDraft[]): re
 
 function feasibilityOf(outcome: SlotOutcome, certainty: SpaceCertainty): SlotFeasibility {
   if (outcome.kind === 'infeasible') return 'failed';
-  if (outcome.kind === 'forced') {
-    // 整容器预算已是这个槽位能用空间的上界：共享只会更紧，所以失败结论成立。
-    // 但 violations 里的 available 是上界、不是实际占用——它不能当作该槽位独占空间的证据。
-    return certainty === 'unmeasured' ? 'unknown' : 'failed';
-  }
   if (certainty === 'certain') return 'proven';
   return certainty === 'shared-unknown' ? 'provisional' : 'unknown';
 }
@@ -329,11 +324,10 @@ export function evaluateSlots(
     });
     const choice = resolveChoice(slot, region.axis, context);
     const selected = choice.resolution.presentation;
-    const outcome: SlotOutcome = choice.infeasible
+    // 契约只要给出违约，这里就没有可挂载结论：不降级成「先用最接近的形态挂着」。
+    const outcome: SlotOutcome = choice.infeasible || choice.violations.length > 0
       ? { kind: 'infeasible', nearest: [selected], violations: choice.violations }
-      : choice.violations.length > 0
-        ? { kind: 'forced', presentation: selected, violations: choice.violations }
-        : { kind: 'chosen', presentation: selected };
+      : { kind: 'chosen', presentation: selected };
     out.push({
       slot,
       region: region.id,

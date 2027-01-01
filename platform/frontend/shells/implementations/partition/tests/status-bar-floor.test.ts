@@ -46,8 +46,8 @@ describe('状态栏下限：22 成立，21 不成立', () => {
     }
   });
 
-  it('全量资产：没有任何底部状态栏还被判成「被迫收承载位」', () => {
-    const forced: string[] = [];
+  it('全量资产：没有任何底部状态栏被判成装不下', () => {
+    const unhostable: string[] = [];
     for (const family of readdirSync(FORMS_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(path.join(FORMS_DIR, entry.name, 'form.json')))) {
       const dir = path.join(FORMS_DIR, family.name);
       const algorithms = readdirSync(path.join(dir, 'layouts')).filter((name) => name.endsWith('.json')).map((name) => JSON.parse(readFileSync(path.join(dir, 'layouts', name), 'utf8')) as { id: string });
@@ -55,11 +55,11 @@ describe('状态栏下限：22 成立，21 不成立', () => {
       for (const algorithm of algorithms) {
         for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
           for (const evaluation of evaluateSlots(layout, breakpoint, algorithm.id)) {
-            if (evaluation.slot === 'footer' && evaluation.outcome.kind !== 'chosen') forced.push(`${family.name}/${algorithm.id}/${breakpoint}`);
+            if (evaluation.slot === 'footer' && evaluation.outcome.kind !== 'chosen') unhostable.push(`${family.name}/${algorithm.id}/${breakpoint}`);
           }
         }
       }
     }
-    assert.deepEqual(forced, [], `还有底部状态栏装不下：${forced.slice(0, 5).join('；')}`);
+    assert.deepEqual(unhostable, [], `还有底部状态栏装不下：${unhostable.slice(0, 5).join('；')}`);
   });
 });

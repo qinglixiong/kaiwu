@@ -298,7 +298,7 @@ function trailHtml(layout: PartitionLayout, algorithmId: string, breakpoint: She
   const rows = evaluateSlots(layout, breakpoint, algorithmId).map((slot) => {
     const notes: string[] = [];
     if (slot.floating) notes.push('浮层承载');
-    if (slot.outcome.kind === 'forced') notes.push('空间不足，仍用真实声明的形态');
+    if (slot.outcome.kind === 'infeasible') notes.push('空间不足，这里放不了这个槽位');
     if (slot.outcome.kind === 'infeasible') notes.push('这个容器没有属于它的形态，不可承载');
     if (slot.spaceCertainty === 'shared-unknown') notes.push('与同段槽位共享预算，静态不证明');
     if (slot.feasibility === 'provisional') notes.push('空间结论仅为暂定');

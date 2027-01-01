@@ -34,7 +34,8 @@ test('两个就地占位挤同一段：各自 300 与 200 都要 400 宽的容�
     draft('primary-nav', 'nav-tree'),
     draft('project-switcher', 'action-bar', { order: 2 }),
   ]);
-  const [nav, switcher] = after;
+  const nav = after.find((item) => item.slot === 'primary-nav')!;
+  const switcher = after.find((item) => item.slot === 'project-switcher')!;
   // 第一遍的结论保留：两个都落定了真实形态，一个都没被改成不可承载。
   assert.deepEqual(nav.outcome, { kind: 'chosen', presentation: 'nav-tree' });
   assert.deepEqual(switcher.outcome, { kind: 'chosen', presentation: 'action-bar' });
@@ -58,7 +59,8 @@ test('同段一个就地一个入口：入口不占格子，组不成立，就�
     draft('primary-nav', 'nav-tree'),
     draft('account-menu', 'account-avatar', { order: 2 }),
   ]).length, 0);
-  const [nav, account] = after;
+  const nav = after.find((item) => item.slot === 'primary-nav')!;
+  const account = after.find((item) => item.slot === 'account-menu')!;
   assert.equal(nav.spaceCertainty, 'certain');
   assert.equal(nav.feasibility, 'proven');
   // 入口形态不占格子，本来就没有可比的预算。
@@ -108,21 +110,23 @@ test('同区不同段不共享：leading 与 trailing 各自算', () => {
   ]).length, 0);
 });
 
-test('被迫就地占位仍在共享组里：结论 failed 不变，但 violations 只当上界证据', () => {
-  const forced: SlotOutcome = {
-    kind: 'forced',
-    presentation: 'nav-rail',
+test('装不下的槽位没有可挂载形态：不占共享组，也不假装自己挂上去了', () => {
+  const infeasible: SlotOutcome = {
+    kind: 'infeasible',
+    nearest: ['nav-tree'],
     violations: [{ field: 'minWidth', required: 168, available: 48, scope: 'inline-content' }],
   };
   const drafts = [
-    draft('primary-nav', 'nav-rail', { outcome: forced }),
+    draft('primary-nav', 'nav-tree', { outcome: infeasible }),
     draft('project-switcher', 'action-bar', { order: 2 }),
   ];
   const after = finalizeEvaluations(drafts);
   const rail = after.find((item) => item.slot === 'primary-nav');
-  assert.equal(rail?.outcome.kind, 'forced');
-  assert.equal(rail?.spaceCertainty, 'shared-unknown');
+  assert.equal(rail?.outcome.kind, 'infeasible');
   assert.equal(rail?.feasibility, 'failed');
+  // 只剩一个真占位，共享组不成立：不可承载的槽位不能因为「同区还有别的 inline」就变成共享未知。
+  assert.equal(rail?.spaceCertainty, 'certain');
+  assert.equal(after.find((item) => item.slot === 'project-switcher')?.feasibility, 'proven');
 });
 
 test('浮层不参与共享：空间证据记 unmeasured，结论不升格', () => {

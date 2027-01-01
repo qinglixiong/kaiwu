@@ -590,8 +590,8 @@ export interface ShellPresentationChoice {
   /** 选中形态被违反的尺寸硬约束，逐项列出；空数组表示真的装得下。 */
   readonly violations: readonly ShellSizeViolation[];
   /**
-   * 没有任何形态属于这个容器：`resolution` 只是「最接近的声明」，**不是可挂载结论**。
-   * 只发生在选中的形态仅因高度超上限被排除时——容器高过一条带，横带形态就不是它的形状，改尺寸也不成立。
+   * 没有任何形态装得进这个容器：`resolution` 只是「最接近的声明」，**不是可挂载结论**。
+   * 只要选中形态违反了任意一条尺寸硬约束（宽、高下限，或带的高度上限）就是真，渲染层不得挂载它。
    */
   readonly infeasible: boolean;
   /** 走应用授权降级时，明确放弃了哪几项能力、依据哪一条授权。 */
@@ -701,8 +701,9 @@ export function presentationChoiceFor(
   // 绝不在这里改写挂载方式或承载位——那会给求值制造一个没有声明过、渲染层也未必支持的能力。
   const smallest = [...admissible].sort((left, right) => (left.def.minWidth + left.def.minHeight) - (right.def.minWidth + right.def.minHeight))[0] as { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] };
   const violations = sizeViolationsOf(smallest.def, budget);
-  // 只因高度超上限：容器不是一条带，这个形态不属于它。改尺寸也救不回来，如实说「这里放不了这个槽位」。
-  const infeasible = violations.length > 0 && violations.every((violation) => violation.field === 'maxHeight');
+  // 任何一条尺寸硬约束被违反，这个形态就不成立：宽高不够会裁掉内容或交互目标，超上限则说明它根本不是这个空间的形状。
+  // 两者都不能靠挂上去「先显示再说」——那就是用一个更接近的声明冒充可承载结论。
+  const infeasible = violations.length > 0;
   return {
     resolution: resolutionOf(smallest.def),
     rejected,

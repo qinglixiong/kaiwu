@@ -64,7 +64,7 @@ export type ShellDiagnosisSeverity = 'error' | 'warn' | 'info';
  * 只在「另有授权/声明兜底」时保留的归因；空间不足的成因已由 code 区分
  * （`entry-shortfall` / `unhostable` / `space-short-unclassified`），不再重复写一遍。
  */
-export type ShellForcedVerdict = 'authorized-degradation' | 'declared-degradation';
+export type ShellForcedVerdict = 'authorized-degradation';
 
 /**
  * 谁该修：加载层 / 资产声明 / 求值几何 / 运行时接线 / 应用声明。
@@ -234,11 +234,10 @@ export function probeRun(
         slot,
         region: region.id,
         placementSource,
-        outcome: choice.infeasible
+        // 与正式求值同一条判定：契约给出违约就没有可挂载结论。
+        outcome: choice.infeasible || choice.violations.length > 0
           ? { kind: 'infeasible', nearest: [selected], violations: choice.violations }
-          : choice.violations.length > 0
-            ? { kind: 'forced', presentation: selected, violations: choice.violations }
-            : { kind: 'chosen', presentation: selected },
+          : { kind: 'chosen', presentation: selected },
         section,
         order,
         floating: false,
@@ -543,9 +542,9 @@ export function diagnoseRun(
         : alternativesFor(layout, algorithm, breakpoint, evaluation.slot, placement, alternateRegions, runMainRegion, options);
       const classification = classifyShortfall(evaluation, facts);
       const authorized = evaluation.granted !== undefined && evaluation.granted.length > 0;
-      const verdict: ShellForcedVerdict | undefined = authorized
-        ? 'authorized-degradation'
-        : degradation.realized ? 'declared-degradation' : undefined;
+      // 只有一种降级是「确实被授权的」：应用写了放弃授权且求值带回了 granted。
+      // 其余都只是装不下——声明里写了降级链不等于这条链在本档接上了（那是 binding-mismatch 的事）。
+      const verdict: ShellForcedVerdict | undefined = authorized ? 'authorized-degradation' : undefined;
       const code: ShellDiagnosisCode = authorized
         ? 'authorized-degradation'
         : classification.code;

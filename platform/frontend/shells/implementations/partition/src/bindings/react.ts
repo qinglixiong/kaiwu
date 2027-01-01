@@ -90,7 +90,6 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
           className: injected === undefined ? 'kw-pt-slot' : 'kw-pt-slot kw-pt-fill',
           'data-kw-slot': slot.id,
           'data-kw-presentation': slot.presentation,
-          ...(slot.outcome.kind === 'forced' ? { 'data-kw-forced': '' } : {}),
         },
         injected === undefined ? slot.presentation : injected,
       );
