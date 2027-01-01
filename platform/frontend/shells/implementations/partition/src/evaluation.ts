@@ -8,6 +8,9 @@
 import {
   presentationChoiceFor,
   type ShellBreakpoint,
+  type ShellCapabilityGrant,
+  type ShellSlotCapabilityRequirement,
+  type ShellSlotId,
   type ShellSlotMountMode,
   type ShellSurface,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
@@ -29,6 +32,8 @@ export interface SlotEvaluation {
   readonly rejected: readonly { readonly id: string; readonly reason: string }[];
   /** 一个都放不下、被迫收进承载位。 */
   readonly forced: boolean;
+  /** 应用授权放弃的某项能力，以及授权让它退到的形态；没走授权降级时为空。 */
+  readonly granted?: readonly ShellCapabilityGrant[];
 }
 
 /**
@@ -39,6 +44,7 @@ export function evaluateSlots(
   layout: PartitionLayout,
   breakpoint: ShellBreakpoint = 'desktop',
   algorithmId: string = layout.defaultLayout,
+  requirements?: Readonly<Partial<Record<ShellSlotId, ShellSlotCapabilityRequirement>>>,
 ): readonly SlotEvaluation[] {
   const algorithm = algorithmOfLayout(layout, algorithmId);
   const capabilities = bindingsFor(layout, algorithm.id);
@@ -65,8 +71,11 @@ export function evaluateSlots(
       continue;
     }
     const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
+    const requirement = requirements?.[slot as ShellSlotId];
     const choice = presentationChoiceFor(slot as never, region.axis, budget, region.sticky ?? 'none', {
       sharesWithMain: mainRegion === region.id,
+      ...(requirement?.requires === undefined ? {} : { requires: requirement.requires }),
+      ...(requirement?.allow === undefined ? {} : { allow: requirement.allow }),
     });
     out.push({
       slot,
@@ -77,6 +86,7 @@ export function evaluateSlots(
       ...(choice.resolution.surface === undefined ? {} : { surface: choice.resolution.surface }),
       rejected: choice.rejected,
       forced: choice.forced,
+      ...(choice.granted === undefined ? {} : { granted: choice.granted }),
     });
   }
   return out.sort((left, right) => left.slot.localeCompare(right.slot));

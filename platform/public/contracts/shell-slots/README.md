@@ -12,11 +12,38 @@
 
 6. **主内容区是平台硬约束**：应用只认一个 `main` 位置。所以每套外壳的 `main` 必须 `provided`、各断点必须落在同一个区，且那个区必须 `scroll=region`（自己滚）、不得 `sticky`、不得 `safeArea`。换任何一套外壳，应用的渲染位置和滚动行为都一致，应用代码不需要知道当前是哪套壳。
 
+## 能力契约：形态能兑现什么、应用要保住什么
+
+空间够不够只回答「装不装得下」，不回答「功能还在不在」。一个 48px 图标轨在空间上装得下主导航，但它只能给一级入口；应用要求多级导航时，选它就是**静默丢能力**。所以能力单独一层，三处声明，职责不重叠：
+
+| 声明 | 属于谁 | 只回答 |
+| --- | --- | --- |
+| `provides` | 平台形态 | 这个形态按真实交互实现能兑现哪些能力 |
+| `requires` | 应用（按槽位） | 这个槽位必须保住哪些能力；**默认空，旧应用行为逐项不变** |
+| `allow` | 应用（按槽位） | 明确授权放弃某项能力，并指定只允许退到哪个形态 |
+
+- 能力标识：平台公共能力固定用 `interaction.<域>.<动作>`（`SHELL_INTERACTION_CAPABILITIES`，语义由平台定义）；应用自有能力用 `app.<产品>.<名称>`，必须先在 `ShellProjectProfile.capabilities` 里登记。平台**不解释**应用能力的业务含义，但仍按标识做精确覆盖比对——**登记过不等于形态提供了**。
+- 能力是候选资格，不是偏好：不兑现要求的形态先出局（轨迹记 `capability`），顺序仍由形态清单决定，因此不产生第四套排序。
+- 授权降级必须写清放弃了什么、依据哪条授权（`ShellPresentationChoice.granted`）；没有授权又没有任何形态兑现要求时，求值当场报错，不留到运行时。
+- 与既有预检的分工：`preflightShellSwitch` 回答「这套外壳整体有没有这项功能」，能力契约回答「这个槽位此刻的形态能不能兑现」。两层不重复，也不互相替代。
+
+### 现有 12 个 `SHELL_FEATURES` 的语义盘点
+
+`feature` 这个词此前同时装了三种概念，迁移引用前先分类（本版不改常量，只定归属）：
+
+| 概念 | 条目 | 去留 |
+| --- | --- | --- |
+| 真实能力 | `theme-toggle`、`keyboard-shortcuts`、`motion-reduce` | 后续迁进 `interaction.*`；`settings-center` 属「有设置中心」这类整体功能，留在预检、不冒充交互能力 |
+| 呈现方式 | `rail-collapse`、`drawer`、`right-overlay`、`dock-bar`、`flush-layout` | 不属于能力，归资产标签 |
+| 槽位 / 结构名 | `tabs`、`project-switcher`、`bottom-status` | 不是能力，归既有槽位与区结构引用 |
+
+判据只有一句：**能不能被独立判断「有 / 没有」**。`supports-sidebar`、`drawer`、`tabs` 这类说的是「长什么样」或「叫什么」，永远不算能力。
+
 ## 公开接口
 
 - 词典：`SHELL_SLOT_IDS`、`SHELL_SLOT_DEFINITIONS`、`SHELL_GROUP_DEFINITIONS`、`BASELINE_SLOTS`、`SHELL_FEATURES`、`BASELINE_FEATURES`、`SHELL_BREAKPOINTS`、`SHELL_REGION_ROLES`、`SHELL_REGION_ROLE_PLACEMENT`、`SHELL_SLOT_ANCHOR_ATTRIBUTE`
 - 类型：`ShellLayoutDeclaration`、`ShellRegionDefinition`、`ShellSlotCapability`、`ShellSlotBinding`、`ShellSlotPlacement`、`ShellFeatureCapability`、`ShellProjectProfile`、`ShellPageRequirement`
-- 纯函数：`validateShellLayout`、`resolveShellSlot`、`placementFor`、`slotsInRegion`、`preflightShellSwitch`、`slotAnchorSelector`
+- 纯函数：`validateShellLayout`、`resolveShellSlot`、`placementFor`、`slotsInRegion`、`preflightShellSwitch`、`slotAnchorSelector`、`presentationChoiceFor`、`validateSlotCapabilities`
 
 ## 最小布局声明示例
 

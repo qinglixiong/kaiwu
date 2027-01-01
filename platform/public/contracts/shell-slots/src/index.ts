@@ -123,6 +123,41 @@ export const SHELL_FEATURES = [
 export type ShellFeatureId = (typeof SHELL_FEATURES)[number];
 export const BASELINE_FEATURES: readonly ShellFeatureId[] = Object.freeze(['theme-toggle', 'motion-reduce', 'settings-center']);
 
+/**
+ * 平台公共能力：只收「跨产品通用、且能独立判断有没有」的交互能力，语义由平台定义。
+ * 能力不是呈现方式、也不是槽位名——`supports-sidebar`、`drawer`、`tabs` 这类永远不算能力。
+ * 应用自有的能力写 `app.<产品>.<名称>`，由应用清单登记；平台不解释它的业务含义，
+ * 但仍按标识做精确覆盖比对，所以「登记过」不等于「形态提供了」。
+ */
+export const SHELL_INTERACTION_CAPABILITIES = [
+  'interaction.navigation.enter',
+  'interaction.navigation.multi-level',
+  'interaction.navigation.multi-select',
+  'interaction.navigation.drag-reorder',
+  'interaction.tabs.multi-open',
+  'interaction.tabs.reorder',
+  'interaction.overlay.pin',
+  'interaction.keyboard.shortcuts',
+  'interaction.motion.reduced',
+  'interaction.theme.toggle',
+  'interaction.settings.enter',
+] as const;
+export type ShellInteractionCapability = (typeof SHELL_INTERACTION_CAPABILITIES)[number];
+export const APP_CAPABILITY_PREFIX = 'app.';
+export type ShellCapabilityId = ShellInteractionCapability | `app.${string}`;
+
+/** 应用明确授权放弃某项能力、并指定可以退到哪个形态；目标必须真实存在。 */
+export interface ShellCapabilityGrant {
+  readonly capability: ShellCapabilityId;
+  readonly to: string;
+}
+
+/** 应用按槽位声明的能力要求；没写的槽位不参与校验，旧应用行为不变。 */
+export interface ShellSlotCapabilityRequirement {
+  readonly requires?: readonly ShellCapabilityId[];
+  readonly allow?: readonly ShellCapabilityGrant[];
+}
+
 export const SHELL_CAPABILITY_STATES = ['provided', 'degraded', 'unsupported'] as const;
 export type ShellCapabilityState = (typeof SHELL_CAPABILITY_STATES)[number];
 
@@ -240,6 +275,8 @@ export interface ShellPresentationDefinition {
   readonly surface?: ShellSurface;
   /** 明面上最多保留几项，其余收进承载位：底栏 5 项、顶区 3 项是行业可点区域上限。 */
   readonly overflowItemLimit?: number;
+  /** 这个形态按真实交互实现能兑现的能力；没写就是一项都不兑现。 */
+  readonly provides?: readonly ShellCapabilityId[];
 }
 
 function presentation(
@@ -251,6 +288,7 @@ function presentation(
   mount: ShellSlotMountMode = 'inline',
   surface?: ShellSurface,
   overflowItemLimit?: number,
+  provides?: readonly ShellCapabilityId[],
 ): ShellPresentationDefinition {
   return Object.freeze({
     id,
@@ -265,6 +303,7 @@ function presentation(
     mount,
     ...(surface === undefined ? {} : { surface }),
     ...(overflowItemLimit === undefined ? {} : { overflowItemLimit }),
+    ...(provides === undefined ? {} : { provides }),
   });
 }
 
@@ -303,8 +342,8 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('help-icon', '帮助图标', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   settings: Object.freeze([
-    presentation('settings-entry', '设置入口', 'row', 96, 32),
-    presentation('settings-icon', '设置图标', 'row', 0, 24, 'trigger', 'popover'),
+    presentation('settings-entry', '设置入口', 'row', 96, 32, 'inline', undefined, undefined, ['interaction.settings.enter']),
+    presentation('settings-icon', '设置图标', 'row', 0, 24, 'trigger', 'popover', undefined, ['interaction.settings.enter']),
   ]),
   'user-menu': Object.freeze([
     presentation('account-menu', '账号菜单', 'both', 140, 32),
@@ -313,23 +352,23 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('account-avatar', '账号头像', 'both', 0, 28, 'trigger', 'popover'),
   ]),
   overlay: Object.freeze([
-    presentation('floating-layer', '浮层', 'both', 0, 0),
+    presentation('floating-layer', '浮层', 'both', 0, 0, 'inline', undefined, undefined, ['interaction.overlay.pin']),
   ]),
   'primary-nav': Object.freeze([
-    presentation('nav-bar', '横排导航', 'row', 360, 32, 'inline', undefined, 3),
-    presentation('nav-tree', '导航树', 'column', 168, 120),
-    presentation('nav-rail', '图标导航轨', 'column', 48, 120),
-    presentation('nav-bar-icons', '底栏图标导航', 'row', 0, 48, 'inline', undefined, 5),
-    presentation('nav-entry', '导航入口按钮', 'both', 0, 32, 'trigger', 'popover'),
+    presentation('nav-bar', '横排导航', 'row', 360, 32, 'inline', undefined, 3, ['interaction.navigation.enter']),
+    presentation('nav-tree', '导航树', 'column', 168, 120, 'inline', undefined, undefined, ['interaction.navigation.enter', 'interaction.navigation.multi-level']),
+    presentation('nav-rail', '图标导航轨', 'column', 48, 120, 'inline', undefined, undefined, ['interaction.navigation.enter']),
+    presentation('nav-bar-icons', '底栏图标导航', 'row', 0, 48, 'inline', undefined, 5, ['interaction.navigation.enter']),
+    presentation('nav-entry', '导航入口按钮', 'both', 0, 32, 'trigger', 'popover', undefined, ['interaction.navigation.enter']),
   ]),
   'secondary-nav': Object.freeze([
-    presentation('subnav-list', '二级导航列表', 'column', 120, 96),
+    presentation('subnav-list', '二级导航列表', 'column', 120, 96, 'inline', undefined, undefined, ['interaction.navigation.enter']),
   ]),
   topbar: Object.freeze([
     presentation('action-bar', '动作条', 'row', 96, 32),
   ]),
   tabs: Object.freeze([
-    presentation('tab-strip', '页签条', 'row', 320, 32, 'inline', undefined, 6),
+    presentation('tab-strip', '页签条', 'row', 320, 32, 'inline', undefined, 6, ['interaction.tabs.multi-open']),
     presentation('tab-trigger', '页签入口', 'row', 0, 32, 'trigger', 'popover'),
   ]),
   'page-header': Object.freeze([
@@ -456,7 +495,7 @@ function axisOf(budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresen
   return budget.width > budget.height ? 'row' : 'column';
 }
 
-export type ShellPresentationRejection = 'axis' | 'edge' | 'min-size' | 'max-height' | 'shares-with-main';
+export type ShellPresentationRejection = 'axis' | 'edge' | 'min-size' | 'max-height' | 'shares-with-main' | 'capability';
 
 /** 形态判定的完整结论：选中的形态，以及每个被排除的候选与原因。 */
 export interface ShellPresentationChoice {
@@ -464,6 +503,13 @@ export interface ShellPresentationChoice {
   readonly rejected: readonly { readonly id: string; readonly reason: ShellPresentationRejection }[];
   /** 一个都放不下、被迫收进承载位时为 true。 */
   readonly forced: boolean;
+  /** 走应用授权降级时，明确放弃了哪几项能力、依据哪一条授权。 */
+  readonly granted?: readonly ShellCapabilityGrant[];
+}
+
+function providesAll(def: ShellPresentationDefinition, required: readonly ShellCapabilityId[]): boolean {
+  const provided = def.provides ?? [];
+  return required.every((capability) => provided.includes(capability));
 }
 
 export function presentationChoiceFor(
@@ -471,10 +517,19 @@ export function presentationChoiceFor(
   regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
   regionEdge?: ShellRegionStickyEdge | 'none',
-  options?: { readonly sharesWithMain?: boolean; readonly preferred?: string },
+  options?: {
+    readonly sharesWithMain?: boolean;
+    readonly preferred?: string;
+    /** 应用对这个槽位要求保住的能力；空表示不校验。 */
+    readonly requires?: readonly ShellCapabilityId[];
+    /** 应用明确授权放弃某项能力时允许退到的形态。 */
+    readonly allow?: readonly ShellCapabilityGrant[];
+  },
 ): ShellPresentationChoice {
   const definitions = SHELL_SLOT_PRESENTATIONS[slot] ?? [];
   const axis = axisOf(budget, regionAxis);
+  const required = options?.requires ?? [];
+  const grants = options?.allow ?? [];
   const rejected: { id: string; reason: ShellPresentationRejection }[] = [];
   if (options?.preferred !== undefined) {
     const pinned = definitions.find((def) => def.id === options.preferred);
@@ -490,7 +545,12 @@ export function presentationChoiceFor(
     if (options.sharesWithMain === true && slot !== 'main' && pinned.mount !== 'trigger') {
       throw new Error(`形态「${pinned.id}」会在主内容区里占位；和业务内容挤同一个容器时只能钉入口形态`);
     }
-    return { resolution: resolutionOf(pinned), rejected, forced: false };
+    const missing = required.filter((capability) => !providesAll(pinned, [capability]));
+    const allowed = grants.filter((grant) => grant.to === pinned.id && missing.includes(grant.capability));
+    if (missing.length > allowed.length) {
+      throw new Error(`形态「${pinned.id}」兑现不了 ${missing.join('、')}，应用也没有对它的放弃授权`);
+    }
+    return { resolution: resolutionOf(pinned), rejected, forced: false, ...(allowed.length === 0 ? {} : { granted: allowed }) };
   }
   let candidates: readonly ShellPresentationDefinition[] = [];
   const usable: ShellPresentationDefinition[] = [];
@@ -510,16 +570,35 @@ export function presentationChoiceFor(
   if (candidates.length === 0) {
     throw new Error(`槽位 ${slot} 在「${axis}」走向的区里没有任何形态：这个槽位没法往这个方向铺`);
   }
+  // 能力是候选资格，不是偏好：不兑现要求的形态先出局，顺序仍由形态清单决定。
+  const admissible: { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] }[] = [];
   for (const def of candidates) {
+    const missing = required.filter((capability) => !providesAll(def, [capability]));
+    if (missing.length === 0) { admissible.push({ def, granted: [] }); continue; }
+    const allowed = grants.filter((grant) => grant.to === def.id && missing.includes(grant.capability));
+    if (allowed.length === missing.length) { admissible.push({ def, granted: allowed }); continue; }
+    rejected.push({ id: def.id, reason: 'capability' });
+  }
+  if (admissible.length === 0) {
+    throw new Error(`槽位 ${slot} 的候选形态都兑现不了 ${required.join('、')}，应用也没有为它们写放弃授权：${candidates.map((def) => def.id).join(' / ')}`);
+  }
+  const withGrant = (item: { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] }, extra: { forced?: boolean } = {}): ShellPresentationChoice => ({
+    resolution: resolutionOf(item.def),
+    rejected,
+    forced: extra.forced ?? false,
+    ...(item.granted.length === 0 ? {} : { granted: item.granted }),
+  });
+  for (const item of admissible) {
+    const def = item.def;
     if (budget.width < def.minWidth || budget.height < def.minHeight) { rejected.push({ id: def.id, reason: 'min-size' }); continue; }
     if (def.maxHeight !== undefined && budget.height > def.maxHeight) { rejected.push({ id: def.id, reason: 'max-height' }); continue; }
-    return { resolution: resolutionOf(def), rejected, forced: false };
+    return withGrant(item);
   }
-  const smallest = [...candidates].sort((left, right) => (left.minWidth + left.minHeight) - (right.minWidth + right.minHeight))[0] as ShellPresentationDefinition;
-  const resolution = smallest.mount === 'trigger'
-    ? resolutionOf(smallest)
-    : Object.freeze({ presentation: smallest.id, mount: 'trigger', surface: 'popover' });
-  return { resolution, rejected, forced: true };
+  const smallest = [...admissible].sort((left, right) => (left.def.minWidth + left.def.minHeight) - (right.def.minWidth + right.def.minHeight))[0] as { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] };
+  const resolution = smallest.def.mount === 'trigger'
+    ? resolutionOf(smallest.def)
+    : Object.freeze({ presentation: smallest.def.id, mount: 'trigger', surface: 'popover' });
+  return { resolution, rejected, forced: true, ...(smallest.granted.length === 0 ? {} : { granted: smallest.granted }) };
 }
 
 export function presentationFor(
@@ -633,6 +712,13 @@ export interface ShellProjectProfile {
   id?: string;
   layout: string;
   pages: readonly ShellPageRequirement[];
+  /**
+   * 应用按槽位声明的能力要求与放弃授权。没写的槽位不参与能力校验，所以旧应用行为逐项不变。
+   * 这里的 `app.*` 能力必须先在 `capabilities` 里登记，平台才认它的标识。
+   */
+  slotCapabilities?: Readonly<Partial<Record<ShellSlotId, ShellSlotCapabilityRequirement>>>;
+  /** 应用为自己的 `app.*` 能力登记的标识清单；平台不解释语义，只校验登记与覆盖。 */
+  capabilities?: readonly string[];
 }
 
 export interface ShellPreflightDiagnostic {
@@ -700,6 +786,50 @@ function validateDegradation(value: unknown, at: string, errors: string[]): void
   }
   if (typeof value.target !== 'string' || !SLUG.test(value.target)) errors.push(`${at}.target 必须是 kebab-case 标识`);
   if (value.mode !== 'inline' && value.mode !== 'replace') errors.push(`${at}.mode 必须是 inline 或 replace`);
+}
+
+const PLATFORM_CAPABILITIES: readonly string[] = SHELL_INTERACTION_CAPABILITIES;
+
+/**
+ * 能力声明的静态校验：平台只在这里判「标识是否合法、登记是否存在、授权目标是否真实」，
+ * 判完以后求值器按标识做精确覆盖比对，不再依赖任何语义解释。
+ */
+export function validateSlotCapabilities(profile: ShellProjectProfile): ShellContractValidationResult {
+  const errors: string[] = [];
+  const declared = profile.capabilities ?? [];
+  for (const capability of declared) {
+    if (!capability.startsWith(APP_CAPABILITY_PREFIX)) {
+      errors.push(`capabilities 里的 ${capability} 必须以 ${APP_CAPABILITY_PREFIX} 开头：平台公共能力由平台维护，应用不得重定义`);
+    }
+  }
+  for (const [slot, requirement] of Object.entries(profile.slotCapabilities ?? {})) {
+    if (requirement === undefined) continue;
+    if (!isSlotId(slot)) {
+      errors.push(`slotCapabilities.${slot} 不是已知槽位`);
+      continue;
+    }
+    const known = new Set(SHELL_SLOT_PRESENTATIONS[slot as ShellSlotId].map((def) => def.id));
+    for (const capability of requirement.requires ?? []) {
+      if (!PLATFORM_CAPABILITIES.includes(capability) && !declared.includes(capability)) {
+        errors.push(`slotCapabilities.${slot}.requires 里的 ${capability} 既不是平台公共能力、也没有在 capabilities 里登记`);
+      }
+    }
+    const seen = new Map<string, string>();
+    for (const grant of requirement.allow ?? []) {
+      if (!PLATFORM_CAPABILITIES.includes(grant.capability) && !declared.includes(grant.capability)) {
+        errors.push(`slotCapabilities.${slot}.allow 里的 ${grant.capability} 既不是平台公共能力、也没有在 capabilities 里登记`);
+      }
+      if (!known.has(grant.to)) {
+        errors.push(`slotCapabilities.${slot}.allow 的目标 ${grant.to} 不是这个槽位的形态（可选：${[...known].join(' / ')}）`);
+      }
+      const previous = seen.get(grant.capability);
+      if (previous !== undefined && previous !== grant.to) {
+        errors.push(`slotCapabilities.${slot}.allow 对 ${grant.capability} 给了两个目标 ${previous} / ${grant.to}：一条能力只许有一个授权出口`);
+      }
+      seen.set(grant.capability, grant.to);
+    }
+  }
+  return { ok: errors.length === 0, errors };
 }
 
 function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[], _slotId?: ShellSlotId): void {
