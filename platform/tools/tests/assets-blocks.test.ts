@@ -129,8 +129,8 @@ test('区域排布语义：每个角色都说明它是常驻区还是浮层，�
 test('声明与渲染一致：外壳声明的每个区域在装配里恰有一个同名容器，常驻区顺序与声明一致', () => {
   const layouts = ['console', 'topnav'] as const;
   for (const layout of layouts) {
-    const source = fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/src/bindings/react.ts`), 'utf8');
-    const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/layouts/${layout}/appearance/capabilities.json`), 'utf8')) as {
+    const source = fs.readFileSync(path.join(here, `../../frontend/shells/${layout}/src/bindings/react.ts`), 'utf8');
+    const capabilities = JSON.parse(fs.readFileSync(path.join(here, `../../frontend/shells/${layout}/appearance/capabilities.json`), 'utf8')) as {
       regions: Array<{ id: string; role: string }>;
     };
     assert.ok(capabilities.regions.length > 0, `${layout} 必须声明区域`);

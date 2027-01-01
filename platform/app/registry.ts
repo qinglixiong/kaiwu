@@ -10,7 +10,7 @@ import {
   type NavigationRegistry,
   type NavigationResolution,
 } from '../public/contracts/navigation/src/index.ts';
-import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/layouts/console/src/status.ts';
+import { deriveBottomStatus, type BottomStatusSummary } from '../frontend/shells/console/src/status.ts';
 import { pageResult } from './page-result.ts';
 import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { SHELL_SLOT_IDS } from '../public/contracts/shell-slots/src/index.ts';

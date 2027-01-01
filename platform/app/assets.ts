@@ -43,8 +43,8 @@ const STYLESHEETS: readonly StylesheetEntry[] = Object.freeze([
   { url: '/assets/cascade-dropdown.css', file: 'components/cascade-dropdown/appearance/look.css' },
   { url: '/assets/template-list.css', file: 'templates/list/appearance/look.css' },
   { url: '/assets/icon.css', file: 'icons/svg-icons/appearance/icon.css' },
-  { url: '/assets/shell.css', file: 'layouts/console/appearance/shell.css', scope: 'console' },
-  { url: '/assets/topnav-shell.css', file: 'layouts/topnav/appearance/shell.css', scope: 'topnav' },
+  { url: '/assets/shell.css', file: 'shells/console/appearance/shell.css', scope: 'console' },
+  { url: '/assets/topnav-shell.css', file: 'shells/topnav/appearance/shell.css', scope: 'topnav' },
 ]);
 
 /** 公共样式（不含任何外壳布局样式），顺序即注册表顺序。 */

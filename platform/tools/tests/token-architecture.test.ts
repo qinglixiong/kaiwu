@@ -205,7 +205,7 @@ describe('令牌层架构：消费纪律', () => {
     const offenders: string[] = [];
     for (const file of walk(path.join(ROOT, 'platform/frontend'))) {
       const rel = path.relative(ROOT, file).split(path.sep).join('/');
-      if (!rel.startsWith('platform/frontend/layouts') && !rel.startsWith('platform/frontend/primitives')) continue;
+      if (!rel.startsWith('platform/frontend/shells') && !rel.startsWith('platform/frontend/primitives')) continue;
       if (!rel.endsWith('.css')) continue;
       for (const name of fs.readFileSync(file, 'utf8').matchAll(/var\((--kw-p-[a-z0-9-]+)\)/g)) offenders.push(`${rel}: ${name[1]}`);
     }
@@ -232,7 +232,7 @@ describe('令牌层架构：消费纪律', () => {
       Object.entries(contract.breakpoints).filter(([key]) => key !== 'note').map(([, value]) => Number(value)),
     );
     const used = new Set<number>();
-    for (const file of walk(path.join(ROOT, 'platform/frontend/layouts'))) {
+    for (const file of walk(path.join(ROOT, 'platform/frontend/shells'))) {
       for (const match of fs.readFileSync(file, 'utf8').matchAll(/@media[^{]*max-width:\s*(\d+)px/g)) used.add(Number(match[1]));
     }
     const unknown = [...used].filter((value) => !registered.has(value));

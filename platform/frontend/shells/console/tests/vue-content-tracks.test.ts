@@ -8,7 +8,8 @@ import { createSSRApp, h } from 'vue';
 import { renderToString } from '@vue/server-renderer';
 import { createConsoleShellVueBinding } from '../src/bindings/vue.ts';
 import { planContentTracks } from '../src/assembly.ts';
-import { layoutTracks, pageLayoutById } from '../../../../public/contracts/page-layout/src/index.ts';
+import { layoutTracks } from '../../../../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from '../../../../app/page-layouts.ts';
 
 const icon = (iconId: string) => h('i', { 'data-icon': iconId });
 

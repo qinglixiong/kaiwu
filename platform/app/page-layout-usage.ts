@@ -7,11 +7,11 @@
  */
 import {
   checkPageLayoutUsage,
-  pageLayoutById,
   validatePageLayoutUsage,
   type PageInsertion,
   type PageLayoutUsage,
 } from '../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from './page-layouts.ts';
 import type { PageLayoutId } from '../public/contracts/page-layout/src/index.ts';
 
 /** 页面侧需要的最小声明面：分区与插入点都在路由页上写一次。 */

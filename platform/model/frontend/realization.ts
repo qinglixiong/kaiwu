@@ -229,8 +229,8 @@ export function loadFrontendRealizationFragment(repoRoot: string): ModelFragment
     edges.push(implementationEdge(ref, modelRef('frontend', 'DesignToken', tokenName)));
   }
 
-  // 外壳布局包实现：扫描 platform/frontend/layouts 下有 manifest 的布局包，按目录名对应 Shell 规范并读取成熟度。
-  const layoutsRoot = path.join(repoRoot, 'platform/frontend/layouts');
+  // 外壳布局包实现：扫描 platform/frontend/shells 下有 manifest 的布局包，按目录名对应 Shell 规范并读取成熟度。
+  const layoutsRoot = path.join(repoRoot, 'platform/frontend/shells');
   const layoutToShell: Readonly<Record<string, string>> = { console: 'console-shell', topnav: 'topnav-shell' };
   if (fs.existsSync(layoutsRoot)) {
     for (const dir of Object.keys(layoutToShell).sort()) {

@@ -4,26 +4,39 @@ import { readFileSync } from 'node:fs';
 import { SHELL_SLOT_IDS } from '../../shell-slots/src/index.ts';
 import { TEMPLATE_PAGE_LAYOUTS } from '../../template-instance/src/index.ts';
 import {
-  PAGE_LAYOUT_DECLARATIONS,
   PAGE_LAYOUT_IDS,
   checkLayoutCompatibility,
   checkPageLayoutUsage,
   checkShellLayoutAnswer,
   layoutTracks,
-  pageLayoutById,
   regionScroll,
   shellProvides,
-  validateDeclaredPageLayouts,
   validatePageLayoutDeclaration,
   validatePageLayoutUsage,
   validateShellLayoutAnswer,
   visibleRegions,
 } from '../src/index.ts';
+import type { PageLayoutDeclaration, PageLayoutId } from '../src/index.ts';
+import { single } from '../../../../frontend/page-layouts/single/src/index.ts';
+import { splitDetail } from '../../../../frontend/page-layouts/split-detail/src/index.ts';
+import { twoColumn } from '../../../../frontend/page-layouts/two-column/src/index.ts';
+
+/** 测试自用声明表：数据来自各布局资产，取用方式与搬迁前一致。 */
+const PAGE_LAYOUT_DECLARATIONS: Readonly<Record<PageLayoutId, PageLayoutDeclaration>> = Object.freeze({
+  single,
+  'split-detail': splitDetail,
+  'two-column': twoColumn,
+});
+const pageLayoutById = (id: PageLayoutId): PageLayoutDeclaration => PAGE_LAYOUT_DECLARATIONS[id];
+const validateDeclaredPageLayouts = () => {
+  const errors = PAGE_LAYOUT_IDS.flatMap((id) => validatePageLayoutDeclaration(PAGE_LAYOUT_DECLARATIONS[id]).errors);
+  return { ok: errors.length === 0, errors };
+};
 
 const SHELLS = ['console', 'topnav'] as const;
 
 function readShellFile(shell: string, file: string): unknown {
-  return JSON.parse(readFileSync(new URL(`../../../../frontend/layouts/${shell}/appearance/${file}`, import.meta.url), 'utf8')) as unknown;
+  return JSON.parse(readFileSync(new URL(`../../../../frontend/shells/${shell}/appearance/${file}`, import.meta.url), 'utf8')) as unknown;
 }
 
 test('内置页面分区声明全部合规，且键与枚举一一对应', () => {

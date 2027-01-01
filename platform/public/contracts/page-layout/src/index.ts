@@ -86,61 +86,6 @@ export interface PageLayoutDeclaration {
   requires: readonly PageLayoutRequirement[];
 }
 
-export const PAGE_LAYOUT_DECLARATIONS: Readonly<Record<PageLayoutId, PageLayoutDeclaration>> = Object.freeze({
-  single: {
-    schema: PAGE_LAYOUT_SCHEMA_ID,
-    id: 'single',
-    title: '单栏',
-    description: '内容区只有一个区：表格、看板、图纸都放在这里，整页滚动。',
-    regions: [{ id: 'primary', label: '主内容', role: 'primary', weight: 1, minWidth: 'wide', collapsible: false }],
-    scroll: { owner: 'page' },
-    insertionPoints: [
-      { id: 'primary-content', region: 'primary', accepts: ['content'] },
-      { id: 'page-actions', region: 'primary', accepts: ['actions'] },
-    ],
-    responsive: [],
-    requires: [],
-  },
-  'split-detail': {
-    schema: PAGE_LAYOUT_SCHEMA_ID,
-    id: 'split-detail',
-    title: '主从',
-    description: '主内容与上下文化详情并排，两区各自滚动；窄屏时详情退出排布，转由外壳的浮层承载。',
-    regions: [
-      { id: 'primary', label: '主内容', role: 'primary', weight: 2, minWidth: 'wide', collapsible: false },
-      { id: 'detail', label: '上下文详情', role: 'secondary', weight: 1, minWidth: 'medium', collapsible: true },
-    ],
-    scroll: { owner: 'region', regions: { primary: 'scroll', detail: 'scroll' } },
-    insertionPoints: [
-      { id: 'primary-content', region: 'primary', accepts: ['content'] },
-      { id: 'page-actions', region: 'primary', accepts: ['actions'] },
-      { id: 'contextual-detail', region: 'detail', accepts: ['detail'] },
-    ],
-    responsive: [
-      { breakpoint: 'tablet', hiddenRegions: ['detail'] },
-      { breakpoint: 'mobile', hiddenRegions: ['detail'] },
-    ],
-    requires: ['second-column', 'independent-scrolling', 'floating-layer'],
-  },
-  'two-column': {
-    schema: PAGE_LAYOUT_SCHEMA_ID,
-    id: 'two-column',
-    title: '双栏',
-    description: '两个等宽区并排，各自滚动；适合一边是表单、一边是实时预览这类并列工作。',
-    regions: [
-      { id: 'primary', label: '左栏', role: 'primary', weight: 1, minWidth: 'medium', collapsible: false },
-      { id: 'secondary', label: '右栏', role: 'secondary', weight: 1, minWidth: 'medium', collapsible: false },
-    ],
-    scroll: { owner: 'region', regions: { primary: 'scroll', secondary: 'scroll' } },
-    insertionPoints: [
-      { id: 'primary-content', region: 'primary', accepts: ['content', 'actions'] },
-      { id: 'secondary-content', region: 'secondary', accepts: ['content'] },
-    ],
-    responsive: [{ breakpoint: 'mobile', hiddenRegions: ['secondary'] }],
-    requires: ['second-column', 'independent-scrolling'],
-  },
-} as Record<PageLayoutId, PageLayoutDeclaration>);
-
 export interface PageLayoutValidationResult {
   ok: boolean;
   errors: readonly string[];
@@ -246,21 +191,6 @@ export function validatePageLayoutDeclaration(value: unknown): PageLayoutValidat
   return { ok: errors.length === 0, errors };
 }
 
-/** 平台内置声明自检：任何一条不合规，契约在加载期即失败，不带病运行。 */
-export function validateDeclaredPageLayouts(): PageLayoutValidationResult {
-  const errors: string[] = [];
-  if (Object.keys(PAGE_LAYOUT_DECLARATIONS).length !== PAGE_LAYOUT_IDS.length) {
-    errors.push('PAGE_LAYOUT_DECLARATIONS 与 PAGE_LAYOUT_IDS 数量不一致');
-  }
-  for (const id of PAGE_LAYOUT_IDS) {
-    const declaration = PAGE_LAYOUT_DECLARATIONS[id];
-    if (!declaration) { errors.push(`缺少页面分区声明「${id}」`); continue; }
-    if (declaration.id !== id) errors.push(`PAGE_LAYOUT_DECLARATIONS.${id} 的 id 与键不一致`);
-    errors.push(...validatePageLayoutDeclaration(declaration).errors);
-  }
-  return { ok: errors.length === 0, errors };
-}
-
 /** 断点下生效的区域：被隐藏的区退出排布，其余保持声明顺序。 */
 export function visibleRegions(layout: PageLayoutDeclaration, breakpoint: PageLayoutBreakpoint | 'desktop' = 'desktop'): readonly PageLayoutRegion[] {
   if (breakpoint === 'desktop') return layout.regions;
@@ -296,9 +226,6 @@ export function checkLayoutCompatibility(layout: PageLayoutDeclaration, shell: L
     : { ok: false, code: 'incompatible-shell-layout', missing };
 }
 
-export function pageLayoutById(id: PageLayoutId): PageLayoutDeclaration {
-  return PAGE_LAYOUT_DECLARATIONS[id];
-}
 
 /**
  * 外壳对布局承载要求的答复契约（kaiwu.page-layout-answer/1）：

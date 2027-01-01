@@ -108,7 +108,7 @@ function selectorBlock(css: string, selector: string): string {
 }
 
 function loadShells(frontendDir: string): ShellProjection[] {
-  const layoutsDir = path.join(frontendDir, 'layouts');
+  const layoutsDir = path.join(frontendDir, 'shells');
   const entries: fs.Dirent[] = readDir(layoutsDir);
   const shells: ShellProjection[] = [];
   for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {

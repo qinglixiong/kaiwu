@@ -137,7 +137,7 @@ export interface ShellModelInput {
 }
 
 /**
- * 布局绑定端口（`layouts/<id>/` 绑定 + 框架接线共同实现）：
+ * 布局绑定端口（`shells/<id>/` 绑定 + 框架接线共同实现）：
  * 渲染管线只认这个接口，不在 render.ts 写布局 if/else，也不直接 import React 或 Vue。
  */
 export interface ShellLayoutBinding {

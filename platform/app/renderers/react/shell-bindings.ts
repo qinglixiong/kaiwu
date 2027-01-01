@@ -1,14 +1,14 @@
 /**
- * React 框架下的布局绑定表：把布局自带模型装配器（`layouts/<id>/src/model.ts`）与
- * React 壳部件薄绑定（`layouts/<id>/src/bindings/react.ts`）组合成统一 `ShellLayoutBinding`。
+ * React 框架下的布局绑定表：把布局自带模型装配器（`shells/<id>/src/model.ts`）与
+ * React 壳部件薄绑定（`shells/<id>/src/bindings/react.ts`）组合成统一 `ShellLayoutBinding`。
  */
 import * as React from 'react';
 import type { NavigationResolution, NavigationTarget } from '../../../public/contracts/navigation/src/index.ts';
 import type { ShellLayoutBinding, ShellModelInput, ShellNavigationModel, ShellIconNode } from '../../types.ts';
-import { createConsoleShellBinding } from '../../../frontend/layouts/console/src/bindings/react.ts';
-import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/layouts/console/src/model.ts';
-import { createTopnavShellBinding } from '../../../frontend/layouts/topnav/src/bindings/react.ts';
-import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/layouts/topnav/src/model.ts';
+import { createConsoleShellBinding } from '../../../frontend/shells/console/src/bindings/react.ts';
+import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/shells/console/src/model.ts';
+import { createTopnavShellBinding } from '../../../frontend/shells/topnav/src/bindings/react.ts';
+import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/shells/topnav/src/model.ts';
 
 const consoleReact = createConsoleShellBinding(React);
 const topnavReact = createTopnavShellBinding(React);

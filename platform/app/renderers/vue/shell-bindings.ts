@@ -14,10 +14,10 @@ export function vueShellIcon(symbolName: string, options?: { size?: string; clas
 
 import type { NavigationResolution, NavigationTarget } from '../../../public/contracts/navigation/src/index.ts';
 import type { ShellLayoutBinding, ShellModelInput, ShellNavigationModel } from '../../types.ts';
-import { createConsoleShellVueBinding } from '../../../frontend/layouts/console/src/bindings/vue.ts';
-import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/layouts/console/src/model.ts';
-import { createTopnavShellVueBinding } from '../../../frontend/layouts/topnav/src/bindings/vue.ts';
-import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/layouts/topnav/src/model.ts';
+import { createConsoleShellVueBinding } from '../../../frontend/shells/console/src/bindings/vue.ts';
+import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/shells/console/src/model.ts';
+import { createTopnavShellVueBinding } from '../../../frontend/shells/topnav/src/bindings/vue.ts';
+import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/shells/topnav/src/model.ts';
 
 const consoleVue = createConsoleShellVueBinding();
 const topnavVue = createTopnavShellVueBinding();

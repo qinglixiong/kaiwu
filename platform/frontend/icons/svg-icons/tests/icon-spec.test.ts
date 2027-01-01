@@ -17,7 +17,7 @@ const FRONTEND = path.resolve(HERE, '../../..');
 const ICON_CSS = path.join(FRONTEND, 'icons/svg-icons/appearance/icon.css');
 const TOKENS_CSS = path.join(FRONTEND, 'tokens/cockpit-tokens/appearance/tokens.css');
 const CONTAINERS = [
-    'layouts/console/appearance/shell.css',
+    'shells/console/appearance/shell.css',
     'primitives/base-primitives/appearance/button.css',
     'primitives/base-primitives/appearance/surface.css',
     'primitives/base-primitives/appearance/row.css',

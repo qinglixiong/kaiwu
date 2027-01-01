@@ -17,12 +17,12 @@ import { validateNavigationLayoutCapabilities, type NavigationLayoutCapabilities
 import {
   PAGE_LAYOUT_IDS,
   checkShellLayoutAnswer,
-  pageLayoutById,
   validateShellLayoutAnswer,
   type PageLayoutId,
   type PageLayoutRequirement,
   type ShellLayoutAnswer,
 } from '../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from './page-layouts.ts';
 import { nativeShellAdapter, resolveShellAdapter, type ShellAdapter } from './shell-adapters/index.ts';
 import type { KaiwuModule } from './types.ts';
 
@@ -33,10 +33,10 @@ export interface ShellLayoutLoadResult {
   errors: readonly string[];
 }
 
-/** 读取单套布局的标准槽位声明：layouts/<layoutId>/appearance/capabilities.json。 */
+/** 读取单套布局的标准槽位声明：shells/<layoutId>/appearance/capabilities.json。 */
 export function loadShellLayout(layoutId: string, frontendDir: string): ShellLayoutLoadResult {
   return memoized(`shell-layout:${layoutId}:${frontendDir}`, () => {
-    const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/capabilities.json');
+    const file = path.join(frontendDir, 'shells', layoutId, 'appearance/capabilities.json');
     let raw: unknown;
     try {
       raw = JSON.parse(trackReadText(file)) as unknown;
@@ -57,10 +57,10 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
   });
 }
 
-/** 读取单套布局的导航承载能力声明：layouts/<layoutId>/appearance/navigation.json（kaiwu.navigation-layout/1）。 */
+/** 读取单套布局的导航承载能力声明：shells/<layoutId>/appearance/navigation.json（kaiwu.navigation-layout/1）。 */
 export function loadNavigationCapabilities(layoutId: string, frontendDir: string): NavigationLayoutCapabilities | null {
   return memoized(`navigation-capabilities:${layoutId}:${frontendDir}`, () => {
-    const file = path.join(frontendDir, 'layouts', layoutId, 'appearance/navigation.json');
+    const file = path.join(frontendDir, 'shells', layoutId, 'appearance/navigation.json');
     let raw: unknown;
     try {
       raw = JSON.parse(trackReadText(file)) as unknown;
@@ -142,9 +142,9 @@ export function regionSlots(layout: ShellLayoutDeclaration, regionId: string, br
 }
 /* ── 布局承载：外壳按声明作答，装配入口在此处读它并把缺失摆到台面上 ── */
 
-/** 读取单套外壳的布局承载答复：layouts/<id>/appearance/layout-answer.json（kaiwu.page-layout-answer/1）。 */
+/** 读取单套外壳的布局承载答复：shells/<id>/appearance/layout-answer.json（kaiwu.page-layout-answer/1）。 */
 export function loadShellLayoutAnswer(layoutId: string, frontendDir: string): { answer: ShellLayoutAnswer | null; errors: readonly string[] } {
-  const file = path.join(frontendDir, 'layouts', layoutId, 'appearance', 'layout-answer.json');
+  const file = path.join(frontendDir, 'shells', layoutId, 'appearance', 'layout-answer.json');
   let raw: unknown;
   try {
     raw = JSON.parse(trackReadText(file)) as unknown;

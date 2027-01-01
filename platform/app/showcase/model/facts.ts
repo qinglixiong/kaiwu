@@ -340,7 +340,7 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
     usage: shellUsage(projection, shell),
     provenance: {
       note: '外壳声明投影 · 直接读取这套外壳的能力声明，与运行时装配同源。',
-      source: 'platform/frontend/layouts/*/appearance/capabilities.json',
+      source: 'platform/frontend/shells/*/appearance/capabilities.json',
       rows: [
         { label: '版本', value: code(shell.version) },
         { label: '物理区域', value: shell.regions.length > 0

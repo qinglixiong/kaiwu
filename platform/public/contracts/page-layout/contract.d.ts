@@ -48,14 +48,12 @@ export interface PageLayoutDeclaration {
   responsive: readonly PageLayoutBreakpointAdjustment[];
   requires: readonly PageLayoutRequirement[];
 }
-export declare const PAGE_LAYOUT_DECLARATIONS: Readonly<Record<PageLayoutId, PageLayoutDeclaration>>;
 
 export interface PageLayoutValidationResult {
   ok: boolean;
   errors: readonly string[];
 }
 export declare function validatePageLayoutDeclaration(value: unknown): PageLayoutValidationResult;
-export declare function validateDeclaredPageLayouts(): PageLayoutValidationResult;
 export declare function visibleRegions(layout: PageLayoutDeclaration, breakpoint?: PageLayoutBreakpoint | 'desktop'): readonly PageLayoutRegion[];
 export declare function regionScroll(layout: PageLayoutDeclaration, regionId: string, breakpoint?: PageLayoutBreakpoint | 'desktop'): PageRegionScroll;
 
@@ -68,7 +66,6 @@ export interface LayoutCompatibilityResult {
   missing: readonly PageLayoutRequirement[];
 }
 export declare function checkLayoutCompatibility(layout: PageLayoutDeclaration, shell: LayoutCompatibilityInput): LayoutCompatibilityResult;
-export declare function pageLayoutById(id: PageLayoutId): PageLayoutDeclaration;
 
 export declare const SHELL_LAYOUT_ANSWER_SCHEMA_ID: 'kaiwu.page-layout-answer/1';
 export interface ShellLayoutCapabilityAnswer {

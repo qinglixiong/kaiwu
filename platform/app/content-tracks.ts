@@ -7,7 +7,8 @@
  * 内容归属由「页面声明的插入点」× 「分区声明的点 → 区」共同决定，不按格序猜、也不静默丢弃：
  * 页面只说自己往哪个插入点放什么，换分区时业务声明一个字不用改。
  */
-import { PAGE_LAYOUT_IDS, contentCells, layoutTracks, pageLayoutById } from '../public/contracts/page-layout/src/index.ts';
+import { PAGE_LAYOUT_IDS, contentCells, layoutTracks } from '../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from './page-layouts.ts';
 import type { PageInsertion, PageLayoutDeclaration } from '../public/contracts/page-layout/src/index.ts';
 import type { ShellContentTracks, ShellLayoutBinding } from './types.ts';
 
