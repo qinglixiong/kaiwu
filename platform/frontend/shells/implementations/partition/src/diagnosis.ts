@@ -32,7 +32,7 @@ import {
   type ShellPlacementSource,
   type SlotEvaluation,
 } from './evaluation.ts';
-import { evaluateSlots, placementFacts } from './evaluation.ts';
+import { evaluateSlots, placementAt, placementFacts } from './evaluation.ts';
 import { regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 import { bindingsFor } from './binding-rules.ts';
 
@@ -194,10 +194,10 @@ export function probeRun(
   const scoped = scopedLayoutFor(layout, algorithm.id, breakpoint);
   const capabilities = bindingsFor(scoped, algorithm.id);
   const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
-  const mainRegion = capabilities.main?.binding?.default?.region;
+  const mainRegion = placementAt(capabilities.main, breakpoint)?.region;
   const out: PerSlotProbe[] = [];
   for (const [slot, capability] of Object.entries(capabilities)) {
-    const placement = capability.binding?.default;
+    const placement = placementAt(capability, breakpoint);
     if (placement === undefined) continue;
     const region = regionById.get(placement.region);
     if (region === undefined || !used.has(region.id)) continue;
@@ -435,10 +435,13 @@ export function diagnoseRun(
   const regionIds = grid.visibleRegions;
   // 替代落区的候选范围：本档真正出现的容器（常驻 + 收进承载位），以及主内容区归属。
   const alternateRegions = [...new Set([...grid.visibleRegions, ...grid.drawerRegions])];
-  const runMainRegion = bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main?.binding?.default?.region;
+  const runMainRegion = placementAt(bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main, breakpoint)?.region;
   for (const evaluation of baseline) {
-    const placement = layout.layoutSlots?.[algorithmId]?.[evaluation.slot]?.binding?.default
-      ?? layout.slots?.[evaluation.slot]?.binding?.default;
+    // 归因要读本档真正生效的声明：断点覆盖存在时，读 default 会把「这一档换了落区」记成漂移。
+    const placement = placementAt(
+      layout.layoutSlots?.[algorithmId]?.[evaluation.slot] ?? layout.slots?.[evaluation.slot],
+      breakpoint,
+    );
     const budget = regionTrackBudget(layout, algorithm, evaluation.region, breakpoint);
 
     // 抽屉承载位：预算拿不到轨道时是「未知」，不是「够大」。只记录，不动几何。
@@ -520,13 +523,13 @@ export function diagnoseRun(
 
   // 落区声明与求值结论的四种关系：必须看收窄前的原始声明（档级优先、族级兜底）与 placementSource。
   const declaredSlots = new Set<string>([
-    ...Object.keys(layout.slots).filter((slot) => layout.slots[slot]?.binding?.default !== undefined),
-    ...Object.keys(layout.layoutSlots?.[algorithmId] ?? {}).filter((slot) => layout.layoutSlots?.[algorithmId]?.[slot]?.binding?.default !== undefined),
+    ...Object.keys(layout.slots).filter((slot) => layout.slots[slot]?.binding !== undefined),
+    ...Object.keys(layout.layoutSlots?.[algorithmId] ?? {}).filter((slot) => layout.layoutSlots?.[algorithmId]?.[slot]?.binding !== undefined),
   ]);
   const byslot = new Map(baseline.map((item) => [item.slot, item]));
   for (const slot of declaredSlots) {
-    const layoutDecl = layout.layoutSlots?.[algorithmId]?.[slot]?.binding?.default;
-    const familyDecl = layout.slots?.[slot]?.binding?.default;
+    const layoutDecl = placementAt(layout.layoutSlots?.[algorithmId]?.[slot], breakpoint);
+    const familyDecl = placementAt(layout.slots?.[slot], breakpoint);
     const declaredRegion = (layoutDecl?.region ?? familyDecl?.region) as string | undefined;
     if (declaredRegion === undefined) continue;
     const placementSource: ShellPlacementSource = layoutDecl !== undefined ? 'layout' : 'family';
@@ -679,9 +682,12 @@ export function alternativesOf(
 ): readonly { readonly region: string; readonly presentation: string }[] {
   const algorithm = algorithmOfLayout(layout, algorithmId);
   const grid = resolvePartitionGrid(layout, algorithm, breakpoint);
-  const placement = layout.layoutSlots?.[algorithmId]?.[slot]?.binding?.default ?? layout.slots?.[slot]?.binding?.default;
+  const placement = placementAt(
+    layout.layoutSlots?.[algorithmId]?.[slot] ?? layout.slots?.[slot],
+    breakpoint,
+  );
   if (placement === undefined) return [];
-  const mainRegion = bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main?.binding?.default?.region;
+  const mainRegion = placementAt(bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main, breakpoint)?.region;
   return alternativesFor(
     layout, algorithm, breakpoint, slot, placement,
     [...new Set([...grid.visibleRegions, ...grid.drawerRegions])], mainRegion, options,

@@ -45,6 +45,7 @@ export {
 export {
   choiceContextFor,
   evaluateSlots,
+  placementAt,
   placementFacts,
   resolveChoice,
   scopedLayoutFor,
