@@ -5,7 +5,8 @@
  * 这里不另写一套规则——判定仍在契约的 `presentationChoiceFor` 里，本模块只负责组装与记因。
  *
  * **这是槽位结论的唯一入口**：装配（`createPartitionModel`）、预览页、资产总览都读这里的结果，
- * 谁都不许另写一遍形态挑选或落区规则。
+ * 谁都不许另写一遍形态挑选或落区规则。诊断器（`diagnosis.ts`）也只经 `choiceContextFor` 与
+ * `resolveChoice` 复用同一份组装，不自己决定哪些候选留下。
  */
 
 import {
@@ -14,15 +15,22 @@ import {
   slotSectionOf,
   type ShellBreakpoint,
   type ShellCapabilityGrant,
+  type ShellCapabilityId,
+  type ShellContainerPosition,
+  type ShellPresentationChoice,
+  type ShellRegionAxis,
+  type ShellSlotBudget,
   type ShellSlotCapability,
   type ShellSlotCapabilityRequirement,
   type ShellSlotId,
   type ShellSlotMountMode,
+  type ShellSlotPlacement,
   type ShellSlotSection,
   type ShellSurface,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import { bindingsFor } from './binding-rules.ts';
-import { algorithmOfLayout, type PartitionLayout } from './declaration.ts';
+import { algorithmOfLayout, type PartitionLayout, type PartitionRegionSpec } from './declaration.ts';
 import { containerPositionOf, regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 
 /** 落区从哪来：档级覆盖 / 族级声明 / 按容器推导。 */
@@ -87,6 +95,60 @@ export function scopedLayoutFor(
 }
 
 /**
+ * 定形态需要的全部上下文，一次给齐。
+ *
+ * 这里是「预算、序位、共享主区、钉住的形态、能力要求与授权」唯一的组装处：求值器与诊断器都读它，
+ * 诊断器因此不可能自己决定哪些候选留下，也不会出现两份组装各算一次预算。
+ * 预算与序位仍取自几何事实（`regionTrackBudget` / `containerPositionOf`），不另算。
+ */
+export interface ShellChoiceContext {
+  readonly budget: ShellSlotBudget;
+  /** 容器序位：只有单一容器时契约可以缺省，这里如实透传，不补一个假的。 */
+  readonly position: ShellContainerPosition | undefined;
+  readonly sharesWithMain: boolean;
+  readonly preferred?: string;
+  readonly requires?: readonly ShellCapabilityId[];
+  readonly allow?: readonly ShellCapabilityGrant[];
+}
+
+export function choiceContextFor(
+  layout: PartitionLayout,
+  algorithm: ShellLayoutAlgorithm,
+  region: PartitionRegionSpec,
+  slot: string,
+  placement: ShellSlotPlacement,
+  options: {
+    readonly breakpoint: ShellBreakpoint;
+    readonly mainRegion?: string;
+    readonly requirements?: Readonly<Partial<Record<ShellSlotId, ShellSlotCapabilityRequirement>>>;
+  },
+): ShellChoiceContext {
+  const requirement = options.requirements?.[slot as ShellSlotId];
+  return {
+    budget: regionTrackBudget(layout, algorithm, region.id, options.breakpoint),
+    position: containerPositionOf(layout, algorithm, region.id, options.breakpoint),
+    sharesWithMain: options.mainRegion === region.id,
+    ...(placement.presentation === undefined ? {} : { preferred: placement.presentation }),
+    ...(requirement?.requires === undefined ? {} : { requires: requirement.requires }),
+    ...(requirement?.allow === undefined ? {} : { allow: requirement.allow }),
+  };
+}
+
+/** 按上下文问一次契约：唯一一处把 `ShellChoiceContext` 翻译成 `presentationChoiceFor` 入参。 */
+export function resolveChoice(
+  slot: string,
+  regionAxis: ShellRegionAxis,
+  context: ShellChoiceContext,
+): ShellPresentationChoice {
+  return presentationChoiceFor(slot as never, regionAxis, context.budget, context.position, {
+    sharesWithMain: context.sharesWithMain,
+    ...(context.preferred === undefined ? {} : { preferred: context.preferred }),
+    ...(context.requires === undefined ? {} : { requires: context.requires }),
+    ...(context.allow === undefined ? {} : { allow: context.allow }),
+  });
+}
+
+/**
  * 算一套外壳在某个布局档、某个断点下的全部槽位结论。
  * 纯函数：只读声明与几何，不读浏览器，所以服务端预渲染、预览页、资产总览拿到的是同一份。
  */
@@ -117,7 +179,7 @@ export function evaluateSlots(
       : family[slot] !== undefined ? 'family' : 'derived';
     const order = placement.order ?? SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0;
     const section = slotSectionOf(slot, region.axis);
-    // 浮层借某个区的坐标系、整块覆盖，不参与按宽高挑形态：它只有一种长相。
+    // 浮层借某个区的坐标系、整块覆盖，不占格子也不参与按宽高挑形态：它只有一种长相。
     if (placement.anchor === 'overlay') {
       out.push({
         slot, region: region.id, placementSource, presentation: 'floating-layer', mount: 'yield',
@@ -125,15 +187,12 @@ export function evaluateSlots(
       });
       continue;
     }
-    const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
-    const requirement = requirements?.[slot as ShellSlotId];
-    const position = containerPositionOf(layout, algorithm, region.id, breakpoint);
-    const choice = presentationChoiceFor(slot as never, region.axis, budget, position, {
-      sharesWithMain: mainRegion === region.id,
-      ...(placement.presentation === undefined ? {} : { preferred: placement.presentation }),
-      ...(requirement?.requires === undefined ? {} : { requires: requirement.requires }),
-      ...(requirement?.allow === undefined ? {} : { allow: requirement.allow }),
+    const context = choiceContextFor(layout, algorithm, region, slot, placement, {
+      breakpoint,
+      ...(mainRegion === undefined ? {} : { mainRegion }),
+      ...(requirements === undefined ? {} : { requirements }),
     });
+    const choice = resolveChoice(slot, region.axis, context);
     out.push({
       slot,
       region: region.id,

@@ -42,7 +42,28 @@ export {
   type PartitionSlotContext,
 } from './bindings/react.ts';
 
-export { evaluateSlots, type SlotEvaluation, type ShellPlacementSource } from './evaluation.ts';
+export {
+  choiceContextFor,
+  evaluateSlots,
+  resolveChoice,
+  scopedLayoutFor,
+  type ShellChoiceContext,
+  type SlotEvaluation,
+  type ShellPlacementSource,
+} from './evaluation.ts';
+export {
+  diagnoseRun,
+  diagnoseShell,
+  evaluationOf,
+  staticChecks,
+  type ShellAssetDiagnosis,
+  type ShellDiagnosisCode,
+  type ShellDiagnosisOptions,
+  type ShellDiagnosisOwner,
+  type ShellDiagnosisSeverity,
+  type ShellForcedVerdict,
+  type ShellRunDiagnosis,
+} from './diagnosis.ts';
 export {
   SHELL_BREAKPOINT_HYSTERESIS_PX,
   SHELL_BREAKPOINT_ORDER,
