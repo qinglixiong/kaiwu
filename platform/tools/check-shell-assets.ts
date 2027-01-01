@@ -8,8 +8,9 @@
  * 加载复用 `platform/app/shell.ts` 的 `shellFormIds` / `loadShellLayout`。加载层用 `failure` 标明断在哪一步：
  * `read` / `parse` / `algorithm` / `adapter` 还没读到声明就断了 → `loader-failure`（归加载层）；
  * 只有 `declaration` 是读到之后校验不通过或目录与声明 id 不符 → `schema-invalid`（归资产）。
- * 加载层没标 `failure` 时按 `declaration` 处理。加载层之外仍抛出的异常（例如读取过程本身出错）
- * 记 `loader-failure` 并在证据里注明阶段，不在这里补一套文件系统校验。
+ * 加载层没标 `failure` 时按 `declaration` 处理。读取与解析都在加载层内部各自捕获，这里再兜一层，
+ * 是因为 `loadShellLayout` 仍可能整体抛出（典型是算法文件 JSON 坏掉，加载层直接抛而不进 `errors[]`）：
+ * 这种记 `loader-failure` 并在证据里写明阶段，不在这里补一套文件系统校验。
  *
  * 用法：
  *   node platform/tools/check-shell-assets.ts             # 全量
