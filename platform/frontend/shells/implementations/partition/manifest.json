@@ -13,7 +13,8 @@
     "resolvePartitionGrid(layout, breakpoint) / partitionGeometry(layout, breakpoint)（几何与断点收敛：窄屏把侧区摘出 grid 转抽屉，剩层排成单列）",
     "createPartitionModel(layout, breakpoint)（纯数据模型：格子、被抽屉化的区、浮层槽位）",
     "createPartitionShellBinding(ReactApi)（React 薄绑定：可注入槽位内容与区域样式，不注入则渲染呈现形态标签的骨架态）",
-    "shells/forms/<id>.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源；implementation 标出该形态由哪个外壳实现）"
+    "regionTrackBudget(grid, regionId, breakpoint)（某区在断点基准视口下能分到的宽高，槽位形态据此定档）",
+    "shells/forms/<id>/form.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源）"
   ],
   "dependencies": [
     "shell-slots"

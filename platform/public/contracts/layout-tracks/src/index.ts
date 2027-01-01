@@ -60,6 +60,22 @@ export const LAYOUT_BREAKPOINT_MIN_WIDTH: Readonly<Record<LayoutBreakpoint, numb
   mobile: 0,
 });
 
+/**
+ * 断点基准视口：静态求解「flex 轨道有多宽」时的代表尺寸。
+ *
+ * 轨道里只有 `fixed` 与视口无关；`flex` / `auto` 的宽度必须落在某个视口上才算得出来。
+ * 取行业默认设计画布而非自造：1440×900 是桌面后台的默认稿（也是回归截图的基准），
+ * 1024×768 是 iPad 横屏，390×844 是 iPhone 15 逻辑分辨率。
+ *
+ * 用途只有一个：装配期按断点预算出每个区的像素尺寸，让槽位形态在服务端就定下来。
+ * 它不参与运行时布局——真实视口由浏览器按同一份轨道算法自行排布。
+ */
+export const LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT: Readonly<Record<LayoutBreakpoint, { readonly width: number; readonly height: number }>> = Object.freeze({
+  desktop: Object.freeze({ width: 1440, height: 900 }),
+  tablet: Object.freeze({ width: 1024, height: 768 }),
+  mobile: Object.freeze({ width: 390, height: 844 }),
+});
+
 /** 轨道间距；kaiwu 外壳按 flush 布局，默认无间隙，允许需要时给。 */
 export const LAYOUT_GAP_PX = 0;
 

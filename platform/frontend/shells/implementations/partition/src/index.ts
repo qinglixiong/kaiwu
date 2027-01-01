@@ -19,6 +19,7 @@ export {
 export {
   partitionGeometry,
   regionCssClass,
+  regionTrackBudget,
   resolvePartitionGrid,
   resolvePartitionRegions,
   type PartitionGeometry,

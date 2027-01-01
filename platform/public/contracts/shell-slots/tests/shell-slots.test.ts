@@ -12,6 +12,8 @@ import {
   SHELL_SLOT_IDS,
   SHELL_SLOTS_SCHEMA_ID,
   SHELL_SLOT_ANCHOR_ATTRIBUTE,
+  SHELL_SLOT_PRESENTATION_MIN_HEIGHT,
+  collapsePresentationFor,
   slotAnchorSelector,
   placementFor,
   preflightShellSwitch,
@@ -296,17 +298,38 @@ describe('切布局预检', () => {
     assert.equal(topnavResult.diagnostics.length, 0);
   });
 
-  it('目标布局缺少页面所需槽位或壳能力时明确阻断，不静默降级', () => {
+  it('缺的是可选增强时给降级警告，不阻断页面', () => {
     const profile = {
       id: 'project-b',
       layout: 'console-fixture',
       pages: [{ id: 'workspace', requires: ['primary-nav', 'main', 'tabs', 'detail-panel'] as const, requiresFeatures: ['theme-toggle', 'dock-bar'] }],
     };
     const result = preflightShellSwitch(topnavLayout(), profile);
-    assert.equal(result.ok, false);
-    assert.deepEqual(result.diagnostics.map((item) => item.code), ['unsupported-slot', 'unsupported-slot', 'unsupported-feature']);
-    assert.deepEqual(result.diagnostics.map((item) => item.item), ['tabs', 'detail-panel', 'dock-bar']);
-    assert.ok(result.diagnostics.every((item) => item.pageId === 'workspace'));
+    assert.equal(result.ok, true, 'tabs / detail-panel / dock-bar 在词典里都是可选增强，缺了不算缺');
+    assert.deepEqual(result.diagnostics, []);
+    assert.deepEqual(
+      result.warnings.map((item) => item.code).sort(),
+      ['degradable-feature', 'degradable-slot', 'degradable-slot'],
+    );
+    assert.deepEqual(result.warnings.map((item) => item.item).sort(), ['detail-panel', 'dock-bar', 'tabs']);
+    assert.ok(result.warnings.every((item) => item.pageId === 'workspace'));
+  });
+
+  it('底线槽位在声明里缺位就是布局不合法，预检不会放行', () => {
+    const layout = topnavLayout();
+    const profile = {
+      id: 'project-c',
+      layout: 'console-fixture',
+      pages: [{ id: 'workspace', requires: ['primary-nav', 'user-menu', 'main'] as const, requiresFeatures: ['theme-toggle'] }],
+    };
+    const broken = {
+      ...layout,
+      slots: { ...layout.slots, 'user-menu': { state: 'unsupported' as const } },
+    };
+    const declaration = validateShellLayout(broken);
+    assert.equal(declaration.ok, false);
+    assert.match(declaration.errors.join('；'), /user-menu/);
+    assert.equal(preflightShellSwitch(broken, profile).ok, false);
   });
 
   it('未知槽位、未知能力、重复页面、空页面与无效布局都返回稳定诊断', () => {
@@ -329,5 +352,50 @@ describe('切布局预检', () => {
     const invalid = preflightShellSwitch({ ...validLayout(), schema: 'bad' as never }, { layout: 'old', pages: [{ id: 'a' }] });
     assert.equal(invalid.ok, false);
     assert.equal(invalid.diagnostics[0]?.code, 'invalid-profile');
+  });
+});
+
+describe('槽位形态按区预算收拢', () => {
+  it('侧栏宽度决定导航形态：宽度是布局轨道给的，不是视口', () => {
+    const side = ['side', 'side'];
+    assert.equal(
+      collapsePresentationFor('primary-nav', side, { width: 232, height: 800 }, 'side-nav-tree'),
+      'side-nav-tree',
+      '232px 是平台侧栏实宽，放得下完整树',
+    );
+    assert.equal(
+      collapsePresentationFor('primary-nav', side, { width: 200, height: 800 }, 'side-nav-tree'),
+      'side-nav-tree-compact',
+      '200px 低于完整树阈值 208，收成紧凑树',
+    );
+    assert.equal(
+      collapsePresentationFor('primary-nav', side, { width: 144, height: 800 }, 'side-nav-tree'),
+      'side-rail',
+      '144px 低于紧凑树阈值 168，收成图标条',
+    );
+    assert.equal(
+      collapsePresentationFor('primary-nav', side, { width: 40, height: 800 }, 'side-nav-tree'),
+      'side-rail',
+      '连图标条轨道都不足时停在链尾，不静默消失',
+    );
+  });
+
+  it('高度不够时换承载面，而不是把内容硬塞进去', () => {
+    const content = ['content', 'content'];
+    assert.equal(
+      collapsePresentationFor('detail-panel', content, { width: 1200, height: 240 }, 'side-inspector'),
+      'side-inspector',
+      '240px 高放得下侧栏检查器',
+    );
+    assert.equal(
+      collapsePresentationFor('detail-panel', content, { width: 1200, height: 140 }, 'side-inspector'),
+      'overlay-inspector',
+      '140px 高低于检查器 160 的下限，改由浮层承载',
+    );
+  });
+
+  it('没登记收拢链的槽位保留声明形态，未登记高度需求的形态不受高度约束', () => {
+    assert.equal(collapsePresentationFor('main', ['content', 'content'], { width: 10, height: 10 }, 'main-content'), 'main-content');
+    assert.equal(SHELL_SLOT_PRESENTATION_MIN_HEIGHT['main-content'], undefined);
   });
 });

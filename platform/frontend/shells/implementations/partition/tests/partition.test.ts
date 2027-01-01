@@ -1,5 +1,5 @@
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 registerHooks({
   load(url, context, nextLoad) {
@@ -15,9 +15,11 @@ import assert from 'node:assert/strict';
 
 import {
   bindingsFor,
+  createPartitionModel,
   declarationFor,
   featuresFor,
   partitionLayoutOf,
+  regionTrackBudget,
   resolvePartitionGrid,
   resolvePartitionRegions,
   type PartitionLayout,
@@ -29,17 +31,17 @@ const REQUIRED_SLOTS = ['main', 'brand', 'user-menu', 'primary-nav', 'overlay'] 
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 
-/** 形态声明文件的唯一事实源：直接读 `shells/forms/`，不在测试里另抄一份几何。 */
-function formsOfImplementation(implementation: string): PartitionLayout[] {
-  return readdirSync(FORMS_DIR)
-    .filter((name) => name.endsWith('.json'))
+/** 形态声明文件的唯一事实源：直接读 `shells/forms/<id>/form.json`，不在测试里另抄一份几何。 */
+function formsOfImplementation(): PartitionLayout[] {
+  return readdirSync(FORMS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(FORMS_DIR, entry.name, 'form.json'))
+    .filter((file) => existsSync(file))
     .sort()
-    .map((name) => ({ name, record: JSON.parse(readFileSync(path.join(FORMS_DIR, name), 'utf8')) as Record<string, unknown> }))
-    .filter(({ record }) => record.implementation === implementation)
-    .map(({ record }) => partitionLayoutOf(record));
+    .map((file) => partitionLayoutOf(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>));
 }
 
-const LAYOUTS = formsOfImplementation('partition');
+const LAYOUTS = formsOfImplementation();
 const byId = (id: string): PartitionLayout => {
   const layout = LAYOUTS.find((item) => item.id === id);
   assert.ok(layout, `forms/ 里没有分区实现 ${id}`);
@@ -47,13 +49,11 @@ const byId = (id: string): PartitionLayout => {
 };
 
 describe('分区外壳承担的形态', () => {
-  it('数量与 id 唯一，id 与文件名一致', () => {
-    // 13 种形态里 12 种由声明驱动的分区实现承载，现网驾驶舱形态仍归既有 console 实现。
-    assert.equal(LAYOUTS.length, 12);
+  it('13 套形态各一份声明，id 唯一且与目录名一致', () => {
+    assert.equal(LAYOUTS.length, 13);
     const ids = LAYOUTS.map((layout) => layout.id);
-    assert.equal(new Set(ids).size, 12);
-    const files = readdirSync(FORMS_DIR).filter((name) => name.endsWith('.json'));
-    for (const id of ids) assert.ok(files.includes(`${id}.json`), `缺少形态声明文件 ${id}.json`);
+    assert.equal(new Set(ids).size, 13);
+    for (const id of ids) assert.ok(existsSync(path.join(FORMS_DIR, id, 'form.json')), `缺少形态声明文件 ${id}/form.json`);
   });
 
   it('区域密度只声明空间宽窄：缺省 regular，图标条声明 icon', () => {
@@ -69,7 +69,7 @@ describe('分区外壳承担的形态', () => {
   });
 
   it('密度写成契约外的值直接抛错，不静默退化', () => {
-    const record = JSON.parse(readFileSync(path.join(FORMS_DIR, 'rail-content.json'), 'utf8')) as Record<string, unknown>;
+    const record = JSON.parse(readFileSync(path.join(FORMS_DIR, 'rail-content', 'form.json'), 'utf8')) as Record<string, unknown>;
     const declaration = record.declaration as Record<string, unknown>;
     const regions = declaration.regions as Array<Record<string, unknown>>;
     const first = regions[0];
@@ -103,8 +103,8 @@ describe('分区外壳承担的形态', () => {
     const navOf = (id: string) => bindingsFor(byId(id))['primary-nav'].binding?.default;
     assert.equal(navOf('sidebar-content')?.presentation, 'side-nav-tree');
     assert.equal(navOf('header-content-bottomnav')?.presentation, 'bottom-nav-icons');
-    assert.equal(navOf('header-content')?.presentation, 'header-nav-button');
-    assert.equal(navOf('full-canvas')?.presentation, 'nav-button');
+    assert.equal(navOf('header-content')?.presentation, 'header-nav-menu');
+    assert.equal(navOf('full-canvas')?.presentation, 'content-nav-button');
   });
 
   it('页签与底栏在缺区时降级，详情栏一律不进外壳', () => {
@@ -194,5 +194,44 @@ describe('几何与断点', () => {
     const side = narrow.find((region) => region.id === 'side')!;
     assert.equal(side.width, 232);
     assert.ok(content.width >= 320, `内容区被压到 ${content.width}，低于中档 ${320}`);
+  });
+});
+
+describe('槽位形态按轨道预算定档', () => {
+  const navOf = (layout: PartitionLayout, breakpoint: Parameters<typeof createPartitionModel>[1] = 'desktop'): string => {
+    const model = createPartitionModel(layout, breakpoint);
+    const cell = [...model.cells, ...model.drawers].find((item) => item.regionId === 'side');
+    return cell?.slots.find((slot) => slot.id === 'primary-nav')?.presentation ?? 'missing';
+  };
+
+  it('轨道写多宽就按多宽定形态：232 是实宽，200 会收成紧凑树', () => {
+    const layout = byId('sidebar-content');
+    assert.equal(regionTrackBudget(layout.grid, 'side', 'desktop').width, 232);
+    assert.equal(navOf(layout), 'side-nav-tree');
+
+    const narrower: PartitionLayout = {
+      ...layout,
+      grid: { ...layout.grid, columns: [{ kind: 'fixed', px: 200 }, { kind: 'flex', weight: 1, min: 320 }] },
+    };
+    assert.equal(regionTrackBudget(narrower.grid, 'side', 'desktop').width, 200);
+    assert.equal(navOf(narrower), 'side-nav-tree-compact', '200px 侧栏放不下完整树，自动收成紧凑树');
+  });
+
+  it('新增的窄侧栏不用在收拢链里单开一条，也能落到图标条', () => {
+    const layout = byId('sidebar-content');
+    const railish: PartitionLayout = {
+      ...layout,
+      grid: { ...layout.grid, columns: [{ kind: 'fixed', px: 144 }, { kind: 'flex', weight: 1, min: 320 }] },
+    };
+    assert.equal(navOf(railish), 'side-rail');
+  });
+
+  it('高不够同样参与定档：矮横带拿不到通高树', () => {
+    const layout = byId('header-content');
+    const header = resolvePartitionRegions(layout, 'desktop', { width: 1440, height: 900 }).find((region) => region.id === 'header')!;
+    assert.equal(header.height, 48);
+    const model = createPartitionModel(layout, 'desktop');
+    const cell = model.cells.find((item) => item.regionId === 'header')!;
+    assert.equal(cell.slots.find((slot) => slot.id === 'primary-nav')?.presentation, 'header-nav-menu');
   });
 });
