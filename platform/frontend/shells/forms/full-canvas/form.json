@@ -3,14 +3,13 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "full-canvas",
     "version": "0.1.0",
-    "title": "全画布",
-    "description": "只有主内容区，无任何常驻副区。",
+    "title": "画布",
+    "description": "整幅画面就是业务页，没有常驻副区。",
     "adapter": "native",
     "regions": [
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       }

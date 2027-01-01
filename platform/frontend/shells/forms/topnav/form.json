@@ -3,21 +3,19 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "topnav",
     "version": "0.1.0",
-    "title": "顶栏导航外壳",
-    "description": "轻量顶栏应用外壳：主导航、项目切换、全局动作与账号入口同处顶栏，下方为通栏内容区；窄屏主导航收进抽屉，详情与顶层容器走右浮层。",
+    "title": "顶部导航",
+    "description": "导航、项目切换、全局动作与账号都在顶栏。",
     "adapter": "native",
     "regions": [
       {
         "id": "header",
-        "label": "顶栏带",
-        "description": "横向顶带，主导航与全局入口都在这条带上",
+        "label": "顶栏",
         "axis": "row",
         "sticky": "top"
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "axis": "column",
         "scroll": "region"
       }

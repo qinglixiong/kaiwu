@@ -3,28 +3,25 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "sidebar-content-panel-footer",
     "version": "0.1.0",
-    "title": "侧栏 + 内容 + 底部面板 + 状态栏",
-    "description": "内容区下方挂一条可收面板（终端、详情），最底下是通宽状态栏。",
+    "title": "停靠面板",
+    "description": "内容下挂可收面板，最底下通栏状态栏。",
     "adapter": "native",
     "regions": [
       {
         "id": "side",
-        "label": "侧区",
-        "description": "通高侧区，垂直方向承载导航与分区树",
+        "label": "侧栏",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "panel",
         "label": "底部面板",
-        "description": "横向底带，承载状态、进度或移动端主导航",
         "scroll": "page",
         "safeArea": true,
         "axis": "row",
@@ -32,8 +29,7 @@
       },
       {
         "id": "footer",
-        "label": "底栏带",
-        "description": "横向底带，承载状态、进度或移动端主导航",
+        "label": "底栏",
         "scroll": "page",
         "safeArea": true,
         "axis": "row",

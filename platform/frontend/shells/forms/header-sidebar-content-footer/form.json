@@ -3,21 +3,19 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "header-sidebar-content-footer",
     "version": "0.1.0",
-    "title": "顶栏 + 侧栏 + 内容 + 底栏",
-    "description": "在侧栏通高的基础上补一条底带，底带只横在内容列下。",
+    "title": "侧栏带底栏",
+    "description": "侧栏通高的基础上补一条底栏。",
     "adapter": "native",
     "regions": [
       {
         "id": "side",
-        "label": "侧区",
-        "description": "通高侧区，垂直方向承载导航与分区树",
+        "label": "侧栏",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "header",
-        "label": "顶栏带",
-        "description": "横向顶带，承载品牌、账号、动作与全局入口",
+        "label": "顶栏",
         "scroll": "page",
         "sticky": "top",
         "safeArea": true,
@@ -25,15 +23,13 @@
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "footer",
-        "label": "底栏带",
-        "description": "横向底带，承载状态、进度或移动端主导航",
+        "label": "底栏",
         "scroll": "page",
         "safeArea": true,
         "axis": "row",

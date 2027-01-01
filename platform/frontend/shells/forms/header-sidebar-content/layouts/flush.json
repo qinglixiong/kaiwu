@@ -1,7 +1,7 @@
 {
   "schema": "kaiwu.shell-layout/1",
   "id": "flush",
-  "title": "顶栏横跨·标准",
+  "title": "横跨",
   "grid": {
     "areas": [
       "header header",
@@ -29,5 +29,5 @@
       }
     ]
   },
-  "description": "顶栏横贯整幅、侧栏从顶栏下方开始：同一组三个容器，与「侧栏通高」并列的另一种摆法。"
+  "description": "同一组容器，顶栏通栏、侧栏从顶栏下方起。"
 }

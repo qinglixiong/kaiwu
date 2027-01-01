@@ -3,14 +3,13 @@
     "schema": "kaiwu.shell-slots/4",
     "layout": "header-content-bottomnav",
     "version": "0.1.0",
-    "title": "顶栏 + 内容 + 底部导航",
-    "description": "主导航落到通宽底带，只放 3–5 个图标入口，窄屏与桌面同一形态。",
+    "title": "底栏导航",
+    "description": "主导航落到通栏底栏，只放图标入口。",
     "adapter": "native",
     "regions": [
       {
         "id": "header",
-        "label": "顶栏带",
-        "description": "横向顶带，承载品牌、账号、动作与全局入口",
+        "label": "顶栏",
         "scroll": "page",
         "sticky": "top",
         "safeArea": true,
@@ -18,15 +17,13 @@
       },
       {
         "id": "content",
-        "label": "主内容区",
-        "description": "主内容区，业务页面唯一落点",
+        "label": "内容",
         "scroll": "region",
         "axis": "column"
       },
       {
         "id": "footer",
-        "label": "底部导航",
-        "description": "横向底带，承载状态、进度或移动端主导航",
+        "label": "底栏导航",
         "scroll": "page",
         "safeArea": true,
         "axis": "row",
