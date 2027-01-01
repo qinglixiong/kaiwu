@@ -16,7 +16,7 @@ function tabsGroupText(html: string, tabsKey: string): string {
   return rest.slice(0, end > 0 ? end : 2000);
 }
 
-test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（模板库/组件库/主题库）→ 地基（契约）六项排列，主题族为真实多套', async () => {
+test('资产总览：一级 App Shell/Slots/App/Templates/Components/Themes/Contracts，应用视图外壳→布局→主题族→明暗四维，布局候选随外壳换', async () => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kaiwu-ov-std-')));
   try {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
@@ -27,39 +27,50 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
 
     const html = await render({ view: 'overview' });
     assert.ok(html.includes('data-aw-ov-top="app"'), '默认进入「应用」主体：完整预览 + 维度条');
-    assert.ok(html.includes('data-aw-ov-dims'), '应用层把五个封闭维度摊成一条');
-    assert.ok((html.match(/data-kw-tabs="ov-dim-/g) ?? []).length === 5, '五维各有一组候选，来自平台声明');
-    assert.ok(html.includes('data-aw-ov-page-layout="single"'), '根属性暴露当前页面分区');
-    const split = await render({ view: 'overview', pageLayout: 'split-detail' });
-    assert.ok(split.includes('data-aw-ov-page-layout="split-detail"'), '切换分区只改这一维，其余保持');
-    assert.ok(html.includes('data-ov-sub-row'));
-    assert.ok(!html.includes('kw-cdrop'));
-
-    const topStart = html.indexOf('data-kw-tabs="ov-top"');
-    const topGroup = html.slice(topStart, topStart + 2000);
-    const labels = ['布局', '槽位', '应用', '模板库', '组件库', '主题库', '契约'];
-    const positions = labels.map((label) => topGroup.indexOf(`>${label}<`));
-    assert.ok(positions.every((pos) => pos >= 0), '一级资产大类标签齐全，且布局排第一');
-    assert.ok(positions.every((pos, i) => i === 0 || pos > (positions[i - 1] ?? -1)), '一级顺序正确');
-    assert.ok(!topGroup.includes('布局区域'), '布局区域不单独作一级按钮');
+    assert.ok(html.includes('data-aw-ov-dims'), '应用层把封闭维度摊成一条');
+    const dims = [...new Set([...html.matchAll(/data-kw-tabs="(ov-dim-[a-z]+)"/g)].map((m) => m[1]))];
+    assert.deepEqual(dims, ['ov-dim-shell', 'ov-dim-layout', 'ov-dim-theme', 'ov-dim-mode'], '四维：外壳 → 布局 → 主题族 → 明暗，布局挂在外壳下面');
+    assert.ok(!html.includes('kw-cdrop'), '维度条用平铺页签，不用下拉浮层');
+    assert.ok(html.includes('data-ov-sub-row'), '维度条自成一行');
     assert.ok(html.includes('data-aw-ov-library'), '模板库是预览区外的独立入口，不塞进预览区');
     assert.ok(!html.includes('data-kw-tabs="ov-instance"'), '预览区不出现模板实例/案例条');
 
-    const shellHtml = await render({ view: 'overview', facet: 'layout' });
-    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('全画布'), '布局行第一项就是只有主内容区的全画布');
-    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('5 区'), '五区形态在清单里');
-    const formTitles = [
-      '全画布', '顶栏 + 内容', '侧栏 + 内容', '图标条 + 内容', '图标条 + 二级面板 + 内容',
-      '顶栏 + 侧栏 + 内容（侧栏通高）', '顶栏通宽 + 侧栏 + 内容', '顶栏 + 侧栏 + 内容 + 底栏',
-      '顶栏 + 页签 + 内容', '5 区', '顶栏 + 内容 + 底部导航',
-      '侧栏 + 内容 + 底部面板 + 状态栏', '三层上带 + 侧栏 + 内容 + 底栏',
-    ];
-    assert.ok(formTitles.every((title) => shellHtml.includes(title)), '13 种布局形态一次列全');
-    assert.ok(!html.includes('data-kw-tabs="ov-shell"'), '应用层第二行是维度条，不铺子项页签');
-    assert.ok(!html.includes('data-kw-tabs="ov-region-tab"'), '区域不再单独占一行胶囊');
-    assert.ok(shellHtml.includes('data-ov-insp-tabs') && shellHtml.includes('data-kw-tabs="ov-insp"'), '外壳层右侧详情区提供按分区/按槽位切换');
-    assert.ok(!html.includes('aw-ov-region-list') && !html.includes('data-ov-pick-region="side"'), '画布已标注分区，右侧不重复列分区清单');
-    assert.ok(shellHtml.includes('点画布上的分区查看槽位'), '外壳层未选分区时给出可操作引导');
+    const topGroup = tabsGroupText(html, 'ov-top');
+    const labels = ['App Shell', 'Slots', 'App', 'Templates', 'Components', 'Themes', 'Contracts'];
+    const positions = labels.map((label) => topGroup.indexOf(`>${label}<`));
+    assert.ok(positions.every((pos) => pos >= 0), '一级资产分类齐全：体系（外壳/槽位）→ 应用 → 库 → 地基');
+    assert.ok(positions.every((pos, i) => i === 0 || pos > (positions[i - 1] ?? -1)), '一级顺序正确：App Shell 排第一');
+
+    // 外壳候选是六族：名字自带容器数，不再重复缀一遍「5 区 · 5 区」。
+    const shellGroup = tabsGroupText(html, 'ov-dim-shell');
+    for (const title of ['1 区', '2 区', '3 区', '4 区', '5 区', '6 区']) {
+      assert.ok(shellGroup.includes(`data-kw-tabs-label="${title}"`), `外壳候选含 ${title}`);
+    }
+    assert.ok(!shellGroup.includes('区 · '), '外壳名不重复缀容器数');
+
+    // 默认落在五区、默认档是驾驶舱，画布就是这套布局的真实预览。
+    assert.ok(html.includes('data-aw-ov-shell="region-5"'), '默认外壳是五区');
+    assert.ok(html.includes('preview/region-5'), '帧地址指向该外壳自己的预览');
+    assert.ok(/algorithm=standard/.test(html), '帧地址带上当前布局');
+
+    // 布局候选挂在外壳下：换壳则整组换掉，不混入别族的档。
+    const fiveLayouts = tabsGroupText(html, 'ov-dim-layout');
+    for (const title of ['驾驶舱', '驾驶舱紧凑', 'VS Code', 'Jira', 'Ant Design Pro']) {
+      assert.ok(fiveLayouts.includes(`data-kw-tabs-label="${title}"`), `五区布局含 ${title}`);
+    }
+    const region2 = await render({ view: 'overview', facet: 'app', shell: 'region-2' });
+    const twoLayouts = tabsGroupText(region2, 'ov-dim-layout');
+    for (const title of ['MUI Drawer', 'Ant Design Pro', 'Jira', 'GitHub', 'Carbon']) {
+      assert.ok(twoLayouts.includes(`data-kw-tabs-label="${title}"`), `二区布局含 ${title}`);
+    }
+    assert.ok(!twoLayouts.includes('data-kw-tabs-label="驾驶舱"'), '换壳后布局候选整组换掉，不带上一族的档');
+    assert.ok(/preview\/region-2\?[^"']*algorithm=mui-drawer/.test(region2), '未点名布局时帧地址回落到该壳默认档');
+
+    const jira = await render({ view: 'overview', facet: 'app', shell: 'region-2', algorithm: 'jira' });
+    assert.ok(/preview\/region-2\?[^"']*algorithm=jira/.test(jira), '点名哪套布局，帧地址就带哪套');
+    const bogus = await render({ view: 'overview', facet: 'app', shell: 'region-2', algorithm: 'nope' });
+    assert.ok(/preview\/region-2\?[^"']*algorithm=mui-drawer/.test(bogus), '不存在的档名回落到默认档，不把画布画空');
+
     assert.ok(html.includes('"tones"'), '分区色板映射随页面数据下发');
     const payloadMatch = /<script type="application\/json" data-aw-ov-data="">([\s\S]*?)<\/script>/.exec(html);
     assert.ok(payloadMatch, '总览下发锚点投影数据');
@@ -68,26 +79,13 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     assert.equal(anchorOf('primary-nav'), '[data-kw-slot~="primary-nav"]', '锚点选择器来自平台 data-kw-slot 契约');
     assert.equal(anchorOf('brand'), '[data-kw-slot~="project-switcher"]', '降级槽位复用目标槽位的平台锚点');
     assert.ok(!html.includes('.kw-project-switch') && !html.includes('#account-trigger'), '展示层不再手写 DOM 选择器字典');
-    const sideDetail = await render({ view: 'overview', facet: 'layout', region: 'side' });
-    assert.ok(sideDetail.includes('data-ov-slot-item="primary-nav"') && sideDetail.includes('aw-ov-slot-detail-list'), '选中分区后右侧信息主体切换为槽位明细列表');
-    assert.ok(!sideDetail.includes('data-ov-slot-item="tabs"'), '侧边分区明细只含本分区的槽位');
-    const flatSlots = await render({ view: 'overview', facet: 'layout', insp: 'slot' });
-    assert.ok(flatSlots.includes('data-aw-ov-insp="slot"') && flatSlots.includes('aw-ov-slot-row'), '按槽位视角平铺全量槽位列表');
-    assert.ok(flatSlots.includes('data-ov-slot-item="primary-nav"') && flatSlots.includes('data-ov-slot-item="tabs"'), '平铺列表不受分区筛选限制');
-    assert.ok(!flatSlots.includes('aw-ov-region-list'), '按槽位视角同样不列分区清单');
+    const flatSlots = await render({ view: 'overview', facet: 'app', insp: 'slot' });
+    assert.ok(flatSlots.includes('data-aw-ov-insp="slot"'), '按槽位视角平铺全量槽位列表');
     assert.ok(tabsGroupText(html, 'ov-theme').includes('深色') && tabsGroupText(html, 'ov-theme').includes('浅色'),
       '画布工具条提供当前主题自带的明暗模式');
     for (const end of ['desktop', 'tablet', 'mobile']) {
       assert.ok(html.includes(`data-ov-device="${end}"`) && html.includes('<svg'), `端切换提供 ${end} 图标按钮`);
     }
-
-    // 每种布局形态都有自己的活样例：切形态就是切真预览，帧里跑的正是该形态的分区预览。
-    const rail = await render({ view: 'overview', facet: 'layout', shell: 'region-3' });
-    assert.ok(rail.includes('data-aw-ov-frame'), '布局形态出真预览帧');
-    assert.ok(rail.includes('preview/region-3'), '帧地址指向该形态自己的预览');
-    assert.ok(rail.includes('data-aw-ov-shell="region-3"'), '外层标记当前形态');
-    const mono = await render({ view: 'overview', facet: 'layout', shell: 'region-1' });
-    assert.ok(mono.includes('data-aw-ov-shell="region-1"') && mono.includes('preview/region-1'), '全画布形态同样出它自己的预览');
 
     const themeHtml = await render({ view: 'overview', facet: 'theme', themeFamily: 'paper-theme' });
     for (const family of ['cockpit-theme', 'paper-theme', 'indigo-theme']) {

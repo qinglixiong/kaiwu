@@ -20,6 +20,10 @@ export interface ShellProjection {
   implementation: string;
   /** 区只报物理事实：走向（row 横带 / column 竖条）与钉在哪一边，没有「这是侧栏」这类标签。 */
   regions: Array<{ id: string; label: string; axis: string; sticky?: string; description: string }>;
+  /** 这套外壳挂的布局：哪几个容器出现、怎么排、多宽。外壳只给容器池，布局才是可选档。 */
+  layouts: Array<{ id: string; title: string; description?: string }>;
+  /** 默认布局：没点名时用它，等价于原来「开箱即用那套」。 */
+  defaultLayout?: string;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
@@ -111,6 +115,8 @@ function selectorBlock(css: string, selector: string): string {
 function projectShell(
   decl: JsonRecord, id: string, title: string, description: string, version: string,
   implementation: string, form: boolean, nav: JsonRecord | undefined,
+  layouts: Array<{ id: string; title: string; description?: string }> = [],
+  defaultLayout?: string,
 ): ShellProjection {
   const regions = Array.isArray(decl.regions) ? decl.regions.filter(isRecord).map((region) => ({
     id: str(region.id), label: str(region.label, str(region.id)), axis: str(region.axis),
@@ -139,6 +145,8 @@ function projectShell(
     : slots.find((slot) => slot.slot === 'primary-nav')?.bindings[0]?.presentation;
   return {
     id, title, description, version, form, implementation, regions, slots: slotsWithResolved,
+    layouts,
+    ...(defaultLayout === undefined || defaultLayout === '' ? {} : { defaultLayout }),
     navigation: {
       ...(presentation === undefined ? {} : { presentation }),
       ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
@@ -180,9 +188,25 @@ function loadShells(frontendDir: string): ShellProjection[] {
     const scoped = usedTokens.size === 0 || !Array.isArray(decl.regions)
       ? decl
       : { ...decl, regions: decl.regions.filter((region) => isRecord(region) && typeof region.id === 'string' && usedTokens.has(region.id)) };
+    // 布局清单直接从 `layouts/` 目录派生：目录里有几套就是几套，不在清单里另抄一遍。
+    const layoutsDir = path.join(base, 'layouts');
+    const layouts = trackIsDirectory(layoutsDir)
+      ? readDir(layoutsDir)
+        .filter((item) => item.name.endsWith('.json'))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .flatMap((item) => {
+          const doc = readJson(path.join(layoutsDir, item.name));
+          if (!doc || typeof doc.id !== 'string') return [];
+          return [{
+            id: doc.id,
+            title: str(doc.title, doc.id),
+            ...(typeof doc.description === 'string' && doc.description !== '' ? { description: doc.description } : {}),
+          }];
+        })
+      : [];
     shells.push(projectShell(
       scoped, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
-      str(preview?.renderer), true, undefined,
+      str(preview?.renderer), true, undefined, layouts, defaultAlgorithm,
     ));
   }
   return shells;

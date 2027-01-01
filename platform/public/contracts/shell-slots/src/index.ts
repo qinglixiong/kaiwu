@@ -278,11 +278,12 @@ function presentation(
  */
 export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly ShellPresentationDefinition[]>> = Object.freeze({
   'project-switcher': Object.freeze([
-    presentation('switcher', '项目切换', 'both', 0, 32),
+    // 项目切换要放下「图标 + 项目名 + 展开箭头」，宽度不够就该退成图标入口，而不是把文字裁掉。
+    presentation('switcher', '项目切换', 'both', 160, 32),
     presentation('switcher-icon', '项目切换图标', 'both', 0, 24, 'trigger', 'popover'),
   ]),
   brand: Object.freeze([
-    presentation('brand-mark', '品牌标识', 'both', 0, 24),
+    presentation('brand-mark', '品牌标识', 'both', 120, 24),
   ]),
   search: Object.freeze([
     presentation('search-field', '搜索框', 'row', 160, 32),
@@ -293,17 +294,17 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('notifications-dot', '通知红点', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   help: Object.freeze([
-    presentation('help-menu', '帮助菜单', 'row', 0, 32),
+    presentation('help-menu', '帮助菜单', 'row', 96, 32),
     presentation('help-icon', '帮助图标', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   settings: Object.freeze([
-    presentation('settings-entry', '设置入口', 'row', 0, 32),
+    presentation('settings-entry', '设置入口', 'row', 96, 32),
     presentation('settings-icon', '设置图标', 'row', 0, 24, 'trigger', 'popover'),
   ]),
   'user-menu': Object.freeze([
-    presentation('account-menu', '账号菜单', 'both', 0, 32),
+    presentation('account-menu', '账号菜单', 'both', 140, 32),
     // 底栏就地展开成一行账号（头像 + 名字），比收成一个头像入口更省一次点击，所以排在头像之前。
-    presentation('account-row', '账号行', 'row', 0, 40),
+    presentation('account-row', '账号行', 'row', 140, 40),
     presentation('account-avatar', '账号头像', 'both', 0, 28, 'trigger', 'popover'),
   ]),
   overlay: Object.freeze([
@@ -317,10 +318,10 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('nav-entry', '导航入口按钮', 'both', 0, 32, 'trigger', 'popover'),
   ]),
   'secondary-nav': Object.freeze([
-    presentation('subnav-list', '二级导航列表', 'column', 0, 96),
+    presentation('subnav-list', '二级导航列表', 'column', 120, 96),
   ]),
   topbar: Object.freeze([
-    presentation('action-bar', '动作条', 'row', 0, 32),
+    presentation('action-bar', '动作条', 'row', 96, 32),
   ]),
   tabs: Object.freeze([
     presentation('tab-strip', '页签条', 'row', 320, 32, 'inline', undefined, 6),

@@ -70,14 +70,20 @@ test('通用预览宿主按形态渲染真界面：区结构、主题、样式�
   const five = renderShowcasePreview('region-5', { theme: 'dark', end: 'tablet' }, FRONTEND);
   assert.equal(five.status, 200);
   assert.match(five.html, /data-theme="cockpit-dark"/);
-  assert.ok(five.html.includes('/assets/shell.css'), '五区形态由驾驶舱实现渲染');
-  for (const marker of ['class="kw-rail', 'class="kw-topbar-band', 'class="kw-tabbar', 'class="kw-bottom-wrap']) {
+  assert.ok(five.html.includes('/assets/partition-shell.css'), '五区形态由分区实现渲染');
+  for (const marker of ['data-kw-partition="region-5"', 'data-kw-region="side"', 'data-kw-region="header"', 'data-kw-region="tabstrip"', 'data-kw-region="bottom"']) {
     assert.ok(five.html.includes(marker), '五区形态缺少结构：' + marker);
   }
 
-  const railPanel = renderShowcasePreview('region-3', { theme: 'light', end: 'desktop' }, FRONTEND);
+  // 点名一套布局：同一外壳换档，画出来的就是那档的栅格。
+  const fiveJira = renderShowcasePreview('region-5', { theme: 'light', end: 'desktop', algorithm: 'jira' }, FRONTEND);
+  assert.equal(fiveJira.status, 200);
+  assert.match(fiveJira.html, /grid-template-columns:240px/, '点名 jira 档就该按 240 侧栏排');
+  assert.equal(renderShowcasePreview('region-5', { theme: 'light', end: 'desktop', algorithm: 'nope' }, FRONTEND).status, 400, '没挂在这套外壳下的档名要 400，不静默回默认');
+  const railPanel = renderShowcasePreview('region-3', { theme: 'light', end: 'desktop', algorithm: 'vs-code' }, FRONTEND);
   assert.equal(railPanel.status, 200);
-  assert.ok(railPanel.html.includes('kw-nav-section'), '图标条+面板形态要带二级导航面板的内容');
+  assert.match(railPanel.html, /grid-template-columns:48px 300px/, 'vs-code 档是 48 图标条 + 300 面板');
+  assert.match(railPanel.html, /data-kw-region="panel"[\s\S]*?data-kw-slot="detail-panel"/, '中间面板承载二级导航槽位 detail-panel');
 
   const three = renderShowcasePreview('region-6', { theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(three.status, 200, '三层上带形态在手机端也要能出图');
@@ -85,7 +91,7 @@ test('通用预览宿主按形态渲染真界面：区结构、主题、样式�
   const badTheme = renderShowcasePreview('region-1', { theme: 'blue', end: 'desktop' }, FRONTEND);
   assert.equal(badTheme.status, 400);
   assert.ok(badTheme.html.includes('不支持主题'));
-  const badEnd = renderShowcasePreview('full-canvas', { theme: 'light', end: 'watch' }, FRONTEND);
+  const badEnd = renderShowcasePreview('region-1', { theme: 'light', end: 'watch' }, FRONTEND);
   assert.equal(badEnd.status, 400);
   assert.ok(badEnd.html.includes('不支持端'));
   assert.equal(renderShowcasePreview('no-such-form', { theme: 'light', end: 'desktop' }, FRONTEND).status, 404);
@@ -113,7 +119,7 @@ test('基础组件按同一契约声明活样例，十个组件都能在预览�
   assert.match(button.html, /class="demo-group"/, '按钮预览应按场景分组，而不是一根长列表');
 });
 
-test('统一应用 HTTP：一级「布局」下 13 种形态可切换，画布跟着换，预览与错误处理都通', async () => {
+test('统一应用 HTTP：一级「App Shell」下六族可切换、每族内多套布局可切，画布跟着换，预览与错误处理都通', async () => {
   const handle = createAppServer({ workspace: path.join(REPO_ROOT, '.no-such-workspace'), port: 0 });
   await new Promise<void>((resolve) => handle.server.listen(0, '127.0.0.1', resolve));
   const address = handle.server.address();
@@ -126,10 +132,9 @@ test('统一应用 HTTP：一级「布局」下 13 种形态可切换，画布�
     assert.ok(page.html.includes('data-aw-ov-iframe'), '画布用 iframe 跑真界面预览');
     assert.equal(page.html.includes('aw-side'), false, '资产页不得再自绘侧栏');
     assert.equal(page.navigation.local, false, '资产中心挂在主导航子树，不替换主导航');
-    for (const category of ['slot', 'page-template', 'block', 'component', 'theme', 'contract', 'category']) {
+    for (const category of ['app-shell', 'slots', 'blocks', 'components', 'themes', 'contracts', 'patterns']) {
       assert.ok(new RegExp('data-(?:group|nav)="assets\\.cat\\.' + category + '"').test(page.navigation.primaryHtml), '局部导航缺少分类：' + category);
     }
-    assert.equal(/data-(?:group|nav)="assets\.cat\.app-shell"/.test(page.navigation.primaryHtml), false, '「应用外壳」不再作为与「布局」并行的分类存在');
     // 13 种形态直接挂在一级「布局」下，且不再挂视图子节点（形态只有一种样子）。
     for (const form of FORM_IDS) {
       assert.ok(new RegExp('data-(?:group|nav)="assets\\.form\\.' + form + '"').test(page.navigation.primaryHtml), '形态没有挂在一级「布局」下：' + form);
@@ -137,20 +142,23 @@ test('统一应用 HTTP：一级「布局」下 13 种形态可切换，画布�
     assert.equal(new RegExp('assets\\.view\\.(?:' + FORM_IDS.join('|') + ')\\.').test(page.navigation.primaryHtml), false, '形态不出视图子节点');
     assert.ok(page.html.includes('src="/assets/preview/'), '画布跑真界面预览');
 
-    for (const form of ['full-canvas', 'rail-panel-content', 'header-tabs-sidebar-content-footer']) {
-      const selected = await (await fetch(`${base}/api/page?route=assets.catalog&facet=layout&shell=${form}`)).json() as { html: string };
-      assert.ok(selected.html.includes(`src="/assets/preview/${form}?view=default&amp;theme=light&amp;end=desktop"`), '点形态后画布应切到该形态：' + form);
+    for (const form of FORM_IDS) {
+      const selected = await (await fetch(`${base}/api/page?route=assets.catalog&facet=app&shell=${form}`)).json() as { html: string };
+      assert.ok(selected.html.includes(`src="/assets/preview/${form}?view=default&amp;theme=light&amp;end=desktop&amp;algorithm=`), '点外壳后画布应切到该外壳：' + form);
     }
+    // 同一外壳换布局：地址带 algorithm，画布跟着换档。
+    const jira = await (await fetch(`${base}/api/page?route=assets.catalog&facet=app&shell=region-2&algorithm=jira`)).json() as { html: string };
+    assert.ok(jira.html.includes('algorithm=jira'), '点名哪套布局，画布地址就带哪套');
     for (const form of FORM_IDS) {
       assert.ok(page.html.includes(form), '总览的画布应能点到每种形态：' + form);
     }
 
-    const preview = await fetch(base + '/assets/preview/header-tabs-sidebar-content-footer?theme=dark&end=mobile');
+    const preview = await fetch(base + '/assets/preview/region-3?theme=dark&end=mobile');
     assert.equal(preview.status, 200);
     assert.match(preview.headers.get('content-type') ?? '', /text\/html/);
     assert.match(await preview.text(), /data-theme="cockpit-dark"/);
 
-    const unsupportedEnd = await fetch(base + '/assets/preview/full-canvas?theme=light&end=watch');
+    const unsupportedEnd = await fetch(base + '/assets/preview/region-1?theme=light&end=watch');
     assert.equal(unsupportedEnd.status, 400);
     assert.ok((await unsupportedEnd.text()).includes('不支持端'));
 

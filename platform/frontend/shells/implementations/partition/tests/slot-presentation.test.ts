@@ -87,6 +87,17 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
     assert.equal(narrow?.mount, 'trigger', '入口形态必须走承载位，不能原地挤');
   });
 
+  it('图标条 48 里的文字槽位退成图标，不把文字裁在区外', () => {
+    // 现实例：region-3 / vs-code 的图标条只有 48 宽，项目切换器、品牌、账号都在这一条里。
+    const layout = layoutOf('region-3');
+    assert.equal(slotOf(layout, 'vs-code', 'project-switcher')?.presentation, 'switcher-icon', '项目切换器在图标条里只留图标入口');
+    assert.equal(slotOf(layout, 'vs-code', 'user-menu')?.presentation, 'account-avatar', '账号在图标条里只留头像');
+    // 宽侧栏里同一批槽位仍是完整形态：形态跟着区宽走，不是按外壳写死。
+    const wide = layoutOf('region-2');
+    assert.equal(slotOf(wide, 'jira', 'project-switcher')?.presentation, 'switcher', '320 侧栏里项目切换器带名字');
+    assert.equal(slotOf(wide, 'jira', 'user-menu')?.presentation, 'account-menu', '320 侧栏里账号是完整菜单');
+  });
+
   it('六族里至少有一套真的提供就地详情栏', () => {
     const providers = readdirSync(FORMS_DIR, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())

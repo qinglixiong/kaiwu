@@ -257,6 +257,8 @@ export function createPartitionPreviewRenderer(frontendDir: string): AssetPrevie
     const icon = iconRenderer(frontendDir);
     const shellMarkup = renderToStaticMarkup(React.createElement(PartitionShell as unknown as React.FC<Record<string, unknown>>, {
       layout,
+      // 点名了哪套布局就画哪套；缺省由外壳自己的默认档兜底。
+      ...(options.algorithm === undefined ? {} : { algorithm: options.algorithm }),
       // 端 → 断点：不接这一步几何就永远按桌面画，手机视口里横向溢出。
       breakpoint: options.end,
       renderSlot: (context: PartitionSlotContext) => slotContent(context, icon),

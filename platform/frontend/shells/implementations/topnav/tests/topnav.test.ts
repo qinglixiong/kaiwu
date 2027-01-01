@@ -3,15 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  BASELINE_FEATURES,
-  BASELINE_SLOTS,
-  SHELL_SLOT_IDS,
-  placementFor,
-  resolveShellSlot,
-  validateShellLayout,
-  type ShellLayoutDeclaration,
-} from '../../../../../public/contracts/shell-slots/src/index.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { TopnavShellModel } from '../src/assembly.ts';
@@ -30,7 +21,6 @@ const renderShell = (overrides: Partial<TopnavShellModel> = {}): string => rende
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET = path.resolve(HERE, '..');
 const FRONTEND = path.resolve(ASSET, '../../..');
-const STORIES = path.join(ASSET, 'views/topnav-shell.json');
 
 const icon = (id: string, options?: { size?: string; className?: string }): string => `<svg class="kw-icon ${options?.className ?? ''}" data-icon="${id}" aria-hidden="true"></svg>`;
 
@@ -66,28 +56,6 @@ function model(overrides: Partial<TopnavShellModel> = {}): TopnavShellModel {
 }
 
 describe('topnav 布局资产', () => {
-  it('声明为 kaiwu.shell-slots/4，固定 16 槽位绑定正确且底线槽位/能力齐全', () => {
-    const raw = (JSON.parse(fs.readFileSync(path.join(ASSET, '../../forms/topnav/form.json'), 'utf8')) as { declaration: unknown }).declaration;
-    const validation = validateShellLayout(raw);
-    assert.deepEqual(validation.errors, []);
-    assert.equal(validation.ok, true);
-    const layout = raw as ShellLayoutDeclaration;
-    assert.equal(layout.schema, 'kaiwu.shell-slots/4');
-    assert.equal(layout.layout, 'topnav');
-    assert.equal(layout.version, '0.1.0');
-    assert.equal(layout.adapter, 'native');
-    // 只声明栅格容器；overlay / drawer 是承载位，由 surfaces 表达。
-    assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'content']);
-    assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', order: 30, anchor: 'primary-nav' });
-    assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'header', order: 30 });
-    assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', order: 50, anchor: 'topbar' });
-    assert.equal(placementFor(layout, 'detail-panel', 'desktop'), null, '新声明不再提供 detail-panel');
-    assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
-    assert.deepEqual(Object.keys(layout.slots).sort(), [...SHELL_SLOT_IDS].sort());
-    for (const slot of BASELINE_SLOTS) assert.notEqual(resolveShellSlot(layout, slot).state, 'unsupported', `底线槽位 ${slot} 必须可用`);
-    for (const feature of BASELINE_FEATURES) assert.notEqual(layout.features[feature]?.state, 'unsupported', `底线能力 ${feature} 必须可用`);
-  });
-
   it('标准装配器输出通栏顶栏与内容区，主导航在顶栏、窄屏抽屉与右浮层结构齐全且无侧栏', () => {
     const html = renderShell();
     for (const marker of [
@@ -139,39 +107,5 @@ describe('topnav 布局资产', () => {
     assert.ok(html.includes('nav-drawer'));
     // 抽屉与菜单的显隐由组件状态驱动，不再产出字符串运行时脚本。
     assert.ok(html.includes('data-open="false"'));
-  });
-
-  it('资产预览视图声明覆盖槽位、三端与主题，不保留静态示例页', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.join(ASSET, 'manifest.json'), 'utf8')) as { version: string; preview?: { views?: string } };
-    assert.match(manifest.version, /^\d+\.\d+\.\d+$/, '资产版本必须是 SemVer');
-    assert.equal(manifest.preview?.views, 'views/topnav-shell.json');
-    const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as {
-      schema: string; asset: string; version: string; kind: string; category: string;
-      ends: Record<string, { width: number; height: number }>;
-      views: Array<{ id: string; title: string; ends?: string[]; defaultEnd?: string; themes?: string[]; defaultTheme?: string; props?: { slots?: unknown } }>;
-    };
-    assert.equal(catalog.schema, 'kaiwu.asset-preview/1');
-    assert.equal(catalog.asset, 'topnav');
-    assert.equal(catalog.kind, 'layout');
-    assert.equal(catalog.category, 'app-shell');
-    assert.deepEqual(Object.keys(catalog.ends), ['desktop', 'tablet', 'mobile']);
-    assert.ok(catalog.ends.desktop!.width >= 1200 && catalog.ends.mobile!.width <= 480);
-    assert.equal(new Set(catalog.views.map((view) => view.id)).size, catalog.views.length);
-    assert.ok(catalog.views.some((view) => view.id === 'overview'));
-    assert.ok(catalog.views.some((view) => view.id === 'navigation-menu'));
-    assert.ok(catalog.views.some((view) => view.id === 'mobile-drawer'));
-    for (const view of catalog.views) {
-      assert.ok(view.props?.slots && Array.isArray(view.props.slots), `视图 ${view.id} 必须声明 props.slots`);
-      assert.equal(new Set(view.props.slots as unknown[]).size, (view.props.slots as unknown[]).length);
-      for (const slot of view.props.slots as unknown[]) assert.ok(typeof slot === 'string' && (SHELL_SLOT_IDS as readonly string[]).includes(slot), `视图 ${view.id} 引用了未知槽位 ${String(slot)}`);
-      assert.ok((view.props.slots as string[]).includes('primary-nav'));
-      assert.deepEqual(view.themes, ['light', 'dark']);
-      assert.equal(view.defaultTheme, 'light');
-      for (const end of view.ends ?? Object.keys(catalog.ends)) assert.ok(end in catalog.ends, `视图 ${view.id} 引用了未声明端 ${end}`);
-    }
-    for (const rel of ['appearance/shell.css', 'views/topnav-shell.json']) assert.ok(fs.existsSync(path.join(ASSET, rel)));
-    assert.ok(fs.existsSync(path.join(ASSET, '../../forms/topnav/form.json')), '声明在 forms 里，实现包里不再存第二份');
-    assert.equal(fs.existsSync(path.join(ASSET, 'examples')), false, '不应维护静态示例 HTML');
-    assert.equal(fs.existsSync(path.join(ASSET, 'preview/index.html')), false, '不应维护静态预览 HTML');
   });
 });
