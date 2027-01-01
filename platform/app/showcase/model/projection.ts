@@ -1,7 +1,7 @@
 /** 资产中心声明投影：直接从平台现行契约/布局/组件/主题/契约 manifest 读取，不维护第二份手写副本。 */
 import fs from 'node:fs';
 import path from 'node:path';
-import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_SLOT_DEFINITIONS, placementsFrom } from '../../../public/contracts/shell-slots/src/index.ts';
 import { shellFormsDir } from '../../../frontend/shells/registry.ts';
 import { algorithmOfLayout, partitionLayoutOf } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
 import { evaluateSlots } from '../../../frontend/shells/implementations/partition/src/evaluation.ts';
@@ -269,8 +269,12 @@ function loadShells(frontendDir: string): ShellProjection[] {
             ...facts,
           }];
         });
+    // 槽位落区与降级在算法档里，所以投影也按默认档合并后取数：外壳层只剩「能力上有没有」。
+    const scopedSlots = algorithmDoc && isRecord(algorithmDoc)
+      ? { ...scoped, slots: placementsFrom(algorithmDoc) }
+      : scoped;
     shells.push(projectShell(
-      scoped, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
+      scopedSlots, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
       str(preview?.renderer), true, undefined, layouts, defaultAlgorithm,
     ));
   }

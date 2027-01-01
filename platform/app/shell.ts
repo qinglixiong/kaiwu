@@ -11,7 +11,10 @@ import {
   preflightShellSwitch,
   resolveShellSlot,
   slotsInRegion,
+  validateShellForm,
   validateShellLayout,
+  withLayoutPlacements,
+  type ShellFormDeclaration,
   type ShellLayoutDeclaration,
   type ShellPreflightResult,
   type ShellSlotId,
@@ -131,9 +134,27 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
       return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'parse', errors: [`外壳声明不是合法 JSON ${formFile}：${(error as Error).message}`] };
     }
     const raw: unknown = (record as { declaration?: unknown } | null)?.declaration;
-    const validation = validateShellLayout(raw);
+    if (typeof raw !== 'object' || raw === null) {
+      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: ['外壳声明缺少 declaration'] };
+    }
+    // 尺寸层与落区层都在算法里：外壳只登记有哪几套、默认用哪套，缺文件当场报错，不静默给一套默认轨道。
+    const algorithmResult = readShellAlgorithmsWithErrors(layoutId, frontendDir);
+    const algorithms = algorithmResult.algorithms as readonly ShellLayoutAlgorithm[];
+    if (algorithmResult.errors.length > 0) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'algorithm', errors: algorithmResult.errors };
+    // 声明只有一处：`shells/forms/<id>/form.json` 说容器与能力，`layouts/<id>.json` 说这一档每个容器收谁。
+    // 校验要看到「这一档的完整落区」，所以先把默认档的 containers 合进来，再交给契约校验。
+    const declaration = raw as Record<string, unknown>;
+    const defaultId = typeof declaration.defaultLayout === 'string' ? declaration.defaultLayout : undefined;
+    const defaultAlgorithm = defaultId === undefined ? undefined : algorithms.find((item) => item.id === defaultId);
+    if (defaultAlgorithm === undefined) {
+      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'algorithm', errors: [`外壳登记了 defaultLayout=${String(defaultId)}，但布局算法里没有它`] };
+    }
+    const formValidation = validateShellForm(declaration);
+    if (!formValidation.ok) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: formValidation.errors };
+    const merged = withLayoutPlacements(declaration as unknown as ShellFormDeclaration, defaultAlgorithm);
+    const validation = validateShellLayout(merged);
     if (!validation.ok) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: validation.errors };
-    const layout = raw as ShellLayoutDeclaration;
+    const layout = merged as unknown as ShellLayoutDeclaration;
     if (layout.layout !== layoutId) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: [`布局目录 ${layoutId} 与声明 layout=${layout.layout} 不一致`] };
     let adapter: ShellAdapter;
     try {
@@ -141,10 +162,6 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
     } catch (error) {
       return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'adapter', errors: [(error as Error).message] };
     }
-    // 尺寸层在算法里：外壳没登记或磁盘上缺文件都当场报错，不静默给一套默认轨道。
-    const algorithmResult = readShellAlgorithmsWithErrors(layoutId, frontendDir);
-    const algorithms = algorithmResult.algorithms;
-    if (algorithmResult.errors.length > 0) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'algorithm', errors: algorithmResult.errors };
     // 算法缺席不在这里拦：几何由声明驱动的实现（声明里列了 layouts）缺文件才致命，
     // 而几何仍写在实现源码里的（console / topnav 待统一）本来就该由那个实现自己负责。
     // 「列了算法」与「磁盘上有」的一致性由 partition 装配期硬校验，那里是算法的真实消费者。
@@ -251,13 +268,13 @@ export function assertShellReady(profile: ShellProjectProfile, frontendDir: stri
   return layout;
 }
 
-/** 当前断点下槽位是否绑定到指定物理区域（供布局装配器与诊断复用）。 */
-export function slotBoundToRegion(layout: ShellLayoutDeclaration, slot: Parameters<typeof placementFor>[1], regionId: string, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop'): boolean {
-  return placementFor(layout, slot, breakpoint)?.region === regionId;
+/** 槽位是否绑定到指定物理区域（供布局装配器与诊断复用）。落区不随断点变，所以没有断点参数。 */
+export function slotBoundToRegion(layout: ShellLayoutDeclaration, slot: Parameters<typeof placementFor>[1], regionId: string): boolean {
+  return placementFor(layout, slot)?.region === regionId;
 }
 
-/** 某物理区域在断点下的槽位承接清单（委托公开契约，集中供应用层消费）。 */
-export function regionSlots(layout: ShellLayoutDeclaration, regionId: string, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop') {
-  return slotsInRegion(layout, regionId, breakpoint);
+/** 某物理区域的槽位承接清单（委托公开契约，集中供应用层消费）。 */
+export function regionSlots(layout: ShellLayoutDeclaration, regionId: string) {
+  return slotsInRegion(layout, regionId);
 }
 

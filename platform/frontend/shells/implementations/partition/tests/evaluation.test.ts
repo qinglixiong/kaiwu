@@ -94,7 +94,7 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
     assert.equal(reasons.get('nav-bar'), 'axis', '横排形态在竖条里应记「走向」被排除');
   });
 
-  it('全档 × 三个断点：每个槽位都有落区；放不了的槽位正好是已知那十处，一处不多', () => {
+  it('全档 × 三个断点：有落区的槽位都算得出；放不了的正好是已知那九处，一处不多', () => {
     const empty: string[] = [];
     const unhostable: string[] = [];
     for (const family of families()) {
@@ -113,11 +113,10 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
       }
     }
     assert.deepEqual(empty, [], `有槽位算不出落区：${empty.slice(0, 5).join('；')}`);
-    // 今天放不了的正好这十处，全部在 vs-code 档：22 高的底带装不下 28 高的账号入口、
-    // 30 高的菜单条装不下 32 高的搜索入口、240 高的停靠区高过动作带 88 的上限。
+    // 今天放不了的正好这九处，全部在 vs-code 档：30 高的菜单条装不下 32 高的搜索入口、
+    // 240 高的停靠区高过动作带 88 的上限。
     // 清单钉死而不是「只许出现在 vs-code」：多一处、少一处都要重新判断，不许无声扩散。
     assert.deepEqual(unhostable.sort(), [
-      'region-4/vs-code/mobile user-menu',
       'region-5/vs-code/desktop topbar',
       'region-5/vs-code/mobile topbar',
       'region-5/vs-code/tablet topbar',

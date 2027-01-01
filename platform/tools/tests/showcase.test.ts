@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateShellLayout } from '../../public/contracts/shell-slots/src/index.ts';
+import { validateShellForm } from '../../public/contracts/shell-slots/src/index.ts';
 import { renderShowcasePreview, showcaseCatalogViews } from '../../app/showcase/index.ts';
 import { createAppServer } from '../../app/hosts/node-http/server.ts';
 
@@ -25,7 +25,7 @@ test('六族外壳各自是资产：声明通过外壳契约，渲染归属只�
   for (const id of FORM_IDS) {
     const base = path.join(FORMS_DIR, id);
     const form = readJson<{ declaration?: Record<string, unknown> }>(path.join(base, 'form.json'));
-    const validation = validateShellLayout(form.declaration);
+    const validation = validateShellForm(form.declaration);
     assert.deepEqual(validation, { ok: true, errors: [] }, `${id} 的形态声明应通过 kaiwu.shell-slots 校验`);
     const manifest = readJson<{ version: string; preview?: { renderer?: string; views?: string } }>(path.join(base, 'manifest.json'));
     assert.ok(manifest.preview?.renderer, `${id} 必须说清由谁渲染`);

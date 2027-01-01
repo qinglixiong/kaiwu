@@ -40,13 +40,7 @@ function slotCapabilities() {
     settings: { state: 'degraded', degradation: { target: 'user-menu', mode: 'inline' } },
     'user-menu': { state: 'provided', binding: { default: { region: 'side', order: 100 } } },
     overlay: { state: 'provided', binding: { default: { region: 'overlay', order: 10 } } },
-    'primary-nav': {
-      state: 'provided',
-      binding: {
-        default: { region: 'side', order: 20 },
-        mobile: { region: 'drawer', order: 10 },
-      },
-    },
+    'primary-nav': { state: 'provided', binding: { default: { region: 'side', order: 20 } } },
     'secondary-nav': { state: 'provided', binding: { default: { region: 'side', order: 30 } } },
     topbar: { state: 'provided', binding: { default: { region: 'header', order: 10 } } },
     tabs: { state: 'provided', binding: { default: { region: 'tabstrip', order: 10 } } },
@@ -256,13 +250,12 @@ describe('layout 声明校验', () => {
 });
 
 describe('槽位解析与区域绑定', () => {
-  it('同一 primary-nav 在五区布局落侧栏，在顶栏布局落 header 菜单条，窄屏落抽屉', () => {
+  it('同一 primary-nav 在五区布局落侧栏，在顶栏布局落 header 菜单条：落区只跟布局档走', () => {
     const consoleLayout = validLayout();
-    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'desktop'), { region: 'side', order: 20, anchor: 'primary-nav' });
-    assert.deepEqual(placementFor(consoleLayout, 'primary-nav', 'mobile'), { region: 'drawer', order: 10 });
+    assert.deepEqual(placementFor(consoleLayout, 'primary-nav'), { region: 'side', order: 20, anchor: 'primary-nav' });
 
     const topnav = topnavLayout();
-    assert.deepEqual(placementFor(topnav, 'primary-nav', 'desktop'), { region: 'header', order: 20, anchor: 'primary-nav' });
+    assert.deepEqual(placementFor(topnav, 'primary-nav'), { region: 'header', order: 20, anchor: 'primary-nav' });
     assert.equal(placementFor(topnav, 'tabs'), null);
   });
 
@@ -271,7 +264,7 @@ describe('槽位解析与区域绑定', () => {
     const resolved = resolveShellSlot(layout, 'brand');
     assert.equal(resolved.resolvedSlot, 'project-switcher');
     assert.deepEqual([...resolved.chain], ['brand', 'project-switcher']);
-    assert.deepEqual(placementFor(layout, 'brand', 'desktop'), placementFor(layout, 'project-switcher', 'desktop'));
+    assert.deepEqual(placementFor(layout, 'brand'), placementFor(layout, 'project-switcher'));
     assert.equal(resolveShellSlot(layout, 'notifications').resolvedSlot, null);
   });
 
@@ -280,7 +273,8 @@ describe('槽位解析与区域绑定', () => {
     assert.deepEqual(slotsInRegion(layout, 'content').map((entry) => entry.slot), ['page-header', 'main']);
     assert.deepEqual(slotsInRegion(layout, 'overlay').map((entry) => entry.slot), ['overlay', 'detail-panel']);
     assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'secondary-nav', 'user-menu']);
-    assert.deepEqual(slotsInRegion(layout, 'drawer', 'mobile').map((entry) => entry.slot), ['primary-nav']);
+    // 断点不再把槽位挪进别处：抽屉区里没有声明过的落区就一直是空的。
+    assert.deepEqual(slotsInRegion(layout, 'drawer'), []);
     assert.deepEqual(slotsInRegion(topnavLayout(), 'header').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'search', 'topbar', 'user-menu']);
   });
 });
@@ -435,14 +429,15 @@ describe('槽位形态由「方向 + 尺寸」判定', () => {
     (missing.slots as Record<string, unknown>).main = { state: 'unsupported' };
     assert.ok(validateShellLayout(missing).errors.some((error) => error.includes('slots.main 必须是 provided')));
 
+    // 主内容区只能有一份落区：按断点写第二份（旧模型的 mobile 覆盖）现在直接判非法。
     const splitting = structuredClone(validLayout());
     (splitting.slots.main as unknown as { binding: Record<string, unknown> }).binding = {
       default: { region: 'content' },
       mobile: { region: 'side' },
     };
     assert.ok(
-      validateShellLayout(splitting).errors.some((error) => error.includes('主内容区跨断点必须是同一个')),
-      '应用只认一个 main 位置，换断点漂到别的区就等于应用要跟着改',
+      validateShellLayout(splitting).errors.some((error) => error.includes('mobile')),
+      '应用只认一个 main 位置，按断点漂到别的区就等于应用要跟着改',
     );
 
     const scrolling = structuredClone(validLayout());

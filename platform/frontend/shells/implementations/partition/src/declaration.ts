@@ -1,16 +1,22 @@
 /**
- * 分区外壳的声明类型，以及「外壳声明 + 布局算法 → 布局」的唯一解析入口（`kaiwu.shell-slots/4`）。
+ * 分区外壳的声明类型，以及「外壳声明 + 布局算法 → 布局」的唯一解析入口（`kaiwu.shell-slots/5`）。
  *
- * 两层分工：
- *  - 外壳（`shells/forms/<id>/form.json`）只说：有哪几个常驻容器、每个槽位落在哪个容器、窄档用哪个承载位。
- *  - 算法（同目录 `layouts/<id>.json`）只说：这些容器怎么摆、每个轨道给多少、要哪些动效。
+ * 三层分工，谁都不许越界：
+ *  - 外壳（`shells/forms/<id>/form.json`）只说：有哪几个常驻容器、这套壳能力上有没有某个槽位、窄档用哪个承载位。
+ *  - 布局算法（同目录 `layouts/<id>.json`）只说：这些容器怎么摆、每个轨道给多少、**哪个容器是主内容区**、
+ *    **每个容器按什么顺序收哪些槽位**、这一档里谁顶替谁。
+ *  - 槽位定义（公开契约）只说：这个能力在什么空间里长什么样、尺寸下限多少。
+ *
+ * 落区放在算法里，是因为「能放哪」只有在壳和这一档几何都确定之后才存在：同一个搜索槽位，
+ * VS Code 档落菜单栏、工作台档落工具栏，槽位定义一个字都不该改。
  *
  * 尺寸不在外壳里，所以改宽度只改算法的一个数字；同一个外壳可以挂多套并列算法，
- * 也可以原地改其中一套。密度不再是声明字段，由轨道宽度派生（`regionDensityOf`）。
+ * 也可以原地改其中一套。
  */
 
 import type { ShellRegionAxis, ShellRegionStickyEdge, ShellSlotCapability, ShellSurface } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellRegionScroll } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { placementsFrom } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import { SHELL_REGION_AXES, SHELL_REGION_SCROLLS, SHELL_REGION_STICKY_EDGES, SHELL_SLOT_IDS, SHELL_SURFACES } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import { validateShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
@@ -35,8 +41,8 @@ export interface PartitionLayout {
   readonly summary: string;
   readonly regions: readonly PartitionRegionSpec[];
   /**
-   * 外壳声明的槽位落区。声明优先，推导兜底：写了就以这里为准，
-   * 没写的槽位由 `binding-rules.ts` 按区域集合推出来。
+   * 外壳层的能力表：这套壳有没有这个槽位。**不含落区**——落区由各档算法声明。
+   * `provided` 只表示能力上支持，某一档到底放在哪、放不放，看那一档的 `containers`。
    */
   readonly slots: Readonly<Partial<Record<string, ShellSlotCapability>>>;
   /** 并列的布局算法。顺序即资产总览的展示顺序。 */
@@ -46,9 +52,8 @@ export interface PartitionLayout {
   /** 承载位：窄档把哪些区收进抽屉/浮层。不占常驻面积，不算容器。 */
   readonly surfaces: Readonly<Partial<Record<ShellSurface, readonly string[]>>>;
   /**
-   * 按布局档覆盖槽位落区（`declaration.layoutSlots[algorithmId]`）。
-   * 同一族不同档的容器身份不同，族级 `slots` 一份表达不了：图标条只接一级入口、侧栏接导航树、
-   * 面板接详情，得由档自己说。没写的槽位继续用族级 `slots`，再没有才按区推导。
+   * 按档展开后的完整落区表（`layoutSlots[algorithmId][slot]`），由各档 `containers` + `degraded` 生成。
+   * 这是求值器唯一的落区来源：档里没列的槽位这一档就没有位置，不会回落到族级或推导。
    */
   readonly layoutSlots: Readonly<Record<string, Readonly<Partial<Record<string, ShellSlotCapability>>>>>;
 }
@@ -97,21 +102,8 @@ function regionsOf(value: unknown): readonly PartitionRegionSpec[] {
   }));
 }
 
-function placementOf(value: unknown, slot: string, regionIds: ReadonlySet<string>) {
-  if (!isRecord(value)) throw new Error(`槽位 ${slot} 的 binding.default 必须是对象`);
-  const region = text(value.region, `slots.${slot}.binding.default.region`);
-  if (!regionIds.has(region)) throw new Error(`槽位 ${slot} 落在不存在的区域：${region}`);
-  // 契约允许钉形态（`preferred`）；解析不保留它，就等于声明了也不生效、还不报错。
-  return Object.freeze({
-    region,
-    ...(typeof value.presentation === 'string' ? { presentation: value.presentation } : {}),
-    ...(typeof value.order === 'number' ? { order: value.order } : {}),
-    ...(typeof value.anchor === 'string' ? { anchor: value.anchor } : {}),
-  });
-}
-
-/** `declaration.slots` → 槽位能力表；键必须是契约里封闭的槽位 id，落区必须指向本外壳真实的区域。 */
-function slotsOf(value: unknown, regionIds: ReadonlySet<string>): Readonly<Partial<Record<string, ShellSlotCapability>>> {
+/** `declaration.slots` → 外壳层能力表；键必须是契约里封闭的槽位 id，值只许写 `state`。 */
+function slotsOf(value: unknown): Readonly<Partial<Record<string, ShellSlotCapability>>> {
   if (!isRecord(value)) throw new Error('外壳声明缺少 slots');
   const slots: Partial<Record<string, ShellSlotCapability>> = {};
   for (const [slot, raw] of Object.entries(value)) {
@@ -119,53 +111,68 @@ function slotsOf(value: unknown, regionIds: ReadonlySet<string>): Readonly<Parti
       throw new Error(`槽位 ${slot} 不在外壳契约的封闭枚举里：${SHELL_SLOT_IDS.join(' / ')}`);
     }
     if (!isRecord(raw)) throw new Error(`槽位 ${slot} 必须是对象`);
+    for (const key of Object.keys(raw)) {
+      if (key !== 'state') {
+        throw new Error(`槽位 ${slot} 在外壳里只声明能力（state），不声明 ${key}：落区与降级由布局档声明`);
+      }
+    }
     const state = text(raw.state, `slots.${slot}.state`);
-    const binding = isRecord(raw.binding) ? raw.binding : undefined;
-    const degradation = isRecord(raw.degradation) ? raw.degradation : undefined;
-    if (state === 'provided' && binding === undefined) throw new Error(`槽位 ${slot} 声明 provided 但没有 binding`);
-    if (state === 'degraded' && degradation === undefined) throw new Error(`槽位 ${slot} 声明 degraded 但没有降级目标`);
-    if (state !== 'degraded' && degradation !== undefined) throw new Error(`槽位 ${slot} 只有 degraded 状态允许带降级目标`);
-    slots[slot] = Object.freeze({
-      state: state as ShellSlotCapability['state'],
-      ...(binding === undefined ? {} : {
-        binding: Object.freeze({
-          default: placementOf(binding.default, slot, regionIds),
-          ...(binding.desktop === undefined ? {} : { desktop: placementOf(binding.desktop, slot, regionIds) }),
-          ...(binding.tablet === undefined ? {} : { tablet: placementOf(binding.tablet, slot, regionIds) }),
-          ...(binding.mobile === undefined ? {} : { mobile: placementOf(binding.mobile, slot, regionIds) }),
-        }),
-      }),
-      ...(degradation === undefined ? {} : {
-        degradation: Object.freeze({
-          target: text(degradation.target, `slots.${slot}.degradation.target`),
-          mode: degradation.mode === 'inline' ? 'inline' as const : 'replace' as const,
-        }),
-      }),
-    });
+    if (state !== 'provided' && state !== 'unsupported') {
+      throw new Error(`槽位 ${slot} 在外壳层的状态只能是 provided / unsupported：给这一档放哪儿、谁顶替它，写在布局档里`);
+    }
+    slots[slot] = Object.freeze({ state });
   }
   return Object.freeze(slots);
 }
 
 /**
- * 档级槽位覆盖：键必须在这套外壳登记过的档里，值按与族级 `slots` 完全相同的口径解析，
- * 所以「族级」与「档级」不会出现两套写法。没写就是没有覆盖。
+ * 每档的落区表：`containers` 里数组的第几个，就是这一段的第几个。
+ *
+ * 序号由位置给出，不再有第二个可写的地方——所以这里也是全仓唯一产生 `order` 的地方。
+ * 校验只做「写对没写对」：槽位必须是本壳声明为 provided 的、主内容区必须自洽、
+ * 不许一个槽位在同一档落两处。能不能装得下不在这里判。
  */
 function layoutSlotsOf(
-  value: unknown,
+  layouts: readonly ShellLayoutAlgorithm[],
+  slots: Readonly<Partial<Record<string, ShellSlotCapability>>>,
   regionIds: ReadonlySet<string>,
-  layoutIds: readonly string[],
 ): Readonly<Record<string, Readonly<Partial<Record<string, ShellSlotCapability>>>>> {
-  if (value === undefined) return {};
-  if (!isRecord(value)) throw new Error('declaration.layoutSlots 必须是对象');
   const result: Record<string, Readonly<Partial<Record<string, ShellSlotCapability>>>> = {};
-  for (const [algorithmId, override] of Object.entries(value)) {
-    if (!layoutIds.includes(algorithmId)) {
-      throw new Error(`layoutSlots.${algorithmId} 不是这套外壳登记的档：${layoutIds.join(' / ')}`);
+  for (const algorithm of layouts) {
+    const seen = new Map<string, string>();
+    for (const [regionId, entries] of Object.entries(algorithm.containers ?? {})) {
+      if (!regionIds.has(regionId)) throw new Error(`布局 ${algorithm.id} 的容器 ${regionId} 不在这套外壳的 regions 里`);
+      for (const entry of entries) {
+        const slot = entry.slot;
+        if (!(SHELL_SLOT_IDS as readonly string[]).includes(slot)) {
+          throw new Error(`布局 ${algorithm.id} 的容器 ${regionId} 收了不在封闭枚举里的槽位：${slot}`);
+        }
+        const previous = seen.get(slot);
+        if (previous !== undefined) throw new Error(`布局 ${algorithm.id} 把槽位 ${slot} 同时放进 ${previous} 和 ${regionId}：一档只能落一处`);
+        seen.set(slot, regionId);
+        if (slots[slot]?.state !== 'provided') {
+          throw new Error(`布局 ${algorithm.id} 用了槽位 ${slot}，但外壳层没有把它声明成 provided`);
+        }
+      }
     }
-    if (!isRecord(override)) throw new Error(`layoutSlots.${algorithmId} 必须是对象`);
-    result[algorithmId] = slotsOf(override, regionIds);
+    for (const [slot, raw] of Object.entries(algorithm.degraded ?? {})) {
+      if (!(SHELL_SLOT_IDS as readonly string[]).includes(slot)) {
+        throw new Error(`布局 ${algorithm.id} 的 degraded 含未知槽位：${slot}`);
+      }
+      if (seen.has(slot)) throw new Error(`布局 ${algorithm.id} 的槽位 ${slot} 既落了位置又声明被顶替`);
+      if (!(SHELL_SLOT_IDS as readonly string[]).includes(raw.target)) {
+        throw new Error(`布局 ${algorithm.id} 的 degraded.${slot}.target 不是标准槽位：${raw.target}`);
+      }
+    }
+    const map = placementsFrom(algorithm);
+    const main = map.main;
+    const mainRegion = main?.state === 'provided' ? main.binding?.default.region : undefined;
+    if (mainRegion !== undefined && mainRegion !== algorithm.mainContainer) {
+      throw new Error(`布局 ${algorithm.id} 的 mainContainer=${algorithm.mainContainer}，但 main 落在 ${mainRegion}：主内容区只能有一个`);
+    }
+    result[algorithm.id] = Object.freeze(map);
   }
-  return result;
+  return Object.freeze(result);
 }
 
 function surfacesOf(value: unknown): Readonly<Partial<Record<ShellSurface, readonly string[]>>> {
@@ -211,13 +218,14 @@ export function partitionLayoutOf(record: unknown, algorithmRecords: readonly un
   }
   const defaultLayout = text(declaration.defaultLayout, 'declaration.defaultLayout');
   if (!declaredIds.includes(defaultLayout)) throw new Error(`默认算法 ${defaultLayout} 不在登记的算子里`);
+  const slots = slotsOf(declaration.slots);
   return Object.freeze({
     id: text(declaration.layout, 'declaration.layout'),
     title: text(declaration.title, 'declaration.title'),
     summary: typeof declaration.description === 'string' ? declaration.description : '',
     regions,
-    slots: slotsOf(declaration.slots, regionIds),
-    layoutSlots: Object.freeze(layoutSlotsOf(declaration.layoutSlots, regionIds, layouts.map((algorithm) => algorithm.id))),
+    slots,
+    layoutSlots: layoutSlotsOf(layouts, slots, regionIds),
     layouts,
     defaultLayout,
     surfaces: surfacesOf(declaration.surfaces),

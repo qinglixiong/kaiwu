@@ -75,13 +75,31 @@ class HostingCase {
 
 const CASES = [
   // 入口自己就放不下：22 高的底带 vs 28 高的账号入口。
-  new HostingCase('region-4', 'vs-code', 'mobile', 'user-menu', 'entry-shortfall'),
   // 入口自己就放不下：30 高的菜单条 vs 32 高的搜索入口。
   new HostingCase('region-6', 'vs-code', 'desktop', 'search', 'entry-shortfall'),
   // 这里根本没有属于它的形状：240 高的停靠区，动作带上限 88。
   new HostingCase('region-5', 'vs-code', 'desktop', 'topbar', 'unhostable'),
   new HostingCase('region-6', 'vs-code', 'mobile', 'topbar', 'unhostable'),
 ] as const;
+
+/**
+ * 没有容器就没有挂载：这条不是「装不下」，是这一档压根没给这个槽位位置。
+ *
+ * 旧模型会在窄屏把它推导/覆盖进底带再判装不下；现在落区只由档决定，窄屏单列把 rail 塌掉之后，
+ * 账号入口就没有位置了。它必须被诊断点名（`region-absent-at-breakpoint`）而不是静默消失，
+ * 修法是给这一族补窄屏形态或收进承载位——那是资产业务，不是在这里补一个假落区。
+ */
+test('region-4/vs-code/mobile user-menu：窄屏没有容器，诊断必须点名而不是静默消失', () => {
+  const { layout } = layoutOf('region-4');
+  const evaluation = evaluateSlots(layout, 'mobile', 'vs-code').find((entry) => entry.slot === 'user-menu');
+  assert.equal(evaluation, undefined, '这一档没有给它位置，求值就不该编一个出来');
+  const run = diagnoseRun(layout, 'vs-code', 'mobile');
+  const hit = run.items.find((entry) => entry.slot === 'user-menu' && entry.code === 'absent-in-layout');
+  assert.ok(hit, '没有位置必须点名');
+  assert.equal(hit.evidence.reason, 'region-absent-at-breakpoint');
+  const rendered = renderOf('region-4', 'vs-code', 'mobile');
+  assert.equal(rendered.mounted.includes('user-menu'), false);
+});
 
 for (const item of CASES) {
   test(`${item.family}/${item.algorithm}/${item.breakpoint} ${item.slot}：${item.expectedCode} 不许正常挂载`, () => {

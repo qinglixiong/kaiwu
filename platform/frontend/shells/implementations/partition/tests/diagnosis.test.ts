@@ -112,7 +112,6 @@ describe('forced 逐条归因', () => {
   const expected = [
     // 族 / 算法 / 断点 / 槽位 / 容器 / 分类 / 原始声明 / 来源
     // 分类只看「非尺寸过滤后还剩谁」：入口还在就只能是 entry-shortfall，一个都不剩才是 unhostable。
-    ['region-4', 'vs-code', 'mobile', 'user-menu', 'bottom', 'entry-shortfall', 'rail', 'derived'],
     ['region-5', 'vs-code', 'desktop', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
     ['region-5', 'vs-code', 'tablet', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
     ['region-5', 'vs-code', 'mobile', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
@@ -124,7 +123,7 @@ describe('forced 逐条归因', () => {
     ['region-6', 'vs-code', 'mobile', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
   ] as const;
 
-  it('恰好 10 条，逐条对得上分类、原始声明与来源', () => {
+  it('恰好 9 条，逐条对得上分类、原始声明与来源', () => {
     const forced = diagnoseAll().filter((item) => SHORTFALL_CODES.includes(item.code));
     assert.equal(forced.length, expected.length);
     for (const [family, algorithm, breakpoint, slot, region, verdict, declaredRegion, placementSource] of expected) {
@@ -139,17 +138,17 @@ describe('forced 逐条归因', () => {
     }
   });
 
-  it('region-4 user-menu：账号入口塞进 24 高底带，入口自己就放不下', () => {
-    const hit = diagnoseAll().find((item) => item.code === 'entry-shortfall' && item.layout === 'region-4'
+  it('region-4 user-menu：断点不再把它挪进 22 高底带，窄屏直接没有容器', () => {
+    // 旧模型在窄屏把它推导/覆盖到底带，于是撞 22px 高度、记成入口不足。
+    // 现在落区只由档决定：rail 在窄屏单列里不存在，它就不落位——这不是「空间不足」，是「这一族还没有窄屏形态」。
+    const absent = diagnoseAll().find((item) => item.code === 'absent-in-layout' && item.layout === 'region-4'
       && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
-    assert.ok(hit);
-    assert.deepEqual(hit.evidence.budget, { width: 390, height: 24 });
-    assert.equal(hit.evidence.budgetKnown, true);
-    assert.ok((hit.evidence.eligibleTrigger as readonly string[]).length >= 1, '还能收成入口，所以只能是入口不足，不是无承载');
-    // 错位事实（别处装得下）继续留在证据里，但分类只回答「为什么这个容器放不下」，两件事不混。
-    assert.deepEqual(hit.evidence.alternatives, [{ region: 'content', presentation: 'account-avatar' }]);
-    const gap = hit.evidence.gapPx as { width: number; height: number };
-    assert.ok(gap.height > 0, '底带高度确实不够');
+    assert.ok(absent, '窄屏没有容器的槽位必须被点名，不许静默消失');
+    assert.equal(absent.evidence.reason, 'region-absent-at-breakpoint');
+    assert.equal(absent.severity, 'warn');
+    const shortfall = diagnoseAll().find((item) => SHORTFALL_CODES.includes(item.code) && item.layout === 'region-4'
+      && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
+    assert.equal(shortfall, undefined, '没有容器就不是空间不足，两件事不能混算');
   });
 
   it('region-5/6 topbar：没有属于这个容器的形态（无入口、只超高度上限）→ unhostable', () => {
@@ -174,58 +173,42 @@ describe('forced 逐条归因', () => {
 });
 
 describe('抽屉承载位：未知预算不是够大', () => {
-  it('47 条抽屉槽位全部标未知预算，且多数选了比兜底更丰富的形态', () => {
+  it('36 条抽屉槽位全部标未知预算，且多数选了比兜底更丰富的形态', () => {
     const drawer = diagnoseAll().filter((item) => item.code === 'drawer-budget-unknown');
-    assert.equal(drawer.length, 47, '当前基线快照；第四批修预算逻辑后此数应自然下降');
+    assert.equal(drawer.length, 36, '当前基线快照；第四批修预算逻辑后此数应自然下降');
     for (const item of drawer) {
       assert.equal(item.evidence.budgetKnown, false);
       assert.equal(item.evidence.budgetSentinel, 'unknown');
       assert.equal(item.repairOwner, 'evaluation-geometry');
     }
-    assert.equal(drawer.filter((item) => item.evidence.overOptimistic === true).length, 42);
+    assert.equal(drawer.filter((item) => item.evidence.overOptimistic === true).length, 32);
   });
 });
 
 describe('落区声明与求值结论的四种关系', () => {
-  const counts = { 'region-absent-from-algorithm': 96, 'collapsed-to-drawer': 0, 'binding-mismatch': 16, 'family-inherited': 9, 'derived-fallback': 32 };
+  const counts = { 'region-not-in-layout': 0, 'collapsed-to-drawer': 0, 'region-absent-at-breakpoint': 36, 'evaluation-differs-from-declaration': 0 };
 
   it('四类分开计数，各有代表案例', () => {
     const absent = diagnoseAll().filter((item) => item.code === 'absent-in-layout');
     // 四类键先置 0：某一类当前为空也要显式出现，避免「没这条」被读成「没查」。
     const reasons: Record<string, number> = {
-      'region-absent-from-algorithm': 0, 'collapsed-to-drawer': 0, 'binding-mismatch': 0,
-      'family-inherited': 0, 'derived-fallback': 0,
+      'region-not-in-layout': 0, 'collapsed-to-drawer': 0, 'region-absent-at-breakpoint': 0,
+      'evaluation-differs-from-declaration': 0,
     };
     for (const item of absent) {
       const reason = item.evidence.reason as string;
       reasons[reason] = (reasons[reason] ?? 0) + 1;
     }
     assert.deepEqual(reasons, counts);
-    assert.equal(absent.length, 153);
+    assert.equal(absent.length, 36);
 
-    const derived = absent.find((item) => item.evidence.reason === 'derived-fallback'
+    // 只核对代表案例：窄屏单列把 rail/side 塌掉时，声明在那里的槽位必须被点名。
+    const atBreakpoint = absent.find((item) => item.evidence.reason === 'region-absent-at-breakpoint'
       && item.layout === 'region-2' && item.algorithm === 'ant-pro' && item.breakpoint === 'mobile' && item.slot === 'project-switcher');
-    assert.ok(derived, '推导兜底要能点名');
-    assert.equal(derived.declaredRegion, 'side');
-    assert.equal(derived.region, 'content');
-    assert.equal(derived.placementSource, 'derived');
-
-    const inherited = absent.find((item) => item.evidence.reason === 'family-inherited'
-      && item.layout === 'region-3' && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'primary-nav');
-    assert.ok(inherited, '档级被过滤后回落族级要单独标出来');
-    assert.equal(inherited.declaredRegion, 'rail');
-    assert.equal(inherited.region, 'side');
-    assert.equal(inherited.placementSource, 'family');
-
-    const mismatch = absent.find((item) => item.evidence.reason === 'binding-mismatch'
-      && item.layout === 'region-3' && item.algorithm === 'jira' && item.slot === 'help');
-    assert.ok(mismatch, '本档画不出声明容器要报警');
-    assert.equal(mismatch.severity, 'warn');
-
-    const notInAlgorithm = absent.find((item) => item.evidence.reason === 'region-absent-from-algorithm'
-      && item.layout === 'region-3' && item.algorithm === 'ant-pro' && item.slot === 'tabs');
-    assert.ok(notInAlgorithm, '这套布局从不使用的容器要能识别');
-    assert.equal(notInAlgorithm.severity, 'info');
+    assert.ok(atBreakpoint, '窄屏派生几何里没有容器要能点名');
+    assert.equal(atBreakpoint.declaredRegion, 'side');
+    assert.equal(atBreakpoint.placementSource, 'layout', '落区只有档这一份来源');
+    assert.equal(atBreakpoint.severity, 'warn');
   });
 });
 
@@ -487,15 +470,19 @@ describe('加载层与声明层的边界：读到声明之前不算声明问题'
 
   it('算法级降级进入全局能力汇总', () => {
     const { raw, docs } = loadRaw('region-4');
-    const declaration = JSON.parse(JSON.stringify(raw)) as { declaration: Record<string, unknown> };
-    const layoutSlots = declaration.declaration.layoutSlots as Record<string, Record<string, unknown>>;
-    const perLayout = layoutSlots['vs-code'] as Record<string, unknown>;
-    const family = (declaration.declaration.slots as Record<string, Record<string, unknown>>)['user-menu'];
-    perLayout['user-menu'] = { ...family, state: 'degraded', degradation: { target: 'main', mode: 'replace' } };
+    const patched = structuredClone(docs) as Array<Record<string, unknown>>;
+    const vsCode = patched.find((doc) => doc.id === 'vs-code')!;
+    const containers = vsCode.containers as Record<string, Array<Record<string, unknown>>>;
+    // 降级与落位不能同时声明（同一槽位不能既就地摆、又靠别人顶替），所以先摘掉落位。
+    for (const region of Object.keys(containers)) {
+      containers[region] = containers[region]!.filter((entry) => entry.slot !== 'user-menu');
+    }
+    vsCode.degraded = { 'user-menu': { target: 'main', mode: 'replace' } };
     // 族级不含这条降级：只有 vs-code 档声明了，汇总必须按算法统计才看得见。
-    const familyState = (declaration.declaration.slots as Record<string, Record<string, unknown>>)['user-menu']?.state;
+    const rawDeclaration = (raw as { declaration: { slots: Record<string, Record<string, unknown>> } }).declaration;
+    const familyState = rawDeclaration.slots['user-menu']?.state;
     assert.notEqual(familyState, 'degraded');
-    const layout = partitionLayoutOf(declaration, docs);
+    const layout = partitionLayoutOf(raw, patched);
     const capability = diagnoseShell(layout, wiring).find((item) => item.code === 'capability-uncovered');
     assert.ok(capability);
     const byAlgorithm = capability.evidence.declaredDegradedByAlgorithm as Record<string, string[]>;
@@ -507,13 +494,13 @@ describe('加载层与声明层的边界：读到声明之前不算声明问题'
 
   it('钉形态经过真正的解析入口仍被保留', () => {
     const { raw, docs } = loadRaw('region-4');
-    const declaration = JSON.parse(JSON.stringify(raw)) as { declaration: Record<string, unknown> };
-    const layoutSlots = declaration.declaration.layoutSlots as Record<string, Record<string, unknown>>;
-    const perLayout = layoutSlots['vs-code'] as Record<string, Record<string, unknown>>;
-    const primary = perLayout['primary-nav'] as { binding?: { default?: Record<string, unknown> } } | undefined;
-    assert.ok(primary?.binding?.default, '前提：vs-code 档声明了 primary-nav 的落区');
-    primary.binding.default.presentation = 'floating-layer';
-    const layout = partitionLayoutOf(declaration, docs);
+    const patched = structuredClone(docs) as Array<Record<string, unknown>>;
+    const vsCode = patched.find((doc) => doc.id === 'vs-code')!;
+    const containers = vsCode.containers as Record<string, Array<Record<string, unknown>>>;
+    const entry = Object.values(containers).flat().find((item) => item.slot === 'primary-nav');
+    assert.ok(entry, '前提：vs-code 档声明了 primary-nav 的落区');
+    entry.presentation = 'floating-layer';
+    const layout = partitionLayoutOf(raw, patched);
     assert.equal(
       (layout.layoutSlots?.['vs-code']?.['primary-nav']?.binding?.default as { presentation?: string } | undefined)?.presentation,
       'floating-layer',

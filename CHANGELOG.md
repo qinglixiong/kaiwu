@@ -4,9 +4,16 @@
 
 ## Unreleased
 
+### 槽位落区改由布局档声明（`kaiwu.shell-slots/5`，破坏性）
+- 外壳声明只说「有哪几个常驻容器、能力上允许哪些槽位」（`form.json` 的 `slots` 只留 `{ state }`）；**每个容器按顺序收哪些槽位、落在区首/主体/区尾、谁顶替谁**（`containers` / `degraded`）搬进布局档。同一个搜索槽位在 VS Code 档落菜单栏、在工作台档落工具栏，槽位定义一个字不用改。迁移：`form.json` 删掉槽位上的 `binding` / `degradation` 字段，29 份布局补 `containers` 与 `degraded`；`placementFor` / `slotsInRegion` 去掉 `breakpoint` 参数（断点不再改落区，要换区就换布局档）。
+- 合并只有一处实现 `placementsFrom`：应用加载、资产投影、逐档求值都调它，不再三处各写一份；落区推导器（`indexRegions` / `anchorRegion` / `provided` / `degradedTo` / `unsupportedTo`）整套删除。
+- 诊断：`absent-in-layout` 归因改为三态 `region-not-in-layout` / `collapsed-to-drawer` / `region-absent-at-breakpoint`（warn）；求值与声明不一致单独记 `evaluation-differs-from-declaration`（error）。
+- 布局档新增 `containers`（每个容器收哪些槽位、顺序即位置）与 `degraded`（谁顶替谁），`mainContainer` 仍是唯一的主内容区声明；参数档可单独覆盖 `containers` / `degraded`。
+- 真实诊断总数 270 → 141：`absent-in-layout` 153 → 36、`drawer-budget-unknown` 47 → 36、`entry-shortfall` 4 → 3；四条容器结构码（主内容区、几何类别、插入单元）0 条。已知后果（未修，需产品裁决）：窄屏派生几何不画 `rail` / `side`，36 个槽位在 mobile 没有容器，记 `region-absent-at-breakpoint`（warn）。
+
 ### 外壳与布局契约 v2：主内容区显式声明、容器几何类别、标准插入单元
 - `kaiwu.shell-layout/2`：布局必须显式声明 `mainContainer`（主内容区），平台不再按面积或宽高比替它反推——同一份资产里主内容区宽高比横跨 0.46–1.85，形状推不出身份。校验要求它出现在三档栅格里，参数档没写就继承基线，写了就以自己为准。破坏性：29 份布局 `schema` 升 `/2` 并补 `"mainContainer": "content"`。
-- `kaiwu.shell-slots/4` 新增容器几何类别（`main` / `horizontal` / `vertical` / `square`）与 `containerGeometryOf`：阈值 `SHELL_GEOMETRY_RATIO_T = 1.5` 由 266 个真实容器实例的分布定出（取 2 会让 240 高、390 宽的停靠面板非法），只做形状测量、不赌运行时身份；`SHELL_AXIS_GEOMETRY` 把声明走向映射到横带/竖条，声明与实测相反由诊断器报 `axis-disagreement`。
+- 容器几何类别（`main` / `horizontal` / `vertical` / `square`）与 `containerGeometryOf`：阈值 `SHELL_GEOMETRY_RATIO_T = 1.5` 由 266 个真实容器实例的分布定出（取 2 会让 240 高、390 宽的停靠面板非法），只做形状测量、不赌运行时身份；`SHELL_AXIS_GEOMETRY` 把声明走向映射到横带/竖条，声明与实测相反由诊断器报 `axis-disagreement`。
 - 标准插入单元 `SHELL_INSERT_UNIT_PX = 24`：全仓最矮的容器是 22（region-4/5/6 的 `vs-code` 底栏），不足一个插入单元就没有余量摆下一个入口；这三套底栏抬到 24，诊断器新增 `insert-unit-short` 按容器实际行高/列宽报出。
 - 诊断器新增四条码：`main-container-missing`（未声明 / 不是本外壳的容器 / 某档没摆出来 / 与 `main` 槽位落区打架）、`main-container-not-largest`（只在面积不是最大时 warn，不硬拦）、`geometry-mismatch`（形态判不出或与声明走向相反）、`insert-unit-short`。现有 6 族 29 套真实资产对四条新码零违规，总诊断数仍是 270 条。
 

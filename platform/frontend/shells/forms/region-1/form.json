@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/4",
+    "schema": "kaiwu.shell-slots/5",
     "layout": "region-1",
     "version": "0.1.0",
     "title": "1 区",
@@ -16,114 +16,46 @@
     ],
     "slots": {
       "project-switcher": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "project-switcher"
-          }
-        }
+        "state": "provided"
       },
       "brand": {
-        "state": "degraded",
-        "degradation": {
-          "target": "project-switcher",
-          "mode": "replace"
-        }
+        "state": "provided"
       },
       "search": {
-        "state": "degraded",
-        "degradation": {
-          "target": "primary-nav",
-          "mode": "inline"
-        }
+        "state": "provided"
       },
       "notifications": {
-        "state": "degraded",
-        "degradation": {
-          "target": "user-menu",
-          "mode": "replace"
-        }
+        "state": "provided"
       },
       "help": {
-        "state": "degraded",
-        "degradation": {
-          "target": "user-menu",
-          "mode": "inline"
-        }
+        "state": "provided"
       },
       "settings": {
-        "state": "degraded",
-        "degradation": {
-          "target": "user-menu",
-          "mode": "inline"
-        }
+        "state": "provided"
       },
       "user-menu": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "user-menu"
-          }
-        }
+        "state": "provided"
       },
       "overlay": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "overlay"
-          }
-        }
+        "state": "provided"
       },
       "primary-nav": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "primary-nav"
-          }
-        }
+        "state": "provided"
       },
       "secondary-nav": {
-        "state": "degraded",
-        "degradation": {
-          "target": "primary-nav",
-          "mode": "inline"
-        }
+        "state": "provided"
       },
       "topbar": {
-        "state": "degraded",
-        "degradation": {
-          "target": "page-header",
-          "mode": "inline"
-        }
+        "state": "provided"
       },
       "tabs": {
-        "state": "degraded",
-        "degradation": {
-          "target": "main",
-          "mode": "replace"
-        }
+        "state": "provided"
       },
       "page-header": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "page-header"
-          }
-        }
+        "state": "provided"
       },
       "main": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "main"
-          }
-        }
+        "state": "provided"
       },
       "detail-panel": {
         "state": "unsupported"
