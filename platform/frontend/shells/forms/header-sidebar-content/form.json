@@ -201,7 +201,9 @@
     },
     "layouts": [
       "standard",
-      "compact"
+      "compact",
+      "flush",
+      "flush-compact"
     ],
     "defaultLayout": "standard",
     "surfaces": {

@@ -1,9 +1,7 @@
 {
   "schema": "kaiwu.shell-layout/1",
-  "id": "compact",
-  "title": "紧凑",
-  "description": "同一套栅格算法，只把轨道收窄一档：参数档继承 standard，不复制声明。",
-  "extends": "standard",
+  "id": "flush",
+  "title": "顶栏横跨·标准",
   "grid": {
     "areas": [
       "header header",
@@ -12,23 +10,24 @@
     "columns": [
       {
         "kind": "fixed",
-        "px": 192
+        "px": 232
       },
       {
         "kind": "flex",
         "weight": 1,
-        "min": 288
+        "min": 320
       }
     ],
     "rows": [
       {
         "kind": "fixed",
-        "px": 44
+        "px": 48
       },
       {
         "kind": "flex",
         "weight": 1
       }
     ]
-  }
+  },
+  "description": "顶栏横贯整幅、侧栏从顶栏下方开始：同一组三个容器，与「侧栏通高」并列的另一种摆法。"
 }

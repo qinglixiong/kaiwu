@@ -14,7 +14,7 @@ const FORMS_DIR = path.join(FRONTEND, 'shells/forms');
 
 /** 13 种外壳级形态：一个形态一个资产目录，目录名就是资产 id。 */
 const FORM_IDS = [
-  'full-canvas', 'header-content', 'header-content-bottomnav', 'header-full-sidebar-content',
+  'full-canvas', 'header-content', 'header-content-bottomnav',
   'header-sidebar-content', 'header-sidebar-content-footer', 'header-tabs-content',
   'header-tabs-sidebar-content-footer', 'header3-sidebar-content-footer', 'rail-content',
   'rail-panel-content', 'sidebar-content', 'sidebar-content-panel-footer',
