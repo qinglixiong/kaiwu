@@ -48,15 +48,34 @@
 `grid` 的 `columns` / `rows` 不是手写像素串，而是 `kaiwu.layout-tracks/1` 的五档尺寸策略（固定 / 弹性 / 内容自适应 / 上下界 / 上限），与 CSS Grid 的标准轨宽函数一一对应：
 
 ```json
-"columns": [{ "kind": "fixed", "px": 232 }, { "kind": "flex", "weight": 1, "min": 320 }]
+"columns": [{ "kind": "fixed", "px": 240 }, { "kind": "flex", "weight": 1, "min": 320 }]
 ```
 
 - 含主内容区的那一列是 `flex` 且带下限 320（中档宽度）：窗口变窄时内容区先不缩到 320 以下，溢出由固定侧栏撑住，而不是把表格挤成一列字。
-- 几何只有一套来源：`geometry.ts` 用 `layoutTracksCss` 出给浏览器的 CSS，用 `resolveLayoutRegions` 出像素矩形；资产中心与测试读同一份求解，不会一个说 232、一个说 240。
+- 几何只有一套来源：`geometry.ts` 用 `layoutTracksCss` 出给浏览器的 CSS，用 `resolveLayoutRegions` 出像素矩形；资产中心与测试读同一份求解，不会一处按声明、一处按样式表各算一套。
+
+## 尺寸取值
+
+同一种部件在所有外壳、所有档里只有一个值；数值取成熟设计系统的实际值，不自编。
+
+| 部件（区） | 常规档 | 紧凑档 | 出处 |
+|---|---|---|---|
+| 顶栏带 `header` | 56 | 48 | Atlassian top nav 56；Carbon header 48（MUI dense 48） |
+| 菜单栏 `menu` | 36 | 32 | VS Code title bar 35 ≈ 36 |
+| 工具栏 `toolbar` | 48 | 40 | Carbon toolbar 48 |
+| 页签带 `tabs` / `tabstrip` | 40 | 36 | Ant line tabs 40；VS Code editor tab 35 ≈ 36 |
+| 侧栏 `side` | 240 | 192 | MUI Drawer 240；192 落在 `<200` 的紧凑区间，写 200 会压线判成常规等于没生效 |
+| 图标轨 `rail` | 48 | 48 | VS Code Activity Bar 48、Carbon rail 48；行业没有更窄的第二档，就不编一档 |
+| 面板 `panel` | 240 | 208 | MUI Drawer 240 |
+| 状态带 `bottom` / `footer` | 28 | 24 | VS Code status bar 22 取整到带高 |
+| 底栏导航（`header-content-bottomnav` 的 `footer`） | 56 | 56 | MUI Bottom Navigation 56 |
+
+「同一个名字必须同一个值」由测试守着：按区名＋档位分组，一组里出现两个像素值就失败。
+底栏导航例外，它叫「底栏导航」，名字不同就是另一个部件，取 56。
 
 ## 断点
 
-不做第二套声明。窄屏把可抽屉区（`drawerRegions`）从每层摘掉，剩下的层按原顺序排成一列——侧区走抽屉后不该再占着 232px 空白列。三层上带在手机上压成两层，用显式 `mobile` 覆盖。平板档形态没声明 `tablet` 时先沿用桌面轨道：侧栏 232 → 64 这类收窄要连带切区域密度档，属下一批的折叠档，不在几何层硬缩。
+不做第二套声明。窄屏把可抽屉区（`drawerRegions`）从每层摘掉，剩下的层按原顺序排成一列——侧区走抽屉后不该再占着 232px 空白列。三层上带在手机上压成两层，用显式 `mobile` 覆盖。平板档形态没声明 `tablet` 时先沿用桌面轨道：侧栏 240 → 48 这类收窄要连带切区域密度档，属下一批的折叠档，不在几何层硬缩。
 
 ## 与 console / topnav 的关系
 

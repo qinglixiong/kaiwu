@@ -78,6 +78,54 @@ function withAlgorithm(layout: PartitionLayout, id: string, columns: readonly un
 }
 
 describe('外壳承担的形态', () => {
+  const BAND_REGIONS = new Set(['header', 'menu', 'toolbar', 'tabs', 'tabstrip', 'bottom', 'footer']);
+  const COLUMN_REGIONS = new Set(['side', 'rail', 'panel']);
+
+  /** 一条固定轨道对应哪个区：行看横带区、列看竖条区；同时命中两个就是跨行列的复合轨道，不判。 */
+  function regionAt(areas: readonly string[], index: number, isRow: boolean): string | undefined {
+    const tokens = isRow ? areas[index]!.split(/\s+/) : areas.map((row) => row.split(/\s+/)[index]!);
+    const allowed = isRow ? BAND_REGIONS : COLUMN_REGIONS;
+    const hits = new Set(tokens.filter((token) => allowed.has(token)));
+    return hits.size === 1 ? [...hits][0] : undefined;
+  }
+
+  it('同一个名字的部件只有一个像素值：同区名同档不许出现两个数', () => {
+    // 顶栏在四套外壳里各写一个高度、状态带一处 24 一处 28，读的人会以为它们本来就是不同的东西。
+    // 一个名字就是一个部件，取一个值；要换值就改这一处，不要在别的外壳里另写一个。
+    const seen = new Map<string, { px: number; where: string }>();
+    for (const layout of SHELLS) {
+      const labelOf = new Map(layout.regions.map((region) => [region.id, region.label]));
+      for (const algorithm of layout.layouts) {
+        const desktopTier = algorithm.id.endsWith('compact') ? '紧凑' : '常规';
+        const views = [
+          ['desktop', desktopTier, algorithm.grid],
+          ['tablet', '平板', algorithm.tablet],
+          ['mobile', '手机', algorithm.mobile],
+        ] as const;
+        for (const [view, tier, grid] of views) {
+          if (grid === undefined) continue;
+          for (const isRow of [true, false]) {
+            const list = isRow ? grid.rows : grid.columns;
+            list.forEach((track, index) => {
+              if (track.kind !== 'fixed') return;
+              const region = regionAt(grid.areas, index, isRow);
+              if (region === undefined) return;
+              const label = labelOf.get(region) ?? region;
+              const key = `${label}@${tier}`;
+              const where = `${layout.id}/${algorithm.id}/${view}`;
+              const known = seen.get(key);
+              if (known === undefined) {
+                seen.set(key, { px: track.px, where });
+                return;
+              }
+              assert.equal(track.px, known.px, `${key} 有两套取值：${known.where} 用 ${known.px}，${where} 用 ${track.px}；同一种部件只能一个值`);
+            });
+          }
+        }
+      }
+    }
+  });
+
   it('业务内容落点是纵向流：页面从上到下排，不被横排挤爆', () => {
     // 主内容区装的是业务页面：一串纵向排列的块。若声明成 row，区内的 .kw-pt-fill 会跟着横排，
     // 多个块在同一行里抢宽度、溢出重叠——页面看着就是一堆压在一起的卡片。
@@ -144,9 +192,9 @@ describe('密度是宽度的派生事实，不是声明', () => {
       const model = createPartitionModel(withAlgorithm(layout, 'probe', [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }]), 'desktop');
       return model.cells.find((cell) => cell.regionId === 'side')?.density;
     };
-    assert.equal(at(64), 'icon', '图标轨宽度按 icon 档排');
+    assert.equal(at(48), 'icon', '图标轨宽度按 48 排');
     assert.equal(at(160), 'compact', '紧凑侧栏按 compact 档排');
-    assert.equal(at(232), 'regular', '标准侧栏按 regular 档排');
+    assert.equal(at(240), 'regular', '标准侧栏按 regular 档排');
   });
 
   it('13 套外壳的侧栏与图标轨落到行业里的真实档位', () => {
@@ -200,8 +248,8 @@ describe('几何与断点', () => {
     const layout = byId('header3-sidebar-content-footer');
     const grid = resolvePartitionGrid(layout, algorithmOfLayout(layout), 'desktop');
     assert.match(grid.style, /grid-template-areas:"menu menu"/);
-    assert.match(grid.style, /grid-template-columns:232px minmax\(320px, 1fr\)/);
-    assert.match(grid.style, /grid-template-rows:32px 44px 36px 1fr 28px/);
+    assert.match(grid.style, /grid-template-columns:240px minmax\(320px, 1fr\)/);
+    assert.match(grid.style, /grid-template-rows:36px 48px 40px 1fr 28px/);
     assert.deepEqual([...grid.visibleRegions].sort(), [...layout.regions.map((region) => region.id)].sort());
   });
 
@@ -222,13 +270,13 @@ describe('几何与断点', () => {
     const content = regions.find((region) => region.id === 'content')!;
     assert.deepEqual(
       { x: side.x, y: side.y, width: side.width, height: side.height, rowSpan: side.rowSpan },
-      { x: 0, y: 0, width: 232, height: 900, rowSpan: 3 },
+      { x: 0, y: 0, width: 240, height: 900, rowSpan: 3 },
     );
-    assert.equal(content.x, 232);
-    assert.equal(content.width, 1440 - 232);
-    assert.equal(content.height, 900 - 48 - 28);
-    // CSS 里的 232px 与像素解里的 232 必须是同一个数
-    assert.ok(resolvePartitionGrid(layout, algorithm, 'desktop').style.includes('232px'));
+    assert.equal(content.x, 240);
+    assert.equal(content.width, 1440 - 240);
+    assert.equal(content.height, 900 - 56 - 28);
+    // CSS 里的 240px 与像素解里的 240 必须是同一个数
+    assert.ok(resolvePartitionGrid(layout, algorithm, 'desktop').style.includes('240px'));
   });
 
   it('窗口收窄时内容区不被压到中档宽度以下，溢出由固定侧栏先撑住', () => {
@@ -236,7 +284,7 @@ describe('几何与断点', () => {
     const narrow = resolvePartitionRegions(layout, algorithmOfLayout(layout), 'desktop', { width: 500, height: 700 });
     const content = narrow.find((region) => region.id === 'content')!;
     const side = narrow.find((region) => region.id === 'side')!;
-    assert.equal(side.width, 232);
+    assert.equal(side.width, 240);
     assert.ok(content.width >= 320, `内容区被压到 ${content.width}，低于中档 ${320}`);
   });
 });
@@ -244,7 +292,7 @@ describe('几何与断点', () => {
 describe('槽位形态按算法的轨道预算定档', () => {
   it('轨道写多宽就按多宽定形态：壳不动，只换个算法', () => {
     const layout = byId('sidebar-content');
-    assert.equal(regionTrackBudget(layout, algorithmOfLayout(layout), 'side', 'desktop').width, 232);
+    assert.equal(regionTrackBudget(layout, algorithmOfLayout(layout), 'side', 'desktop').width, 240);
     assert.equal(primaryNavOf(layout).presentation, 'nav-tree');
 
     // 同一外壳、新增一套窄一点的算法：导航自动从完整树落成图标轨，外壳一个字没改。
@@ -257,7 +305,7 @@ describe('槽位形态按算法的轨道预算定档', () => {
     const layout = byId('header-content');
     const algorithm = algorithmOfLayout(layout);
     const header = resolvePartitionRegions(layout, algorithm, 'desktop', { width: 1440, height: 900 }).find((region) => region.id === 'header')!;
-    assert.equal(header.height, 48);
+    assert.equal(header.height, 56);
     assert.equal(primaryNavOf(layout).presentation, 'nav-bar');
   });
 
