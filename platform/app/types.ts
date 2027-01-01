@@ -242,6 +242,11 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   insertionsOf?(data: Data): readonly PageInsertion[] | undefined;
   /** 从区内容（框架无关节点，与主视图同族）；主从/双栏时可给，省略则该格留空。 */
   detail?(data: Data): unknown;
+  /**
+   * 分区按数据决定时，哪些参数能代表它：台账据此点数（如「组件详情」用某个组件 id）。
+   * 缺省用 `states` 的参数，再缺省用无参；页面自己最清楚哪组参数走到哪个分区。
+   */
+  layoutSamples?(ctx: AppContext): readonly Readonly<Record<string, string>>[];
   /** 可选：声明可在构建期静态求值的视图状态；静态导出据此展开，运行期仍按请求参数求值。 */
   states?(ctx: AppContext): readonly RouteViewState[];
 }
