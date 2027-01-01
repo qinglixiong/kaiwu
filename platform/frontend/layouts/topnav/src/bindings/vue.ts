@@ -25,7 +25,7 @@ export interface TopnavShellVueModel {
   navContext?: TopnavNavContext;
   topActions?: readonly TopnavTopAction[];
   page?: unknown;
-  contentTracks?: { layoutId: string; columns: string; cells: readonly { region: string; scroll: 'scroll' | 'fixed'; content: 'page' | 'detail' }[]; detail?: unknown };
+  contentTracks?: { layoutId: string; columns: string; cells: readonly { region: string; scroll: 'scroll' | 'fixed'; content: 'page' | 'detail'; node?: unknown }[] };
   icon: ShellIconNode;
   labels?: Partial<TopnavShellLabels>;
   openMenu?: string | null;
@@ -264,9 +264,9 @@ const TopnavShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
                 style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
               }, cell.content === 'page'
                 ? [vh(BreadcrumbComp, { context: model.navContext, icon }), vh('div', { id: 'page' }, model.page)]
-                : (model.contentTracks?.detail === undefined
+                : (cell.node === undefined
                   ? null
-                  : vh('div', { className: 'kw-content-detail' }, model.contentTracks.detail)))))),
+                  : vh('div', { className: 'kw-content-detail' }, cell.node)))))),
         vh('div', { className: 'tn-drawer', id: 'nav-drawer', 'data-region': 'drawer', 'data-open': String(drawerOpen.value), 'aria-hidden': String(!drawerOpen.value) },
           vh('div', { className: 'tn-drawer-backdrop', id: 'nav-drawer-backdrop', onClick: () => { drawerOpen.value = false; } }),
           vh('aside', { className: 'tn-drawer-panel kw-panel', id: 'nav-drawer-panel', 'aria-label': labels.primaryNav },

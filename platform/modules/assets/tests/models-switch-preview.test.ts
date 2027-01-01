@@ -85,7 +85,7 @@ test('reserved selection is blocked with friendly Chinese explanation and never 
 
 async function renderWholePage(data: Awaited<ReturnType<typeof assetsCatalog.load>>): Promise<string> {
   const main = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
-  const detail = assetsCatalog.detail?.(data);
+  const detail = assetsCatalog.insertionContent?.(data)['secondary-content'];
   return detail === undefined ? main : `${main}${await DEFAULT_APP_RENDERER.render(detail as never)}`;
 }
 

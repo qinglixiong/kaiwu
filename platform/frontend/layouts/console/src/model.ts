@@ -97,7 +97,6 @@ function contentTracksModel(tracks: ShellContentTracks): ConsoleContentTracks {
     layoutId: tracks.layoutId,
     columns: tracks.columns,
     cells: contentCellsFromRegions(tracks.regions),
-    ...(tracks.detail === undefined ? {} : { detail: tracks.detail }),
   };
 }
 

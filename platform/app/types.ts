@@ -111,9 +111,13 @@ export interface ShellNavigationModel {
 export interface ShellContentTracks {
   readonly layoutId: string;
   readonly columns: string;
-  readonly regions: ReadonlyArray<{ readonly id: string; readonly scroll: 'scroll' | 'fixed' }>;
-  /** 从区内容（框架无关节点）；省略时从区留空。 */
-  readonly detail?: unknown;
+  /** 每个区自带本区内容：归属由页面插入点声明决定，不再由「第几格」推断。 */
+  readonly regions: ReadonlyArray<{
+    readonly id: string;
+    readonly scroll: 'scroll' | 'fixed';
+    /** 本区内容（框架无关节点，单个或多个）；省略即该区留空。主区由页面视图承载，不带此项。 */
+    readonly content?: unknown;
+  }>;
 }
 
 export interface ShellModelInput {
@@ -247,8 +251,11 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   layoutOf?(data: Data): PageLayoutId | undefined;
   /** 插入点随数据变化时的取值；缺省用 `insertions`。 */
   insertionsOf?(data: Data): readonly PageInsertion[] | undefined;
-  /** 从区内容（框架无关节点，与主视图同族）；主从/双栏时可给，省略则该格留空。 */
-  detail?(data: Data): unknown;
+  /**
+   * 每个插入点放什么内容：键必须是本页 `insertions` 里声明过的点。
+   * 主区内容由 `view` 承载，不在这里给；装配器按分区声明的「点 → 区」把内容放到位。
+   */
+  insertionContent?(data: Data): Readonly<Record<string, unknown>>;
   /**
    * 分区按数据决定时，哪些参数能代表它：台账据此点数（如「组件详情」用某个组件 id）。
    * 缺省用 `states` 的参数，再缺省用无参；页面自己最清楚哪组参数走到哪个分区。
@@ -280,8 +287,8 @@ export interface ModulePageResult {
   layout?: PageLayoutId;
   /** 页面声明要用的插入点；与 `layout` 一起在装配期校验。 */
   insertions?: readonly PageInsertion[];
-  /** 从区内容：框架无关节点，由外壳渲染进从区格。 */
-  detail?: unknown;
+  /** 插入点内容（键 = 插入点 id）；主区内容在 `view` 里，不在这里。 */
+  contents?: Readonly<Record<string, unknown>>;
 }
 
 /**

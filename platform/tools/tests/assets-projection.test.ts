@@ -51,7 +51,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     // 组件详情是主从：令牌依赖与出处进从区检查器，主区只留身份、状态矩阵与活样例。
     const componentPage = assetsModule.pages['assets.catalog']!;
     const componentData = await componentPage.load(ctx, { component: 'table' });
-    const componentDetail = await modulePageHtml({ title: '组件详情 · 从区', view: componentPage.detail!(componentData as never) });
+    const componentDetail = await modulePageHtml({ title: '组件详情 · 从区', view: componentPage.insertionContent!(componentData as never)['contextual-detail'] });
     assert.ok(componentDetail.includes('--table-bg'), '令牌依赖没进从区检查器');
 
     const theme = await page({ 'theme-id': 'cockpit-theme' });

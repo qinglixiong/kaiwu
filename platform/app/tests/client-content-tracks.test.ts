@@ -47,8 +47,13 @@ test('客户端载荷只带结构：分区与格留在载荷里，detail 元素�
     assert.ok(!html.slice(html.indexOf('window.__KAIWU_APP__')).includes('"aw-detail--component-inspector"'), '载荷里不该再塞一份从区内容');
 
     const binding = REACT_SHELL_BINDINGS['console'];
-    const model = contentTracksModel(binding!, 'split-detail', { type: 'section' });
-    assert.deepEqual(model?.cells, tracks?.cells, '客户端算出的格与服务端首屏逐格一致');
+    const model = contentTracksModel(binding!, 'split-detail', {
+      insertions: [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }],
+      contents: { 'contextual-detail': { type: 'section' } },
+    });
+    const shape = (cells: readonly unknown[] | undefined) => (cells as readonly { region: string; content: string }[] | undefined)?.map((cell) => `${cell.region}:${cell.content}`);
+    assert.deepEqual(shape(model?.cells), shape(tracks?.cells), '客户端算出的格与服务端首屏逐格一致');
+    assert.ok(model?.cells.find((cell) => cell.region === 'detail')?.node !== undefined, '客户端那一格带自己插入点的内容');
     assert.equal(contentTracksModel(binding!, 'single'), undefined, '单栏不凭空加网格');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
