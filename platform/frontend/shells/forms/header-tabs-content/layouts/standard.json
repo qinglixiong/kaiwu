@@ -18,11 +18,11 @@
     "rows": [
       {
         "kind": "fixed",
-        "px": 48
+        "px": 56
       },
       {
         "kind": "fixed",
-        "px": 36
+        "px": 40
       },
       {
         "kind": "flex",

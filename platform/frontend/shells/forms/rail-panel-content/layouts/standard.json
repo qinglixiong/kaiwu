@@ -9,7 +9,7 @@
     "columns": [
       {
         "kind": "fixed",
-        "px": 64
+        "px": 48
       },
       {
         "kind": "fixed",
@@ -35,11 +35,11 @@
     "columns": [
       {
         "kind": "fixed",
-        "px": 64
+        "px": 48
       },
       {
         "kind": "fixed",
-        "px": 200
+        "px": 192
       },
       {
         "kind": "flex",
