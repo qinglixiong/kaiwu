@@ -5,10 +5,10 @@
 import * as React from 'react';
 import type { NavigationResolution, NavigationTarget } from '../../../public/contracts/navigation/src/index.ts';
 import type { ShellLayoutBinding, ShellModelInput, ShellNavigationModel, ShellIconNode } from '../../types.ts';
-import { createConsoleShellBinding } from '../../../frontend/shells/console/src/bindings/react.ts';
-import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/shells/console/src/model.ts';
-import { createTopnavShellBinding } from '../../../frontend/shells/topnav/src/bindings/react.ts';
-import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/shells/topnav/src/model.ts';
+import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
+import { consoleNavigationModel, buildConsoleShellModel, assertConsolePrimaryNavSlot } from '../../../frontend/shells/implementations/console/src/model.ts';
+import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
+import { topnavNavigationModel, buildTopnavShellModel, assertTopnavPrimaryNavSlot } from '../../../frontend/shells/implementations/topnav/src/model.ts';
 
 const consoleReact = createConsoleShellBinding(React);
 const topnavReact = createTopnavShellBinding(React);

@@ -7,8 +7,8 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ReactCascadeDropdown, ReactSelect, ReactTabs } from '../../renderers/react/ui.ts';
-import { createConsoleShellBinding } from '../../../frontend/shells/console/src/bindings/react.ts';
-import { createTopnavShellBinding } from '../../../frontend/shells/topnav/src/bindings/react.ts';
+import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
+import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
 
 interface PreviewTopAction {
   id?: string;
@@ -19,7 +19,7 @@ interface PreviewTopAction {
 }
 
 interface PreviewPayload {
-  layout: 'console' | 'topnav';
+  layout: 'console' | 'topnav' | 'partition';
   theme: string;
   /** 主题族；每套主题自带浅深模式，data-theme 由主题族与当前明暗派生。 */
   themeFamily?: string;
@@ -132,6 +132,8 @@ mountInteractive();
 
 const payload = window.__KAIWU_PREVIEW__;
 const container = document.getElementById('preview-root');
-if (payload !== undefined && container !== null) {
+// 分区外壳预览的槽位内容已在服务端按分区注入，首屏标记即成品：
+// 这里不接管容器，避免把成品标记清空重排；主题由预览文档的 data-theme 决定。
+if (payload !== undefined && container !== null && payload.layout !== 'partition') {
   createRoot(container).render(React.createElement(Preview, { payload }));
 }

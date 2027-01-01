@@ -9,12 +9,11 @@ import type { NavigationNodeDef, NavigationSectionDef } from '../../public/contr
 import type { AppContext, KaiwuModule } from '../../app/types.ts';
 import { assetsCatalog } from './page.ts';
 
-type CategoryId = 'slot' | 'app-shell' | 'page-template' | 'block' | 'component' | 'theme' | 'contract' | 'category';
+type CategoryId = 'slot' | 'page-template' | 'block' | 'component' | 'theme' | 'contract' | 'category';
 
 const WORKBENCH_CATEGORIES: readonly { id: CategoryId; title: string; hint: string }[] = [
   { id: 'theme', title: '主题', hint: '界面外观由哪些 CSS 变量组成：按变量类型直接可视化' },
   { id: 'slot', title: '槽位目录', hint: '平台提供哪些标准槽位、每个槽位是什么、放在哪' },
-  { id: 'app-shell', title: '应用外壳', hint: '页面长什么样：外壳目录 → 区域与排列、绑定表、断点变化、导航承载能力' },
   { id: 'page-template', title: '页面模板', hint: '这类页面该有哪些区、哪些状态（按标准 §7.2 逐类建立）' },
   { id: 'block', title: '业务区块 / 模式', hint: '常见组合怎么拼（目录待建）' },
   { id: 'component', title: '基础组件', hint: '具体控件有哪些、状态矩阵、尺寸、令牌依赖' },
@@ -54,7 +53,6 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
   const counts: Readonly<Record<CategoryId, number>> = {
     theme: projection.themes.length,
     slot: projection.slots.length,
-    'app-shell': projection.shells.length,
     'page-template': projection.pageTemplates.length,
     block: 0,
     component: projection.components.length,
@@ -122,6 +120,39 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
     }
     return children.length === 0 ? { ...base, state: 'planned' } : { ...base, children };
   });
+  /** 一级「布局」的子树：13 种形态逐个列开，有活样例的形态把它的故事挂在下面。
+   *  「由哪个实现提供」是形态自己的属性（implementation），不再单独占一个导航分类。 */
+  const formNodes: NavigationNodeDef[] = projection.shells
+    .filter((shell) => shell.form)
+    .map((shell, shellIndex) => {
+      const delivered = ctx.showcase.find((catalog) => catalog.asset === shell.implementation);
+      // 一个实现可能同时承载多种形态：只把「点名这个形态」的样例挂到它下面，不把实现的所有样例重复挂一遍。
+      const ownStories = delivered === undefined
+        ? []
+        : delivered.stories.filter((story) => story.props?.form === undefined || story.props.form === shell.id);
+      const base = {
+        id: `assets.form.${slugId(shell.id)}`,
+        kind: 'page' as const,
+        labelKey: shell.title,
+        iconId: 'layout-grid',
+        order: (shellIndex + 1) * 10,
+        subtitle: delivered ? delivered.title : '声明形态',
+        target: { routeId: 'assets.catalog', params: { facet: 'layout', shell: shell.id } },
+      };
+      if (ownStories.length === 0) return base;
+      return {
+        ...base,
+        children: ownStories.map((story, storyIndex) => ({
+          id: `assets.story.${slugId(shell.implementation)}.${slugId(story.id)}`,
+          kind: 'page' as const,
+          labelKey: story.title,
+          iconId: 'file-text',
+          order: (storyIndex + 1) * 10,
+          subtitle: story.ends.map((end) => end.label).join(' · '),
+          target: { routeId: 'assets.catalog', params: { asset: shell.implementation, story: story.id } },
+        })),
+      };
+    });
   return [{
     id: 'workspace',
     labelKey: '工作',
@@ -145,11 +176,22 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
         },
         {
           id: 'assets.layout',
-          kind: 'page',
+          kind: 'group',
           labelKey: '布局',
           iconId: 'chart-column',
           order: 14,
-          target: { routeId: 'assets.catalog', params: { view: 'layout' } },
+          badge: String(formNodes.length),
+          children: [
+            {
+              id: 'assets.layout.all',
+              kind: 'page',
+              labelKey: '全部布局',
+              iconId: 'layout-grid',
+              order: 5,
+              target: { routeId: 'assets.catalog', params: { view: 'layout' } },
+            },
+            ...formNodes,
+          ],
         },
         {
           id: 'assets.models',

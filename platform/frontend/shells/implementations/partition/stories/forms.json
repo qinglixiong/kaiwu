@@ -1,0 +1,183 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "partition",
+  "kind": "layout",
+  "category": "app-shell",
+  "title": "分区外壳 · 形态",
+  "description": "同一份分区装配在不同区域集合下的十一种长相：区在哪里、内容就落在哪里，导航随区域形状换呈现。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "tablet": {
+      "label": "平板",
+      "width": 1024,
+      "height": 768
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "stories": [
+    {
+      "id": "full-canvas",
+      "title": "全画布",
+      "description": "只有主内容区，无任何常驻副区。",
+      "props": {
+        "form": "full-canvas"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header-content",
+      "title": "顶栏 + 内容",
+      "description": "一条通宽顶带压在主内容区之上，左上角归顶带。",
+      "props": {
+        "form": "header-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sidebar-content",
+      "title": "侧栏 + 内容",
+      "description": "左侧通高侧区，右侧主内容区，无顶带。",
+      "props": {
+        "form": "sidebar-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "rail-content",
+      "title": "图标条 + 内容",
+      "description": "窄图标条代替完整侧栏，只放一级分区图标。",
+      "props": {
+        "form": "rail-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "rail-panel-content",
+      "title": "图标条 + 二级面板 + 内容",
+      "description": "双列侧区：图标条放一级分区，面板放当前分区的导航。",
+      "props": {
+        "form": "rail-panel-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header-sidebar-content",
+      "title": "顶栏 + 侧栏 + 内容（侧栏通高）",
+      "description": "侧区通高占左上角，顶带只横在右侧内容列之上。",
+      "props": {
+        "form": "header-sidebar-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header-full-sidebar-content",
+      "title": "顶栏通宽 + 侧栏 + 内容",
+      "description": "顶带横跨全宽占左上角，侧区从顶带之下开始。",
+      "props": {
+        "form": "header-full-sidebar-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header-sidebar-content-footer",
+      "title": "顶栏 + 侧栏 + 内容 + 底栏",
+      "description": "在侧栏通高的基础上补一条底带，底带只横在内容列下。",
+      "props": {
+        "form": "header-sidebar-content-footer"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header-tabs-content",
+      "title": "顶栏 + 页签 + 内容",
+      "description": "无侧区；顶带下加一条页签带，导航横排在顶带里。",
+      "props": {
+        "form": "header-tabs-content"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header-content-bottomnav",
+      "title": "顶栏 + 内容 + 底部导航",
+      "description": "主导航落到通宽底带，只放 3–5 个图标入口，窄屏与桌面同一形态。",
+      "props": {
+        "form": "header-content-bottomnav"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "sidebar-content-panel-footer",
+      "title": "侧栏 + 内容 + 底部面板 + 状态栏",
+      "description": "内容区下方挂一条可收面板（终端、详情），最底下是通宽状态栏。",
+      "props": {
+        "form": "sidebar-content-panel-footer"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "header3-sidebar-content-footer",
+      "title": "三层上带 + 侧栏 + 内容 + 底栏",
+      "description": "桌面工具形态：菜单栏、选项栏、页签带三层上带，侧区从第三层之下起。",
+      "props": {
+        "form": "header3-sidebar-content-footer"
+      },
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    }
+  ]
+}

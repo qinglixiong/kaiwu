@@ -10,7 +10,7 @@ import { createAppServer } from '../../app/hosts/node-http/server.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
 const FRONTEND = path.join(REPO_ROOT, 'platform/frontend');
-const CONSOLE_DIR = path.join(FRONTEND, 'shells/console');
+const CONSOLE_DIR = path.join(FRONTEND, 'shells/implementations/console');
 
 test('资产预览契约校验 Console stories，且静态示例页已退出入口', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(CONSOLE_DIR, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
@@ -174,10 +174,24 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
     assert.ok(page.html.includes('data-aw-root'), '资产页应为应用内工作台');
     assert.equal(page.html.includes('aw-side'), false, '资产页不得再自绘侧栏');
     assert.equal(page.navigation.local, false, '资产中心挂在主导航子树，不替换主导航');
-    for (const category of ['slot', 'app-shell', 'page-template', 'block', 'component', 'theme', 'contract', 'category']) {
+    for (const category of ['slot', 'page-template', 'block', 'component', 'theme', 'contract', 'category']) {
       assert.ok(new RegExp('data-(?:group|nav)="assets\\.cat\\.' + category + '"').test(page.navigation.primaryHtml), '局部导航缺少分类：' + category);
     }
-    for (const key of ['console::overview', 'console::navigation-states', 'console::mobile-drawer', 'topnav::overview', 'topnav::navigation-menu', 'topnav::mobile-drawer']) {
+    assert.equal(/data-(?:group|nav)="assets\.cat\.app-shell"/.test(page.navigation.primaryHtml), false, '「应用外壳」不再作为与「布局」并行的分类存在');
+    // 13 种形态全部挂在一级「布局」下；有活样例的是可展开分组，没有样例的退成单页节点。
+    for (const form of [
+      'full-canvas', 'header-content', 'sidebar-content', 'rail-content', 'rail-panel-content',
+      'header-sidebar-content', 'header-full-sidebar-content', 'header-sidebar-content-footer',
+      'header-tabs-content', 'header-tabs-sidebar-content-footer', 'header-content-bottomnav',
+      'sidebar-content-panel-footer', 'header3-sidebar-content-footer',
+    ]) {
+      assert.ok(
+        new RegExp('data-(?:group|nav)="assets\\.form\\.' + form + '"').test(page.navigation.primaryHtml),
+        '形态没有挂在一级「布局」下：' + form,
+      );
+    }
+    // 现网驾驶舱实现承载默认形态，它的三个样例挂在那个形态下；顶栏实现已转为保留位，样例不进主导航。
+    for (const key of ['console::overview', 'console::navigation-states', 'console::mobile-drawer']) {
       const [asset, story] = key.split('::');
       assert.ok(page.navigation.primaryHtml.includes('data-nav="assets.story.' + asset + '.' + story + '"'), '局部导航缺少故事：' + key);
     }

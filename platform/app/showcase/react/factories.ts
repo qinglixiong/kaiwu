@@ -6,6 +6,7 @@
  */
 import type { AssetPreviewRenderer } from '../../../public/contracts/asset-preview/src/index.ts';
 import { createConsolePreviewRenderer } from './console.ts';
+import { createPartitionPreviewRenderer } from './partition.ts';
 import { createTopnavPreviewRenderer } from './topnav.ts';
 import { COMPONENT_PREVIEW_FACTORIES } from './components.ts';
 import { createTemplateListRenderer } from './templates.ts';
@@ -14,6 +15,7 @@ export type RendererFactory = (frontendDir: string) => AssetPreviewRenderer;
 
 export const REACT_PREVIEW_FACTORIES: Readonly<Record<string, RendererFactory>> = Object.freeze({
   console: createConsolePreviewRenderer,
+  partition: createPartitionPreviewRenderer,
   topnav: createTopnavPreviewRenderer,
   'template-list': createTemplateListRenderer,
   ...COMPONENT_PREVIEW_FACTORIES,

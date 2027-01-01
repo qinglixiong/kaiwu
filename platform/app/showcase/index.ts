@@ -34,6 +34,8 @@ export interface ShowcaseStoryView {
   description?: string;
   /** 故事通过 props.slots 声明的固定语义槽位；供资产中心按槽位树归类。 */
   slots: readonly string[];
+  /** 故事声明的原始参数透传（预览渲染器与资产中心都按同一份读取，不各自再解析一遍）。 */
+  props: Readonly<Record<string, unknown>>;
   ends: readonly ShowcaseEndView[];
   defaultEnd: AssetPreviewEnd;
   themes: readonly AssetPreviewTheme[];
@@ -169,6 +171,7 @@ export function showcaseCatalogViews(
         title: story.title,
         ...(story.description === undefined ? {} : { description: story.description }),
         slots: declaredSlots,
+        props: story.props ?? {},
         ends,
         defaultEnd,
         themes,

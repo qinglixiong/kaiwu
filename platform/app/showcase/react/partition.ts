@@ -1,0 +1,218 @@
+/**
+ * 分区外壳的平台预览渲染适配器：把一份形态声明渲染成能看的真界面，而不是骨架格子。
+ *
+ * 分区只负责「哪一块落在哪个区」；槽位内容用平台零件产出：
+ * 导航树、页签、顶栏动作、状态栏复用 console 实现导出的零件，页头与主内容复用 `demo-page.ts` 的共享样例。
+ * 这些零件的外观目前仍在 `console/appearance/shell.css` 里，所以这里并列加载两份样式栈，
+ * 不另写一套自绘样式；把它们抽成跨外壳共享的外观资产，是绑定层收敛阶段的事。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ASSET_STYLESHEETS, PARTITION_ASSET_STYLESHEETS } from '../../assets.ts';
+import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
+import {
+  createPartitionShellBinding,
+  partitionLayoutOf,
+  type PartitionLayout,
+  type PartitionReactApi,
+  type PartitionSlotContext,
+} from '../../../frontend/shells/implementations/partition/src/index.ts';
+import {
+  createConsoleShellBinding,
+} from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
+import type {
+  ConsoleNavSection,
+  ConsoleTabView,
+  ConsoleTopAction,
+} from '../../../frontend/shells/implementations/console/src/assembly.ts';
+import { shellFormsDir } from '../../../frontend/shells/registry.ts';
+import type { PartitionCell } from '../../../frontend/shells/implementations/partition/src/assembly.ts';
+import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
+import { DemoPageHeader, DemoMain, DEMO_CSS, demoNavSections } from './demo-page.ts';
+import { previewDocumentHtml } from '../model/preview-document.ts';
+
+const PartitionShell = createPartitionShellBinding(React as unknown as PartitionReactApi);
+const { ConsoleNavSections, ConsoleTabs, ConsoleStatuses, ConsoleTopActions } = createConsoleShellBinding(React);
+
+const PREVIEW_CSS = `
+${DEMO_CSS}
+.kw-pt-main, .kw-pt-page { padding: var(--kw-s-space-field); min-height: 0; overflow: auto; }
+.kw-pt-bottomnav { display: flex; align-items: center; justify-content: space-around; gap: var(--kw-s-space-inline); height: 100%; }
+.kw-pt-bottomnav .kw-btn { flex-direction: column; gap: 2px; font-size: var(--kw-s-font-caption); }
+.kw-pt-navbutton { display: inline-flex; align-items: center; gap: var(--kw-s-space-inline); }
+.kw-pt-brand { display: flex; align-items: center; gap: var(--kw-s-space-inline); padding-inline: var(--kw-s-space-field); }
+`;
+
+const ICON_IDS: readonly string[] = [
+  'layout-grid', 'menu', 'bell', 'user', 'chevron-down', 'plus', 'download', 'filter', 'trash-2',
+  'home', 'folder', 'layers', 'package', 'chart-column', 'file-text', 'table', 'image', 'users', 'settings', 'circle-help',
+  'save', 'refresh-cw', 'panel-left', 'ellipsis', 'sun', 'moon', 'x', 'panel-left-open', 'panel-left-close',
+];
+
+const TOP_ACTIONS: readonly ConsoleTopAction[] = [
+  { id: 'refresh', label: '刷新', iconId: 'refresh-cw' },
+  { id: 'export', label: '导出', iconId: 'download' },
+  { id: 'filter', label: '筛选', iconId: 'filter' },
+];
+
+const TABS: readonly ConsoleTabView[] = [
+  { id: 'local::workbench.home', viewId: 'workbench.home', title: '概览', iconId: 'home', active: true, pinned: true },
+  { id: 'local::projects.list', viewId: 'projects.list', title: '项目', iconId: 'folder', active: false },
+  { id: 'local::assets.catalog', viewId: 'assets.catalog', title: '资产', iconId: 'package', active: false },
+];
+
+const STATUSES = [
+  { level: 'normal' as const, iconId: 'save', label: '存储：本地', detail: '已保存到工作区' },
+  { level: 'normal' as const, iconId: 'refresh-cw', label: '已同步', detail: '刚刚' },
+];
+
+/** 形态声明的读取结果按进程缓存：同一份 json 在每次预览请求里只解析一遍。 */
+const layoutCache = new Map<string, PartitionLayout>();
+
+function layoutOf(frontendDir: string, form: string): PartitionLayout {
+  const cached = layoutCache.get(form);
+  if (cached) return cached;
+  const file = path.join(shellFormsDir(frontendDir), `${form}.json`);
+  if (!fs.existsSync(file)) throw new Error(`没有这个形态声明：${file}`);
+  const layout = partitionLayoutOf(JSON.parse(fs.readFileSync(file, 'utf8')) as unknown);
+  if (layout.id !== form) throw new Error(`形态声明的 id（${layout.id}）与文件名（${form}.json）不一致`);
+  layoutCache.set(form, layout);
+  return layout;
+}
+
+type IconRenderer = (iconId: string, options?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) => React.ReactElement;
+
+function iconRenderer(frontendDir: string): IconRenderer {
+  return (iconId, options) => {
+    const className = options?.className === undefined ? 'kw-icon' : `kw-icon ${options.className}`;
+    return React.createElement('svg', {
+      className, 'data-size': options?.size ?? 'md', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
+    }, React.createElement('use', { href: `#icon-${resolveAppIconName(iconId, frontendDir)}` }));
+  };
+}
+
+/** 分区里的项目切换：同一个槽位落侧区是带图标的切换器，落顶区只是紧凑版本。 */
+function projectSwitch(icon: IconRenderer, iconOnly = false): React.ReactElement {
+  if (iconOnly) {
+    return React.createElement('a', {
+      className: 'kw-project-switch is-icon', href: '/workspace/overview/', title: '开物 · 演示', 'aria-label': '切换项目',
+    }, React.createElement('span', { className: 'kw-project-mark' }, icon('layout-grid', { size: 'sm' })));
+  }
+  return React.createElement('a', { className: 'kw-project-switch', href: '/workspace/overview/' },
+    React.createElement('span', { className: 'kw-project-mark' }, icon('layout-grid', { size: 'sm' })),
+    React.createElement('span', { className: 'kw-nav-label' }, '开物 · 演示'),
+    React.createElement('span', { className: 'kw-project-chevron' }, icon('chevron-down', { size: 'xs' })));
+}
+
+/** 账号：顶带优先，落侧区时同样只有头像 + 名字 + 展开箭头。 */
+function accountBar(icon: IconRenderer, iconOnly = false): React.ReactElement {
+  if (iconOnly) {
+    return React.createElement('div', { className: 'kw-account-bar is-icon' },
+      React.createElement('span', { className: 'kw-account-trigger', title: '演示用户' },
+        React.createElement('span', { className: 'kw-account-avatar' }, '演')));
+  }
+  return React.createElement('div', { className: 'kw-account-bar' },
+    React.createElement('span', { className: 'kw-account-trigger' },
+      React.createElement('span', { className: 'kw-account-avatar' }, '演'),
+      React.createElement('span', { className: 'kw-nav-label' }, '演示用户'),
+      React.createElement('span', { className: 'kw-account-chevron' }, icon('chevron-down', { size: 'xs' }))));
+}
+
+/**
+ * 主导航：同一个槽位在四种区域形状下长出四种形态。
+ * 侧区是完整导航树（可展开），顶带放不下就收成一个按钮，底带是一排图标，内容区退化成按钮。
+ */
+function primaryNav(context: PartitionSlotContext, icon: IconRenderer): React.ReactElement {
+  const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+  switch (context.slot.presentation) {
+    case 'side-nav-tree':
+      return React.createElement(ConsoleNavSections as unknown as React.FC<Record<string, unknown>>, {
+        sections: context.role === 'content' ? sections.slice(0, 1) : sections,
+        icon,
+      });
+    case 'bottom-nav-icons': {
+      const first = sections[0]?.items ?? [];
+      return React.createElement('nav', { className: 'kw-pt-bottomnav' },
+        ...first.slice(0, 4).map((item) => React.createElement('a', {
+          key: item.id, className: `kw-btn is-ghost is-md${item.active === true ? ' is-active' : ''}`, href: '/#',
+        }, icon(item.iconId ?? 'menu', { size: 'sm' }), React.createElement('span', { className: 'kw-nav-label' }, item.label))));
+    }
+    default:
+      return React.createElement('button', { type: 'button', className: 'kw-btn is-plain is-md kw-pt-navbutton' },
+        icon('menu', { size: 'sm' }),
+        React.createElement('span', { className: 'kw-nav-label' }, '菜单'));
+  }
+}
+
+/** 窄图标条：没有槽位承载一级分区图标时，由外壳实现自己渲一排图标（不新增槽位）。 */
+function railIcons(icon: IconRenderer): React.ReactElement {
+  const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+  const icons = sections.flatMap((section) => section.items).slice(0, 6);
+  return React.createElement('nav', { className: 'kw-pt-railicons', 'aria-label': '一级分区' },
+    ...icons.map((item, index) => React.createElement('span', {
+      key: item.id, className: `kw-btn is-ghost is-md${index === 0 ? ' is-active' : ''}`,
+      title: item.label, 'aria-label': item.label,
+    }, icon(item.iconId ?? 'menu', { size: 'sm' }))));
+}
+
+/** 槽位 → 内容。未知槽位返回 null（占位但不出内容），不静默退回骨架标签。 */
+function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown {
+  // 区域只给得出图标宽度时，槽位不是被裁掉，而是自己退成图标形态——语义不变，呈现随空间变。
+  const iconOnly = context.density === 'icon';
+  switch (context.slot.id) {
+    case 'project-switcher':
+    case 'brand':
+      return projectSwitch(icon, iconOnly);
+    case 'primary-nav':
+      return iconOnly ? railIcons(icon) : primaryNav(context, icon);
+    case 'notifications':
+      return React.createElement('button', { type: 'button', className: 'kw-btn is-ghost is-md', 'aria-label': '通知' }, icon('bell', { size: 'sm' }));
+    case 'user-menu':
+      return accountBar(icon, iconOnly);
+    case 'topbar':
+      return React.createElement(ConsoleTopActions as unknown as React.FC<Record<string, unknown>>, { items: TOP_ACTIONS, icon });
+    case 'tabs':
+      return React.createElement(ConsoleTabs as unknown as React.FC<Record<string, unknown>>, { tabs: TABS, icon });
+    case 'page-header':
+      return React.createElement('div', { className: 'kw-pt-page' }, React.createElement(DemoPageHeader, { title: '概览' }));
+    case 'main':
+      return React.createElement('div', { className: 'kw-pt-main' }, React.createElement(DemoMain));
+    case 'footer':
+      return React.createElement(ConsoleStatuses as unknown as React.FC<Record<string, unknown>>, { statuses: STATUSES, icon });
+    default:
+      return null;
+  }
+}
+
+export function createPartitionPreviewRenderer(frontendDir: string): AssetPreviewRenderer {
+  return (story: AssetPreviewStory, options) => {
+    const form = typeof story.props?.form === 'string' ? story.props.form : undefined;
+    if (form === undefined) throw new Error('分区外壳的预览故事必须声明 props.form：要知道预览哪一种形态');
+    const layout = layoutOf(frontendDir, form);
+    const dark = options.theme === 'dark';
+    const family = options.themeFamily ?? 'cockpit-theme';
+    const theme = `${family.replace(/-theme$/, '')}${dark ? '-dark' : ''}`;
+    const icon = iconRenderer(frontendDir);
+    const shellMarkup = renderToStaticMarkup(React.createElement(PartitionShell as unknown as React.FC<Record<string, unknown>>, {
+      layout,
+      renderSlot: (context: PartitionSlotContext) => slotContent(context, icon),
+      // 只有图标条（density: icon）才自填充图标；其余空区保持空，等槽位补齐后落真内容。
+      renderRegionFill: (cell: PartitionCell) => (cell.density === 'icon' ? railIcons(icon) : null),
+    }));
+    const spriteHtml = renderIconSprite(ICON_IDS, frontendDir);
+    const iconNames: Record<string, string> = {};
+    for (const id of ICON_IDS) iconNames[id] = resolveAppIconName(id, frontendDir);
+    return previewDocumentHtml({
+      title: `Kaiwu · ${layout.title}`,
+      theme,
+      stylesheets: [...ASSET_STYLESHEETS, ...PARTITION_ASSET_STYLESHEETS],
+      css: PREVIEW_CSS,
+      spriteHtml,
+      shellMarkup,
+      payload: { layout: 'partition', theme, themeFamily: family, form, iconNames },
+    });
+  };
+}

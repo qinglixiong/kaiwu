@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+import { shellFormsDir, shellImplementationsDir } from '../../../frontend/shells/registry.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number; anchor?: string }
@@ -11,8 +12,16 @@ export interface SlotProjection {
 }
 /** 页面需求（由模块注册派生）：哪些页面要求哪些槽位，供资产中心显示"谁在用它"。 */
 export interface PageRequirementView { id: string; title: string; requires: string[] }
+/** 形态的格网声明：列宽、行高、区域矩阵，直接来自布局变体。 */
+export interface PartitionGridView { columns: string[]; rows: string[]; areas: string[] }
 export interface ShellProjection {
   id: string; title: string; description: string; version: string;
+  /** 形态还是实现：带 layouts/*.json 的目录产出形态条目，具体外壳目录产出实现条目。 */
+  form: boolean;
+  /** 这条形态由哪个外壳包实现。 */
+  implementation: string;
+  /** 形态自己的格网声明；没有就是实现型外壳，画布走活样例。 */
+  grid?: PartitionGridView;
   regions: Array<{ id: string; label: string; role: string; description: string }>;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
@@ -107,45 +116,96 @@ function selectorBlock(css: string, selector: string): string {
   return '';
 }
 
+function gridOf(raw: unknown): PartitionGridView | undefined {
+  if (!isRecord(raw)) return undefined;
+  const columns = stringsOfLocal(raw.columns);
+  const rows = stringsOfLocal(raw.rows);
+  const areas = stringsOfLocal(raw.areas);
+  return columns.length > 0 && rows.length > 0 && areas.length > 0 ? { columns, rows, areas } : undefined;
+}
+function stringsOfLocal(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function projectShell(
+  decl: JsonRecord, id: string, title: string, description: string, version: string,
+  implementation: string, form: boolean, nav: JsonRecord | undefined, grid?: PartitionGridView,
+): ShellProjection {
+  const regions = Array.isArray(decl.regions) ? decl.regions.filter(isRecord).map((region) => ({
+    id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
+  })) : [];
+  const slotsRaw = isRecord(decl.slots) ? decl.slots : {};
+  const slots: ShellProjection['slots'] = Object.entries(slotsRaw).map(([slot, value]) => {
+    const record = isRecord(value) ? value : {};
+    const degradation = isRecord(record.degradation) ? record.degradation : undefined;
+    return {
+      slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding),
+      ...(degradation && typeof degradation.target === 'string' ? { degradedTo: degradation.target } : {}),
+      ...(degradation && typeof degradation.mode === 'string' ? { degradedMode: degradation.mode } : {}),
+    };
+  });
+  const slotsWithResolved = slots.map((slot) => {
+    if (!slot.degradedTo) return slot;
+    const target = slots.find((item) => item.slot === slot.degradedTo);
+    return target ? { ...slot, resolvedBindings: target.resolvedBindings ?? target.bindings } : slot;
+  });
+  const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
+  const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
+  // 变体声明不自带 navigation.json，主导航形态从它自己的槽位绑定里读，避免另写一份口径。
+  const presentation = primary && typeof primary.presentation === 'string'
+    ? primary.presentation
+    : slots.find((slot) => slot.slot === 'primary-nav')?.bindings[0]?.presentation;
+  return {
+    id, title, description, version, form, implementation, regions, slots: slotsWithResolved,
+    ...(grid === undefined ? {} : { grid }),
+    navigation: {
+      ...(presentation === undefined ? {} : { presentation }),
+      ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
+      ...(local ? { localNav: { ...(typeof local.state === 'string' ? { state: local.state } : {}), ...(typeof local.presentation === 'string' ? { presentation: local.presentation } : {}), ...(local.maxDepth === null || typeof local.maxDepth === 'number' ? { maxDepth: local.maxDepth as number | null } : {}) } } : {}),
+    },
+  };
+}
+
+/**
+ * 外壳投影：形态优先。
+ * `shells/forms/*.json` 是形态声明——一份文件一条投影，id 取声明的 layout，实现归属取文件里的 implementation；
+ * `shells/implementations/<name>/` 是实现包，只有当它实现的形态还没被声明过时才单独占一条。
+ */
 function loadShells(frontendDir: string): ShellProjection[] {
-  const layoutsDir = path.join(frontendDir, 'shells');
-  const entries: fs.Dirent[] = readDir(layoutsDir);
-  const shells: ShellProjection[] = [];
-  for (const entry of entries.filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
-    const caps = readJson(path.join(layoutsDir, entry.name, 'appearance/capabilities.json'));
-    if (!caps) continue;
-    const nav = readJson(path.join(layoutsDir, entry.name, 'appearance/navigation.json'));
-    const regions = Array.isArray(caps.regions) ? caps.regions.filter(isRecord).map((region) => ({
-      id: str(region.id), label: str(region.label, str(region.id)), role: str(region.role), description: str(region.description),
-    })) : [];
-    const slotsRaw = isRecord(caps.slots) ? caps.slots : {};
-    const slots: ShellProjection['slots'] = Object.entries(slotsRaw).map(([slot, value]) => {
-      const record = isRecord(value) ? value : {};
-      const degradation = isRecord(record.degradation) ? record.degradation : undefined;
-      return {
-        slot, state: str(record.state, 'unsupported'), bindings: bindingsOf(record.binding),
-        ...(degradation && typeof degradation.target === 'string' ? { degradedTo: degradation.target } : {}),
-        ...(degradation && typeof degradation.mode === 'string' ? { degradedMode: degradation.mode } : {}),
-      };
-    });
-    const slotsWithResolved = slots.map((slot) => {
-      if (!slot.degradedTo) return slot;
-      const target = slots.find((item) => item.slot === slot.degradedTo);
-      return target ? { ...slot, resolvedBindings: target.resolvedBindings ?? target.bindings } : slot;
-    });
-    const primary = nav && isRecord(nav.primaryNav) ? nav.primaryNav : undefined;
-    const local = primary && isRecord(primary.localNav) ? primary.localNav : undefined;
-    shells.push({
-      id: str(caps.layout, entry.name), title: str(caps.title, entry.name), description: str(caps.description), version: str(caps.version),
-      regions, slots: slotsWithResolved,
-      navigation: {
-        ...(primary && typeof primary.presentation === 'string' ? { presentation: primary.presentation } : {}),
-        ...(primary && (primary.maxDepth === null || typeof primary.maxDepth === 'number') ? { maxDepth: primary.maxDepth as number | null } : {}),
-        ...(local ? { localNav: { ...(typeof local.state === 'string' ? { state: local.state } : {}), ...(typeof local.presentation === 'string' ? { presentation: local.presentation } : {}), ...(local.maxDepth === null || typeof local.maxDepth === 'number' ? { maxDepth: local.maxDepth as number | null } : {}) } } : {}),
-      },
-    });
+  const formsDir = shellFormsDir(frontendDir);
+  const implementationsDir = shellImplementationsDir(frontendDir);
+  const forms: ShellProjection[] = [];
+  const claimed = new Set<string>();
+  const formFiles = readDir(formsDir)
+    .filter((item) => item.isFile() && item.name.endsWith('.json'))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  for (const file of formFiles) {
+    const raw = readJson(path.join(formsDir, file.name));
+    const decl = raw && isRecord(raw.declaration) ? raw.declaration : undefined;
+    if (!decl) continue;
+    const id = str(decl.layout, file.name.replace(/\.json$/, ''));
+    if (claimed.has(id)) continue;
+    claimed.add(id);
+    forms.push(projectShell(
+      decl, id, str(decl.title, id), str(decl.description), str(decl.version || '0.1.0'),
+      str(raw?.implementation, ''), true, undefined, gridOf(raw?.grid),
+    ));
   }
-  return shells;
+  const implementations: ShellProjection[] = [];
+  const dirs = readDir(implementationsDir).filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+  for (const entry of dirs) {
+    const base = path.join(implementationsDir, entry.name);
+    const caps = readJson(path.join(base, 'appearance/capabilities.json'));
+    if (!caps) continue;
+    const id = str(caps.layout, entry.name);
+    if (claimed.has(id)) continue;
+    claimed.add(id);
+    implementations.push(projectShell(
+      caps, id, str(caps.title, entry.name), str(caps.description), str(caps.version), entry.name, false,
+      readJson(path.join(base, 'appearance/navigation.json')),
+    ));
+  }
+  return [...forms, ...implementations];
 }
 
 /** 证据只认实际入库的截图与 manifest 里的成熟度声明，没有就不编造。 */

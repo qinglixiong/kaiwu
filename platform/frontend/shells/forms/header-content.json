@@ -1,0 +1,186 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/1",
+    "layout": "header-content",
+    "version": "0.1.0",
+    "title": "顶栏 + 内容",
+    "description": "一条通宽顶带压在主内容区之上，左上角归顶带。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "header",
+        "label": "顶栏带",
+        "role": "header",
+        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "role": "content",
+        "description": "主内容区，业务页面唯一落点"
+      }
+    ],
+    "slots": {
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "order": 30,
+            "anchor": "main"
+          }
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "order": 10,
+            "anchor": "page-header"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "floating-layer",
+            "order": 90,
+            "anchor": "overlay"
+          }
+        }
+      },
+      "brand": {
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "account-menu",
+            "order": 60,
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "notifications": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "notifications-bell",
+            "order": 50,
+            "anchor": "notifications"
+          }
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "top-actions",
+            "order": 40,
+            "anchor": "topbar"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "header-nav-button",
+            "order": 20,
+            "anchor": "primary-nav"
+          }
+        }
+      },
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "project-switcher",
+            "order": 5,
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "tabs": {
+        "state": "degraded",
+        "degradation": {
+          "target": "main",
+          "mode": "replace"
+        }
+      },
+      "footer": {
+        "state": "unsupported"
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "unsupported"
+      },
+      "drawer": {
+        "state": "unsupported"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "unsupported"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    }
+  },
+  "grid": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      "1fr"
+    ],
+    "rows": [
+      "48px",
+      "1fr"
+    ]
+  },
+  "implementation": "partition"
+}
