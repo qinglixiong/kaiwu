@@ -102,6 +102,8 @@ export const SHELL_SLOT_PRECEDENCE: Readonly<Record<ShellSlotId, number>> = Obje
   overlay: 160,
 });
 
+const isBaselineSlot = (slot: ShellSlotId): boolean => BASELINE_SLOTS.includes(slot);
+
 export const BASELINE_SLOTS: readonly ShellSlotId[] = Object.freeze(SHELL_SLOT_DEFINITIONS.filter((item) => item.baseline).map((item) => item.id));
 
 export const SHELL_FEATURES = [
@@ -201,6 +203,168 @@ export function slotAnchorSelector(slotId: string): string {
   return `[${SHELL_SLOT_ANCHOR_ATTRIBUTE}~="${slotId}"]`;
 }
 
+/**
+ * 槽位呈现形态（受控枚举）：一个槽位落在不同区、不同宽度下能长成什么样，只能从这张表里选。
+ *
+ * 命名按「位置 + 结构」：位置决定它贴在壳的哪一面，结构决定它长什么样。
+ * 篇幅不够时不是各写一套，而是沿 `SHELL_SLOT_COLLAPSE_CHAIN` 往下收拢到更紧的形态。
+ */
+export const SHELL_SLOT_PRESENTATIONS = {
+  'project-switcher': ['project-switcher', 'project-switcher-icon'],
+  brand: ['brand-mark'],
+  search: ['search-field', 'search-icon'],
+  notifications: ['notifications-bell', 'notifications-dot'],
+  help: ['help-menu', 'help-icon'],
+  settings: ['settings-entry', 'settings-icon'],
+  'user-menu': ['account-menu', 'account-avatar'],
+  overlay: ['floating-layer'],
+  'primary-nav': ['side-nav-tree', 'side-nav-tree-compact', 'side-rail', 'panel-nav-tree', 'header-nav-inline', 'header-nav-menu', 'bottom-nav-icons', 'content-nav-button'],
+  'secondary-nav': ['side-subnav', 'panel-subnav', 'drawer-subnav'],
+  topbar: ['top-actions'],
+  tabs: ['tab-strip', 'tab-dropdown'],
+  'page-header': ['page-header', 'page-header-compact'],
+  main: ['main-content'],
+  'detail-panel': ['side-inspector', 'overlay-inspector'],
+  footer: ['status-bar', 'status-bar-compact'],
+} as const satisfies Record<ShellSlotId, readonly string[]>;
+
+/**
+ * 槽位在区域内的段位：一个区里挤了多个槽位时，谁贴区首、谁撑主体、谁压区尾。
+ *
+ * 这是「区域内排布」的标准分段，不是每套形状自己摆：区首是标识类（品牌、项目切换），
+ * 区尾是辅助类（设置、帮助、账号、状态），主体段吃掉剩余空间并且是唯一可滚动的段。
+ */
+export const SHELL_SLOT_SECTIONS = ['leading', 'body', 'trailing'] as const;
+export type ShellSlotSection = typeof SHELL_SLOT_SECTIONS[number];
+
+const SECTION_TABLE: Readonly<Record<string, Readonly<Record<ShellSlotSection, readonly string[]>>>> = Object.freeze({
+  side: {
+    leading: ['brand', 'project-switcher'],
+    body: ['primary-nav', 'secondary-nav', 'search', 'tabs', 'page-header', 'main', 'detail-panel'],
+    trailing: ['topbar', 'notifications', 'help', 'settings', 'user-menu', 'footer', 'overlay'],
+  },
+  rail: {
+    leading: ['brand'],
+    body: ['primary-nav', 'secondary-nav'],
+    trailing: ['search', 'notifications', 'settings', 'help', 'user-menu'],
+  },
+  header: {
+    leading: ['brand', 'project-switcher', 'primary-nav'],
+    body: ['tabs', 'search', 'page-header'],
+    trailing: ['topbar', 'notifications', 'help', 'settings', 'user-menu'],
+  },
+  tabs: { leading: [], body: ['tabs', 'page-header'], trailing: ['topbar', 'search', 'user-menu'] },
+  content: { leading: ['page-header', 'tabs'], body: ['main', 'primary-nav', 'secondary-nav', 'detail-panel'], trailing: ['footer'] },
+  footer: { leading: [], body: ['primary-nav', 'tabs', 'footer'], trailing: ['search', 'user-menu'] },
+  overlay: { leading: [], body: ['overlay'], trailing: [] },
+  drawer: {
+    leading: ['brand', 'project-switcher'],
+    body: ['primary-nav', 'secondary-nav', 'search', 'tabs'],
+    trailing: ['notifications', 'help', 'settings', 'user-menu'],
+  },
+  custom: { leading: ['brand', 'project-switcher'], body: ['main', 'primary-nav', 'secondary-nav', 'tabs'], trailing: ['notifications', 'help', 'settings', 'user-menu', 'footer'] },
+});
+
+/** 某槽位在某角色区域里落在哪一段；不在表里的按主体段处理。 */
+export function slotSectionOf(slot: ShellSlotId | string, regionRole: string): ShellSlotSection {
+  const table = SECTION_TABLE[regionRole] ?? SECTION_TABLE.custom;
+  if (table === undefined) return 'body';
+  for (const section of SHELL_SLOT_SECTIONS) {
+    if (table[section].includes(slot)) return section;
+  }
+  return 'body';
+}
+
+/** 某槽位合法的呈现形态集合。 */
+export function presentationsOf(slot: ShellSlotId): readonly string[] {
+  return SHELL_SLOT_PRESENTATIONS[slot];
+}
+
+/** 收拢一步：小于 `minWidth` 就换成 `presentation`；链尾是兜底形态，阈值可为 0。 */
+export interface ShellSlotCollapseStep {
+  readonly presentation: string;
+  readonly minWidth: number;
+}
+
+/**
+ * 收拢链（投影粒度规则，按槽位给出）：宽度不够就往下换形态，而不是各套自己发明一种收法。
+ * 阈值取行业取值：Material 导航栏轨道 48px、侧栏最小可读 200px、页签横排可读 320px。
+ * 内容项超出容器数（如底栏多于 5 项、顶区多于 3 项）由 `SHELL_SLOT_OVERFLOW_ITEM_LIMIT` 约束。
+ */
+export const SHELL_SLOT_COLLAPSE_CHAIN: Readonly<Record<string, readonly ShellSlotCollapseStep[]>> = Object.freeze({
+  'primary-nav@side': [
+    { presentation: 'side-nav-tree', minWidth: 240 },
+    { presentation: 'side-nav-tree-compact', minWidth: 200 },
+    { presentation: 'side-rail', minWidth: 48 },
+  ],
+  'primary-nav@panel': [{ presentation: 'panel-nav-tree', minWidth: 0 }],
+  'primary-nav@header': [
+    { presentation: 'header-nav-inline', minWidth: 360 },
+    { presentation: 'header-nav-menu', minWidth: 0 },
+  ],
+  'primary-nav@footer': [{ presentation: 'bottom-nav-icons', minWidth: 0 }],
+  'primary-nav@content': [{ presentation: 'content-nav-button', minWidth: 0 }],
+  'primary-nav@rail': [{ presentation: 'side-rail', minWidth: 0 }],
+  'secondary-nav@side': [{ presentation: 'side-subnav', minWidth: 0 }],
+  'secondary-nav@panel': [{ presentation: 'panel-subnav', minWidth: 0 }],
+  'tabs@tabs': [
+    { presentation: 'tab-strip', minWidth: 320 },
+    { presentation: 'tab-dropdown', minWidth: 0 },
+  ],
+  'search@header': [
+    { presentation: 'search-field', minWidth: 160 },
+    { presentation: 'search-icon', minWidth: 0 },
+  ],
+  'detail-panel@content': [
+    { presentation: 'side-inspector', minWidth: 280 },
+    { presentation: 'overlay-inspector', minWidth: 0 },
+  ],
+  'page-header@content': [
+    { presentation: 'page-header', minWidth: 420 },
+    { presentation: 'page-header-compact', minWidth: 0 },
+  ],
+  'footer@footer': [
+    { presentation: 'status-bar', minWidth: 320 },
+    { presentation: 'status-bar-compact', minWidth: 0 },
+  ],
+});
+
+/** 明面上最多保留几项，其余收进「更多」：底栏 5 项、顶区 3 项是行业通行的可点区域上限。 */
+export const SHELL_SLOT_OVERFLOW_ITEM_LIMIT: Readonly<Record<string, number>> = Object.freeze({
+  'primary-nav@footer': 5,
+  'primary-nav@header': 3,
+  'tabs@tabs': 6,
+});
+
+/**
+ * 收拢后的容器落在哪个浮层形态：由原落区的角色决定，不各写一套。
+ * 侧区出抽屉、顶区出浮层、底区出底部弹层——与 `overlay` 槽配合，不额外占用区域。
+ */
+export const SHELL_SLOT_OVERFLOW_SURFACE: Readonly<Record<string, string>> = Object.freeze({
+  side: 'drawer',
+  header: 'popover',
+  footer: 'sheet',
+  rail: 'drawer',
+  panel: 'drawer',
+});
+
+/**
+ * 给定槽位、落区（区 id 优先、区角色兜底）与可用宽度，返回本档实际采用的呈现形态。
+ *
+ * 规则是「声明给首选、空间给下界」：声明形态在本区形态族里若仍放得下就保留，
+ * 放不下就沿收拢链降到该宽度能承载的更紧一档。空间恢复后自动回到声明档，不需要记状态。
+ */
+export function collapsePresentationFor(slot: ShellSlotId, regionKeys: readonly string[], availableWidth: number, declared: string): string {
+  const chain = regionKeys.map((key) => SHELL_SLOT_COLLAPSE_CHAIN[`${slot}@${key}`]).find((item) => item !== undefined);
+  if (chain === undefined || chain.length === 0) return declared;
+  const declaredIndex = chain.findIndex((step) => step.presentation === declared);
+  const widthIndex = chain.findIndex((step) => availableWidth >= step.minWidth);
+  const stepAt = (index: number): ShellSlotCollapseStep | undefined => chain[index === -1 ? chain.length - 1 : index];
+  const declaredStep = chain[declaredIndex];
+  if (declaredStep !== undefined && availableWidth >= declaredStep.minWidth) return declared;
+  return stepAt(widthIndex)?.presentation ?? declared;
+}
+
 /** 槽位落到某个物理区域时的呈现形态由布局定义；页面与业务模块不感知。 */
 export interface ShellSlotPlacement {
   region: string;
@@ -273,10 +437,11 @@ export interface ShellPreflightDiagnostic {
 }
 
 export interface ShellPreflightWarning {
-  code: 'degraded-slot' | 'degraded-feature';
+  code: 'degraded-slot' | 'degraded-feature' | 'degradable-slot' | 'degradable-feature';
   pageId?: string;
   item: string;
-  target: string;
+  /** 显式降级时是落到哪个槽位/能力；无对应位置（可选增强整块缺位）时为 null。 */
+  target: string | null;
   message: string;
 }
 
@@ -331,7 +496,7 @@ function validateDegradation(value: unknown, at: string, errors: string[]): void
   if (value.mode !== 'inline' && value.mode !== 'replace') errors.push(`${at}.mode 必须是 inline 或 replace`);
 }
 
-function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[]): void {
+function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[], slotId?: ShellSlotId): void {
   if (!isRecord(value)) {
     errors.push(`${at} 必须是对象`);
     return;
@@ -340,12 +505,17 @@ function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<st
     if (key !== 'region' && key !== 'presentation' && key !== 'order' && key !== 'anchor') errors.push(`${at}.${key} 不是允许的字段`);
   }
   if (typeof value.region !== 'string' || !regionIds.has(value.region)) errors.push(`${at}.region 必须是已声明的物理区域`);
-  if (typeof value.presentation !== 'string' || !SLUG.test(value.presentation)) errors.push(`${at}.presentation 必须是 kebab-case 标识`);
+  if (typeof value.presentation !== 'string' || !SLUG.test(value.presentation)) {
+    errors.push(`${at}.presentation 必须是 kebab-case 标识`);
+  } else if (slotId !== undefined && !presentationsOf(slotId).includes(value.presentation)) {
+    // 呈现形态是受控枚举：只能从该槽位的合法形态里选，避免每个形状自己发明一种收法。
+    errors.push(`${at}.presentation=${value.presentation} 不是槽位 ${slotId} 的合法形态（可选 ${presentationsOf(slotId).join('/')}）`);
+  }
   if (value.order !== undefined && !isPositiveInteger(value.order)) errors.push(`${at}.order 必须是正整数`);
   if (value.anchor !== undefined && (typeof value.anchor !== 'string' || !SLUG.test(value.anchor))) errors.push(`${at}.anchor 必须是 kebab-case 标识`);
 }
 
-function validateBinding(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[]): void {
+function validateBinding(value: unknown, at: string, regionIds: ReadonlySet<string>, errors: string[], slotId?: ShellSlotId): void {
   if (!isRecord(value)) {
     errors.push(`${at} 必须是对象`);
     return;
@@ -354,9 +524,9 @@ function validateBinding(value: unknown, at: string, regionIds: ReadonlySet<stri
     if (key !== 'default' && !(SHELL_BREAKPOINTS as readonly string[]).includes(key)) errors.push(`${at}.${key} 不是允许的断点字段`);
   }
   if (value.default === undefined) errors.push(`${at}.default 必填`);
-  else validatePlacement(value.default, `${at}.default`, regionIds, errors);
+  else validatePlacement(value.default, `${at}.default`, regionIds, errors, slotId);
   for (const breakpoint of SHELL_BREAKPOINTS) {
-    if (value[breakpoint] !== undefined) validatePlacement(value[breakpoint], `${at}.${breakpoint}`, regionIds, errors);
+    if (value[breakpoint] !== undefined) validatePlacement(value[breakpoint], `${at}.${breakpoint}`, regionIds, errors, slotId);
   }
 }
 
@@ -451,7 +621,7 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
       if (raw.degradation !== undefined) errors.push(`${at} state=provided 不得声明 degradation`);
       if (raw.binding === undefined) errors.push(`${at} state=provided 必须声明 binding`);
       else {
-        validateBinding(raw.binding, `${at}.binding`, regionIds, errors);
+        validateBinding(raw.binding, `${at}.binding`, regionIds, errors, slotId);
         const defaultPlacement = isRecord(raw.binding) ? raw.binding.default : undefined;
         if (isRecord(defaultPlacement) && (typeof defaultPlacement.anchor !== 'string' || !SLUG.test(defaultPlacement.anchor))) {
           errors.push(`${at} state=provided 的 binding.default.anchor 必填（活样例 DOM 的 data-kw-slot 标记）`);
@@ -658,7 +828,9 @@ export function preflightShellSwitch(target: ShellLayoutDeclaration, profile: Sh
       }
       const resolved = resolveShellSlotIn(target, slot);
       if (resolved.resolvedSlot === null) {
-        diagnostics.push({ code: 'unsupported-slot', pageId: page.id, item: slot, message: `页面 ${page.id} 需要的槽位 ${slot} 在布局 ${target.layout} 中不可用` });
+        // 底线槽位缺位是硬错误；可选增强槽位（详情面板、底栏等）缺位由页面自身降级表现承接，只提示。
+        if (isBaselineSlot(slot)) diagnostics.push({ code: 'unsupported-slot', pageId: page.id, item: slot, message: `页面 ${page.id} 需要的槽位 ${slot} 在布局 ${target.layout} 中不可用` });
+        else warnings.push({ code: 'degradable-slot', pageId: page.id, item: slot, target: null, message: `布局 ${target.layout} 未提供可选槽位 ${slot}，由页面降级表现承接` });
       } else if (resolved.chain.length > 1) {
         warnings.push({ code: 'degraded-slot', pageId: page.id, item: slot, target: resolved.resolvedSlot, message: `页面 ${page.id} 的槽位 ${slot} 显式降级为 ${resolved.resolvedSlot}` });
       }
@@ -670,7 +842,8 @@ export function preflightShellSwitch(target: ShellLayoutDeclaration, profile: Sh
       }
       const resolved = resolveShellFeature(target, feature);
       if (resolved.resolvedBy === null) {
-        diagnostics.push({ code: 'unsupported-feature', pageId: page.id, item: feature, message: `页面 ${page.id} 需要的壳能力 ${feature} 在布局 ${target.layout} 中不可用` });
+        if (BASELINE_FEATURES.includes(feature)) diagnostics.push({ code: 'unsupported-feature', pageId: page.id, item: feature, message: `页面 ${page.id} 需要的壳能力 ${feature} 在布局 ${target.layout} 中不可用` });
+        else warnings.push({ code: 'degradable-feature', pageId: page.id, item: feature, target: null, message: `布局 ${target.layout} 未提供可选壳能力 ${feature}，按缺省表现渲染` });
       } else if (resolved.chain.length > 1) {
         warnings.push({ code: 'degraded-feature', pageId: page.id, item: feature, target: resolved.resolvedBy, message: `页面 ${page.id} 的壳能力 ${feature} 显式降级为 ${resolved.resolvedBy}` });
       }

@@ -86,7 +86,7 @@
         "binding": {
           "default": {
             "region": "content",
-            "presentation": "nav-button",
+            "presentation": "content-nav-button",
             "anchor": "primary-nav"
           }
         }

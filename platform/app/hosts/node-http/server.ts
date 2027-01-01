@@ -16,13 +16,13 @@ import { installConsoleModules } from '../../platform-modules.ts';
 import { APP_CLIENT_ROUTE, PREVIEW_CLIENT_ROUTE, contextFingerprint, renderNavigationUpdate, renderShellDocument } from '../../render.ts';
 import { memoized, memoizedAsync, trackReadText } from '../../fs-track.ts';
 import { createHash } from 'node:crypto';
-import { ASSET_ROUTES, LAYOUT_STYLESHEETS } from '../../assets.ts';
+import { ASSET_ROUTES, FORM_LAYOUT_STYLESHEETS, LAYOUT_STYLESHEETS } from '../../assets.ts';
 import type { AppContext, ModulePageEntry, RenderMode } from '../../types.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactToast } from '../../renderers/react/ui.ts';
 import { renderPageHtml } from '../../page-html.ts';
-import { loadShellLayout } from '../../shell.ts';
+import { shellFormIds, loadShellLayout } from '../../shell.ts';
 import { renderShowcasePreview } from '../../showcase/index.ts';
 import {
   approveStudioEntries,
@@ -34,6 +34,13 @@ import {
   writeStudioDraft,
   type StudioPlan,
 } from '../../../studio-core/core.ts';
+/** 可用布局清单 = 已注册实现 + 形态资产目录：每一套形态本身就是一套可切布局。 */
+const shellLayouts = (frontendDir: string): Readonly<Record<string, readonly string[]>> => ({
+  // 两套独立实现自带的布局 id；其余实现名（如 partition）是实现位，不是可切的布局。
+  console: LAYOUT_STYLESHEETS.console as readonly string[],
+  topnav: LAYOUT_STYLESHEETS.topnav as readonly string[],
+  ...Object.fromEntries(shellFormIds(frontendDir).map((id) => [id, FORM_LAYOUT_STYLESHEETS] as const)),
+});
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '../..');
@@ -454,7 +461,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
       if (method === 'GET') {
         const outcome = await createAppDocumentHost(ctx, {
           frontendDir,
-          layouts: LAYOUT_STYLESHEETS,
+          layouts: shellLayouts(frontendDir),
           requireLayout: (layoutId: string) => loadShellLayout(layoutId, frontendDir).layout !== null,
         }).resolve(url);
         if (outcome.kind === 'redirect') {

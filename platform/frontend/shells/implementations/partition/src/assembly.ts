@@ -5,7 +5,7 @@
  * 所以切换布局只换 layoutId，业务页面与绑定代码都不改。
  */
 
-import { SHELL_SLOT_PRECEDENCE, type ShellBreakpoint, type ShellSlotId } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_REGION_DENSITY_WIDTH_PX, SHELL_SLOT_PRECEDENCE, collapsePresentationFor, slotSectionOf, type ShellBreakpoint, type ShellSlotId, type ShellSlotSection } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 import { bindingsFor, declarationFor } from './binding-rules.ts';
 import { densityAt, regionCss, regionCssClass, resolvePartitionGrid } from './geometry.ts';
@@ -14,6 +14,8 @@ export interface PartitionSlotEntry {
   readonly id: string;
   readonly presentation: string;
   readonly order: number;
+  /** 区内段位：区首 / 主体 / 区尾，由契约的段位表决定，不由形状自己摆。 */
+  readonly section: ShellSlotSection;
 }
 
 export interface PartitionCell {
@@ -45,13 +47,24 @@ function cellOf(
   breakpoint: ShellBreakpoint,
   byRegion: ReadonlyMap<string, readonly PartitionSlotEntry[]>,
 ): PartitionCell {
-  const slots = [...(byRegion.get(region.id) ?? [])].sort((left, right) => left.order - right.order);
+  const density = densityAt(layout, region.id, breakpoint) as PartitionRegionSpec['density'];
+  // 区域密度档即可用宽度（regular 不限、compact 200、icon 48），换算后按收拢链求本档形态：
+  // 声明给首选，区不够宽时逐档收拢，切布局与切窗口都走这一条，不各写一套。
+  const densityWidth = SHELL_REGION_DENSITY_WIDTH_PX[density ?? 'regular'];
+  const availableWidth = densityWidth === 0 ? Number.MAX_SAFE_INTEGER : densityWidth;
+  const slots = [...(byRegion.get(region.id) ?? [])]
+    .map((slot) => ({
+      ...slot,
+      presentation: collapsePresentationFor(slot.id as ShellSlotId, [region.id, region.role], availableWidth, slot.presentation),
+      section: slotSectionOf(slot.id, region.role),
+    }))
+    .sort((left, right) => left.order - right.order);
   return {
     regionId: region.id,
     label: region.label,
     role: region.role,
     // 密度按断点算：折叠档命中就换成更紧的一档，槽位内容据此退化（导航成图标条）。
-    density: densityAt(layout, region.id, breakpoint) as PartitionRegionSpec['density'],
+    density,
     className: regionCssClass(region.id),
     // 区自己的滚动 / 粘附 / 安全区：写在该区元素上，不新增全局 CSS 分支。
     regionCss: regionCss(region, breakpoint),
@@ -73,6 +86,8 @@ export function createPartitionModel(
     const entry: PartitionSlotEntry = {
       id,
       presentation: placement.presentation,
+      // 段位在入区时先按主体占位，`cellOf` 拿到区域角色后统一重算。
+      section: 'body',
       // 区内次序不在形态声明里各写一遍：没写就用契约的统一次序兜底。
       order: placement.order ?? SHELL_SLOT_PRECEDENCE[id as ShellSlotId] ?? 0,
     };

@@ -105,7 +105,7 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "side-nav-tree",
+            "presentation": "panel-nav-tree",
             "anchor": "primary-nav"
           }
         }
@@ -115,7 +115,7 @@
         "binding": {
           "default": {
             "region": "panel",
-            "presentation": "side-subnav",
+            "presentation": "panel-subnav",
             "anchor": "secondary-nav"
           }
         }

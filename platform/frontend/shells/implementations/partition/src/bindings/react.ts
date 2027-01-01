@@ -96,7 +96,18 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
           'data-kw-region-density': cell.density,
         },
         ...(filled ? [] : [React.createElement('span', { key: `${cell.regionId}-label`, className: 'kw-pt-region-label' }, cell.label)]),
-        ...cell.slots.map((slot) => slotNode(slot, cell, slot.id)),
+        // 区内三段：区首（标识）→ 主体（撑满、可滚）→ 区尾（辅助）。多个槽位挤一个区时靠它分层，不靠各自 margin。
+        ...(['leading', 'body', 'trailing'] as const)
+          .map((section) => {
+            const inSection = cell.slots.filter((slot) => slot.section === section);
+            if (inSection.length === 0) return null;
+            return React.createElement(
+              'div',
+              { key: `${cell.regionId}-${section}`, className: `kw-pt-section is-${section}`, 'data-kw-section': section },
+              ...inSection.map((slot) => slotNode(slot, cell, slot.id)),
+            );
+          })
+          .filter((node) => node !== null),
         ...regionFillOf(cell),
       );
     /**

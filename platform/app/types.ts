@@ -1,4 +1,5 @@
 import type { PageInsertion, PageLayoutId } from '../public/contracts/page-layout/src/index.ts';
+import type { ShellLayoutDeclaration } from '../public/contracts/shell-slots/src/index.ts';
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
@@ -140,6 +141,12 @@ export interface ShellModelInput {
  * 布局绑定端口（`shells/<id>/` 绑定 + 框架接线共同实现）：
  * 渲染管线只认这个接口，不在 render.ts 写布局 if/else，也不直接 import React 或 Vue。
  */
+/** 布局来源：规范化声明 + 原始资产记录（形态的网格、断点变体都在记录里，不在声明里）。 */
+export interface ShellLayoutSource {
+  readonly declaration: ShellLayoutDeclaration;
+  readonly record: unknown;
+}
+
 export interface ShellLayoutBinding {
   readonly layoutId: string;
   readonly framework: string;
@@ -169,7 +176,11 @@ export interface AppRenderer {
   /** 生成壳内联 `<use>` 图标节点（symbolName 为雪碧内符号名，不带 `#icon-` 前缀）。 */
   icon(symbolName: string, options?: { size?: string; className?: string }): unknown;
   /** 取该框架下指定布局的绑定；未实现或为保留位必须抛错，不静默降级。 */
-  layout(layoutId: string): ShellLayoutBinding;
+  /**
+   * 取该框架下指定布局的绑定。`layoutId` 是已注册实现或形态资产 id；
+   * 形态资产按它自己的资产记录（`shells/forms/<id>/form.json`：声明 + 网格）现场装配，不写死常量表。
+   */
+  layout(layoutId: string, source?: ShellLayoutSource): ShellLayoutBinding;
   /** 本框架的控制台客户端入口文件（相对仓库根）。 */
   readonly clientEntry: string;
 }

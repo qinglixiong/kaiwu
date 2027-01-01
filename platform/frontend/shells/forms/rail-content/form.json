@@ -94,7 +94,7 @@
         "binding": {
           "default": {
             "region": "rail",
-            "presentation": "bottom-nav-icons",
+            "presentation": "side-rail",
             "anchor": "primary-nav"
           }
         }
