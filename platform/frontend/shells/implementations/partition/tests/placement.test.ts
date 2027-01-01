@@ -73,9 +73,12 @@ describe('断点覆盖的落区读取', () => {
     delete plain.declaration.layoutSlots['vs-code']['primary-nav'].binding.mobile;
     const withoutOverride = partitionLayoutOf(plain, docs);
     for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
-      const mine = evaluateSlots(layout, breakpoint, 'vs-code').map((item) => ({ ...item, rejected: [] }));
-      const theirs = evaluateSlots(withoutOverride, breakpoint, 'vs-code').map((item) => ({ ...item, rejected: [] }));
-      assert.deepEqual(mine, theirs, `region-5/vs-code/${breakpoint} 覆盖与默认必须等价`);
+      // 比完整 SlotEvaluation（含 rejected 排除轨迹）：只抹掉轨迹会漏掉「候选排除顺序变了」这类漂移。
+      assert.deepEqual(
+        evaluateSlots(layout, breakpoint, 'vs-code'),
+        evaluateSlots(withoutOverride, breakpoint, 'vs-code'),
+        `region-5/vs-code/${breakpoint} 覆盖与默认必须完全等价`,
+      );
     }
   });
 
