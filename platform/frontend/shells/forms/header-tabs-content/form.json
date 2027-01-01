@@ -201,7 +201,8 @@
       }
     },
     "layouts": [
-      "standard"
+      "standard",
+      "compact"
     ],
     "defaultLayout": "standard"
   }

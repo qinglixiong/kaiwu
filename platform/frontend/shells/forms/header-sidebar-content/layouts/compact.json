@@ -1,0 +1,34 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "compact",
+  "title": "紧凑",
+  "description": "同一套栅格算法，只把轨道收窄一档：参数档继承 standard，不复制声明。",
+  "extends": "standard",
+  "grid": {
+    "areas": [
+      "side header",
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 192
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 288
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 44
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  }
+}
