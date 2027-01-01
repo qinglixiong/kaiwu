@@ -21,7 +21,7 @@ export const MANIFEST_PATH = path.join(REPO_ROOT, 'platform/releases/manifest.js
 export const RELEASE_SCHEMA = 'kaiwu.release/1';
 
 const VERSION_LIST = path.join(REPO_ROOT, 'platform/governance/standards/资产版本清单.json');
-const PROFILES_ROOT = path.join(REPO_ROOT, 'platform/profiles');
+const PROFILES_ROOT = path.join(REPO_ROOT, 'platform/scaffold-profiles');
 const PROFILE_LOCK = path.join(PROFILES_ROOT, 'profile.lock.json');
 const TEMPLATES_ROOT = path.join(REPO_ROOT, 'templates');
 const ROOT_PACKAGE = path.join(REPO_ROOT, 'package.json');

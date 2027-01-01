@@ -2,7 +2,7 @@
 /**
  * 构建可独立分发的 CLI 包（ADR-20261228 CLI 独立分发与运行时解耦 · W8-D/W8-E）。
  *
- * 输入：仓库唯一源（`templates/`、`platform/profiles/`、`platform/public/contracts/project-model/`、
+ * 输入：仓库唯一源（`templates/`、`platform/scaffold-profiles/`、`platform/public/contracts/project-model/`、
  *      `tooling/workspace/manager/` 用例与端口）。
  * 输出：一个可在仓库外 `npm install` 的包目录，含编译闭包 `lib/`、只读资源 `resources/`
  *      与资源清单 `resources/manifest.json`（逐文件 sha256）。
@@ -206,7 +206,7 @@ function assertNoDevAdapter(libDir: string): void {
 async function copyResources(resourcesRoot: string): Promise<{ files: number; digest: string }> {
   const plans: Array<{ from: string; to: string }> = [
     { from: path.join(repoRoot, 'templates'), to: path.join(resourcesRoot, 'templates') },
-    { from: path.join(repoRoot, 'platform/profiles'), to: path.join(resourcesRoot, 'platform/profiles') },
+    { from: path.join(repoRoot, 'platform/scaffold-profiles'), to: path.join(resourcesRoot, 'platform/scaffold-profiles') },
     // 能力资产随包：npm 分发下 `capability diff/upgrade` 的来源就是包内资源，不要求用户 clone 平台仓库。
     { from: path.join(repoRoot, 'platform/frontend'), to: path.join(resourcesRoot, 'platform/frontend') },
     { from: path.join(repoRoot, 'platform/backend'), to: path.join(resourcesRoot, 'platform/backend') },

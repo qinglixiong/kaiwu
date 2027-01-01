@@ -9,7 +9,7 @@ import { loadAppContext } from '../../app/context.ts';
 import { appNavigation, appRegistry, bottomStatus, defaultRouteId, renderOverlay, renderRoute } from '../../app/registry.ts';
 import { modulePageHtml } from '../../app/renderers/react/page.ts';
 import { createAppServer } from '../../app/hosts/node-http/server.ts';
-import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio/core.ts';
+import { approveStudioEntries, createStudioDraft, createStudioProject, draftPath, planStudioContext, writeStudioDraft, type StudioPlan } from '../../studio-core/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
 

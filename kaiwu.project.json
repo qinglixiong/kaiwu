@@ -326,7 +326,7 @@
     {
       "locationId": "platform-profiles",
       "kind": "config",
-      "path": "platform/profiles",
+      "path": "platform/scaffold-profiles",
       "required": true,
       "include": [
         "**/profile.json",

@@ -1,13 +1,13 @@
 /**
  * 创建应用页面（route module）：`load` 负责读盘与推导，`view` 只吃数据。
  *
- * 本文件只能引用浏览器可用的模块；`studio/core.ts` 会接触文件系统，因此这里只用 `import type`。
+ * 本文件只能引用浏览器可用的模块；`studio-core/core.ts` 会接触文件系统，因此这里只用 `import type`。
  */
 import * as React from 'react';
 import { appHref } from '../../app/links.ts';
 import { RBadge, RButton, REmptyState, RPageHead, ReactCheckbox, ReactDialog, ReactInput, ReactSelect, ReactTable, type ReactBadgeTone } from '../../app/renderers/react/ui.ts';
 import { staticColumn } from '../../app/ui.ts';
-import type { StudioMilestoneProgress, StudioPlan } from '../../studio/core.ts';
+import type { StudioMilestoneProgress, StudioPlan } from '../../studio-core/core.ts';
 import type { ModuleRouteView } from '../../app/types.ts';
 
 const h = React.createElement;

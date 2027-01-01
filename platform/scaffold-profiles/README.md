@@ -44,4 +44,4 @@
 
 ## 数量口径
 
-以 `platform/profiles/*/profile.json` 与 `templates/profiles/` 实际内容为准，生成基线见 `platform/tools/tests/fixtures/profile-baseline.json`；一个模板目录可服务多个 Profile，`node-service` 使用 `templates/standalone`，条目数与目录数不可混用。
+以 `platform/scaffold-profiles/*/profile.json` 与 `templates/profiles/` 实际内容为准，生成基线见 `platform/tools/tests/fixtures/profile-baseline.json`；一个模板目录可服务多个 Profile，`node-service` 使用 `templates/standalone`，条目数与目录数不可混用。

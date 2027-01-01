@@ -153,12 +153,12 @@ async function readPlatformDepsDeclaration(templateRoot: string): Promise<Platfo
 
 /**
  * 资源根：默认取仓库 checkout（本文件位置上溯两级）；发布包由适配器显式注入包内只读资源目录。
- * 资源目录按仓库相对路径镜像（`templates/` 与 `platform/profiles/`），生成逻辑本身不复制。
+ * 资源目录按仓库相对路径镜像（`templates/` 与 `platform/scaffold-profiles/`），生成逻辑本身不复制。
  */
 export interface TemplateResourceSource {
-  /** 资源根：`templates/` 与 `platform/profiles/` 均相对它解析。 */
+  /** 资源根：`templates/` 与 `platform/scaffold-profiles/` 均相对它解析。 */
   readonly root: string;
-  /** 覆盖 Profile 定义目录；默认 `<root>/platform/profiles`。 */
+  /** 覆盖 Profile 定义目录；默认 `<root>/platform/scaffold-profiles`。 */
   readonly profilesRoot?: string;
 }
 
@@ -174,7 +174,7 @@ function generatorRoots(source?: TemplateResourceSource): GeneratorRoots {
   const templateProfilesRoot = path.join(root, 'templates');
   return {
     repoRoot: root,
-    profilesRoot: source?.profilesRoot ?? path.join(root, 'platform', 'profiles'),
+    profilesRoot: source?.profilesRoot ?? path.join(root, 'platform', 'scaffold-profiles'),
     // 能力资产只有一个事实源：平台公开资产目录。模板侧只留出处凭证，不再存第二份源码。
     gateAssetsRoot: path.join(root, 'platform', 'public', 'test-suites', 'project-gate'),
     controlPlaneAssetsRoot: path.join(root, 'platform', 'public', 'ai-engineering', 'ai-dev-control-plane'),
@@ -184,10 +184,10 @@ function generatorRoots(source?: TemplateResourceSource): GeneratorRoots {
 const CONTROL_PLANE_ASSET = 'ai-dev-control-plane';
 const CONTROL_PLANE_REGISTRY_FILE = 'authority-registry.json';
 
-/** Profile 内容只存在于 platform/profiles/<id>/profile.json；本工具只消费运行时注册表。 */
+/** Profile 内容只存在于 platform/scaffold-profiles/<id>/profile.json；本工具只消费运行时注册表。 */
 function registry(source?: TemplateResourceSource) {
   if (source === undefined) return profileRegistry();
-  const profilesRoot = source.profilesRoot ?? path.join(source.root, 'platform', 'profiles');
+  const profilesRoot = source.profilesRoot ?? path.join(source.root, 'platform', 'scaffold-profiles');
   return profileRegistry({ repoRoot: source.root, profilesRoot });
 }
 

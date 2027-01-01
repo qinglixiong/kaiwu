@@ -33,7 +33,7 @@ import {
   replaceDraftPlan,
   writeStudioDraft,
   type StudioPlan,
-} from '../../../studio/core.ts';
+} from '../../../studio-core/core.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '../..');

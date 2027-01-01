@@ -1,10 +1,10 @@
 /**
- * Profile registry：Profile 的唯一事实源是 `platform/profiles/<id>/profile.json`。
+ * Profile registry：Profile 的唯一事实源是 `platform/scaffold-profiles/<id>/profile.json`。
  *
  * 本模块只做三件事：发现目录、解析 JSON、按封闭定义校验并解析成运行时对象。
  * 这里不定义任何 Profile 内容——新增/修改 Profile 只改 JSON，不改代码。
  *
- * 发现方式就是目录本身（扫描 `platform/profiles` 下的每个子目录），不维护第二份索引清单。
+ * 发现方式就是目录本身（扫描 `platform/scaffold-profiles` 下的每个子目录），不维护第二份索引清单。
  */
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -85,7 +85,7 @@ export class ProfileError extends Error {
 }
 
 export interface ProfileSource {
-  /** 绝对路径，默认 `<repo>/platform/profiles`。 */
+  /** 绝对路径，默认 `<repo>/platform/scaffold-profiles`。 */
   readonly profilesRoot?: string;
   /** 绝对路径，默认从本文件位置上溯两级。 */
   readonly repoRoot?: string;
@@ -93,7 +93,7 @@ export interface ProfileSource {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = path.resolve(here, '../..');
-const defaultProfilesRoot = path.join(defaultRepoRoot, 'platform', 'profiles');
+const defaultProfilesRoot = path.join(defaultRepoRoot, 'platform', 'scaffold-profiles');
 
 function fail(file: string, reason: string): never {
   throw new ProfileError(`Profile 定义无效（${file}）：${reason}`);

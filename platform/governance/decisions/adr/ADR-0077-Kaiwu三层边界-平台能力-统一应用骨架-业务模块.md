@@ -43,7 +43,7 @@
 
 ## Consequences
 
-- `platform/app/**` 与 `platform/modules/**` 成为 Kaiwu 自身应用代码的正式归属；`platform/studio` 既有能力作为 Studio 模块的内核被统一应用复用，不再作为独立入口方向扩张。
+- `platform/app/**` 与 `platform/modules/**` 成为 Kaiwu 自身应用代码的正式归属；`platform/studio-core` 既有能力作为 Studio 模块的内核被统一应用复用，不再作为独立入口方向扩张。
 - 文档与索引需要把"统一应用（第一方）"与"用户独立产品"的边界写清楚，避免与 ADR-0071 的项目自治原则冲突。
 - 代码评审需拒绝：驾驶舱业务模块/数据迁入、模块自建全局 Shell、模块复制令牌/几何、模块绕过公开契约读取他包私有实现。
 

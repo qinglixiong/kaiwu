@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createAppServer } from '../../app/hosts/node-http/server.ts';
 import { memoized, memoizedAsync, trackReadDir, trackReadText } from '../../app/fs-track.ts';
 import { loadAppContext } from '../../app/context.ts';
-import { createStudioDraft, draftPath, writeStudioDraft } from '../../studio/core.ts';
+import { createStudioDraft, draftPath, writeStudioDraft } from '../../studio-core/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
 

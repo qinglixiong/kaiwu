@@ -51,7 +51,7 @@ async function withRepo(
   try {
     await mkdir(path.join(repoRoot, TEMPLATE_ROOT), { recursive: true });
     await writeFile(path.join(repoRoot, TEMPLATE_FILE), '{}\n', 'utf8');
-    const profilesRoot = path.join(repoRoot, 'platform', 'profiles');
+    const profilesRoot = path.join(repoRoot, 'platform', 'scaffold-profiles');
     for (const [id, doc] of Object.entries(documents)) {
       await mkdir(path.join(profilesRoot, id), { recursive: true });
       await writeFile(path.join(profilesRoot, id, 'profile.json'), `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
@@ -65,7 +65,7 @@ async function withRepo(
 function definitionsOf(repoRoot: string): readonly ProfileDefinition[] {
   return loadProfileDefinitions({
     repoRoot,
-    profilesRoot: path.join(repoRoot, 'platform', 'profiles'),
+    profilesRoot: path.join(repoRoot, 'platform', 'scaffold-profiles'),
   });
 }
 
@@ -118,7 +118,7 @@ test('语义摘要稳定且只覆盖语义字段：改 templateVersion 不触发
     const lock = nextProfileLock([base]);
 
     await writeFile(
-      path.join(repoRoot, 'platform', 'profiles', 'demo', 'profile.json'),
+      path.join(repoRoot, 'platform', 'scaffold-profiles', 'demo', 'profile.json'),
       `${JSON.stringify(documentFor('demo', { templateVersion: '2.3.4' }), null, 2)}\n`,
       'utf8',
     );
@@ -135,7 +135,7 @@ test('语义变化但 version 不变：快照门报错，--update 必须拒绝',
     const base = definitionsOf(repoRoot);
     const lock = nextProfileLock(base);
     await writeFile(
-      path.join(repoRoot, 'platform', 'profiles', 'demo', 'profile.json'),
+      path.join(repoRoot, 'platform', 'scaffold-profiles', 'demo', 'profile.json'),
       `${JSON.stringify(documentFor('demo', { includeGate: false }), null, 2)}\n`,
       'utf8',
     );
@@ -154,7 +154,7 @@ test('语义变化 + version 升级：--update 允许，摘要确实变化', asy
   await withRepo({ demo: documentFor('demo') }, async (repoRoot) => {
     const lock = nextProfileLock(definitionsOf(repoRoot));
     await writeFile(
-      path.join(repoRoot, 'platform', 'profiles', 'demo', 'profile.json'),
+      path.join(repoRoot, 'platform', 'scaffold-profiles', 'demo', 'profile.json'),
       `${JSON.stringify(documentFor('demo', { includeGate: false, version: '1.1.0' }), null, 2)}\n`,
       'utf8',
     );
@@ -176,7 +176,7 @@ test('版本只允许前进：回退在快照门与版本门都失败', async ()
   await withRepo({ demo: documentFor('demo', { version: '1.2.0' }) }, async (repoRoot) => {
     const lock = nextProfileLock(definitionsOf(repoRoot));
     await writeFile(
-      path.join(repoRoot, 'platform', 'profiles', 'demo', 'profile.json'),
+      path.join(repoRoot, 'platform', 'scaffold-profiles', 'demo', 'profile.json'),
       `${JSON.stringify(documentFor('demo', { version: '1.1.0' }), null, 2)}\n`,
       'utf8',
     );
@@ -191,10 +191,10 @@ test('身份删除必须显式 --prune：--update 不得静默丢弃旧条目', 
     const original = definitionsOf(repoRoot);
     const previous = nextProfileLock(original);
     // 身份迁移：目录改名 old → next
-    await rm(path.join(repoRoot, 'platform', 'profiles', 'old'), { recursive: true });
-    await mkdir(path.join(repoRoot, 'platform', 'profiles', 'next'), { recursive: true });
+    await rm(path.join(repoRoot, 'platform', 'scaffold-profiles', 'old'), { recursive: true });
+    await mkdir(path.join(repoRoot, 'platform', 'scaffold-profiles', 'next'), { recursive: true });
     await writeFile(
-      path.join(repoRoot, 'platform', 'profiles', 'next', 'profile.json'),
+      path.join(repoRoot, 'platform', 'scaffold-profiles', 'next', 'profile.json'),
       `${JSON.stringify(documentFor('next'), null, 2)}\n`,
       'utf8',
     );
@@ -214,9 +214,9 @@ test('身份删除必须显式 --prune：--update 不得静默丢弃旧条目', 
 test('新增 Profile 未锁定：快照门报错，--update 允许新增', async () => {
   await withRepo({ alpha: documentFor('alpha') }, async (repoRoot) => {
     const lock = nextProfileLock(definitionsOf(repoRoot));
-    await mkdir(path.join(repoRoot, 'platform', 'profiles', 'beta'), { recursive: true });
+    await mkdir(path.join(repoRoot, 'platform', 'scaffold-profiles', 'beta'), { recursive: true });
     await writeFile(
-      path.join(repoRoot, 'platform', 'profiles', 'beta', 'profile.json'),
+      path.join(repoRoot, 'platform', 'scaffold-profiles', 'beta', 'profile.json'),
       `${JSON.stringify(documentFor('beta'), null, 2)}\n`,
       'utf8',
     );
