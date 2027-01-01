@@ -8,6 +8,7 @@ import type { App as VueApp } from 'vue';
 import { createApp } from 'vue';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';
 import { ShellClientController, applyTheme, errorText, specHref } from '../shell-controller.ts';
+import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import { VUE_SHELL_BINDINGS, vueShellIcon } from '../../renderers/vue/shell-bindings.ts';
 import type { ShellLayoutBinding } from '../../types.ts';
 
@@ -84,8 +85,12 @@ function mountWithRuntime(options: VueClientRuntime): void {
         const iconNames = payload!.iconNames;
         const icon = (iconId: string, iconOptions?: { size?: string; className?: string }) =>
           vueShellIcon(iconNames[iconId] ?? iconId, iconOptions);
-        const model = controller.buildModel(pageNode, overlayNode, icon);
         const binding: ShellLayoutBinding = VUE_SHELL_BINDINGS[payload!.layout] ?? (VUE_SHELL_BINDINGS['console'] as ShellLayoutBinding);
+        // 与 React 客户端同一口径：结构来自载荷，detail 与分区由本地按数据重算。
+        const tracks = dataReady && dataEntry !== undefined
+          ? contentTracksModel(binding, dataEntry.layoutOf?.(data as never) ?? pageLayoutOf(dataEntry), dataEntry.detail?.(data as never))
+          : undefined;
+        const model = controller.buildModel(pageNode, overlayNode, icon, tracks);
         return binding.shell(model);
       };
     },

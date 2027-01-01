@@ -595,33 +595,27 @@ function clientPayload(
   iconNames: Record<string, string>,
   page: unknown,
 ): unknown {
-  const { page: _pageNode, overlay: _overlayNode, ...shellModel } = model;
-  return { layout, model: shellModel, page, iconNames, boot, route };
+  const { page: _pageNode, overlay: _overlayNode, contentTracks, ...shellModel } = model as Record<string, unknown> & {
+    contentTracks?: ShellContentTracks;
+  };
+  // detail 是服务端现造的框架元素，JSON 序列化后只剩 {type,key,ref,props}，客户端拿去当子节点就会炸：
+  // 只随载荷发结构（分区、列轨道、格），detail 由客户端按同一份页面数据自己求。
+  const { detail: _detail, ...tracks } = contentTracks ?? {};
+  return {
+    layout,
+    model: contentTracks === undefined ? shellModel : { ...shellModel, contentTracks: tracks },
+    page,
+    iconNames,
+    boot,
+    route,
+  };
 }
 
 /** 唯一 Render Pipeline 的壳文档装配：AppShape 解析 → load 求值 → 模型装配 → 能力预检 → 薄绑定 → 序列化 → Document Envelope。 */
-/** 页面声明的分区 → 中性轨道投影。未支持多区的布局被选中即报错：保留位不许静默退回单栏。 */
-export function pageLayoutOf(page: unknown): string {
-  // 模块页契约目前只暴露 title/view；layout 字段落地后这里自动生效，缺省仍是单栏。
-  return (page as { layout?: string } | null | undefined)?.layout ?? 'single';
-}
+/** 分区投影在 content-tracks.ts：服务端与客户端共用同一份，避免两侧算出不同结构。 */
+import { contentTracksFor, pageLayoutOf } from './content-tracks.ts';
 
-export function contentTracksFor(binding: ShellLayoutBinding, layoutId: string, detail?: unknown): ShellContentTracks | undefined {
-  if (layoutId === 'single') return undefined;
-  if (binding.consumesContentTracks !== true) {
-    throw new Error(`布局 ${binding.layoutId} 尚未支持多区内容：页面声明了 ${layoutId}，该能力是保留位，选中即报错，不降级为单栏`);
-  }
-  if (!(PAGE_LAYOUT_IDS as readonly string[]).includes(layoutId)) {
-    throw new Error(`未知的内容区分区 ${layoutId}：可选 ${PAGE_LAYOUT_IDS.join(' / ')}`);
-  }
-  const tracks = layoutTracks(pageLayoutById(layoutId as (typeof PAGE_LAYOUT_IDS)[number]));
-  return {
-    layoutId,
-    columns: tracks.columns,
-    regions: tracks.regions.map((region) => ({ id: region.id, scroll: region.scroll })),
-    ...(detail === undefined ? {} : { detail }),
-  };
-}
+export { contentTracksFor, pageLayoutOf };
 
 export async function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): Promise<string> {
   const renderer = rendererOf(ctx);

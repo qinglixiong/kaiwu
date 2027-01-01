@@ -7,7 +7,10 @@ import { createRoot } from 'react-dom/client';
 import { createConsoleShellBinding } from '../../../frontend/layouts/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../../../frontend/layouts/topnav/src/bindings/react.ts';
 import { ShellClientController, applyTheme, errorText, specHref } from '../shell-controller.ts';
+import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';
+import type { ShellLayoutBinding } from '../../types.ts';
+import { REACT_SHELL_BINDINGS } from '../../renderers/react/shell-bindings.ts';
 
 export type { KaiwuAppPayload } from '../shell-controller.ts';
 export { applyTheme, splitSpec, tabIdFor, specFromUrl, specFromHref } from '../shell-controller.ts';
@@ -16,7 +19,7 @@ const consoleShellBinding = createConsoleShellBinding(React);
 const topnavShellBinding = createTopnavShellBinding(React);
 
 export interface ClientAppRuntime {
-  pages: Record<string, { view(data: never): unknown }>;
+  pages: Record<string, ClientViewEntry>;
   overlays: Record<string, { view(data: never): unknown }>;
   hosts?: readonly React.ComponentType[];
 }
@@ -71,7 +74,13 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
         (runtime.hosts ?? []).map((Host, index) => React.createElement(Host, { key: `host-${index}` })))
     : null;
   const icon = React.useMemo(() => iconRenderer(payload.iconNames), [payload.iconNames]);
-  const model = controller.buildModel(pageNode, overlayNode(snap.state.overlay), icon);
+  // 内容区轨道由客户端按同一份页面数据重算：载荷只带结构，不带服务端造好的 detail 元素。
+  // 用框架绑定表取布局身份（layoutId / 是否消费多区），与首屏渲染是同一份登记。
+  const binding = REACT_SHELL_BINDINGS[payload.layout] ?? (REACT_SHELL_BINDINGS['console'] as ShellLayoutBinding);
+  const tracks = dataReady && dataEntry !== undefined
+    ? contentTracksModel(binding, dataEntry.layoutOf?.(pageData as never) ?? pageLayoutOf(dataEntry), dataEntry.detail?.(pageData as never))
+    : undefined;
+  const model = controller.buildModel(pageNode, overlayNode(snap.state.overlay), icon, tracks);
   const Shell = payload.layout === 'topnav'
     ? topnavShellBinding.TopnavShell
     : consoleShellBinding.ConsoleShell;
