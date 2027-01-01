@@ -142,8 +142,6 @@ export interface ConsoleShellModel {
   viewToggle?: readonly ConsoleViewToggleItem[];
   pageTitle: string;
   pageHtml: string;
-  /** 内容区分区轨道；省略时按单栏既有结构渲染，不制造零收益结构改动。 */
-  contentTracks?: ConsoleContentTracks;
   tabs: readonly ConsoleTabView[];
   statuses: readonly ConsoleStatusView[];
   /** 按顺序加载的壳与基础资产样式 URL。 */
@@ -184,35 +182,3 @@ export interface ConsoleShellLabels {
   settings: string;
 }
 
-/** 内容区一格：分区投影翻成外壳能直接画的格子。 */
-export interface ConsoleContentCell {
-  region: string;
-  scroll: PageRegionScroll;
-  /** page：承载页面主体；detail：承载本区插入点的内容。 */
-  content: 'page' | 'detail';
-  /** 本格内容（框架无关节点）；省略即该格留空。 */
-  node?: unknown;
-}
-
-export interface ConsoleContentTracks {
-  layoutId: string;
-  columns: string;
-  cells: readonly ConsoleContentCell[];
-}
-
-/**
- * 分区投影 → 内容区格子：首区放页面，其余放从区。
- * 只剩一个可见区时不启用网格——单轨网格与既有结构等价，凭空加一层 DOM 只是噪音。
- */
-/** 区 → 格子的归属规则：首区放页面，其余放从区。一条规则只有一处，装配器与模型层共用。 */
-export function contentCellsFromRegions(regions: readonly { readonly id: string; readonly scroll: PageRegionScroll; readonly content?: unknown }[]): ConsoleContentCell[] {
-  return contentCells(regions).map((cell) => {
-    const region = regions.find((item) => item.id === cell.region);
-    return { region: cell.region, scroll: cell.scroll, content: cell.content, ...(region?.content === undefined ? {} : { node: region.content }) };
-  });
-}
-
-export function planContentTracks(layoutId: string, tracks: PageLayoutTracks): ConsoleContentTracks | undefined {
-  if (tracks.regions.length < 2) return undefined;
-  return { layoutId, columns: tracks.columns, cells: contentCellsFromRegions(tracks.regions) };
-}

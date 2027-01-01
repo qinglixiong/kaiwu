@@ -10,7 +10,7 @@ import type { CascadeOption } from '../../../frontend/components/cascade-nav/ind
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS, slotAnchorSelector } from '../../../public/contracts/shell-slots/src/index.ts';
 import { allowsEntitlement } from '../../../public/contracts/template-instance/src/index.ts';
-import type { TemplateCoordinates, TemplateEnd, TemplatePageLayout, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
+import type { TemplateCoordinates, TemplateEnd, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
 import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
 import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding, ThemeToken } from '../model/projection.ts';
@@ -664,8 +664,6 @@ export function renderOverview(
   if (params.shell) coordinatesPatch.shell = params.shell;
   if (params.theme) coordinatesPatch.themeMode = params.theme as TemplateThemeMode;
   if (params.end) coordinatesPatch.ends = [params.end as TemplateEnd];
-  if (params.page) coordinatesPatch.pageTemplate = params.page;
-  if (params.pageLayout) coordinatesPatch.pageLayout = params.pageLayout as TemplatePageLayout;
   // 未从模板库选中实例时，预览区展示平台活样例；只有显式选中某套实例才载入其实例坐标与案例内容变量。
   const templateView = params.instance === undefined || params.instance === ''
     ? { ok: true, errors: [] as readonly string[], coordinates: undefined, instance: undefined, caseItem: undefined }
@@ -746,18 +744,12 @@ export function renderOverview(
   })();
 
   const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
-  const pageLayoutId: TemplatePageLayout = templateView.coordinates?.pageLayout
-    ?? (params.pageLayout as TemplatePageLayout | undefined)
-    ?? 'single';
-  const pageTemplateId = templateView.coordinates?.pageTemplate ?? params.page ?? (projection.pageTemplates[0]?.id ?? '');
   /**
    * 「应用」一级的维度条：五个封闭维度各是一组候选，当前值即该应用已应用的那一项。
    * 候选只从平台声明派生（外壳投影 / 页面形态投影 / 分区契约 / 主题族 / 主题自带明暗），实例不能扩充维度。
    */
   const appDimensions: readonly AppDimension[] = [
     { key: 'ov-dim-shell', ariaLabel: '布局', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: item.title })), value: shell.id },
-    { key: 'ov-dim-page', ariaLabel: '页面分区', items: PAGE_LAYOUT_IDS.map((id) => ({ id, label: LAYOUT_LABELS[id] })), value: pageLayoutId },
-    { key: 'ov-dim-template', ariaLabel: '页面形态', items: projection.pageTemplates.map((item) => ({ id: item.id, label: item.title })), value: pageTemplateId },
     { key: 'ov-dim-theme', ariaLabel: '主题族', items: projection.themes.map((item) => ({ id: item.id, label: item.title })), value: themeFamily },
     { key: 'ov-dim-mode', ariaLabel: '明暗', items: themeItems, value: theme },
   ];
@@ -888,7 +880,7 @@ export function renderOverview(
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
     'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-insp': insp, 'data-aw-ov-theme': theme,
-    'data-aw-ov-theme-family': themeFamily, 'data-aw-ov-page-layout': pageLayoutId, 'aria-label': '资产总览',
+    'data-aw-ov-theme-family': themeFamily, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },

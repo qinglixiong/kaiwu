@@ -86,15 +86,7 @@ function mountWithRuntime(options: VueClientRuntime): void {
           vueShellIcon(iconNames[iconId] ?? iconId, iconOptions);
         const binding: ShellLayoutBinding = VUE_SHELL_BINDINGS[payload!.layout] ?? (VUE_SHELL_BINDINGS['console'] as ShellLayoutBinding);
         // 与 React 客户端同一口径：结构来自载荷，detail 与分区由本地按数据重算。
-        const trackInsertions = dataEntry?.insertionsOf?.(data as never) ?? dataEntry?.insertions;
-        const trackContents = dataEntry?.insertionContent?.(data as never);
-        const tracks = dataReady && dataEntry !== undefined
-          ? contentTracksModel(binding, dataEntry.layoutOf?.(data as never) ?? pageLayoutOf(dataEntry), {
-              ...(trackInsertions === undefined ? {} : { insertions: trackInsertions }),
-              ...(trackContents === undefined ? {} : { contents: trackContents }),
-            })
-          : undefined;
-        const model = controller.buildModel(pageNode, overlayNode, icon, tracks);
+        const model = controller.buildModel(pageNode, overlayNode, icon);
         return binding.shell(model);
       };
     },

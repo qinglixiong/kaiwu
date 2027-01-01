@@ -99,7 +99,6 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     liveModelOverview: seed.liveModelOverview ?? EMPTY_LIVE_MODEL_OVERVIEW,
     ...(seed.modelGraph === undefined ? {} : { modelGraph: seed.modelGraph }),
     ...(seed.modelRealizations === undefined ? {} : { modelRealizations: seed.modelRealizations }),
-    ...(seed.layoutCarriage === undefined ? {} : { layoutCarriage: seed.layoutCarriage }),
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
     studioDrafts: [],
     pendingStudioDrafts: [],

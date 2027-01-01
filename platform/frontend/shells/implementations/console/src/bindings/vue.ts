@@ -30,8 +30,6 @@ export interface ConsoleShellVueModel {
   toolbar?: readonly ConsoleToolbarItem[];
   viewToggle?: readonly ConsoleViewToggleItem[];
   page?: unknown;
-  /** 内容区分区轨道；省略时按单栏既有结构渲染。 */
-  contentTracks?: import('../assembly.ts').ConsoleContentTracks;
   tabs?: readonly ConsoleTabView[];
   statuses?: readonly ConsoleStatusView[];
   icon: ShellIconNode;
@@ -355,23 +353,7 @@ const ConsoleShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
                 vh('nav', { className: 'kw-tabstrip', id: 'tabs', 'aria-label': labels.tabs, 'data-kw-slot': 'tabs' }, renderTabs(model.tabs ?? [], icon)),
                 vh('button', { type: 'button', className: 'kw-btn is-sm is-ghost is-icon-only kw-tab-close-all', id: 'tab-close-all', title: labels.closeAllTabs, 'aria-label': labels.closeAllTabs, hidden: (model.tabs ?? []).length <= 1, onClick: (e: Event) => { e.preventDefault(); emitShellEvent('kw:tabs-close-all'); } }, icon('trash-2', { size: 'sm' })))),
             vh('main', { className: 'kw-center kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
-              model.contentTracks === undefined
-                ? [model.navContext ? vh(ContentBreadcrumbComp, { context: model.navContext, icon }) : null, renderToolbar(model.toolbar ?? [], icon), renderViewToggle(model.viewToggle ?? []), vh('div', { id: 'page' }, model.page)]
-                : vh('div', {
-                    className: 'kw-content-grid',
-                    'data-kw-layout': model.contentTracks.layoutId,
-                    style: { display: 'grid', gridTemplateColumns: model.contentTracks.columns, gap: 'var(--sh-gap)', minHeight: 0 },
-                  },
-                  model.contentTracks.cells.map((cell) => vh('div', {
-                    key: cell.region,
-                    className: 'kw-content-region',
-                    'data-layout-region': cell.region,
-                    style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
-                  }, cell.content === 'page'
-                    ? [model.navContext ? vh(ContentBreadcrumbComp, { context: model.navContext, icon }) : null, renderToolbar(model.toolbar ?? [], icon), renderViewToggle(model.viewToggle ?? []), vh('div', { id: 'page' }, model.page)]
-                    : (cell.node === undefined
-                      ? null
-                      : vh('div', { className: 'kw-content-detail' }, cell.node)))))),
+                [model.navContext ? vh(ContentBreadcrumbComp, { context: model.navContext, icon }) : null, renderToolbar(model.toolbar ?? [], icon), renderViewToggle(model.viewToggle ?? []), vh('div', { id: 'page' }, model.page) ]),
             vh('div', { className: 'kw-bottom-wrap kw-panel', id: 'bottom-wrap', 'data-region': 'bottom' },
               vh('div', { className: 'kw-row' }, vh('span', { className: 'kw-status', id: 'bottom', role: 'contentinfo', 'aria-label': labels.globalStatus, 'data-kw-slot': 'footer' }, renderStatuses(model.statuses ?? [], icon))))),
           vh('div', { className: 'kw-right', id: 'overlay', 'data-region': 'overlay', hidden: model.overlayOpen !== true },

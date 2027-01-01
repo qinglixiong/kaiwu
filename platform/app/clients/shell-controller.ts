@@ -58,14 +58,6 @@ export interface KaiwuAppPayload {
 
 export interface ClientViewEntry {
   view(data: never): unknown;
-  /** 页面内容区分区；与页面契约同形，客户端接管内容区时按它重算轨道。 */
-  layout?: string;
-  layoutOf?(data: never): string | undefined;
-  /** 页面声明的插入点；客户端据此把内容落到分区声明指定的区。 */
-  insertions?: readonly PageInsertion[];
-  insertionsOf?(data: never): readonly PageInsertion[] | undefined;
-  /** 插入点内容；同样按当前数据在客户端求，不从载荷搬服务端造好的元素。 */
-  insertionContent?(data: never): Readonly<Record<string, unknown>>;
 }
 
 export interface ClientOverlayEntry {
