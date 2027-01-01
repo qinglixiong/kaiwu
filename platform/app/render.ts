@@ -178,6 +178,16 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-row[hidden]{display:none}
 .aw-ov-row+.aw-ov-row{border-top:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1)}
 .aw-ov-row .kw-row.kw-tabs{flex:1 1 auto;min-width:0}
+/* 应用维度的多组切换并排会互相挤到只剩半截：允许整组换行，每一组按自身内容宽排，全部选项都露出来。 */
+.aw-ov-row[data-aw-ov-dims]{flex-wrap:wrap;row-gap:0}
+.aw-ov-row[data-aw-ov-dims]>*{flex:0 1 auto;min-width:max-content}
+/* 布局这一维选项最多（13 种形态），让它独占整行再自己换行，其余维度跟在下一行。 */
+.aw-ov-row[data-aw-ov-dims]>:first-child{flex:1 1 100%;min-width:0}
+/* 13 种形态一行放不下：这组页签自身换行铺满，不留「更多」省略。 */
+.aw-ov-row[data-aw-ov-dims] .kw-tabs.kw-row{height:auto}
+/* 选项多到装不下时不折叠：轨道整体换行，13 种形态一次全露出来。 */
+.aw-ov-row[data-aw-ov-dims] .kw-tabs__track{flex-wrap:wrap;overflow:visible;row-gap:0}
+.aw-ov-row[data-aw-ov-dims] .kw-tabs__tab{flex:0 0 auto}
 .aw-ov--only-controls,.aw-ov--only-preview{height:100%;min-height:0}
 .aw-ov--only-preview .aw-ov-stage{min-height:0}
 .aw-ov-stage{position:relative;flex:1 1 auto;min-height:240px;display:flex;flex-direction:column;min-width:0;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);overflow:hidden}
