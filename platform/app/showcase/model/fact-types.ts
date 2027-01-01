@@ -26,10 +26,10 @@ export interface SketchOccupant { label: string; focus: boolean }
 export interface SketchRegion {
   id: string;
   label: string;
-  role: string;
-  layer: 'inline' | 'floating';
-  axis?: 'column' | 'row';
-  edge: 'start' | 'end';
+  /** 走向：竖条或横带。速写图按它摆格子，不按「这是侧栏」这类标签。 */
+  axis: 'column' | 'row';
+  /** 钉在哪一边：顶/底带钉边，竖条贴左，不钉边的横带随内容走。 */
+  edge: 'top' | 'bottom' | 'left' | 'none';
   occupants: SketchOccupant[];
   present: boolean;
 }

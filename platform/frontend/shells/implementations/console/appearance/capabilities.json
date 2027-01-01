@@ -9,44 +9,48 @@
     {
       "id": "side",
       "label": "侧边分区",
-      "role": "side",
-      "description": "通高侧边物理分区；承载项目切换、主导航与账号入口，可折叠"
+      "description": "通高侧边物理分区；承载项目切换、主导航与账号入口，可折叠",
+      "axis": "column"
     },
     {
       "id": "header",
       "label": "顶栏带",
-      "role": "header",
-      "description": "右侧内容列顶部的全局动作横带"
+      "description": "右侧内容列顶部的全局动作横带",
+      "axis": "row",
+      "sticky": "top"
     },
     {
       "id": "tabstrip",
       "label": "标签带",
-      "role": "tabs",
-      "description": "已打开页面标签条"
+      "description": "已打开页面标签条",
+      "axis": "row",
+      "sticky": "top"
     },
     {
       "id": "content",
       "label": "内容区",
-      "role": "content",
-      "description": "当前页面的页头与主内容"
+      "description": "当前页面的页头与主内容",
+      "axis": "row",
+      "scroll": "region"
     },
     {
       "id": "bottom",
       "label": "底栏带",
-      "role": "footer",
-      "description": "全局状态底栏"
+      "description": "全局状态底栏",
+      "axis": "row",
+      "sticky": "bottom"
     },
     {
       "id": "overlay",
       "label": "浮层区",
-      "role": "overlay",
-      "description": "右浮层与顶层弹窗/抽屉容器"
+      "description": "右浮层与顶层弹窗/抽屉容器",
+      "axis": "row"
     },
     {
       "id": "drawer",
       "label": "抽屉区",
-      "role": "drawer",
-      "description": "窄屏下承载主导航的移动抽屉"
+      "description": "窄屏下承载主导航的移动抽屉",
+      "axis": "row"
     }
   ],
   "slots": {

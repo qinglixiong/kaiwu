@@ -4,7 +4,7 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "kaiwu.shell-slots/2",

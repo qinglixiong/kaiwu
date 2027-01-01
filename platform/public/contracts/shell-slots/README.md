@@ -1,14 +1,16 @@
 # shell-slots — 标准语义槽位与布局绑定契约
 
-`kaiwu.shell-slots/2` 定义 Kaiwu 应用外壳的**固定语义槽位词典**、**布局声明**与**切换预检**。它解决的是“槽位放什么语义内容”与“布局把槽位放在哪个物理区域、以什么形态呈现”分离的问题。
+`kaiwu.shell-slots/4` 定义 Kaiwu 应用外壳的**固定语义槽位词典**、**布局声明**与**切换预检**。它解决的是“槽位放什么语义内容”与“布局把槽位放在哪个物理区域、以什么形态呈现”分离的问题。
 
 ## 核心模型
 
 1. **语义槽位固定**：16 个槽位（`project-switcher` / `brand` / `search` / `notifications` / `help` / `settings` / `user-menu` / `overlay` / `primary-nav` / `secondary-nav` / `topbar` / `tabs` / `page-header` / `main` / `detail-panel` / `footer`）跨项目、跨布局使用同一名称与同一语义。`primary-nav` 永远是主导航树，不叫 `rail`；`rail` 只是某套布局的物理区域名。
-2. **物理区域由布局声明**：布局声明自己的 `regions`（例如 `side`、`header`、`tabstrip`、`content`、`bottom`、`overlay`、`drawer`），区域只是结构容器，不承诺一定放什么。每个区域的 `role` 带一套跨布局共用的排布语义（`SHELL_REGION_ROLE_PLACEMENT`）：`inline` 参与主排列（`side` 独占一列纵铺，其余行区逐行堆叠），`floating` 叠在主排列之上并按 `edge` 贴边（`overlay` 贴末端、`drawer` 贴起点）。展示层据此画区域骨架，不必为每套布局写特例；布局装配用同一个区域标识打 `data-region`，声明与运行时可以对上账。
+2. **区只声明物理事实**：外壳声明自己的 `regions`（例如 `side`、`header`、`tabstrip`、`content`、`bottom`、`overlay`、`drawer`），每个区只说三件物理事实：`axis`（`row` 横带 / `column` 竖条）、`scroll`（`page` 随页滚 / `region` 自己滚）、`sticky`（`top` 钉上沿 / `bottom` 钉下沿，不写就随内容滚走），必要时再加 `safeArea`。**区不声明自己是侧栏、顶栏还是底栏**：那是布局标签，会把槽位的成形规则写死在某一套壳上。槽位长成什么样只由「区的走向 + 区的尺寸 + 区钉在哪条边」算出来，所以同一个槽位落进任何外壳都按同一套规则成形。
 3. **绑定由布局声明**：每个 `provided` 槽位用 `binding` 声明落点：`{ region, presentation, anchor, order? }`，可按 `desktop` / `tablet` / `mobile` 覆盖 `default`。`anchor` 是活样例 DOM 的 `data-kw-slot` 标记值（默认等于槽位 id，一个节点可承载多个槽位），由平台外壳装配时打标，`validateShellLayout` 强制 `provided` 槽位的 `binding.default.anchor` 齐备；资产中心据此直接定位槽位，不再手写第二份选择器字典。同一个 `primary-nav` 可以在五区布局中绑定到 `side / side-panel`，在顶栏布局中绑定到 `header / menubar`，在手机断点绑定到 `drawer / drawer-list`；业务模块与页面只贡献同一份导航树语义模型，不感知具体落点与形态。
 4. **能力状态显式**：每个槽位与固定壳能力必须声明 `provided` / `degraded` / `unsupported`。`degraded` 必须给出 `target` 与 `mode`，且最终解析到 `provided`；不得静默降级。平台底线槽位（`BASELINE_SLOTS`）与底线能力（`BASELINE_FEATURES`）不允许最终落到 `unsupported`。
 5. **切换预检**：`preflightShellSwitch(targetLayout, profile)` 按项目页面声明的 `requires` / `requiresFeatures` 校验目标布局，不满足时返回 `unsupported-slot` / `unsupported-feature` 等明确诊断；显式降级出现在 `warnings` 中。
+
+6. **主内容区是平台硬约束**：应用只认一个 `main` 位置。所以每套外壳的 `main` 必须 `provided`、各断点必须落在同一个区，且那个区必须 `scroll=region`（自己滚）、不得 `sticky`、不得 `safeArea`。换任何一套外壳，应用的渲染位置和滚动行为都一致，应用代码不需要知道当前是哪套壳。
 
 ## 公开接口
 
@@ -25,9 +27,9 @@
   "version": "0.1.0",
   "title": "顶栏 + 内容区布局",
   "regions": [
-    { "id": "header", "label": "顶栏带", "role": "header" },
-    { "id": "content", "label": "内容区", "role": "content" },
-    { "id": "overlay", "label": "浮层区", "role": "overlay" }
+    { "id": "header", "label": "顶栏带", "axis": "row", "sticky": "top" },
+    { "id": "content", "label": "内容区", "axis": "row", "scroll": "region" },
+    { "id": "overlay", "label": "浮层区", "axis": "row" }
   ],
   "slots": {
     "primary-nav": { "state": "provided", "binding": { "default": { "region": "header", "presentation": "menubar" } } },

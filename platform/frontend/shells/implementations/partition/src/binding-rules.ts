@@ -16,20 +16,43 @@ import {
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 
+/**
+ * 区索引只按物理事实找区：走向（竖条 / 横带）+ 是否钉边，不看区叫什么名字。
+ * 外壳不说「这一块是侧栏、那一块是顶栏」，所以推导槽位落区时也只能问「有没有竖条、有几条带」。
+ */
 interface RegionIndex {
-  readonly byRole: (role: PartitionRegionSpec['role']) => PartitionRegionSpec | undefined;
-  /** 同角色可多次出现（双底带、三层上带）；给偏好 id 时优先取它。 */
-  readonly pick: (role: PartitionRegionSpec['role'], preferredId?: string) => PartitionRegionSpec | undefined;
-  readonly has: (role: PartitionRegionSpec['role']) => boolean;
+  /** 第一条竖条区：树、图标轨这类纵向槽位天然挂这里。 */
+  readonly sideBar: () => PartitionRegionSpec | undefined;
+  /** 钉上沿的横带，按声明顺序；一条都没钉住时退回所有横带。 */
+  readonly topBands: () => readonly PartitionRegionSpec[];
+  /** 第一条顶带。 */
+  readonly topBand: () => PartitionRegionSpec | undefined;
+  /** 钉下沿的横带。 */
+  readonly bottomBand: () => PartitionRegionSpec | undefined;
+  /** 不钉边的横带：主内容区。 */
+  readonly plainBand: () => PartitionRegionSpec | undefined;
+  /** 主内容区：声明里 main 落的区优先，没写才按「不钉边的横带」兜底。 */
+  readonly content: () => PartitionRegionSpec | undefined;
 }
 
 function indexRegions(layout: PartitionLayout): RegionIndex {
-  const first = (role: PartitionRegionSpec['role']): PartitionRegionSpec | undefined =>
-    layout.regions.find((region) => region.role === role);
-  const pick = (role: PartitionRegionSpec['role'], preferredId?: string): PartitionRegionSpec | undefined =>
-    (preferredId === undefined ? undefined : layout.regions.find((region) => region.role === role && region.id === preferredId))
-    ?? first(role);
-  return { byRole: first, pick, has: (role) => first(role) !== undefined };
+  const rows = layout.regions.filter((region) => region.axis === 'row');
+  const pinnedTop = rows.filter((region) => region.sticky === 'top');
+  const topBands = pinnedTop.length > 0 ? pinnedTop : rows;
+  const plainBand = (): PartitionRegionSpec | undefined => rows.find((region) => region.sticky === undefined);
+  const declaredMain = layout.slots?.main;
+  const declaredMainRegion = declaredMain?.state === 'provided' ? declaredMain.binding?.default?.region : undefined;
+  const content = (): PartitionRegionSpec | undefined =>
+    (declaredMainRegion === undefined ? undefined : layout.regions.find((region) => region.id === declaredMainRegion))
+    ?? plainBand();
+  return {
+    sideBar: () => layout.regions.find((region) => region.axis === 'column'),
+    topBands: () => topBands,
+    topBand: () => topBands[0],
+    bottomBand: () => rows.find((region) => region.sticky === 'bottom'),
+    plainBand,
+    content,
+  };
 }
 
 /** 锚点是语义槽位标记（默认等于槽位 id），与形态无关；形态在装配时算。 */
@@ -52,19 +75,19 @@ function unsupportedTo(): ShellSlotCapability {
  * 落到哪里只决定它贴在壳的哪一面，具体长成树、图标轨还是入口按钮由那一面的宽高算。
  */
 function primaryNavRegion(index: RegionIndex): string | undefined {
-  return (index.byRole('side') ?? index.pick('footer', 'footer') ?? index.byRole('header') ?? index.byRole('content'))?.id;
+  return (index.sideBar() ?? index.bottomBand() ?? index.topBand() ?? index.plainBand())?.id;
 }
 
 /** 品牌与账号优先顶带；没有顶带时落侧区；连侧区都没有就浮在内容区。 */
 function anchorRegion(index: RegionIndex): string | undefined {
-  return (index.byRole('header') ?? index.byRole('side') ?? index.byRole('content'))?.id;
+  return (index.topBand() ?? index.sideBar() ?? index.plainBand())?.id;
 }
 
 /** 按区域集合推导 16 个语义槽位的完整落区；`undefined` 表示该外壳连内容区都没有（声明非法）。 */
 export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotId, ShellSlotCapability>> {
   const index = indexRegions(layout);
-  const content = index.byRole('content');
-  const footer = index.pick('footer', 'footer');
+  const content = index.content();
+  const footer = index.bottomBand();
   const navRegion = primaryNavRegion(index);
   // 品牌标记并进项目切换器，是平台既定口径：品牌不单独占一块空间，13 套外壳一致。
   const accountRegion = anchorRegion(index);
@@ -80,21 +103,21 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
   slots.brand = degradedTo('project-switcher');
   if (accountRegion) slots['user-menu'] = provided('user-menu', accountRegion, 40);
   // 全局搜索与帮助、设置都优先顶带；没有顶带的窄形态就地并进更靠外的入口，不各自造一条带。
-  slots.search = index.has('header')
-    ? provided('search', index.byRole('header')!.id, 45)
+  slots.search = index.topBand() !== undefined
+    ? provided('search', index.topBand()!.id, 45)
     : degradedTo('primary-nav', 'inline');
-  slots.help = index.has('header')
-    ? provided('help', index.byRole('header')!.id, 65)
+  slots.help = index.topBand() !== undefined
+    ? provided('help', index.topBand()!.id, 65)
     : degradedTo('user-menu', 'inline');
-  slots.settings = index.has('header')
-    ? provided('settings', index.byRole('header')!.id, 68)
+  slots.settings = index.topBand() !== undefined
+    ? provided('settings', index.topBand()!.id, 68)
     : degradedTo('user-menu', 'inline');
-  slots.notifications = index.has('header')
-    ? provided('notifications', index.byRole('header')!.id, 50)
+  slots.notifications = index.topBand() !== undefined
+    ? provided('notifications', index.topBand()!.id, 50)
     : degradedTo('user-menu');
   // 顶栏动作带：有顶带就落在第一条顶带的动作位，没有顶带时并进页头动作区。
-  slots.topbar = index.has('header')
-    ? provided('topbar', index.byRole('header')!.id, 55)
+  slots.topbar = index.topBand() !== undefined
+    ? provided('topbar', index.topBand()!.id, 55)
     : degradedTo('page-header', 'inline');
   if (navRegion) {
     slots['primary-nav'] = provided('primary-nav', navRegion, 60);
@@ -102,10 +125,10 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
   }
   // 二级导航只在有侧区时独立成块（侧栏的二级树）；落到顶带或底带的形态没有纵向空间，
   // 并进主导航就地展开，而不是硬塞进一条横向的带里。
-  slots['secondary-nav'] = index.has('side')
-    ? provided('secondary-nav', index.byRole('side')!.id, 62)
+  slots['secondary-nav'] = index.sideBar() !== undefined
+    ? provided('secondary-nav', index.sideBar()!.id, 62)
     : degradedTo('primary-nav', 'inline');
-  slots.tabs = index.has('tabs') ? provided('tabs', index.byRole('tabs')!.id, 80) : degradedTo('main', 'replace');
+  slots.tabs = index.topBands().length > 1 ? provided('tabs', index.topBands()[1]!.id, 80) : degradedTo('main', 'replace');
   slots.footer = footer ? provided('footer', footer.id, 100) : unsupportedTo();
   // 详情栏只在某些页面出现，属页面布局的从区；外壳不占常驻副区。
   slots['detail-panel'] = unsupportedTo();
@@ -130,12 +153,12 @@ export function featuresFor(layout: PartitionLayout): Readonly<Record<ShellFeatu
   const yes: ShellFeatureCapability = { state: 'provided' };
   const no: ShellFeatureCapability = { state: 'unsupported' };
   return {
-    'rail-collapse': index.has('side') ? yes : no,
+    'rail-collapse': index.sideBar() !== undefined ? yes : no,
     drawer: (layout.surfaces.drawer?.length ?? 0) > 0 ? yes : no,
-    tabs: index.has('tabs') ? yes : no,
+    tabs: index.topBands().length > 1 ? yes : no,
     'project-switcher': yes,
     'right-overlay': yes,
-    'bottom-status': index.has('footer') ? yes : no,
+    'bottom-status': index.bottomBand() !== undefined ? yes : no,
     'theme-toggle': yes,
     'dock-bar': no,
     'flush-layout': yes,

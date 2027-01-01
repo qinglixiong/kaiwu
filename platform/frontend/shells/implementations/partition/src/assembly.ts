@@ -6,12 +6,10 @@
  */
 
 import {
-  SHELL_REGION_ROLE_PLACEMENT,
   SHELL_SLOT_PRECEDENCE,
   presentationFor,
   slotSectionOf,
   type ShellBreakpoint,
-  type ShellPresentationAxis,
   type ShellSlotId,
   type ShellSlotMountMode,
   type ShellSlotSection,
@@ -38,7 +36,10 @@ export interface PartitionSlotEntry {
 export interface PartitionCell {
   readonly regionId: string;
   readonly label: string;
-  readonly role: PartitionRegionSpec['role'];
+  /** 区的走向：竖条或横带。渲染只按这个事实排版，不问它是侧栏还是顶栏。 */
+  readonly axis: PartitionRegionSpec['axis'];
+  /** 整页滚时钉哪一边；缺省随页滚走。 */
+  readonly sticky?: PartitionRegionSpec['sticky'];
   /** 由区实际宽度派生的密度档，不是声明出来的。 */
   readonly density: string;
   readonly className: string;
@@ -60,12 +61,6 @@ export interface PartitionShellModel {
   readonly floating: readonly PartitionSlotEntry[];
 }
 
-/** 区方向取自角色排布语义：竖条只接受 column、横带只接受 row、浮层不限方向。 */
-function regionAxisOf(role: PartitionRegionSpec['role']): ShellPresentationAxis | undefined {
-  const axis = SHELL_REGION_ROLE_PLACEMENT[role].axis;
-  return axis === undefined ? undefined : axis;
-}
-
 function resolveSlotEntry(
   slot: string,
   region: PartitionRegionSpec,
@@ -80,17 +75,17 @@ function resolveSlotEntry(
       presentation: 'floating-layer',
       order: SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0,
       mount: 'yield',
-      section: slotSectionOf(slot, region.role),
+      section: slotSectionOf(slot, region.axis),
     };
   }
-  const resolution = presentationFor(slot as ShellSlotId, region.role, regionAxisOf(region.role), budget);
+  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, region.sticky ?? 'none');
   return {
     id: slot,
     presentation: resolution.presentation,
     order: SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0,
     mount: resolution.mount,
     ...(resolution.surface === undefined ? {} : { surface: resolution.surface }),
-    section: slotSectionOf(slot, region.role),
+    section: slotSectionOf(slot, region.axis),
   };
 }
 
@@ -110,7 +105,8 @@ function cellOf(
   return {
     regionId: region.id,
     label: region.label,
-    role: region.role,
+    axis: region.axis,
+    ...(region.sticky === undefined ? {} : { sticky: region.sticky }),
     density: densityAt(layout, algorithm, region.id, breakpoint),
     className: regionCssClass(region.id),
     regionCss: regionCss(region, densityAt(layout, algorithm, region.id, breakpoint), breakpoint),

@@ -102,8 +102,8 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
         case 'nav-entry': {
           // 入口按钮：这个区放不下任何就地展开的形态，收成一个入口，内容进承载位。
           // 落顶带时贴带内，落内容区时浮在内容之上——同一形态、两种定位，不算两种形态。
-          const className = context.role === 'content' ? 'kw-pt-navmenu kw-pt-float-nav' : 'kw-pt-navmenu';
-          return disclosure(className, h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '导航')), list.map((item) => navLink(item, facts, 'both')), context.role === 'content' ? 'kw-btn is-secondary is-md' : 'kw-btn is-ghost is-md');
+          const className = context.main ? 'kw-pt-navmenu kw-pt-float-nav' : 'kw-pt-navmenu';
+          return disclosure(className, h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '导航')), list.map((item) => navLink(item, facts, 'both')), context.main ? 'kw-btn is-secondary is-md' : 'kw-btn is-ghost is-md');
         }
         default:
           // nav-tree：完整树，一级分组可折叠、二级直接可点。侧栏、面板、抽屉共用这一个形态。

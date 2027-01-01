@@ -3,7 +3,7 @@
  * 只做"词 → 短语"的映射与回退，不含任何资产专属文案；词典缺词时原样回显标识符，绝不空着。
  */
 
-export type GlossaryKind = 'state' | 'group' | 'presentation' | 'role' | 'breakpoint' | 'degradationMode' | 'maturity' | 'componentState' | 'size';
+export type GlossaryKind = 'state' | 'group' | 'presentation' | 'axis' | 'sticky' | 'breakpoint' | 'degradationMode' | 'maturity' | 'componentState' | 'size';
 
 const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string>>>> = Object.freeze({
   // 外壳对某个槽位的能力状态
@@ -43,7 +43,8 @@ const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string
     'floating-layer': '浮在内容之上的图层',
   },
   // 物理区域角色
-  role: { side: '侧边区', header: '顶栏区', tabs: '标签带', content: '内容区', footer: '底栏区', overlay: '浮层区', drawer: '抽屉区', custom: '自定义区' },
+  axis: { column: '竖条区', row: '横带区' },
+  sticky: { top: '钉上沿', bottom: '钉下沿' },
   // 断点
   breakpoint: { default: '默认', desktop: '桌面', tablet: '平板', mobile: '手机' },
   // 降级方式

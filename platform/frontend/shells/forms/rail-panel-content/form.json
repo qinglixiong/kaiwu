@@ -10,23 +10,23 @@
       {
         "id": "rail",
         "label": "图标条",
-        "role": "side",
         "description": "窄图标条，只放一级分区的图标入口",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "column"
       },
       {
         "id": "panel",
         "label": "二级面板",
-        "role": "side",
         "description": "图标条旁的二级面板，展示当前分区的导航",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "column"
       },
       {
         "id": "content",
         "label": "主内容区",
-        "role": "content",
         "description": "主内容区，业务页面唯一落点",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "row"
       }
     ],
     "slots": {

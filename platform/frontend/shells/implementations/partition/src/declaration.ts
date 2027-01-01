@@ -9,21 +9,21 @@
  * 也可以原地改其中一套。密度不再是声明字段，由轨道宽度派生（`regionDensityOf`）。
  */
 
-import type { ShellRegionRole, ShellSlotCapability, ShellSurface } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellRegionAxis, ShellRegionStickyEdge, ShellSlotCapability, ShellSurface } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellRegionScroll } from '../../../../../public/contracts/shell-slots/src/index.ts';
-import { SHELL_REGION_ROLES, SHELL_REGION_SCROLLS, SHELL_SLOT_IDS, SHELL_SURFACES } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_REGION_AXES, SHELL_REGION_SCROLLS, SHELL_REGION_STICKY_EDGES, SHELL_SLOT_IDS, SHELL_SURFACES } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import { validateShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 
 export interface PartitionRegionSpec {
   readonly id: string;
   readonly label: string;
-  /** 区域角色，取自外壳契约的封闭枚举；同一角色可出现多次（三层上带、双列侧栏）。 */
-  readonly role: ShellRegionRole;
+  /** 区的物理走向：竖条或横带。同一走向可出现多次（三层上带、双列侧栏）。 */
+  readonly axis: ShellRegionAxis;
   /** 缺省 page（整页滚）；主内容区通常 region（自己滚）。 */
   readonly scroll: ShellRegionScroll;
-  /** 整页滚时钉在边上。 */
-  readonly sticky: boolean;
+  /** 整页滚时钉在边上：top 钉上沿、bottom 钉下沿；缺省随内容滚走。 */
+  readonly sticky?: ShellRegionStickyEdge;
   /** 贴安全区（手机刘海与底部指示条）。 */
   readonly safeArea: boolean;
   readonly description: string;
@@ -71,9 +71,9 @@ function regionsOf(value: unknown): readonly PartitionRegionSpec[] {
     const id = text(item.id, 'regions[].id');
     if (seen.has(id)) throw new Error(`region id 重复：${id}`);
     seen.add(id);
-    const role = text(item.role, `regions[${id}].role`);
-    if (!(SHELL_REGION_ROLES as readonly string[]).includes(role)) {
-      throw new Error(`region ${id} 的角色 ${role} 不在外壳契约的封闭枚举里：${SHELL_REGION_ROLES.join(' / ')}`);
+    const axis = text(item.axis, `regions[${id}].axis`);
+    if (!(SHELL_REGION_AXES as readonly string[]).includes(axis)) {
+      throw new Error(`region ${id} 的走向 ${axis} 不在外壳契约的封闭枚举里：${SHELL_REGION_AXES.join(' / ')}`);
     }
     const scrollRaw = item.scroll === undefined ? 'page' : text(item.scroll, `regions[${id}].scroll`);
     if (!(SHELL_REGION_SCROLLS as readonly string[]).includes(scrollRaw)) {
@@ -82,9 +82,9 @@ function regionsOf(value: unknown): readonly PartitionRegionSpec[] {
     return Object.freeze({
       id,
       label: text(item.label, `regions[${id}].label`),
-      role: role as ShellRegionRole,
+      axis: axis as ShellRegionAxis,
       scroll: scrollRaw as ShellRegionScroll,
-      sticky: item.sticky === true,
+      ...(item.sticky === undefined ? {} : { sticky: text(item.sticky, `regions[${id}].sticky`) as ShellRegionStickyEdge }),
       safeArea: item.safeArea === true,
       description: typeof item.description === 'string' ? item.description : '',
     });

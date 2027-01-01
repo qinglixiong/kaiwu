@@ -9,26 +9,28 @@
     {
       "id": "header",
       "label": "顶栏",
-      "role": "header",
-      "description": "通栏顶栏：项目切换、主导航、全局动作与账号入口"
+      "description": "通栏顶栏：项目切换、主导航、全局动作与账号入口",
+      "axis": "row",
+      "sticky": "top"
     },
     {
       "id": "content",
       "label": "内容区",
-      "role": "content",
-      "description": "当前页面的页头与主内容"
+      "description": "当前页面的页头与主内容",
+      "axis": "row",
+      "scroll": "region"
     },
     {
       "id": "overlay",
       "label": "浮层区",
-      "role": "overlay",
-      "description": "右浮层与顶层弹窗/抽屉容器"
+      "description": "右浮层与顶层弹窗/抽屉容器",
+      "axis": "row"
     },
     {
       "id": "drawer",
       "label": "抽屉区",
-      "role": "drawer",
-      "description": "窄屏下承载主导航的移动抽屉"
+      "description": "窄屏下承载主导航的移动抽屉",
+      "axis": "row"
     }
   ],
   "slots": {

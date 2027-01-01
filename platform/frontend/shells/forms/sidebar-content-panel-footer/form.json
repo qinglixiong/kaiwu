@@ -10,32 +10,34 @@
       {
         "id": "side",
         "label": "侧区",
-        "role": "side",
         "description": "通高侧区，垂直方向承载导航与分区树",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "column"
       },
       {
         "id": "content",
         "label": "主内容区",
-        "role": "content",
         "description": "主内容区，业务页面唯一落点",
-        "scroll": "region"
+        "scroll": "region",
+        "axis": "row"
       },
       {
         "id": "panel",
         "label": "底部面板",
-        "role": "footer",
         "description": "横向底带，承载状态、进度或移动端主导航",
         "scroll": "page",
-        "safeArea": true
+        "safeArea": true,
+        "axis": "row",
+        "sticky": "bottom"
       },
       {
         "id": "footer",
         "label": "底栏带",
-        "role": "footer",
         "description": "横向底带，承载状态、进度或移动端主导航",
         "scroll": "page",
-        "safeArea": true
+        "safeArea": true,
+        "axis": "row",
+        "sticky": "bottom"
       }
     ],
     "slots": {
