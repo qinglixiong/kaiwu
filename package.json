@@ -22,6 +22,7 @@
     "release:bump": "node platform/tools/release.ts",
     "test:scope": "node platform/tools/test-scope.ts --run",
     "test:one": "node --import ./platform/app/test-setup.ts --test",
+    "hooks:install": "git config core.hooksPath .githooks && chmod +x .githooks/pre-commit .githooks/pre-push",
     "dev": "node --watch platform/app/dev-entry.ts"
   },
   "devDependencies": {

@@ -32,7 +32,8 @@
 | 状态快照 | `ops-snapshot.ts` | 本地数据目录快照、校验恢复与回滚点；不替代实时 Git 与 PR 状态 |
 | 执行证据校验 | `evidence-check.ts` | 只读校验 `kaiwu.execution-evidence/1` 与 `kaiwu.authorization-record/1` 记录 |
 | 项目上下文 | `project-context.ts` | 只读校验并摘要产品的 `project-context.json` |
-| 分支检查（手动） | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（按需显式调用） |
+| 分支检查（手动） | `branch-guard.ts` | PR 分支基线、合并试算与认领冲突检查（按需显式调用；`npm run hooks:install` 后可挂进提交/推送闸） |
+| 提交与推送闸 | `.githooks/pre-commit`、`.githooks/pre-push` | `main` 上直接提交或被直推一律拒绝；提交前落后只提醒，推送前必须基于最新 `origin/main`；安装 `npm run hooks:install` |
 | 工作区残留清理 | `cleanup-workspaces.ts` | 只读盘点当前用户的 Kaiwu 缓存工作区与系统临时目录残留；显式 `--apply` / `--apply-all` 才删除，根目录固定，不扫桌面或仓库 |
 
 ## 常用命令
