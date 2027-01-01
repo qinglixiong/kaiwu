@@ -5,9 +5,11 @@
  * 按需运行，不是门禁：不进 npm scripts、不进 CI。判定全部在 `partition/src/diagnosis.ts`，
  * 本文件只做四件事——加载、调用、分组渲染、给退出码。不要在这里加任何业务判断。
  *
- * 加载复用 `platform/app/shell.ts` 的 `shellFormIds` / `loadShellLayout`，它们返回的 `errors[]`
- * 原样转成 `schema-invalid`。已知缺口：算法文件 JSON 解析错在加载层没有被转成 `errors[]`，
- * 而是直接抛出。这种异常在这里如实记为 `loader-threw` 并注明是加载校验缺口，不在这里补一套文件系统校验。
+ * 加载复用 `platform/app/shell.ts` 的 `shellFormIds` / `loadShellLayout`。加载层用 `failure` 标明断在哪一步：
+ * `read` / `parse` / `algorithm` / `adapter` 还没读到声明就断了 → `loader-failure`（归加载层）；
+ * 只有 `declaration` 是读到之后校验不通过或目录与声明 id 不符 → `schema-invalid`（归资产）。
+ * 加载层没标 `failure` 时按 `declaration` 处理。加载层之外仍抛出的异常（例如读取过程本身出错）
+ * 记 `loader-failure` 并在证据里注明阶段，不在这里补一套文件系统校验。
  *
  * 用法：
  *   node platform/tools/check-shell-assets.ts             # 全量

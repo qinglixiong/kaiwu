@@ -449,6 +449,21 @@ describe('加载层与声明层的边界：读到声明之前不算声明问题'
     assert.equal(report.counts['schema-invalid'] ?? 0, 0);
     assert.ok((report.counts['loader-failure'] ?? 0) > 0);
     assert.equal(report.items[0]?.repairOwner, 'loader');
+    assert.equal(report.items[0]?.evidence.phase, 'parse', '坏 JSON 是解析这一层，不是读取');
+  });
+
+  it('文件读不到记 read，不与「内容不是 JSON」混成一个阶段', async () => {
+    const { mkdtempSync, mkdirSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(path.join(tmpdir(), 'shell-assets-'));
+    mkdirSync(path.join(root, 'shells/forms'), { recursive: true });
+    const { checkShellAssets } = await import('../../../../../tools/check-shell-assets.ts');
+    const report = checkShellAssets({ family: 'ghost-family', frontendDir: root });
+    rmSync(root, { recursive: true, force: true });
+    const hit = report.items.find((item) => item.code === 'loader-failure');
+    assert.ok(hit);
+    assert.equal(hit.evidence.phase, 'read', '文件不存在属读取失败');
+    assert.equal(report.counts['schema-invalid'] ?? 0, 0);
   });
 
   it('读到声明之后才发现不合法，才记 schema-invalid', async () => {
@@ -460,6 +475,7 @@ describe('加载层与声明层的边界：读到声明之前不算声明问题'
     });
     assert.ok((report.counts['schema-invalid'] ?? 0) > 0, '分数不符要算声明问题');
     assert.equal(report.counts['loader-failure'] ?? 0, 0);
+    assert.equal(report.items[0]?.evidence.phase, 'declaration');
   });
 
   it('算法级降级进入全局能力汇总', () => {

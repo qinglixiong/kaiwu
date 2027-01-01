@@ -117,17 +117,20 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
     // 声明只有一处：`shells/forms/<id>/form.json`。实现包里不再另存一份 capabilities，
     // 否则同一套外壳有两个事实源，改了一边另一边就会悄悄过期。
     const formFile = path.join(frontendDir, 'shells', 'forms', layoutId, 'form.json');
-    const record: unknown = (() => {
-      try {
-        return JSON.parse(trackReadText(formFile)) as unknown;
-      } catch {
-        return null;
-      }
-    })();
-    const raw: unknown = (record as { declaration?: unknown } | null)?.declaration;
-    if (record === null) {
-      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'parse', errors: [`无法读取外壳声明：${formFile}`] };
+    // 读取与解析分开报：文件读不到和文件内容不是 JSON 是两件事，诊断要能说清是哪一步断了。
+    let text: string;
+    try {
+      text = trackReadText(formFile);
+    } catch (error) {
+      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'read', errors: [`无法读取外壳声明 ${formFile}：${(error as Error).message}`] };
     }
+    let record: unknown;
+    try {
+      record = JSON.parse(text) as unknown;
+    } catch (error) {
+      return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'parse', errors: [`外壳声明不是合法 JSON ${formFile}：${(error as Error).message}`] };
+    }
+    const raw: unknown = (record as { declaration?: unknown } | null)?.declaration;
     const validation = validateShellLayout(raw);
     if (!validation.ok) return { layout: null, source: null, adapter: nativeShellAdapter, failure: 'declaration', errors: validation.errors };
     const layout = raw as ShellLayoutDeclaration;
