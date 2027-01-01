@@ -105,12 +105,14 @@ describe('令牌层架构：颜色归属（主题 ⊂ 令牌）', () => {
     assert.deepEqual(manifest.tokenOverrides.dark ?? [], names(selectorBlock(css, "[data-theme='cockpit-dark']")));
   });
 
-  it('装配顺序固定：令牌先、主题后，主题赢是设计意图而不是加载巧合', () => {
-    const assets = read('platform/app/assets.ts');
-    const themeAt = assets.indexOf('/assets/theme.css');
-    assert.ok(themeAt >= 0, 'assets.ts 未注册 theme.css');
+  it('装配顺序固定：令牌先、主题后，主题赢是设计意图而不是加载巧合', async () => {
+    // 顺序断言打派生结果而不是源码文本：清单已经搬进各资产 manifest，源码里不该再有这些字面量。
+    const { ASSET_STYLESHEET_REGISTRY } = await import('../../app/assets.ts');
+    const indexOf = (url: string): number => ASSET_STYLESHEET_REGISTRY.findIndex((entry) => entry.url === url);
+    const themeAt = indexOf('/assets/theme.css');
+    assert.ok(themeAt >= 0, '注册表未收录 theme.css');
     for (const earlier of ['/assets/tokens.css', '/assets/base.css', '/assets/texture.css', '/assets/shell-geometry.css']) {
-      const at = assets.indexOf(earlier);
+      const at = indexOf(earlier);
       assert.ok(at >= 0 && themeAt > at, `${earlier} 必须在 theme.css 之前装配`);
     }
   });

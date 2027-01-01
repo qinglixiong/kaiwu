@@ -38,5 +38,14 @@
   },
   "preview": {
     "views": "views/checkbox.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/checkbox.css",
+        "file": "appearance/look.css",
+        "order": 130
+      }
+    ]
   }
 }

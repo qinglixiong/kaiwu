@@ -1,52 +1,109 @@
 /**
- * 驾驶舱资产样式栈：一份注册表同时表达「URL 路由」与「加载顺序」。
+ * 驾驶舱资产样式栈：由各资产自己的 `manifest.json` 派生，平台侧不存清单。
  *
- * 以前这里是两张手写表（URL→文件映射、加载顺序清单），同一份事实写两遍，新增资产必须两处都改、漏一处就 404。
- * 现在只有一张有序注册表：顺序即依赖顺序，路由与各外壳样式栈都从它派生。
+ * 每个资产在 `appearance.stylesheets` 里声明「这份 css 对外是哪个 URL、在栈里排第几」，
+ * `kind: "layouts"` 的资产用 capability 自动落到对应外壳的栈（console / topnav / partition）。
+ * 平台只做两件事：扫 `platform/frontend/**\/manifest.json`、按 order 拼装。
+ * 新增一个带样式的资产＝在自己的 manifest 里写一行，不需要改这份代码。
  *
- * 未登记不能被悄悄漏掉：`platform/tools/tests/asset-stylesheets.test.ts` 扫描 platform/frontend 下各资产的 appearance 目录，
- * 任何没有出现在注册表里的样式文件都会失败。
+ * 未声明不能被悄悄漏掉：`platform/tools/tests/asset-stylesheets.test.ts` 扫描 platform/frontend 下各资产的
+ * appearance 目录，任何 css 没有出现在派生注册表里都会失败。
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { trackReadText } from './fs-track.ts';
 
 /** 某条外壳专属样式：`scope` 缺省表示进入所有布局的公共栈。 */
-type StylesheetScope = 'console' | 'topnav' | 'partition';
+export type StylesheetScope = 'console' | 'topnav' | 'partition';
 
-interface StylesheetEntry {
+export interface StylesheetEntry {
   /** 对外 URL（浏览器与静态导出共用）。 */
   readonly url: string;
   /** 相对 `platform/frontend` 的资产文件。 */
   readonly file: string;
+  /** 栈内位置：小的先加载，顺序即样式覆盖顺序。 */
+  readonly order: number;
   readonly scope?: StylesheetScope;
 }
 
+const FRONTEND_DIR = path.resolve(import.meta.dirname, '../frontend');
+
+function manifestPaths(dir: string, out: string[] = []): string[] {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (entry.name === 'node_modules') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) manifestPaths(full, out);
+    else if (entry.name === 'manifest.json') out.push(full);
+  }
+  return out;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+interface ManifestAppearance {
+  readonly scope?: StylesheetScope;
+  readonly stylesheets: readonly { url: string; file: string; order: number }[];
+}
+
+function appearanceOf(manifest: Record<string, unknown>): ManifestAppearance | null {
+  const appearance = manifest.appearance;
+  if (!isRecord(appearance)) return null;
+  const raw = appearance.stylesheets;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const stylesheets = raw.flatMap((item): { url: string; file: string; order: number }[] => {
+    if (!isRecord(item)) return [];
+    const { url, file, order } = item;
+    if (typeof url !== 'string' || typeof file !== 'string' || typeof order !== 'number') return [];
+    return [{ url, file, order }];
+  });
+  const scope = appearance.scope;
+  const kind = manifest.kind;
+  const capability = manifest.capability;
+  // 外壳实现的皮肤属于「实现」：scope 由 capability 决定，不要求每个资产手写一遍。
+  const derivedScope: StylesheetScope | undefined = typeof scope === 'string'
+    ? (scope as StylesheetScope)
+    : kind === 'layouts' && typeof capability === 'string'
+      ? (capability as StylesheetScope)
+      : undefined;
+  return { ...(derivedScope === undefined ? {} : { scope: derivedScope }), stylesheets };
+}
+
+/** 派生注册表：顺序只由资产声明的 order 决定，扫描顺序不影响结果。 */
+function deriveStylesheets(root: string = FRONTEND_DIR): readonly StylesheetEntry[] {
+  const entries: StylesheetEntry[] = [];
+  for (const manifestPath of manifestPaths(root)) {
+    let manifest: unknown;
+    try {
+      manifest = JSON.parse(trackReadText(manifestPath)) as unknown;
+    } catch {
+      continue;
+    }
+    if (!isRecord(manifest)) continue;
+    const appearance = appearanceOf(manifest);
+    if (appearance === null) continue;
+    const assetDir = path.dirname(manifestPath);
+    for (const stylesheet of appearance.stylesheets) {
+      entries.push({
+        url: stylesheet.url,
+        file: path.relative(root, path.join(assetDir, stylesheet.file)).split(path.sep).join('/'),
+        order: stylesheet.order,
+        ...(appearance.scope === undefined ? {} : { scope: appearance.scope }),
+      });
+    }
+  }
+  return Object.freeze(entries.slice().sort((a, b) => a.order - b.order));
+}
+
 /** 有序列注册表：令牌 → 主题 → 基础 → 组件 → 模板 → 外壳。顺序即样式覆盖顺序。 */
-const STYLESHEETS: readonly StylesheetEntry[] = Object.freeze([
-  { url: '/assets/tokens.css', file: 'tokens/cockpit-tokens/appearance/tokens.css' },
-  { url: '/assets/base.css', file: 'tokens/cockpit-tokens/appearance/base.css' },
-  { url: '/assets/texture.css', file: 'tokens/cockpit-tokens/appearance/texture.css' },
-  { url: '/assets/shell-geometry.css', file: 'tokens/cockpit-tokens/appearance/shell-geometry.generated.css' },
-  { url: '/assets/theme.css', file: 'themes/cockpit-theme/appearance/theme.css' },
-  { url: '/assets/theme-paper.css', file: 'themes/paper-theme/appearance/theme.css' },
-  { url: '/assets/theme-indigo.css', file: 'themes/indigo-theme/appearance/theme.css' },
-  { url: '/assets/surface.css', file: 'primitives/base-primitives/appearance/surface.css' },
-  { url: '/assets/base-button.css', file: 'primitives/base-primitives/appearance/button.css' },
-  { url: '/assets/button.css', file: 'components/button/appearance/look.css' },
-  { url: '/assets/input.css', file: 'components/input/appearance/look.css' },
-  { url: '/assets/select.css', file: 'components/select/appearance/look.css' },
-  { url: '/assets/checkbox.css', file: 'components/checkbox/appearance/look.css' },
-  { url: '/assets/switch.css', file: 'components/switch/appearance/look.css' },
-  { url: '/assets/row.css', file: 'primitives/base-primitives/appearance/row.css' },
-  { url: '/assets/table.css', file: 'components/table/appearance/look.css' },
-  { url: '/assets/dialog.css', file: 'components/dialog/appearance/look.css' },
-  { url: '/assets/toast.css', file: 'components/toast/appearance/look.css' },
-  { url: '/assets/tabs.css', file: 'components/tabs/appearance/look.css' },
-  { url: '/assets/cascade-dropdown.css', file: 'components/cascade-dropdown/appearance/look.css' },
-  { url: '/assets/template-list.css', file: 'templates/list/appearance/look.css' },
-  { url: '/assets/icon.css', file: 'icons/svg-icons/appearance/icon.css' },
-  { url: '/assets/shell.css', file: 'shells/implementations/console/appearance/shell.css', scope: 'console' },
-  { url: '/assets/topnav-shell.css', file: 'shells/implementations/topnav/appearance/shell.css', scope: 'topnav' },
-  { url: '/assets/partition-shell.css', file: 'shells/implementations/partition/appearance/shell.css', scope: 'partition' },
-]);
+const STYLESHEETS: readonly StylesheetEntry[] = deriveStylesheets();
 
 /** 公共样式（不含任何外壳布局样式），顺序即注册表顺序。 */
 export const COMMON_STYLESHEETS: readonly string[] = Object.freeze(

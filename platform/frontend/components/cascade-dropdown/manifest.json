@@ -25,5 +25,14 @@
   },
   "preview": {
     "views": "views/cascade-dropdown.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/cascade-dropdown.css",
+        "file": "appearance/look.css",
+        "order": 200
+      }
+    ]
   }
 }

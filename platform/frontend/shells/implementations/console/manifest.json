@@ -28,5 +28,15 @@
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/shell.css",
+        "file": "appearance/shell.css",
+        "order": 230
+      }
+    ],
+    "scope": "console"
   }
 }

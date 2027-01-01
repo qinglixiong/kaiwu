@@ -22,5 +22,15 @@
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/partition-shell.css",
+        "file": "appearance/shell.css",
+        "order": 250
+      }
+    ],
+    "scope": "partition"
   }
 }

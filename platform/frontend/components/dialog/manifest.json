@@ -38,5 +38,14 @@
   },
   "preview": {
     "views": "views/dialog.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/dialog.css",
+        "file": "appearance/look.css",
+        "order": 170
+      }
+    ]
   }
 }

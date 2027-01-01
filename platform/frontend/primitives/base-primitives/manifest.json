@@ -14,5 +14,24 @@
     "appearance/{surface.css,button.css,row.css} + contract.json"
   ],
   "dependencies": [],
-  "thirdPartyDependencies": []
+  "thirdPartyDependencies": [],
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/surface.css",
+        "file": "appearance/surface.css",
+        "order": 80
+      },
+      {
+        "url": "/assets/base-button.css",
+        "file": "appearance/button.css",
+        "order": 90
+      },
+      {
+        "url": "/assets/row.css",
+        "file": "appearance/row.css",
+        "order": 150
+      }
+    ]
+  }
 }

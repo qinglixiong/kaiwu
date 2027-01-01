@@ -26,5 +26,14 @@
   },
   "preview": {
     "views": "views/toast.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/toast.css",
+        "file": "appearance/look.css",
+        "order": 180
+      }
+    ]
   }
 }

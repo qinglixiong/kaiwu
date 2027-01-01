@@ -24,5 +24,14 @@
   },
   "preview": {
     "views": "views/button.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/button.css",
+        "file": "appearance/look.css",
+        "order": 100
+      }
+    ]
   }
 }

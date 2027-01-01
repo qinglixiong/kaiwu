@@ -119,5 +119,14 @@
       "--kw-s-color-surface-raised",
       "--kw-s-color-surface-sunken"
     ]
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/theme.css",
+        "file": "appearance/theme.css",
+        "order": 50
+      }
+    ]
   }
 }

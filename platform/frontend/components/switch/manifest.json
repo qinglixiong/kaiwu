@@ -36,5 +36,14 @@
   },
   "preview": {
     "views": "views/switch.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/switch.css",
+        "file": "appearance/look.css",
+        "order": 140
+      }
+    ]
   }
 }

@@ -85,5 +85,14 @@
   },
   "preview": {
     "views": "views/list.json"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/template-list.css",
+        "file": "appearance/look.css",
+        "order": 210
+      }
+    ]
   }
 }

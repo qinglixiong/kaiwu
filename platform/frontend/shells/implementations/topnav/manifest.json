@@ -22,5 +22,15 @@
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed"
+  },
+  "appearance": {
+    "stylesheets": [
+      {
+        "url": "/assets/topnav-shell.css",
+        "file": "appearance/shell.css",
+        "order": 240
+      }
+    ],
+    "scope": "topnav"
   }
 }
