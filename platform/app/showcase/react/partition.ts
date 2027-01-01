@@ -44,6 +44,10 @@ ${DEMO_CSS}
 .kw-pt-bottomnav .kw-btn { flex-direction: column; gap: 2px; font-size: var(--kw-s-font-caption); }
 .kw-pt-navbutton { display: inline-flex; align-items: center; gap: var(--kw-s-space-inline); }
 .kw-pt-brand { display: flex; align-items: center; gap: var(--kw-s-space-inline); padding-inline: var(--kw-s-space-field); }
+.kw-pt-detail { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--kw-s-space-inline); padding: var(--kw-s-space-field); min-inline-size: 0; }
+.kw-pt-detail strong { font-size: var(--kw-s-font-body); color: var(--kw-s-color-label-primary); }
+/* 字段组按内容成组排，不横跨整条横带：详情是「一批字段」，不是一段铺满的正文。 */
+.kw-pt-detail-row { display: flex; justify-content: space-between; gap: var(--kw-s-space-field); max-inline-size: 420px; font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); }
 `;
 
 const ICON_IDS: readonly string[] = [
@@ -177,23 +181,29 @@ function secondaryNav(icon: IconRenderer, iconOnly = false): React.ReactElement 
  */
 function primaryNav(context: PartitionSlotContext, icon: IconRenderer): React.ReactElement {
   const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+  const first = sections[0]?.items ?? [];
+  const links = (items: readonly ConsoleNavButton[], limit: number): React.ReactElement[] => items.slice(0, limit).map((item) => React.createElement('a', {
+    key: item.id, className: `kw-btn is-ghost is-md${item.active === true ? ' is-active' : ''}`, href: '/#',
+  }, icon(item.iconId ?? 'menu', { size: 'sm' }), React.createElement('span', { className: 'kw-nav-label' }, item.label)));
+  // 分支名就是契约里的形态 id：这里写错，预览里每种容器都会退回入口按钮，「每套长相」就看不出来了。
   switch (context.slot.presentation) {
-    case 'side-nav-tree':
+    case 'nav-tree':
       return React.createElement(ConsoleNavSections as unknown as React.FC<Record<string, unknown>>, {
         sections: context.main ? sections.slice(0, 1) : sections,
         icon,
       });
-    case 'bottom-nav-icons': {
-      const first = sections[0]?.items ?? [];
-      return React.createElement('nav', { className: 'kw-pt-bottomnav' },
-        ...first.slice(0, 4).map((item) => React.createElement('a', {
-          key: item.id, className: `kw-btn is-ghost is-md${item.active === true ? ' is-active' : ''}`, href: '/#',
-        }, icon(item.iconId ?? 'menu', { size: 'sm' }), React.createElement('span', { className: 'kw-nav-label' }, item.label))));
-    }
+    case 'nav-rail':
+      return railIcons(icon);
+    case 'nav-bar':
+      // 横排导航：宽而矮的带放得下一排完整导航项，明面上限 3 项（契约 maxItems）。
+      return React.createElement('nav', { className: 'kw-pt-nav-inline', 'aria-label': '主导航' }, ...links(first, 3));
+    case 'nav-bar-icons':
+      // 底栏图标导航：明面上限 5 项。
+      return React.createElement('nav', { className: 'kw-pt-bottomnav', 'aria-label': '主导航' }, ...links(first, 5));
     default:
       return React.createElement('button', { type: 'button', className: 'kw-btn is-plain is-md kw-pt-navbutton' },
         icon('menu', { size: 'sm' }),
-        React.createElement('span', { className: 'kw-nav-label' }, '菜单'));
+        React.createElement('span', { className: 'kw-nav-label' }, '导航'));
   }
 }
 
@@ -208,6 +218,23 @@ function railIcons(icon: IconRenderer): React.ReactElement {
     }, icon(item.iconId ?? 'menu', { size: 'sm' }))));
 }
 
+/**
+ * 详情面板：页面级从区，真实内容由页面自己声明，外壳只给容器。
+ * 预览给一块示意，是为了能看出这个位置装什么——空着就分不出「装了」和「漏了」。
+ */
+function detailPanel(): React.ReactElement {
+  const rows: readonly { label: string; value: string }[] = [
+    { label: '选中项', value: '产品迭代看板' },
+    { label: '状态', value: '正常' },
+    { label: '更新时间', value: '今天 09:12' },
+  ];
+  return React.createElement('div', { className: 'kw-pt-detail' },
+    React.createElement('strong', null, '详情'),
+    ...rows.map((row) => React.createElement('div', { key: row.label, className: 'kw-pt-detail-row' },
+      React.createElement('span', null, row.label),
+      React.createElement('span', null, row.value))));
+}
+
 /** 槽位 → 内容。未知槽位返回 null（占位但不出内容），不静默退回骨架标签。 */
 function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown {
   // 区域只给得出图标宽度时，槽位不是被裁掉，而是自己退成图标形态——语义不变，呈现随空间变。
@@ -220,6 +247,8 @@ function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown
       return iconOnly ? railIcons(icon) : primaryNav(context, icon);
     case 'secondary-nav':
       return secondaryNav(icon, iconOnly);
+    case 'detail-panel':
+      return iconOnly ? null : detailPanel();
     case 'search':
       return searchEntry(icon, iconOnly);
     case 'help':

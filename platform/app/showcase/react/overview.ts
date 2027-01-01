@@ -52,28 +52,9 @@ function slotLabelOf(id: string): string {
 }
 
 /** 呈现形态说人话：形态名是契约里的机器标识，界面上要能直接读出「它长成什么」。 */
-const PRESENTATION_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  'main-content': '主内容',
-  'page-header': '页头',
-  'floating-layer': '浮层',
-  'project-switcher': '项目切换',
-  'account-menu': '账号栏',
-  'search-field': '搜索框',
-  'help-menu': '帮助入口',
-  'settings-entry': '设置入口',
-  'notifications-bell': '通知铃',
-  'top-actions': '顶栏动作',
-  'side-nav-tree': '导航树',
-  'bottom-nav-icons': '底部图标条',
-  'header-nav-button': '顶栏导航按钮',
-  'nav-button': '导航按钮',
-  'side-subnav': '二级树',
-  'tab-strip': '页签条',
-  'status-bar': '状态栏',
-});
-
+/** 形态名不在这里另抄一份：走词典的 presentation 一路，最终取自契约里每个形态自带的 label。 */
 function presentationLabel(value: string): string {
-  return PRESENTATION_LABELS[value] ?? value;
+  return phrase('presentation', value);
 }
 
 function desktopBindingOf(entry: { bindings: readonly { breakpoint: string; region: string; presentation?: string }[] }) {

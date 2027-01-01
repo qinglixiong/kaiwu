@@ -107,12 +107,10 @@
         }
       },
       "secondary-nav": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "side",
-            "anchor": "secondary-nav"
-          }
+        "state": "degraded",
+        "degradation": {
+          "target": "primary-nav",
+          "mode": "replace"
         }
       },
       "topbar": {
