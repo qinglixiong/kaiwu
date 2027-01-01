@@ -182,6 +182,39 @@
         }
       }
     },
+    "layoutSlots": {
+      "type": "object",
+      "description": "按布局档覆盖槽位落区：只写与族级 slots 不同的槽位，键是 layouts 里登记过的档 id。同一族不同档的容器身份不同（图标条 vs 侧栏），族级一份表达不了。",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "enum": [
+            "project-switcher",
+            "brand",
+            "search",
+            "notifications",
+            "help",
+            "settings",
+            "user-menu",
+            "overlay",
+            "primary-nav",
+            "secondary-nav",
+            "topbar",
+            "tabs",
+            "page-header",
+            "main",
+            "detail-panel",
+            "footer"
+          ]
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/slotCapability"
+        }
+      }
+    },
     "features": {
       "type": "object",
       "additionalProperties": false,

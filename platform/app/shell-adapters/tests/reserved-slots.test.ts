@@ -29,7 +29,7 @@ test('保留位被选中即抛错，未声明按 native', () => {
 
 test('布局声明选到保留位时装配失败，不静默降级', () => {
   const frontendDir = path.resolve(root, '../../frontend');
-  const loaded = loadShellLayout('console', frontendDir);
+  const loaded = loadShellLayout('region-5', frontendDir);
   assert.equal(loaded.errors.length, 0);
   assert.equal(loaded.adapter.kind, 'native');
 });

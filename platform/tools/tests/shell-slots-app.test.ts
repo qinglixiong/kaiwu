@@ -25,17 +25,17 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../..');
 const FRONTEND = path.join(REPO_ROOT, 'platform/frontend');
 
-test('Console 资产声明为 kaiwu.shell-slots/4 并通过契约校验，语义槽位绑定到真实物理区域', () => {
-  const loaded = loadShellLayout('console', FRONTEND);
+test('region-5 资产通过契约校验，语义槽位绑定到真实物理区域', () => {
+  const loaded = loadShellLayout('region-5', FRONTEND);
   assert.deepEqual(loaded.errors, []);
   const layout = loaded.layout!;
   assert.equal(layout.schema, SHELL_SLOTS_SCHEMA_ID);
-  assert.equal(layout.layout, 'console');
-  // 只声明真正的栅格容器：overlay / drawer 是承载位，不是区，改由 surfaces 表达。
-  assert.deepEqual(layout.regions.map((region) => region.id), ['side', 'header', 'tabstrip', 'content', 'bottom']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', order: 30, anchor: 'primary-nav' });
+  assert.equal(layout.layout, 'region-5');
+  // 族里的 regions 是候选位池，不是这套布局画出来的容器；某档实际画哪些容器看那档的栅格。
+  assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'tabstrip', 'rail', 'side', 'panel', 'content', 'dock', 'footer', 'bottom']);
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'side', anchor: 'primary-nav', order: 30 });
+  // 窄端只落区、不落锚点：锚点是这一档排出来的位置，换档就变。
   assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'side', order: 30 });
-  assert.deepEqual(placementFor(layout, 'topbar', 'desktop'), { region: 'header', order: 50, anchor: 'topbar' });
   assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'desktop'), true);
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'mobile'), true);
@@ -58,44 +58,35 @@ test('模块注册使用固定语义槽位，组合根注入词典且零诊断',
   }
 });
 
-test('平台 Profile 对当前 Console 布局预检通过，并保留真实降级警告', () => {
+test('平台默认外壳是驾驶舱，Profile 预检通过并保留真实降级警告', () => {
   const profile = appShellProfile();
-  assert.equal(profile.layout, 'console');
+  assert.equal(profile.layout, 'region-5', '默认外壳必须指向真实存在的族，不能是已退役的旧实现');
+
   assert.ok(profile.pages.length >= 6, '包含应用全局外壳与每个模块路由的页面需求');
-  const { layout, result } = preflightTargetLayout(profile, FRONTEND, 'console');
+  const { layout, result } = preflightTargetLayout(profile, FRONTEND, 'region-5');
   assert.ok(layout);
   assert.equal(result.ok, true);
   assert.equal(result.diagnostics.length, 0);
   assert.ok(result.warnings.some((warning) => warning.code === 'degraded-slot' && warning.item === 'brand'));
-  assert.equal(assertShellReady(profile, FRONTEND).layout, 'console');
+  assert.equal(assertShellReady(profile, FRONTEND).layout, 'region-5');
 });
 
-test('topnav 布局资产已注册为 kaiwu.shell-slots/4，同一份平台 Profile 对 Console 与顶栏布局均预检通过', () => {
-  const loaded = loadShellLayout('topnav', FRONTEND);
-  assert.deepEqual(loaded.errors, []);
-  const layout = loaded.layout!;
-  assert.equal(layout.schema, SHELL_SLOTS_SCHEMA_ID);
-  assert.equal(layout.layout, 'topnav');
-  assert.deepEqual(layout.regions.map((region) => region.id), ['header', 'content']);
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'header', order: 30, anchor: 'primary-nav' });
-  assert.deepEqual(placementFor(layout, 'primary-nav', 'mobile'), { region: 'header', order: 30 });
-  assert.equal(resolveShellSlot(layout, 'brand').resolvedSlot, 'project-switcher');
-  assert.equal(slotBoundToRegion(layout, 'primary-nav', 'header', 'desktop'), true);
-  assert.deepEqual(regionSlots(layout, 'header', 'desktop').map((entry) => entry.slot).sort(), ['project-switcher', 'primary-nav', 'topbar', 'search', 'help', 'settings', 'user-menu'].sort());
-  assert.deepEqual(regionSlots(layout, 'content').map((entry) => entry.slot).sort(), ['main', 'overlay', 'page-header']);
-
-  for (const layoutId of ['console', 'topnav']) {
+test('同一份平台 Profile 对四区族与驾驶舱都预检通过，缺位写进警告而不是硬错', () => {
+  for (const layoutId of ['region-2', 'region-5', 'region-6']) {
     const profile = appShellProfile(layoutId);
     assert.equal(profile.layout, layoutId);
-    const { result } = preflightTargetLayout(profile, FRONTEND, layoutId);
+    const { layout, result } = preflightTargetLayout(profile, FRONTEND, layoutId);
+    assert.ok(layout, `${layoutId} 应能装载`);
     assert.equal(result.ok, true, `${layoutId} 应通过平台 Profile 预检`);
-    assert.equal(result.diagnostics.length, 0);
-    assert.ok(result.warnings.some((warning) => warning.code === 'degraded-slot' && warning.item === 'brand'));
+    assert.equal(result.diagnostics.length, 0, `${layoutId} 不该有硬错误`);
     assert.equal(assertShellReady(profile, FRONTEND, layoutId).layout, layoutId);
   }
+  // 没有顶栏的族：顶栏需求由警告表达，不是预检失败。
+  const two = preflightTargetLayout(appShellProfile('region-2'), FRONTEND, 'region-2').result;
+  assert.deepEqual(two.warnings.map((item) => item.item).sort(), ['brand', 'detail-panel', 'topbar']);
 });
 
-test('真实 topnav 布局满足应用全局外壳的全部底线槽位，页签条缺位由布局声明本身表达', () => {
+test('单区族也满足底线槽位：导航落进主内容区，页签与底栏缺位由声明本身表达', () => {
   const profile = buildShellProfile([{
     registration: {
       id: 'demo',
@@ -104,18 +95,16 @@ test('真实 topnav 布局满足应用全局外壳的全部底线槽位，页签
       routes: [{ id: 'demo.home', path: '/', titleKey: 'page.demo' }],
       navigation: [],
     },
-  }], 'topnav', 'demo-project');
+  }], 'region-1', 'demo-project');
 
-  const result = preflightTargetLayout(profile, FRONTEND, 'topnav').result;
-  assert.equal(result.ok, true, '顶栏能满足应用全局外壳的底线槽位');
+  const result = preflightTargetLayout(profile, FRONTEND, 'region-1').result;
+  assert.equal(result.ok, true, '单区能满足应用全局外壳的底线槽位');
   assert.deepEqual(result.diagnostics, [], '不该有硬错误');
-  // 缺位与降级都必须可见：tabs 在顶栏没有承载位、brand 落到项目切换槽位，两件事都要写进警告。
-  assert.deepEqual(result.warnings.map((item) => item.item).sort(), ['brand', 'tabs']);
+  // 缺位与降级都必须可见：导航并进主内容区、顶栏没有承载位，两件事都要写进警告。
+  assert.deepEqual(result.warnings.map((item) => item.item).sort(), ['brand', 'tabs', 'topbar']);
 
-  const layout = loadShellLayout('topnav', FRONTEND).layout!;
-  assert.equal(resolveShellSlot(layout, 'tabs').resolvedSlot, null, 'topnav 不提供页签条：这是布局声明事实，不是缺漏');
-
-  const consoleResult = preflightTargetLayout(profile, FRONTEND, 'console').result;
-  assert.equal(consoleResult.ok, true);
+  const layout = loadShellLayout('region-1', FRONTEND).layout!;
+  // 单区没有页签条：页签并进主内容区的页头，这是声明事实而不是缺漏。
+  assert.equal(resolveShellSlot(layout, 'tabs').resolvedSlot, 'main');
+  assert.deepEqual(placementFor(layout, 'primary-nav', 'desktop'), { region: 'content', anchor: 'primary-nav', order: 30 });
 });
-

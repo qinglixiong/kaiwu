@@ -258,6 +258,122 @@
       "github",
       "vs-code"
     ],
-    "defaultLayout": "ant-pro"
+    "defaultLayout": "ant-pro",
+    "layoutSlots": {
+      "ant-pro": {
+        "footer": {
+          "state": "unsupported"
+        }
+      },
+      "atlassian": {
+        "detail-panel": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "panel",
+              "anchor": "detail-panel"
+            }
+          }
+        },
+        "footer": {
+          "state": "unsupported"
+        }
+      },
+      "jira": {
+        "footer": {
+          "state": "unsupported"
+        }
+      },
+      "vs-code": {
+        "detail-panel": {
+          "state": "unsupported"
+        },
+        "footer": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "bottom",
+              "anchor": "footer"
+            }
+          }
+        },
+        "help": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "notifications": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "primary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "primary-nav"
+            }
+          }
+        },
+        "project-switcher": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "project-switcher"
+            }
+          }
+        },
+        "search": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "side",
+              "anchor": "search"
+            }
+          }
+        },
+        "secondary-nav": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "side",
+              "anchor": "secondary-nav"
+            }
+          }
+        },
+        "settings": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "tabs": {
+          "state": "unsupported"
+        },
+        "topbar": {
+          "state": "degraded",
+          "degradation": {
+            "target": "user-menu",
+            "mode": "replace"
+          }
+        },
+        "user-menu": {
+          "state": "provided",
+          "binding": {
+            "default": {
+              "region": "rail",
+              "anchor": "user-menu"
+            }
+          }
+        }
+      }
+    }
   }
 }

@@ -11,6 +11,7 @@ import {
   slotSectionOf,
   type ShellBreakpoint,
   type ShellSlotId,
+  type ShellSlotCapability,
   type ShellSlotMountMode,
   type ShellSlotSection,
   type ShellSurface,
@@ -128,17 +129,23 @@ export function createPartitionModel(
   // 一套外壳可以挂多套布局：每套只用到其中几个容器位。这里把视角收窄成本次真正出现的区，
   // 否则槽位会被绑到这套布局根本没画的容器上、整块消失。指向未出现容器的声明失效，退回推导。
   const used = new Set<string>([...resolved.visibleRegions, ...resolved.drawerRegions]);
+  const inUse = (capability: ShellSlotCapability | undefined): boolean => {
+    const region = capability?.binding?.default?.region;
+    return region === undefined || used.has(region);
+  };
   const scoped: PartitionLayout = used.size === 0 || used.size === layout.regions.length
     ? layout
     : {
         ...layout,
         regions: layout.regions.filter((region) => used.has(region.id)),
-        slots: Object.fromEntries(Object.entries(layout.slots).filter(([, capability]) => {
-          const region = capability?.binding?.default?.region;
-          return region === undefined || used.has(region);
-        })),
+        slots: Object.fromEntries(Object.entries(layout.slots).filter(([, capability]) => inUse(capability))),
+        // 档级覆盖同样要按本档出现的容器收窄：指向这套布局没画的容器的覆盖失效，退回族级与推导。
+        layoutSlots: Object.fromEntries(Object.entries(layout.layoutSlots ?? {}).map(([id, override]) => [
+          id,
+          Object.fromEntries(Object.entries(override).filter(([, capability]) => inUse(capability))),
+        ])),
       };
-  const capabilities = bindingsFor(scoped);
+  const capabilities = bindingsFor(scoped, algorithm.id);
   const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
   const byRegion = new Map<string, { id: string; order: number }[]>();
   const floating: PartitionSlotEntry[] = [];
