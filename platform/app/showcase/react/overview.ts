@@ -155,13 +155,14 @@ interface TopFacetDef {
  * 区块库暂不作一级入口：平台还没有 blocks/ 资产与首个真实区块，一级入口只会是空壳。
  */
 const TOP_FACETS: readonly [TopFacetDef, ...TopFacetDef[]] = Object.freeze([
-  { id: 'layout', label: '布局', layer: 'shell', subTabsKey: 'ov-shell' },
-  { id: 'slot', label: '槽位', layer: 'slot', subTabsKey: 'ov-item' },
-  { id: 'app', label: '应用', layer: 'app', subTabsKey: 'ov-item' },
-  { id: 'page-template', label: '模板库', layer: 'page-template', subTabsKey: 'ov-item' },
-  { id: 'component', label: '组件库', layer: 'component', subTabsKey: 'ov-item' },
-  { id: 'theme', label: '主题库', layer: 'theme', subTabsKey: 'ov-item' },
-  { id: 'contract', label: '契约', layer: 'contract', subTabsKey: 'ov-item' },
+  // 一级分类是架构概念，与左侧导航同一套标准英文名：同一件事不在两处叫两个名字。
+  { id: 'layout', label: 'App Shell', layer: 'shell', subTabsKey: 'ov-shell' },
+  { id: 'slot', label: 'Slots', layer: 'slot', subTabsKey: 'ov-item' },
+  { id: 'app', label: 'App', layer: 'app', subTabsKey: 'ov-item' },
+  { id: 'page-template', label: 'Templates', layer: 'page-template', subTabsKey: 'ov-item' },
+  { id: 'component', label: 'Components', layer: 'component', subTabsKey: 'ov-item' },
+  { id: 'theme', label: 'Themes', layer: 'theme', subTabsKey: 'ov-item' },
+  { id: 'contract', label: 'Contracts', layer: 'contract', subTabsKey: 'ov-item' },
 ]);
 
 const FACET_ALIASES: Readonly<Record<string, TopFacetId>> = Object.freeze({
