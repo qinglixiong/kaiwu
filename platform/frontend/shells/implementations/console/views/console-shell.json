@@ -1,0 +1,77 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "console",
+  "kind": "layout",
+  "category": "app-shell",
+  "title": "侧边导航外壳",
+  "description": "五区：侧栏、顶区、页签、内容、底栏。导航在侧栏分区里纵向列出，收起后成为图标轨道。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "tablet": {
+      "label": "平板",
+      "width": 1024,
+      "height": 768
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "nav-sections",
+      "title": "导航分区 · 展开",
+      "description": "侧栏按分组纵向列出导航，子项随父项展开；内容区只承载横向内容。",
+      "ends": [
+        "desktop"
+      ],
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "slots": [
+          "brand",
+          "primary-nav",
+          "secondary-nav",
+          "search",
+          "tabs",
+          "main",
+          "footer",
+          "overlay"
+        ]
+      }
+    },
+    {
+      "id": "nav-collapsed",
+      "title": "导航收起 · 图标轨道",
+      "description": "侧栏收成图标轨道，只留一级入口，悬停或点开再展开这一支。",
+      "ends": [
+        "desktop",
+        "mobile"
+      ],
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "slots": [
+          "primary-nav",
+          "tabs",
+          "main",
+          "footer",
+          "overlay"
+        ]
+      }
+    }
+  ]
+}

@@ -32,5 +32,8 @@
       }
     ],
     "scope": "topnav"
+  },
+  "preview": {
+    "views": "views/topnav-shell.json"
   }
 }
