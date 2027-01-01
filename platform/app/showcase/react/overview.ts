@@ -706,7 +706,9 @@ export function renderOverview(
    * 候选只从平台声明派生（外壳投影 / 页面形态投影 / 分区契约 / 主题族 / 主题自带明暗），实例不能扩充维度。
    */
   const appDimensions: readonly AppDimension[] = [
-    { key: 'ov-dim-shell', ariaLabel: '布局', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: item.title })), value: shell.id },
+    // 外壳名只说「是哪一种壳」，几个容器是算出来的事实：14 套里 1 区到 6 区都有，
+    // 名字后面缀上区数，一眼看出这套壳要占几个容器，不用去数声明里的 regions。
+    { key: 'ov-dim-shell', ariaLabel: '布局', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: `${item.title} · ${item.regions.length} 区` })), value: shell.id },
     { key: 'ov-dim-theme', ariaLabel: '主题族', items: projection.themes.map((item) => ({ id: item.id, label: item.title })), value: themeFamily },
     { key: 'ov-dim-mode', ariaLabel: '明暗', items: themeItems, value: theme },
   ];

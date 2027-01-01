@@ -185,6 +185,10 @@ html,body,#kaiwu-root{height:100%}
 /* 选项多到装不下时不折叠：轨道整体换行，13 种形态一次全露出来。 */
 .aw-ov-row[data-aw-ov-dims] .kw-tabs__track{flex-wrap:wrap;overflow:visible;row-gap:0}
 .aw-ov-row[data-aw-ov-dims] .kw-tabs__tab{flex:0 0 auto}
+/* 子项行同样不许横向截断：一级分类下的候选（14 种外壳）一行放不下就换行，全部露出来。 */
+.aw-ov-row[data-ov-sub-row] .kw-tabs.kw-row{height:auto}
+.aw-ov-row[data-ov-sub-row] .kw-tabs__track{flex-wrap:wrap;overflow:visible;row-gap:0}
+.aw-ov-row[data-ov-sub-row] .kw-tabs__tab{flex:0 0 auto}
 .aw-ov--only-controls,.aw-ov--only-preview{height:100%;min-height:0}
 .aw-ov--only-preview .aw-ov-stage{min-height:0}
 .aw-ov-stage{position:relative;flex:1 1 auto;min-height:240px;display:flex;flex-direction:column;min-width:0;background:var(--kw-s-color-surface-sunken);border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-panel);overflow:hidden}
