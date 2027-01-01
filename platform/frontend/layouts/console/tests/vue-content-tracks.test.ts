@@ -33,7 +33,11 @@ async function render(model: Record<string, unknown>): Promise<string> {
 
 describe('Vue 绑定的内容区轨道', () => {
   it('主从分区出两格，页面主体只落一格', async () => {
-    const plan = planContentTracks('split-detail', layoutTracks(pageLayoutById('split-detail')), h('p', null, '从区'));
+    const base = layoutTracks(pageLayoutById('split-detail'));
+    const plan = planContentTracks('split-detail', {
+      ...base,
+      regions: base.regions.map((region) => (region.id === 'detail' ? { ...region, content: h('p', null, '从区') } : region)),
+    } as never);
     const html = await render({ ...minimalModel(), contentTracks: plan });
 
     assert.ok(html.includes('data-kw-layout="split-detail"'), 'Vue 侧没消费轨道');

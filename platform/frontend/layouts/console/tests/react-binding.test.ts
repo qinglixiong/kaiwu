@@ -280,8 +280,13 @@ describe('console React 绑定独立消费者：浏览器 DOM 契约与 hydratio
   it('内容区按分区轨道切格：主从出两格、单栏保持既有结构、断点下退回单栏', () => {
     assert.equal(planContentTracks('single', layoutTracks(pageLayoutById('single'))), undefined, '单区不该启用网格');
 
-    const plan = planContentTracks('split-detail', layoutTracks(pageLayoutById('split-detail')), React.createElement('p', null, '从区'));
+    const base = layoutTracks(pageLayoutById('split-detail'));
+    const plan = planContentTracks('split-detail', {
+      ...base,
+      regions: base.regions.map((region) => (region.id === 'detail' ? { ...region, content: React.createElement('p', null, '从区') } : region)),
+    } as never);
     assert.deepEqual(plan?.cells.map((cell) => `${cell.region}:${cell.content}`), ['primary:page', 'detail:detail']);
+    assert.ok(plan?.cells.find((cell) => cell.region === 'detail')?.node !== undefined, '本格内容没进格子');
     assert.equal(plan?.columns, 'minmax(0, 2fr) minmax(0, 1fr)');
 
     // tablet 下从区退出排布：没有第二个可见区，就该退回单栏既有结构，而不是留个空格子。

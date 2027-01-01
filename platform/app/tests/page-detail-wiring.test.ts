@@ -20,15 +20,24 @@ const binding = (layoutId: string, consumesContentTracks?: boolean): ShellLayout
   shell: () => null,
 });
 
-describe('从区内容接线', () => {
-  it('轨道把从区节点原样带给外壳，不做序列化', () => {
+describe('插入点内容接线', () => {
+  it('轨道按插入点把内容放进它声明所属的区，原样带给外壳', () => {
     const node = { kind: 'node' };
-    const tracks = contentTracksFor(binding('console', true), 'split-detail', node);
-    assert.equal(tracks?.detail, node, '从区节点被换成了别的东西');
+    const tracks = contentTracksFor(binding('console', true), 'split-detail', {
+      insertions: [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }],
+      contents: { 'contextual-detail': node },
+    });
+    assert.equal(tracks?.regions.find((region) => region.id === 'detail')?.content, node, '从区节点被换成了别的东西');
+    assert.ok(tracks?.regions.find((region) => region.id === 'primary')?.content === undefined, '主区不该被塞插入点内容');
   });
 
-  it('没给从区内容就不出现该字段：单栏与省略从区的页面渲染结果不变', () => {
-    assert.ok(!('detail' in (contentTracksFor(binding('console', true), 'split-detail') ?? {})));
+  it('没给内容就不出现该字段：单栏与省略内容的页面渲染结果不变', () => {
+    const tracks = contentTracksFor(binding('console', true), 'split-detail');
+    assert.ok(tracks?.regions.every((region) => region.content === undefined), '没声明内容却出现了内容字段');
+  });
+
+  it('给了没声明的插入点立刻报错：内容不许悄悄消失', () => {
+    assert.throws(() => contentTracksFor(binding('console', true), 'split-detail', { contents: { 'contextual-detail': {} } }), /没有在页面声明里列出/);
   });
 
   it('外壳模型不丢从区节点', () => {
@@ -40,10 +49,10 @@ describe('从区内容接线', () => {
       nav: { sections: [], breadcrumb: [], root: { labelKey: 'x' } },
       hrefFor: (target: { route?: string }) => target.route ?? '#',
       summaryItems: [],
-      contentTracks: { layoutId: 'split-detail', columns: 'a', regions: [{ id: 'primary', scroll: 'scroll' }, { id: 'detail', scroll: 'scroll' }], detail: node },
+      contentTracks: { layoutId: 'split-detail', columns: 'a', regions: [{ id: 'primary', scroll: 'scroll' }, { id: 'detail', scroll: 'scroll', content: node }] },
     } as never);
-    const tracks = (model as { contentTracks?: { detail?: unknown } }).contentTracks;
-    assert.equal(tracks?.detail, node, '模型装配把从区节点丢了');
+    const tracks = (model as { contentTracks?: { cells?: readonly { region: string; node?: unknown }[] } }).contentTracks;
+    assert.equal(tracks?.cells?.find((cell) => cell.region === 'detail')?.node, node, '模型装配把从区节点丢了');
   });
 
   it('真实页面只在组件详情声明主从，其它视图仍是单栏', () => {

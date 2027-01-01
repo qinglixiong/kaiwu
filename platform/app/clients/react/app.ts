@@ -77,8 +77,13 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
   // 内容区轨道由客户端按同一份页面数据重算：载荷只带结构，不带服务端造好的 detail 元素。
   // 用框架绑定表取布局身份（layoutId / 是否消费多区），与首屏渲染是同一份登记。
   const binding = REACT_SHELL_BINDINGS[payload.layout] ?? (REACT_SHELL_BINDINGS['console'] as ShellLayoutBinding);
+  const trackInsertions = dataEntry?.insertionsOf?.(pageData as never) ?? dataEntry?.insertions;
+  const trackContents = dataEntry?.insertionContent?.(pageData as never);
   const tracks = dataReady && dataEntry !== undefined
-    ? contentTracksModel(binding, dataEntry.layoutOf?.(pageData as never) ?? pageLayoutOf(dataEntry), dataEntry.detail?.(pageData as never))
+    ? contentTracksModel(binding, dataEntry.layoutOf?.(pageData as never) ?? pageLayoutOf(dataEntry), {
+        ...(trackInsertions === undefined ? {} : { insertions: trackInsertions }),
+        ...(trackContents === undefined ? {} : { contents: trackContents }),
+      })
     : undefined;
   const model = controller.buildModel(pageNode, overlayNode(snap.state.overlay), icon, tracks);
   const Shell = payload.layout === 'topnav'

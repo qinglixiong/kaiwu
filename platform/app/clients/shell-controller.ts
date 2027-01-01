@@ -3,6 +3,7 @@
  * 主题与浮层的全部客户端状态机和 DOM 事件接线，不 import React 也不 import Vue。
  * 路由口径（resolveRoutePath / tabIdFor / initialTabs）与历史 React 客户端完全同源。
  */
+import type { PageInsertion } from '../../public/contracts/page-layout/src/index.ts';
 import { resolveRoutePath, specHref } from '../links.ts';
 
 export { specHref } from '../links.ts';
@@ -61,8 +62,11 @@ export interface ClientViewEntry {
   /** 页面内容区分区；与页面契约同形，客户端接管内容区时按它重算轨道。 */
   layout?: string;
   layoutOf?(data: never): string | undefined;
-  /** 从区内容；同样按当前数据在客户端求，不从载荷搬服务端造好的元素。 */
-  detail?(data: never): unknown;
+  /** 页面声明的插入点；客户端据此把内容落到分区声明指定的区。 */
+  insertions?: readonly PageInsertion[];
+  insertionsOf?(data: never): readonly PageInsertion[] | undefined;
+  /** 插入点内容；同样按当前数据在客户端求，不从载荷搬服务端造好的元素。 */
+  insertionContent?(data: never): Readonly<Record<string, unknown>>;
 }
 
 export interface ClientOverlayEntry {

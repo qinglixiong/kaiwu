@@ -97,6 +97,8 @@ export interface TopnavContentCell {
   region: string;
   scroll: 'scroll' | 'fixed';
   content: 'page' | 'detail';
+  /** 本格内容（框架无关节点）；省略即该格留空。 */
+  node?: unknown;
 }
 
 export interface TopnavContentTracks {
@@ -104,7 +106,6 @@ export interface TopnavContentTracks {
   columns: string;
   cells: readonly TopnavContentCell[];
   /** 从区内容（HTML）；省略时该区留空。 */
-  detail?: unknown;
 }
 
 export interface TopnavShellLabels {

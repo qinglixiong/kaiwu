@@ -186,16 +186,16 @@ export interface ConsoleShellLabels {
 export interface ConsoleContentCell {
   region: string;
   scroll: PageRegionScroll;
-  /** page：承载页面主体；detail：承载从区内容。 */
+  /** page：承载页面主体；detail：承载本区插入点的内容。 */
   content: 'page' | 'detail';
+  /** 本格内容（框架无关节点）；省略即该格留空。 */
+  node?: unknown;
 }
 
 export interface ConsoleContentTracks {
   layoutId: string;
   columns: string;
   cells: readonly ConsoleContentCell[];
-  /** 从区内容（HTML）；省略时该区留空。 */
-  detail?: unknown;
 }
 
 /**
@@ -203,16 +203,14 @@ export interface ConsoleContentTracks {
  * 只剩一个可见区时不启用网格——单轨网格与既有结构等价，凭空加一层 DOM 只是噪音。
  */
 /** 区 → 格子的归属规则：首区放页面，其余放从区。一条规则只有一处，装配器与模型层共用。 */
-export function contentCellsFromRegions(regions: readonly { readonly id: string; readonly scroll: PageRegionScroll }[]): ConsoleContentCell[] {
-  return [...contentCells(regions)];
+export function contentCellsFromRegions(regions: readonly { readonly id: string; readonly scroll: PageRegionScroll; readonly content?: unknown }[]): ConsoleContentCell[] {
+  return contentCells(regions).map((cell) => {
+    const region = regions.find((item) => item.id === cell.region);
+    return { region: cell.region, scroll: cell.scroll, content: cell.content, ...(region?.content === undefined ? {} : { node: region.content }) };
+  });
 }
 
-export function planContentTracks(layoutId: string, tracks: PageLayoutTracks, detail?: unknown): ConsoleContentTracks | undefined {
+export function planContentTracks(layoutId: string, tracks: PageLayoutTracks): ConsoleContentTracks | undefined {
   if (tracks.regions.length < 2) return undefined;
-  return {
-    layoutId,
-    columns: tracks.columns,
-    cells: contentCellsFromRegions(tracks.regions),
-    ...(detail === undefined ? {} : { detail }),
-  };
+  return { layoutId, columns: tracks.columns, cells: contentCellsFromRegions(tracks.regions) };
 }

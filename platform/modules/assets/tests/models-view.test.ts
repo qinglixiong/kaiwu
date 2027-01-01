@@ -18,7 +18,7 @@ import { resolveTargetConfig } from '../../../public/contracts/model-system/src/
 async function renderCanvas(ctx: Parameters<typeof assetsCatalog.load>[0], params: Record<string, string>) {
   const data = await assetsCatalog.load(ctx, params);
   const main = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
-  const detail = assetsCatalog.detail?.(data);
+  const detail = assetsCatalog.insertionContent?.(data)['secondary-content'];
   const rest = detail === undefined ? '' : await DEFAULT_APP_RENDERER.render(detail as never);
   return { data, html: `${main}${rest}` };
 }
@@ -124,7 +124,7 @@ test('双栏各落一半：左栏配置、右栏活预览，页面主体只出�
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-ws'), cwd: dir });
     const data = await assetsCatalog.load(ctx, { view: 'models' });
     const mainHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.view(data));
-    const detailHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.detail?.(data) as never);
+    const detailHtml = await DEFAULT_APP_RENDERER.render(assetsCatalog.insertionContent?.(data)['secondary-content'] as never);
 
     assert.ok(mainHtml.includes('data-rcfg-part="controls"') && mainHtml.includes('data-rcfg-controls'), '左栏缺配置行');
     assert.ok(!mainHtml.includes('data-rcfg-iframe'), '左栏不该再塞预览画布');

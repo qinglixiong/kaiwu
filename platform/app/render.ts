@@ -595,15 +595,18 @@ function clientPayload(
   iconNames: Record<string, string>,
   page: unknown,
 ): unknown {
-  const { page: _pageNode, overlay: _overlayNode, contentTracks, ...shellModel } = model as Record<string, unknown> & {
-    contentTracks?: ShellContentTracks;
+  const { page: _pageNode, overlay: _overlayNode, contentTracks: rawTracks, ...shellModel } = model as Record<string, unknown> & {
+    contentTracks?: ContentTracksModel;
   };
-  // detail 是服务端现造的框架元素，JSON 序列化后只剩 {type,key,ref,props}，客户端拿去当子节点就会炸：
-  // 只随载荷发结构（分区、列轨道、格），detail 由客户端按同一份页面数据自己求。
-  const { detail: _detail, ...tracks } = contentTracks ?? {};
+  const contentTracks: ContentTracksModel | undefined = rawTracks;
+  // 服务端造的框架元素一旦进载荷，JSON 化后只剩 {type,key,ref,props}，客户端当子节点用就会炸：
+  // 载荷只发结构（分区、列轨道、每格归属），每格内容由客户端按同一份页面数据自己求。
+  const tracks = contentTracks === undefined
+    ? undefined
+    : { ...contentTracks, cells: contentTracks.cells.map(({ node: _node, ...cell }) => cell) };
   return {
     layout,
-    model: contentTracks === undefined ? shellModel : { ...shellModel, contentTracks: tracks },
+    model: tracks === undefined ? shellModel : { ...shellModel, contentTracks: tracks },
     page,
     iconNames,
     boot,
@@ -613,7 +616,7 @@ function clientPayload(
 
 /** 唯一 Render Pipeline 的壳文档装配：AppShape 解析 → load 求值 → 模型装配 → 能力预检 → 薄绑定 → 序列化 → Document Envelope。 */
 /** 分区投影在 content-tracks.ts：服务端与客户端共用同一份，避免两侧算出不同结构。 */
-import { contentTracksFor, pageLayoutOf } from './content-tracks.ts';
+import { contentTracksFor, pageLayoutOf, type ContentTracksModel } from './content-tracks.ts';
 
 export { contentTracksFor, pageLayoutOf };
 
@@ -681,7 +684,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   for (const name of spriteIds) iconNames[name] = resolveAppIconName(name, frontendDir);
   for (const [id, name] of Object.entries(routeIcons)) iconNames[id] = name;
 
-  const contentTracks = contentTracksFor(binding, pageLayoutId, resolved?.page.detail);
+  const contentTracks = contentTracksFor(binding, pageLayoutId, resolved?.page);
   const shellModel = binding.shellModel({
     brand,
     workspaceName: ctx.workspace?.name ?? '未打开工作区',

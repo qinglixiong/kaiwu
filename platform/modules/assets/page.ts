@@ -360,16 +360,21 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
     if (data.kind === 'models') return [{ point: 'primary-content', kind: 'content' }, { point: 'secondary-content', kind: 'content' }] as const;
     return undefined;
   },
-  detail(data: AssetsData): React.ReactNode {
+  insertionContent(data: AssetsData): Readonly<Record<string, unknown>> {
+    // 每个插入点各自给内容，落在哪个区由所选分区声明决定：换分区时这份代码一个字不改。
     // 双栏的右栏就是同一份配置视图的预览半边：一份实现，两个落点。
-    if (data.kind === 'models') return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], data.params, 'preview');
-    if (data.kind !== 'component') return undefined;
+    if (data.kind === 'models') {
+      return { 'secondary-content': renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], data.params, 'preview') };
+    }
+    if (data.kind !== 'component') return {};
     const component = data.projection.components.find((item) => item.id === data.params['component']);
-    if (component === undefined) return undefined;
-    return renderAssetView(componentFacts(component, (next) => linksHref(data.links, next)), {
-      blocks: ['dependencies', 'table', 'provenance'],
-      variant: 'component-inspector',
-    });
+    if (component === undefined) return {};
+    return {
+      'contextual-detail': renderAssetView(componentFacts(component, (next) => linksHref(data.links, next)), {
+        blocks: ['dependencies', 'table', 'provenance'],
+        variant: 'component-inspector',
+      }),
+    };
   },
   async load(ctx: AppContext, params?: Readonly<Record<string, string>>): Promise<AssetsData> {
     const query: Record<string, string> = { ...(params ?? {}) };

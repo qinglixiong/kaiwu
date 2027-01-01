@@ -132,7 +132,7 @@ export async function renderModulePage(
   const renderer = ctx.renderer ?? DEFAULT_APP_RENDERER;
   const layout = Page.layoutOf?.(data as never) ?? Page.layout;
   const insertions = Page.insertionsOf?.(data as never) ?? Page.insertions;
-  return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)), layout, insertions, Page.detail?.(data as never));
+  return pageResult(pageTitle(Page, data), renderer.group(Page.view(data as never)), layout, insertions, Page.insertionContent?.(data as never));
 }
 
 /** SSR 文档内部一次装载同时产出服务端视图与客户端载荷，避免同一请求把 Page.load 跑两遍。 */
@@ -151,7 +151,7 @@ export async function renderRouteWithData(
   const layout = Page.layoutOf?.(data as never) ?? Page.layout;
   const insertions = Page.insertionsOf?.(data as never) ?? Page.insertions;
   return {
-    page: pageResult(title, renderer.group(Page.view(data as never)), layout, insertions, Page.detail?.(data as never)),
+    page: pageResult(title, renderer.group(Page.view(data as never)), layout, insertions, Page.insertionContent?.(data as never)),
     loaded: { title, data },
   };
 }

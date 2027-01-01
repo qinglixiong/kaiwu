@@ -7,13 +7,13 @@ export function pageResult(
   view: unknown,
   layout?: PageLayoutId,
   insertions?: readonly PageInsertion[],
-  detail?: unknown,
+  contents?: Readonly<Record<string, unknown>>,
 ): ModulePageResult {
   return {
     title,
     view,
     ...(layout === undefined ? {} : { layout }),
     ...(insertions === undefined ? {} : { insertions }),
-    ...(detail === undefined ? {} : { detail }),
+    ...(contents === undefined ? {} : { contents }),
   };
 }
