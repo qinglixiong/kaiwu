@@ -546,6 +546,21 @@ function assertNavigationReady(layoutId: string, frontendDir: string, view: Navi
   okViews.add(view);
 }
 
+/**
+ * 布局绑定的唯一解析出口：登记实现优先，没有登记的实现走形态资产（分区摆放引擎）。
+ * 首屏与导航更新必须走同一处，否则一条路径会拿到"缺少框架绑定"的错误。
+ */
+function shellBindingFor(renderer: AppRenderer, layoutId: string, frontendDir: string): ShellLayoutBinding {
+  const source = loadShellLayout(layoutId, frontendDir).source;
+  if (source !== undefined && source !== null) return renderer.layout(layoutId, source);
+  const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
+  return renderer.layout(layoutId, {
+    declaration: shellLayout,
+    record: { declaration: shellLayout },
+    algorithms: readShellAlgorithms(layoutId, frontendDir),
+  });
+}
+
 function rendererOf(ctx: AppContext): AppRenderer {
   return ctx.renderer ?? DEFAULT_APP_RENDERER;
 }
@@ -585,7 +600,7 @@ async function buildNavigationUpdate(
   const navHref = defaultNavHref(ctx);
   const view = appNavigation(ctx, { routeId, ...(params === undefined ? {} : { params }) });
   assertNavigationReady(layoutId, frontendDir, view);
-  const binding = renderer.layout(layoutId);
+  const binding = shellBindingFor(renderer, layoutId, frontendDir);
   const icon = shellIconFor(renderer, frontendDir);
   const navModel = binding.navigationModel(view, navHref);
   const parts = binding.navigation(navModel, icon);
@@ -624,8 +639,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
   const layoutId = options.layoutId ?? 'console';
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
-  const layoutSource = loadShellLayout(layoutId, frontendDir).source;
-  const binding = renderer.layout(layoutId, layoutSource ?? { declaration: shellLayout, record: { declaration: shellLayout }, algorithms: readShellAlgorithms(layoutId, frontendDir) });
+  const binding = shellBindingFor(renderer, layoutId, frontendDir);
   binding.assertPrimaryNavPlacement?.({
     side: regionSlots(shellLayout, 'side', 'desktop'),
     header: regionSlots(shellLayout, 'header', 'desktop'),
