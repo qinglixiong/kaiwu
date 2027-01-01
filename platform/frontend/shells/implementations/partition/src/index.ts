@@ -20,6 +20,7 @@ export {
   partitionGeometry,
   regionCssClass,
   resolvePartitionGrid,
+  resolvePartitionRegions,
   type PartitionGeometry,
   type ResolvedPartitionGrid,
 } from './geometry.ts';

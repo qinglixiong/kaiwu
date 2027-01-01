@@ -213,12 +213,25 @@
       "side content"
     ],
     "columns": [
-      "232px",
-      "1fr"
+      {
+        "kind": "fixed",
+        "px": 232
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
     ],
     "rows": [
-      "48px",
-      "1fr"
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
     ]
   },
   "drawerRegions": [

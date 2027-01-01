@@ -2,11 +2,11 @@
   "schema": "kaiwu.capability-catalog/2",
   "note": "由平台资产清单生成。平台不反向扫描独立产品仓库；installedIn=null / installedCopies=null 表示安装清单未采集，不代表没有安装。",
   "summary": {
-    "total": 42,
+    "total": 43,
     "bySide": {
       "frontend": 25,
       "backend": 3,
-      "public": 14
+      "public": 15
     },
     "byKind": {
       "adapters": 3,
@@ -22,7 +22,7 @@
       "tokens": 1,
       "ai-engineering": 1,
       "build-presets": 2,
-      "contracts": 7,
+      "contracts": 8,
       "deploy-adapters": 2,
       "test-suites": 2
     },
@@ -1103,6 +1103,38 @@
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> host-capability",
       "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> host-capability",
       "uninstall": "删除 <项目目录>/assets/host-capability/ 并重跑项目 check.ts",
+      "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
+      "installedIn": null,
+      "sourceConsistent": true,
+      "legacyAnchor": false
+    },
+    {
+      "asset": "layout-tracks",
+      "version": "0.1.0",
+      "source": "platform/public/contracts/layout-tracks",
+      "sourceExists": true,
+      "legacySource": false,
+      "bucket": "public",
+      "kind": "contracts",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true,
+      "contract": "platform/public/contracts/layout-tracks/contract.d.ts",
+      "summary": "kaiwu.layout-tracks/1",
+      "dependencies": [],
+      "publicSurface": [
+        "kaiwu.layout-tracks/1",
+        "LAYOUT_TRACK_KINDS / LayoutTrack / LayoutTrackKind",
+        "LAYOUT_WIDTH_STEPS / LAYOUT_WIDTH_STEP_PX / LayoutWidthStep",
+        "LAYOUT_BREAKPOINTS / LAYOUT_BREAKPOINT_MIN_WIDTH / LayoutBreakpoint / LAYOUT_GAP_PX",
+        "validateLayoutTracks / layoutTrackCss / layoutTracksCss / layoutTrackIsFlexible",
+        "resolveLayoutTracks / resolveLayoutRegions / LayoutRegionRect / LayoutGridSize",
+        "layoutBreakpointOf / layoutWidthStepPx"
+      ],
+      "install": "node platform/tools/copy-asset.ts platform/public/contracts/layout-tracks --project <项目目录>",
+      "diff": "node platform/tools/copy-asset.ts --diff <项目目录> layout-tracks",
+      "upgrade": "node platform/tools/copy-asset.ts --upgrade <项目目录> layout-tracks",
+      "uninstall": "删除 <项目目录>/assets/layout-tracks/ 并重跑项目 check.ts",
       "dataOwnership": "安装后归项目所有；平台只保留来源、版本与 sha256 凭证",
       "installedIn": null,
       "sourceConsistent": true,

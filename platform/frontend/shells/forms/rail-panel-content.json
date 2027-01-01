@@ -198,12 +198,25 @@
       "rail panel content"
     ],
     "columns": [
-      "64px",
-      "240px",
-      "1fr"
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
     ],
     "rows": [
-      "1fr"
+      {
+        "kind": "flex",
+        "weight": 1
+      }
     ]
   },
   "drawerRegions": [

@@ -350,6 +350,16 @@
       "removable": true
     },
     {
+      "asset": "layout-tracks",
+      "version": "0.1.0",
+      "semver": "0.1.0",
+      "date": "2027-01-01",
+      "source": "platform/public/contracts/layout-tracks",
+      "side": "public",
+      "contractSurface": true,
+      "removable": true
+    },
+    {
       "asset": "navigation",
       "version": "0.1.0",
       "semver": "0.1.0",

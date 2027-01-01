@@ -12,12 +12,18 @@
 import type { ShellRegionRole, ShellSlotCapability, ShellSlotPlacement } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellRegionDensity } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import { SHELL_REGION_DENSITIES, SHELL_REGION_ROLES, SHELL_SLOT_IDS } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { LayoutTrack } from '../../../../../public/contracts/layout-tracks/src/index.ts';
+import { validateLayoutTracks } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 
-/** grid 分区：与 CSS `grid-template-*` 同形，areas 每行的 token 数必须等于 columns 数。 */
+/**
+ * grid 分区：`areas` 沿用 CSS `grid-template-areas`（区域跨列跨行天然表达），
+ * 轨道尺寸走 `layout-tracks` 契约的五档策略——固定 / 弹性 / 内容自适应 / 上下界 / 上限，
+ * 不再在声明里手写 `"232px"` 这种无人可校验的字符串。
+ */
 export interface PartitionGrid {
   readonly areas: readonly string[];
-  readonly columns: readonly string[];
-  readonly rows: readonly string[];
+  readonly columns: readonly LayoutTrack[];
+  readonly rows: readonly LayoutTrack[];
 }
 
 export interface PartitionRegionSpec {
@@ -64,12 +70,18 @@ function strings(value: unknown, field: string): readonly string[] {
   return value as readonly string[];
 }
 
+function tracksOf(value: unknown, field: string): readonly LayoutTrack[] {
+  const result = validateLayoutTracks(value, field);
+  if (!result.ok) throw new Error(`形态声明的 ${field} 有误：${result.errors.join('；')}`);
+  return Object.freeze([...(value as readonly LayoutTrack[])]);
+}
+
 function gridOf(value: unknown, field: string): PartitionGrid {
   if (!isRecord(value)) throw new Error(`形态声明缺少 ${field}`);
   const grid = {
     areas: strings(value.areas, `${field}.areas`),
-    columns: strings(value.columns, `${field}.columns`),
-    rows: strings(value.rows, `${field}.rows`),
+    columns: tracksOf(value.columns, `${field}.columns`),
+    rows: tracksOf(value.rows, `${field}.rows`),
   };
   for (const [index, area] of grid.areas.entries()) {
     const tokens = area.trim().split(/\s+/);
