@@ -34,8 +34,6 @@ export interface ComponentProjection {
   /** 资产自己声明的活样例视图（manifest.preview.views）；没有就表示这组件还看不了实时样例。 */
   previews: ComponentPreviewView[];
 }
-export interface PageTemplateRegion { id: string; label: string; role: string }
-export interface PageTemplateResponsive { end: string; rule: string }
 export interface ThemeToken {
   name: string; group: string; label: string; light?: string; dark?: string;
 }

@@ -120,7 +120,6 @@ const KIND_META: Readonly<Record<string, { title: string; teaching: string }>> =
   Shell: { title: '应用外壳', teaching: '页面最外层的整体骨架：顶栏、左侧导航、底部状态栏怎么摆放。' },
   ShellSlot: { title: '外壳槽位', teaching: '外壳骨架里预留的“插槽位置”，比如顶部搜索框位、侧边导航位，规定这里能放什么。' },
   ShellEmbedding: { title: '外壳嵌套方式', teaching: '一个应用能不能嵌进另一个外壳里展示（比如内嵌面板与全屏切换）。' },
-  PageTemplate: { title: '页面模板', teaching: '一类页面（如列表页、详情页、表单页）的标准区域与状态组合，业务页在它的骨架上填内容。' },
   RenderFramework: { title: '渲染框架（React / Vue）', teaching: '把界面代码变成浏览器里真实组件的工具框架；平台用薄绑定同时兼容多套。' },
   ApiOperation: { title: 'HTTP 接口契约', teaching: '前端调后端时约定好的地址、方法、提交字段和返回字段；不符合契约的数据会被校验拦下。' },
   DataEntity: { title: '数据实体（数据表结构）', teaching: '系统要存什么数据（比如项目、用户），每个字段是什么类型、是否必填、如何查得快。' },

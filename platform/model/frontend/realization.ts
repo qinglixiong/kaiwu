@@ -11,7 +11,7 @@ import { SHELL_ADAPTERS } from '../../app/shell-adapters/index.ts';
 import { SHELL_SLOT_DEFINITIONS } from '../../public/contracts/shell-slots/src/index.ts';
 import { implementationEdge, modelRef, realizationNode, type ModelEdge, type ModelFragment, type ModelNode, type ModelRef, type ModelStatus } from '../shared/index.ts';
 import type {
-  ClientRuntimeRealization, ComponentBindingRealization, PageTemplateRealization,
+  ClientRuntimeRealization, ComponentBindingRealization,
   RendererRealization, ShellAdapterRealization, ThemeRealization,
   ShellLayoutPackageRealization, ShellSlotDefinitionRealization, SemanticTokenRealization,
 } from './types.ts';
@@ -156,27 +156,6 @@ export function loadFrontendRealizationFragment(repoRoot: string): ModelFragment
         status: info.status, source: { path: rel(repoRoot, manifestAbs) },
       }, model));
       edges.push(implementationEdge(ref, modelRef('frontend', 'Theme', 'brand-theme')));
-    }
-  }
-
-  // 页面模板实现：扫描 templates 下 manifest.json，按模板族映射到规范 PageTemplate（list → list-page）。
-  const templatesRoot = path.join(repoRoot, 'platform/frontend/templates');
-  if (fs.existsSync(templatesRoot)) {
-    const templateToSpec: Readonly<Record<string, string>> = { list: 'list-page', detail: 'detail-page', form: 'form-page', dashboard: 'dashboard-page' };
-    for (const dir of fs.readdirSync(templatesRoot).sort()) {
-      const manifestAbs = path.join(templatesRoot, dir, 'manifest.json');
-      if (!isAvailableFile(manifestAbs)) continue;
-      const info = maturityInfo(readJsonSafe(manifestAbs));
-      const specId = templateToSpec[dir];
-      const ref = modelRef('frontend', 'PageTemplatePackage', dir);
-      const model: PageTemplateRealization = { templatePackage: dir, archetypeTemplateId: specId ?? dir, knownGaps: info.knownGaps, status: specId ? info.status : 'reserved' };
-      nodes.push(realizationNode({
-        ref, label: `页面模板实现 · ${dir}`, summary: `页面模板包 ${dir}，覆盖 ${model.archetypeTemplateId} 规范`,
-        businessMeaning: `已落地的 ${dir} 页面骨架代码，包含槽位折叠与响应式规则`,
-        useWhen: info.status === 'available' && specId ? `需要 ${specId} 页面结构时直接选用` : '该模板实现尚未立住，不可当作成品默认启用',
-        status: specId ? info.status : 'reserved', source: { path: rel(repoRoot, manifestAbs) },
-      }, model));
-      if (specId) edges.push(implementationEdge(ref, modelRef('frontend', 'PageTemplate', specId)));
     }
   }
 

@@ -88,21 +88,6 @@ export interface ShellEmbeddingSpec {
   readonly useWhen: string;
 }
 
-/**
- * 页面模板规范（PIM）：一类业务页面的参考配方，不是装配契约。
- * 内容区由业务决定，平台固定不了，所以模板不声明外壳槽位、也不参与装配校验；
- * 区域怎么分、能插什么，唯一出处是 page-layout 分区声明。
- */
-export interface PageTemplateSpec {
-  readonly templateId: string;
-  /** 参考配方：只有示范价值，任何一层都不得据此做装配判定。 */
-  readonly role: 'reference-recipe';
-  readonly pagePurpose: string;
-  readonly requiredUiStates: readonly ['loading', 'empty', 'error', 'ready'];
-  readonly businessMeaning: string;
-  readonly useWhen: string;
-}
-
 /** 渲染框架能力规范（PIM）：一个框架作为平台渲染目标所具备的特性，不代表其平台适配器已完成。 */
 export interface RenderFrameworkSpec {
   readonly frameworkId: string;
@@ -146,13 +131,6 @@ export interface ShellAdapterRealization {
 export interface ThemeRealization {
   readonly themePackage: string;
   readonly version: string;
-  readonly status: ModelStatus;
-}
-
-export interface PageTemplateRealization {
-  readonly templatePackage: string;
-  readonly archetypeTemplateId: string;
-  readonly knownGaps: readonly string[];
   readonly status: ModelStatus;
 }
 
