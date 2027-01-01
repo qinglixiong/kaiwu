@@ -11,7 +11,7 @@
 
 Kaiwu 的产品形态曾在 Studio 与 Developer Console 之间保留独立部署边界。用户最新明确要求只有一个 Kaiwu 平台、一个应用；Studio、工程控制台、AI 开发、资产中心、部署运营、组织与设置均为平台内部模块。用户同时确认驾驶舱项目的五区布局是平台唯一前端基线，且应统一从布局、令牌到全部前端资产。
 
-仓库已存在 `platform/frontend/layouts/console`，其活动布局区域为 `rail/topbar/tabstrip/content/bottom`；`right-overlay` 是可选浮层。平台前端资产目录已有 tokens、standard-theme、console layout、基础组件、icons 和 view bindings。独立产品仍应按需消费平台资产或自行建设，不因平台自身采用统一 Shell 而强制所有产品使用同一 UI。
+仓库已存在 `platform/frontend/shells/console`，其活动布局区域为 `rail/topbar/tabstrip/content/bottom`；`right-overlay` 是可选浮层。平台前端资产目录已有 tokens、standard-theme、console layout、基础组件、icons 和 view bindings。独立产品仍应按需消费平台资产或自行建设，不因平台自身采用统一 Shell 而强制所有产品使用同一 UI。
 
 ## Decision
 

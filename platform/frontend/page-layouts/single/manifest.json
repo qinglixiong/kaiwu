@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "single",
+  "bucket": "frontend",
+  "kind": "page-layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "single: PageLayoutDeclaration（单栏；区：primary；插入点：primary-content / page-actions；承载要求：无）"
+  ],
+  "dependencies": [
+    "page-layout"
+  ],
+  "thirdPartyDependencies": [],
+  "maturity": {
+    "level": "evidence-backed"
+  }
+}

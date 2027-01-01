@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "split-detail",
+  "bucket": "frontend",
+  "kind": "page-layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "splitDetail: PageLayoutDeclaration（主从；区：primary / detail；插入点：primary-content / page-actions / contextual-detail；承载要求：second-column / independent-scrolling / floating-layer）"
+  ],
+  "dependencies": [
+    "page-layout"
+  ],
+  "thirdPartyDependencies": [],
+  "maturity": {
+    "level": "evidence-backed"
+  }
+}

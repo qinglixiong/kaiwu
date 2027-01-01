@@ -58,7 +58,7 @@ describe('Console 资产预览故事', () => {
   it('不再保留静态示例页作为预览入口', () => {
     assert.equal(fs.existsSync(path.join(ASSET, 'examples/cockpit-shell.html')), false);
     assert.equal(fs.existsSync(path.join(ASSET, 'preview/index.html')), false);
-    const referencedStyles = ['tokens/cockpit-tokens/appearance/tokens.css', 'themes/cockpit-theme/appearance/theme.css', 'layouts/console/appearance/shell.css'];
+    const referencedStyles = ['tokens/cockpit-tokens/appearance/tokens.css', 'themes/cockpit-theme/appearance/theme.css', 'shells/console/appearance/shell.css'];
     for (const rel of referencedStyles) assert.ok(fs.existsSync(path.resolve(FRONTEND, rel)), `资产栈缺少 ${rel}`);
   });
 });

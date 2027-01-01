@@ -3,17 +3,17 @@
  *
  * 全部来自真文件，任何一格都不手写：
  * - 分区声明与列轨道：`contracts/page-layout`（经 `layoutTracks` 投影，不二次计算比例）
- * - 外壳能否承载：`layouts/<shell>/appearance/layout-answer.json` 的逐条答复
+ * - 外壳能否承载：`shells/<shell>/appearance/layout-answer.json` 的逐条答复
  * - 承载词命中情况：`checkShellCarriesLayouts` 的逐分区缺失清单
  */
 import { LAYOUT_LABELS } from './layout-labels.ts';
 import {
   PAGE_LAYOUT_IDS,
   layoutTracks,
-  pageLayoutById,
   type PageLayoutId,
   type PageLayoutRequirement,
 } from '../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from './page-layouts.ts';
 import { DEFAULT_FRONTEND_DIR } from './icons.ts';
 import { checkShellCarriesLayouts } from './shell.ts';
 

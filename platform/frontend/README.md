@@ -19,7 +19,8 @@
 | Design tokens / Theme | [tokens/](./tokens/)、[themes/](./themes/) | `cockpit-tokens`、`cockpit-theme` |
 | Components | [components/](./components/) | `button`、`input`、`select`、`checkbox`、`switch`、`table`、`tabs`、`dialog`、`toast`、`cascade-nav`、`cascade-dropdown` |
 | Icons | [icons/](./icons/) | `svg-icons` |
-| Shell / Layout | [layouts/](./layouts/) | `console`（五区）、`topnav`（顶栏 + 内容区） |
+| Shells | [shells/](./shells/) | `console`（五区）、`topnav`（顶栏 + 内容区） |
+| Page Layouts | [page-layouts/](./page-layouts/) | `single`、`split-detail`、`two-column` |
 | Page Template | [templates/](./templates/) | `list`（[`platform/frontend/templates/list`](./templates/list/)） |
 | Runtime / Binding | [runtime/](./runtime/)、[bindings/](./bindings/) | `view-runtime`、`view-bindings` |
 | Contracts | [public/contracts/](../public/contracts/) | 前端相关公开契约为 [`shell-slots`](../public/contracts/shell-slots/)、[`navigation`](../public/contracts/navigation/)、[`asset-preview`](../public/contracts/asset-preview/) |
@@ -27,7 +28,7 @@
 **跨资产约定**
 
 - 所有组件包只通过仓内唯一的公开入口 `index.ts` 暴露能力与类型，跨包不直接引用 `src/`；组件皮肤 `appearance/look.css` 统一登记在平台应用样式栈（`platform/app/assets.ts`），预览与业务页面同栈加载，不内联副本。
-- 应用外壳的 12 个固定语义槽位属于 [`shell-slots`](../public/contracts/shell-slots/)（`kaiwu.shell-slots/1`）；导航树、局部导航、激活路径与切换预检属于 [`navigation`](../public/contracts/navigation/)（`kaiwu.navigation/1`）。布局只声明区域绑定与承载能力；业务模块只声明槽位与导航需求，页面不自绘导航。
+- 应用外壳的 12 个固定语义槽位属于 [`shell-slots`](../public/contracts/shell-slots/)（`kaiwu.shell-slots/1`）；导航树、局部导航、激活路径与切换预检属于 [`navigation`](../public/contracts/navigation/)（`kaiwu.navigation/1`）。外壳声明它提供哪些区域、每个槽位落在哪个区域、三档断点怎么变、以及承载要求的答复；页面布局只声明内容区的区域切分、插入点与对外壳的承载要求；业务模块只声明槽位与导航需求，页面不自绘导航。
 - 品类与样板间以[品类目录](../governance/standards/品类目录.json)（`kaiwu.category-catalog/1`）和[设计系统与组件标准](../governance/standards/设计系统与组件标准.md) §8 为唯一 owner：一份共享契约 + 若干变体资产 + 一间可点可看的样板间；当前样板间入口在资产中心 `?view=category&category=dropdown`。
 - 资产体验中心由统一应用 `#/assets.catalog` 的声明投影工作台承担，默认落地页为真实运行外壳上的资产总览；预览入口、层级与交互规则见[资产预览与体验中心 ADR](../governance/decisions/adr/ADR-20261229-资产预览与体验中心.md)与设计系统标准 §7.4，不在本页重复实现细节。
 - 成熟度只写在各资产自己的 `manifest.json`（`maturity.level` / `maturity.knownGaps`），由资产中心直接投影；不另建汇总清单、报告或台账。
@@ -35,13 +36,13 @@
 ## 当前边界
 
 - **渲染与宿主**：按[无头核心与真实框架绑定架构](../governance/decisions/adr/ADR-20261230-无头核心与真实框架绑定架构.md)，正式消费形态为“无头核心 + React/Vue 真实框架薄绑定”。11 个组件、两套布局与列表页模板具备 React 19 薄绑定；`select` 另具备 Vue 3 薄绑定，其余组件当前不承诺 Vue 绑定。`view-runtime` 只定义结构节点协议，`view-bindings` 是组件与布局共享的框架绑定翻译层；不向消费侧暴露 HTML 字符串协议。
-- **布局**：当前有 `console` 与 `topnav` 两套，同一项目 Profile 对两套均可预检，统一应用通过 `?layout=console|topnav` 选择；项目级布局偏好持久化 UI 尚未建立。
+- **外壳**：当前有 `console` 与 `topnav` 两套，同一项目 Profile 对两套均可预检，统一应用通过 `?layout=console|topnav` 选择；项目级外壳偏好持久化 UI 尚未建立。页面布局另有三套（`single`、`split-detail`、`two-column`），按页声明，不与外壳绑死。
 - **页面模板与业务区块**：页面模板已建列表页 1 类；概览、详情、表单/编辑、设置 4 类与业务区块/组合模式、产品蓝图目录尚未建立。
 - **证据边界**：视觉回归基线比对（逐像素 diff）、真实业务页面级组合验收与性能预算实测尚未建立；资产清单尚未表达体验兼容矩阵与性能预算。在这几类证据补齐前，不得把资产宣传为“已认证的生产级完整设计系统”。
 
 ## 组合原则
 
-- Theme 与 Shell/Layout 正交：同一布局可切换主题，同一主题可用于多种布局。
+- 主题与外壳正交：同一外壳可切换主题，同一主题可用于多种外壳；外壳与页面布局是两层独立选择，换外壳不改页面布局的区与插入点。
 - Components 与 Patterns 不等价；业务区块需要定义组合行为、状态、数据接口与响应式表现。
 - Page Template 与 Product Blueprint 不等价：前者是单页结构，后者是多页面产品起始方案。
 - 产品可完全自建前端，也可按需消费资产；产品安装后拥有自己的资产副本，升级必须差异审查，不能静默覆盖产品定制。

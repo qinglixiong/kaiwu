@@ -4,7 +4,8 @@
 import { createHash } from 'node:crypto';
 import { memoizedAsync } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
-import { PAGE_LAYOUT_IDS, layoutTracks, pageLayoutById } from '../public/contracts/page-layout/src/index.ts';
+import { PAGE_LAYOUT_IDS, layoutTracks } from '../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from './page-layouts.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';

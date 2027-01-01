@@ -25,14 +25,14 @@ test('Vue 预览渲染适配器是保留位：调用即抛错', () => {
 
 test('平台外壳声明的槽位锚点必须在平台绑定与活的示例中落地，契约校验拒绝缺失', () => {
   for (const layout of ['console', 'topnav']) {
-    const capsPath = path.join(platformRoot, `frontend/layouts/${layout}/appearance/capabilities.json`);
+    const capsPath = path.join(platformRoot, `frontend/shells/${layout}/appearance/capabilities.json`);
     const caps = JSON.parse(fs.readFileSync(capsPath, 'utf8')) as Record<string, unknown>;
     const validation = validateShellLayout(caps);
     assert.deepEqual(validation.errors, [], `${layout} 能力声明应通过平台契约校验`);
 
     const sources = [
-      `frontend/layouts/${layout}/src/bindings/react.ts`,
-      `frontend/layouts/${layout}/src/bindings/vue.ts`,
+      `frontend/shells/${layout}/src/bindings/react.ts`,
+      `frontend/shells/${layout}/src/bindings/vue.ts`,
       `app/showcase/react/${layout}.ts`,
     ].map((rel) => fs.readFileSync(path.join(platformRoot, rel), 'utf8'));
     const marks = sources.flatMap((source) => [...source.matchAll(/['"]data-kw-slot['"]\s*:\s*['"]([^'"]+)['"]/g)]

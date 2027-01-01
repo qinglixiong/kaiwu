@@ -9,7 +9,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createConsoleShellBinding } from '../src/bindings/react.ts';
 import type { ConsoleShellModel } from '../src/assembly.ts';
 import { planContentTracks } from '../src/assembly.ts';
-import { layoutTracks, pageLayoutById } from '../../../../public/contracts/page-layout/src/index.ts';
+import { layoutTracks } from '../../../../public/contracts/page-layout/src/index.ts';
+import { pageLayoutById } from '../../../../app/page-layouts.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.resolve(HERE, '..');

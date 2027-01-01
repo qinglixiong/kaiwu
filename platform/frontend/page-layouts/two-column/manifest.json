@@ -1,0 +1,19 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "two-column",
+  "bucket": "frontend",
+  "kind": "page-layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "twoColumn: PageLayoutDeclaration（双栏；区：primary / secondary；插入点：primary-content / secondary-content；承载要求：second-column / independent-scrolling）"
+  ],
+  "dependencies": [
+    "page-layout"
+  ],
+  "thirdPartyDependencies": [],
+  "maturity": {
+    "level": "evidence-backed"
+  }
+}

@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { contentTracksFor } from '../render.ts';
 import { assertPageLayoutUsage } from '../page-layout-usage.ts';
-import { buildConsoleShellModel } from '../../frontend/layouts/console/src/model.ts';
+import { buildConsoleShellModel } from '../../frontend/shells/console/src/model.ts';
 import { assetsCatalog } from '../../modules/assets/page.ts';
 import type { ShellLayoutBinding } from '../types.ts';
 
