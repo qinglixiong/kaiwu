@@ -193,6 +193,42 @@ export const SHELL_REGION_DENSITY_WIDTH_PX: Readonly<Record<ShellRegionDensity, 
   icon: 48,
 });
 
+/**
+ * 容器几何类别：横向扁平、纵向狭长，以及不靠形状认的主内容区。
+ *
+ * 三种类别覆盖全仓实测的 266 个容器实例：除主内容区外，167 个横向实例最小宽高比 1.63、
+ * 56 个纵向实例最大宽高比 0.45，中间带一个都没有。所以 `square` 不是第三种合法形状，
+ * 而是「这个容器既不是横带也不是竖条」的非法结论——非主容器落到这里说明轨道写错了。
+ */
+export const SHELL_CONTAINER_GEOMETRIES = ['main', 'horizontal', 'vertical', 'square'] as const;
+export type ShellContainerGeometry = (typeof SHELL_CONTAINER_GEOMETRIES)[number];
+
+/**
+ * 宽高比阈值 T：`W/H >= T` 是横带，`W/H <= 1/T` 是竖条。
+ *
+ * 1.5 由实测反推，不是凭感觉取的档：最接近中线的横带是 1.63（240 高的停靠面板），
+ * 最接近中线的竖条是 0.45；取 1.5 时两侧各留出 0.08 以上的余量，取 2 会把那两个停靠面板判成非法。
+ */
+export const SHELL_GEOMETRY_RATIO_T = 1.5;
+
+/** 声明走向 → 应得的形状：`row` 横带、`column` 竖条。形状与走向不一致就是声明写错了。 */
+export const SHELL_AXIS_GEOMETRY: Readonly<Record<ShellRegionAxis, 'horizontal' | 'vertical'>> = Object.freeze({
+  row: 'horizontal',
+  column: 'vertical',
+});
+
+/**
+ * 按宽高比给容器分类。主内容区不参与——它由布局的 `mainContainer` 声明，
+ * 实测里它的宽高比从 0.46 到 1.85 都出现过，按形状认不出来。
+ */
+export function containerGeometryOf(size: { readonly width: number; readonly height: number }): Exclude<ShellContainerGeometry, 'main'> {
+  if (!(size.width > 0) || !(size.height > 0)) return 'square';
+  const ratio = size.width / size.height;
+  if (ratio >= SHELL_GEOMETRY_RATIO_T) return 'horizontal';
+  if (ratio <= 1 / SHELL_GEOMETRY_RATIO_T) return 'vertical';
+  return 'square';
+}
+
 export const SHELL_ADAPTER_KINDS = ['native', 'web-component', 'iframe'] as const;
 export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
 

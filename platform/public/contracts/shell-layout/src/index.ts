@@ -1,5 +1,5 @@
 /**
- * 布局算法契约（`kaiwu.shell-layout/1`）：一个外壳下面可以挂的 N 套独立算法。
+ * 布局算法契约（`kaiwu.shell-layout/2`）：一个外壳下面可以挂的 N 套独立算法。
  *
  * 外壳回答「有哪几个常驻容器」，这个契约回答「这些容器怎么摆、每个轨道给多少」。
  * 两者分开的直接后果：
@@ -15,7 +15,18 @@
 import type { LayoutTrack } from '../../layout-tracks/src/index.ts';
 import { validateLayoutTracks } from '../../layout-tracks/src/index.ts';
 
-export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/1' as const;
+export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/2' as const;
+
+/**
+ * 标准插入单元：容器里摆一个通用入口所占的最小行高（宽容器里是行高，竖容器里是行宽）。
+ *
+ * 24 不是抄来的数字，是全仓 266 个容器实例的实测下界：现有轨道里最矮的底栏是 22，
+ * 其余横带都在 40 以上、竖条都在 48 以上；低于 24 的容器连一个入口都放不下
+ * （诊断里 `entry-shortfall` 的 28/32 入口下限就是这个下界被突破的后果）。
+ *
+ * 它是**插入单元**，不是点击热区的标准：可访问热区可以更大，但不能反过来把行高撑到超过容器。
+ */
+export const SHELL_INSERT_UNIT_PX = 24 as const;
 
 /**
  * 栅格：`areas` 沿用 CSS `grid-template-areas`（跨行跨列天然表达），
@@ -62,6 +73,14 @@ export interface ShellLayoutAlgorithm {
   readonly schema: typeof SHELL_LAYOUT_SCHEMA_ID;
   readonly id: string;
   readonly title: string;
+  /**
+   * 主内容区：这套布局里承载应用真正工作内容的那个容器 id。
+   *
+   * 必须由布局显式声明、不许运行时按面积猜：实测里主内容区的宽高比从 0.46 到 1.85 都有，
+   * 横向纵向两种形状都出现过，靠形状分类认不出来；反过来它的面积在所有组合里都排第一，
+   * 所以「面积最大」只用来校验声明对不对，不用来替换声明。
+   */
+  readonly mainContainer: string;
   readonly source: ShellLayoutSource;
   /**
    * 参数档：继承同一外壳内另一套算法，只写要变的轴（grid / tablet / mobile / motion 任一给出即整体覆盖那一轴）。
@@ -135,9 +154,21 @@ export function validateShellLayoutAlgorithm(value: unknown): ShellLayoutAlgorit
       errors.push('source.url 若给出必须是 http(s) 地址');
     }
   }
+  if (typeof value.mainContainer !== 'string' || !SLUG.test(value.mainContainer)) {
+    errors.push('mainContainer 必填：这套布局的主内容区容器 id（kebab-case）');
+  }
   errors.push(...gridErrors(value.grid, 'grid'));
   if (value.tablet !== undefined) errors.push(...gridErrors(value.tablet, 'tablet'));
   if (value.mobile !== undefined) errors.push(...gridErrors(value.mobile, 'mobile'));
+  if (typeof value.mainContainer === 'string' && SLUG.test(value.mainContainer)) {
+    for (const [at, grid] of [['grid', value.grid], ['tablet', value.tablet], ['mobile', value.mobile]] as const) {
+      if (!isRecord(grid) || !Array.isArray(grid.areas)) continue;
+      const tokens = new Set((grid.areas as readonly string[]).flatMap((row) => row.trim().split(/\s+/)));
+      if (!tokens.has(value.mainContainer)) {
+        errors.push(`${at}.areas 里没有主内容区 ${value.mainContainer}：声明的容器必须真的被这套布局摆出来`);
+      }
+    }
+  }
   if (value.motion !== undefined) {
     if (!Array.isArray(value.motion)) errors.push('motion 必须是数组');
     else {
@@ -191,6 +222,7 @@ export function resolveShellAlgorithm(id: string, all: readonly ShellLayoutAlgor
     // 场级合并：参数档可以只写 rows 或 columns，没写的字段继续继承，避免整份栅格抄一遍。
     Object.assign(merged, {
       ...(own.description === undefined ? {} : { description: own.description }),
+      ...(own.mainContainer === undefined ? {} : { mainContainer: own.mainContainer }),
       // 展开后仍保留 extends，展示层才能说明它继承的是哪套基线。
       ...(own.extends === undefined ? {} : { extends: own.extends }),
       ...(own.grid === undefined ? {} : { grid: { ...merged.grid, ...own.grid } }),

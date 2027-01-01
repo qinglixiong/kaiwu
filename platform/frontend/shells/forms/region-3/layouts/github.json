@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "github",
   "title": "GitHub",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://primer.style/product/components/page-layout/"
   },
   "description": "顶栏 64 通宽，下面左栏 300 加内容。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "header header",

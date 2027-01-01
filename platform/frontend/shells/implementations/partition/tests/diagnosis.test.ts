@@ -13,6 +13,7 @@ import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import assert from 'node:assert/strict';
 
 registerHooks({
@@ -138,11 +139,11 @@ describe('forced 逐条归因', () => {
     }
   });
 
-  it('region-4 user-menu：账号入口塞进 22 高底带，入口自己就放不下', () => {
+  it('region-4 user-menu：账号入口塞进 24 高底带，入口自己就放不下', () => {
     const hit = diagnoseAll().find((item) => item.code === 'entry-shortfall' && item.layout === 'region-4'
       && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
     assert.ok(hit);
-    assert.deepEqual(hit.evidence.budget, { width: 390, height: 22 });
+    assert.deepEqual(hit.evidence.budget, { width: 390, height: 24 });
     assert.equal(hit.evidence.budgetKnown, true);
     assert.ok((hit.evidence.eligibleTrigger as readonly string[]).length >= 1, '还能收成入口，所以只能是入口不足，不是无承载');
     // 错位事实（别处装得下）继续留在证据里，但分类只回答「为什么这个容器放不下」，两件事不混。
@@ -520,5 +521,139 @@ describe('加载层与声明层的边界：读到声明之前不算声明问题'
     );
     const hit = staticChecks(layout, 'vs-code').find((item) => item.slot === 'primary-nav' && item.evidence.reason === 'unknown-presentation');
     assert.ok(hit);
+  });
+});
+
+describe('容器结构：主内容区、几何类别、插入单元', () => {
+  const STRUCTURE_CODES: readonly string[] = ['main-container-missing', 'main-container-not-largest', 'geometry-mismatch', 'insert-unit-short'];
+  const structureOf = (layout: ReturnType<typeof load>, algorithmId: string) =>
+    staticChecks(layout, algorithmId).filter((item) => STRUCTURE_CODES.includes(item.code));
+
+  it('6 族 29 套真实布局对三条结构检查零违规（结构约束不制造新噪音）', () => {
+    for (const family of families()) {
+      const layout = load(family);
+      for (const algorithm of layout.layouts) {
+        assert.deepEqual(
+          structureOf(layout, algorithm.id).map((item) => item.message),
+          [],
+          `${family}/${algorithm.id} 不该有容器结构问题`,
+        );
+      }
+    }
+  });
+
+  it('主内容区没声明：报 undeclared，绝不按面积替它选一个', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [{ ...base, mainContainer: '' }] }, base.id);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0]?.code, 'main-container-missing');
+    assert.equal(hits[0]?.evidence.reason, 'undeclared');
+    assert.equal(hits[0]?.severity, 'error');
+  });
+
+  it('声明的主内容区不是本外壳的容器：报 not-a-container 并列出已知容器', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [{ ...base, mainContainer: 'nowhere' }] }, base.id);
+    assert.equal(hits[0]?.code, 'main-container-missing');
+    assert.equal(hits[0]?.evidence.reason, 'not-a-container');
+    assert.ok((hits[0]?.evidence.knownRegions as readonly string[]).includes('content'));
+  });
+
+  it('主内容区在某档没被摆出来：逐个断点报 absent-from-grid，而不是只说「布局坏了」', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [{ ...base, mainContainer: 'panel' }] }, base.id);
+    const absent = hits.filter((item) => item.evidence.reason === 'absent-from-grid');
+    assert.equal(absent.length, BREAKPOINTS.length, '三档都不摆 panel，就该三条都报出来');
+    assert.deepEqual(absent.map((item) => item.breakpoint).sort(), [...BREAKPOINTS].sort());
+  });
+
+  it('声明的主内容区不是面积最大：warn 并把两边几何一起给出，让人自己判断是不是轨道写反了', () => {
+    const layout = load('region-5');
+    const algorithm = layout.layouts.find((item) => item.id === 'vs-code') as ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [{ ...algorithm, mainContainer: 'dock' }] }, 'vs-code');
+    const warn = hits.find((item) => item.code === 'main-container-not-largest' && item.breakpoint === 'desktop');
+    assert.ok(warn);
+    assert.equal(warn.severity, 'warn');
+    const evidence = warn.evidence as { declared: { container: string }; largest: { container: string } };
+    assert.equal(evidence.declared.container, 'dock');
+    assert.equal(evidence.largest.container, 'content');
+  });
+
+  it('非主容器是方的：报 unclassifiable，不硬塞进横向或纵向', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const probe = {
+      ...base,
+      id: 'square-probe',
+      mainContainer: 'content',
+      grid: {
+        areas: ['panel content'],
+        columns: [{ kind: 'fixed', px: 300 }, { kind: 'flex', weight: 1, min: 320 }],
+        rows: [{ kind: 'fixed', px: 300 }],
+      },
+    } satisfies ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [probe] }, 'square-probe');
+    const hit = hits.find((item) => item.region === 'panel' && item.evidence.reason === 'unclassifiable');
+    assert.ok(hit);
+    assert.equal(hit.breakpoint, 'desktop');
+    assert.equal(hit.evidence.ratio, 1);
+    assert.equal(hits.some((item) => item.region === 'content' && item.code === 'geometry-mismatch'), false, '主内容区不参与形状分类');
+  });
+
+  it('形状与声明走向相反：报 axis-disagreement 并同时给出声明与实测', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const rows = layout.regions.map((region) => (region.id === 'panel' ? { ...region, axis: 'row' as const } : region));
+    const probe = {
+      ...base,
+      id: 'axis-probe',
+      mainContainer: 'content',
+      grid: {
+        areas: ['panel content'],
+        columns: [{ kind: 'fixed', px: 240 }, { kind: 'flex', weight: 1, min: 320 }],
+        rows: [{ kind: 'flex', weight: 1 }],
+      },
+    } satisfies ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, regions: rows, layouts: [probe] }, 'axis-probe');
+    const hit = hits.find((item) => item.region === 'panel' && item.evidence.reason === 'axis-disagreement');
+    assert.ok(hit);
+    assert.equal(hit.evidence.declaredAxis, 'row');
+    assert.equal(hit.evidence.measuredGeometry, 'vertical');
+  });
+
+  it('容器行高不足一个插入单元：报 insert-unit-short，并说清只有多少、单元是 24', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const probe = {
+      ...base,
+      id: 'short-probe',
+      mainContainer: 'content',
+      grid: {
+        areas: ['content', 'bottom'],
+        columns: [{ kind: 'flex', weight: 1, min: 320 }],
+        rows: [{ kind: 'flex', weight: 1 }, { kind: 'fixed', px: 20 }],
+      },
+    } satisfies ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [probe] }, 'short-probe');
+    const hit = hits.find((item) => item.region === 'bottom' && item.code === 'insert-unit-short');
+    assert.ok(hit);
+    assert.equal(hit.evidence.insertAxisSize, 20);
+    assert.equal(hit.evidence.insertUnit, 24);
+    assert.equal(hit.evidence.axis, 'row');
+  });
+
+  it('主内容区与 main 槽位落区不是同一个容器：当场报两份声明打架', () => {
+    const layout = load('region-5');
+    const base = layout.layouts.find((item) => item.id === layout.defaultLayout) as ShellLayoutAlgorithm;
+    const hits = structureOf({ ...layout, layouts: [{ ...base, mainContainer: 'side' }] }, base.id);
+    const hit = hits.find((item) => item.evidence.reason === 'disagrees-with-main-slot');
+    assert.ok(hit);
+    assert.equal(hit.code, 'main-container-missing');
+    assert.equal(hit.slot, 'main');
+    assert.equal(hit.evidence.mainContainer, 'side');
+    assert.equal(hit.evidence.mainSlotRegion, 'content');
   });
 });

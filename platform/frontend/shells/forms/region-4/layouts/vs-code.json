@@ -1,14 +1,15 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "vs-code",
   "title": "VS Code",
   "source": {
     "product": "VS Code",
     "kind": "spec",
-    "basis": "Activity Bar 48 / Side Bar 约 300 / Status Bar 22",
+    "basis": "Activity Bar 48 / Side Bar 约 300 / Status Bar 22（本平台取 24 以满足 24px 插入单元）",
     "url": "https://code.visualstudio.com/docs/configure/custom-layout"
   },
-  "description": "图标条 48、侧栏 300、编辑器，底部状态栏 22。",
+  "description": "图标条 48、侧栏 300、编辑器，底部状态栏 24（VS Code 原值 22，不足一个 24px 插入单元，本平台抬到 24）。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "rail side content",
@@ -36,7 +37,7 @@
       },
       {
         "kind": "fixed",
-        "px": 22
+        "px": 24
       }
     ]
   }

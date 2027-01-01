@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "atlassian",
   "title": "Atlassian",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://atlassian.design/components/navigation-system/layout/examples"
   },
   "description": "顶部 56 通栏，下面内容。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "header",

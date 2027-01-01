@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "standard",
   "title": "全幅",
   "source": {
@@ -8,6 +8,7 @@
     "basis": "单列满幅：平台自定，没有外部参照；内容最小 320 与各档一致"
   },
   "description": "只有一个内容容器，满幅铺开。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "content"

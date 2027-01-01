@@ -38,6 +38,7 @@ const CODE_ORDER: readonly ShellDiagnosisCode[] = Object.freeze([
   'loader-failure', 'schema-invalid', 'no-viable-presentation',
   'entry-shortfall', 'unhostable', 'space-short-unclassified', 'authorized-degradation',
   'absent-in-layout', 'drawer-budget-unknown', 'capability-uncovered', 'surface-unverified',
+  'main-container-missing', 'main-container-not-largest', 'geometry-mismatch', 'insert-unit-short',
 ]);
 
 export interface ShellAssetReport {

@@ -4,14 +4,16 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "kaiwu.shell-layout/1",
+    "kaiwu.shell-layout/2",
     "ShellLayoutAlgorithm / ShellGrid / ShellMotionDeclaration",
-    "SHELL_MOTION_KINDS / SHELL_LAYOUT_SCHEMA_ID",
-    "validateShellLayoutAlgorithm"
+    "SHELL_MOTION_KINDS / SHELL_LAYOUT_SCHEMA_ID / SHELL_INSERT_UNIT_PX",
+    "validateShellLayoutAlgorithm / resolveShellAlgorithm"
   ],
-  "dependencies": ["layout-tracks"],
+  "dependencies": [
+    "layout-tracks"
+  ],
   "thirdPartyDependencies": []
 }

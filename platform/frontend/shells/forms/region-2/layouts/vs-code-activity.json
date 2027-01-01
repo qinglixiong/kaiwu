@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "vs-code-activity",
   "title": "VS Code 活动栏",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://github.com/Microsoft/vscode/issues/297002"
   },
   "description": "只露图标条 48，内容紧随。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "rail content"

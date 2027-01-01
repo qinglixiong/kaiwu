@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "vs-code-explorer",
   "title": "VS Code 资源管理器",
   "source": {
@@ -9,6 +9,7 @@
     "url": "https://code.visualstudio.com/docs/configure/custom-layout"
   },
   "description": "左侧资源管理器 300，右侧编辑器。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "side content"

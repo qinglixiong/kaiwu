@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "standard",
   "title": "驾驶舱",
   "source": {
@@ -8,6 +8,7 @@
     "basis": "驾驶舱定稿值：侧栏 232 / 顶栏 48 / 页签 40 / 状态栏 24"
   },
   "description": "侧栏 232 通高，右列从上到下是顶栏、页签、内容、状态栏。",
+  "mainContainer": "content",
   "grid": {
     "areas": [
       "side header",
