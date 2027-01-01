@@ -309,10 +309,26 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
       regions: sketchRegionsFor(shell, []),
     }],
   }];
+  // 呈现形态读默认档的求值结论：声明里那句 presentation 只是偏好，真正长什么样由求值器按区宽高定。
+  const defaultLayout = shell.layouts.find((item) => item.id === shell.defaultLayout) ?? shell.layouts[0];
+  const evaluatedOf = new Map((defaultLayout?.evaluated?.desktop ?? []).map((item) => [item.slot, item]));
   const rows = shell.slots.map((slot) => {
     const bindings = slot.resolvedBindings ?? slot.bindings;
-    const items = bindings.map((binding) => `${phrase('breakpoint', binding.breakpoint)} · ${regionLabelOf(shell, binding.region)} / ${phrase('presentation', binding.presentation)}`);
-    if (items.length > 0 && slot.degradedTo) items[0] = `由「${slotLabelOf(slot.degradedTo)}」承载 · ${items[0]}`;
+    const evaluated = evaluatedOf.get(slot.slot);
+    const shape = evaluated?.presentation ?? undefined;
+    const items = bindings.map((binding) => {
+      const presentation = shape ?? binding.presentation;
+      const forced = evaluated?.forced === true && binding.region === evaluated.region ? ' · 被迫进承载位' : '';
+      return `${phrase('breakpoint', binding.breakpoint)} · ${regionLabelOf(shell, binding.region)} / ${phrase('presentation', presentation)}${forced}`;
+    });
+    if (items.length > 0 && slot.degradedTo) {
+      // 降级槽位没有自己的落点：跟着承载它的那个槽位的求值结论走，不拼一个半截字符串。
+      const carrier = evaluatedOf.get(slot.degradedTo);
+      const tail = carrier
+        ? `${phrase('breakpoint', 'desktop')} · ${regionLabelOf(shell, carrier.region)} / ${phrase('presentation', carrier.presentation)}`
+        : items[0];
+      items[0] = `由「${slotLabelOf(slot.degradedTo)}」承载 · ${tail}`;
+    }
     const cells: FactCell[] = [phrase('state', slot.state), items.length > 0 ? lines(...items) : '—'];
     return { label: slotLabelOf(slot.slot), cells };
   });

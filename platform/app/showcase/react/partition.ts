@@ -14,11 +14,13 @@ import { ASSET_STYLESHEETS, PARTITION_ASSET_STYLESHEETS } from '../../assets.ts'
 import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
 import {
   createPartitionShellBinding,
+  evaluateSlots,
   partitionLayoutOf,
   type PartitionLayout,
   type PartitionReactApi,
   type PartitionSlotContext,
 } from '../../../frontend/shells/implementations/partition/src/index.ts';
+import { SHELL_SLOT_DEFINITIONS, type ShellBreakpoint } from '../../../public/contracts/shell-slots/src/index.ts';
 import {
   createConsoleShellBinding,
 } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
@@ -48,6 +50,16 @@ ${DEMO_CSS}
 .kw-pt-detail strong { font-size: var(--kw-s-font-body); color: var(--kw-s-color-label-primary); }
 /* 字段组按内容成组排，不横跨整条横带：详情是「一批字段」，不是一段铺满的正文。 */
 .kw-pt-detail-row { display: flex; justify-content: space-between; gap: var(--kw-s-space-field); max-inline-size: 420px; font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); }
+/* 预览栈：外壳占满第一屏，求值结论排在它下面，滚动才看到——不挤占「这套长什么样」的判断空间。 */
+#preview-root { display: flex; flex-direction: column; overflow: auto; }
+.kw-preview-shell { flex: 1 1 auto; min-height: 0; }
+.kw-pt-trail { flex: 0 0 auto; border-top: 1px solid var(--kw-s-color-line); background: var(--kw-s-color-surface-sunken); padding: var(--kw-s-space-field); }
+.kw-pt-trail-title { margin: 0 0 var(--kw-s-space-inline); font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); font-weight: 500; }
+.kw-pt-trail table { inline-size: 100%; border-collapse: collapse; font-size: var(--kw-s-font-caption); }
+.kw-pt-trail th, .kw-pt-trail td { text-align: start; padding: 2px var(--kw-s-space-inline); border-bottom: 1px solid var(--kw-s-color-line); white-space: nowrap; }
+.kw-pt-trail th { font-weight: 500; color: var(--kw-s-color-label-secondary); }
+.kw-pt-trail td { color: var(--kw-s-color-label-primary); }
+.kw-pt-trail .is-note { color: var(--kw-s-color-label-secondary); }
 `;
 
 const ICON_IDS: readonly string[] = [
@@ -274,6 +286,29 @@ function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown
   }
 }
 
+/**
+ * 求值结论：把这套布局在当前断点下**真实算出来的**落位、形态、排除与降级摊开给人看。
+ *
+ * 只读 `evaluateSlots` 的结果，不在这里重算任何一条规则——预览如果自己挑形态，
+ * 它就会和真实页面给出两个答案，那份预览也就没有验收价值了。
+ */
+function trailHtml(layout: PartitionLayout, algorithmId: string, breakpoint: ShellBreakpoint): string {
+  const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const labelOf = (slot: string): string => SHELL_SLOT_DEFINITIONS.find((item) => item.id === slot)?.label ?? slot;
+  const rows = evaluateSlots(layout, breakpoint, algorithmId).map((slot) => {
+    const notes: string[] = [];
+    if (slot.floating) notes.push('浮层承载');
+    if (slot.forced) notes.push('被迫收进承载位');
+    if (slot.granted !== undefined && slot.granted.length > 0) notes.push(`授权降级：放弃 ${slot.granted.map((grant) => grant.capability).join('、')}`);
+    if (slot.rejected.length > 0) notes.push(`排除 ${slot.rejected.length} 种形态`);
+    return `<tr><th>${escape(labelOf(slot.slot))}</th><td>${escape(slot.region)}</td><td>${escape(slot.presentation)}</td><td class="is-note">${escape(notes.join(' · ') || '—')}</td></tr>`;
+  }).join('');
+  return `<section class="kw-pt-trail" aria-label="槽位落位">
+<p class="kw-pt-trail-title">槽位落位 · ${escape(algorithmId)} · ${escape(breakpoint)}（${evaluateSlots(layout, breakpoint, algorithmId).length} 个槽位）</p>
+<table><thead><tr><th>槽位</th><th>容器</th><th>形态</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>
+</section>`;
+}
+
 export function createPartitionPreviewRenderer(frontendDir: string): AssetPreviewRenderer {
   return (view: AssetPreviewView, options) => {
     // 画哪个形态由宿主传入的资产身份决定：形态就是资产，不在视图 props 里再记一遍。
@@ -294,6 +329,8 @@ export function createPartitionPreviewRenderer(frontendDir: string): AssetPrevie
       // 只有图标条（density: icon）才自填充图标；其余空区保持空，等槽位补齐后落真内容。
       renderRegionFill: (cell: PartitionCell) => (cell.density === 'icon' ? railIcons(icon) : null),
     }));
+    const breakpoint: ShellBreakpoint = options.end;
+    const trail = trailHtml(layout, options.algorithm ?? layout.defaultLayout, breakpoint);
     const spriteHtml = renderIconSprite(ICON_IDS, frontendDir);
     const iconNames: Record<string, string> = {};
     for (const id of ICON_IDS) iconNames[id] = resolveAppIconName(id, frontendDir);
@@ -303,7 +340,7 @@ export function createPartitionPreviewRenderer(frontendDir: string): AssetPrevie
       stylesheets: [...ASSET_STYLESHEETS, ...PARTITION_ASSET_STYLESHEETS],
       css: PREVIEW_CSS,
       spriteHtml,
-      shellMarkup,
+      shellMarkup: `<div class="kw-preview-shell">${shellMarkup}</div>${trail}`,
       payload: { layout: 'partition', theme, themeFamily: family, form, iconNames },
     });
   };

@@ -45,26 +45,40 @@ function algorithmIds(id: string): string[] {
 }
 
 describe('槽位求值：结论可解释，且与装配一致', () => {
-  it('每族每档：求值的落区与形态和装配出来的逐项相同', () => {
+  it('每族每档 × 三个断点：求值的落区与形态和装配出来的逐项相同', () => {
     for (const family of families()) {
       const layout = layoutOf(family);
       for (const algorithm of algorithmIds(family)) {
-        const model = createPartitionModel(layout, 'desktop', algorithm);
+        for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
+        const model = createPartitionModel(layout, breakpoint, algorithm);
         const assembled = new Map<string, { region: string; presentation: string; mount: string }>();
         for (const cell of [...model.cells, ...model.drawers]) {
           for (const slot of cell.slots) assembled.set(slot.id, { region: cell.regionId, presentation: slot.presentation, mount: slot.mount });
         }
-        for (const evaluation of evaluateSlots(layout, 'desktop', algorithm)) {
+        for (const evaluation of evaluateSlots(layout, breakpoint, algorithm)) {
           const hit = assembled.get(evaluation.slot);
           if (hit === undefined) continue; // 被 scoped 收窄掉的（这套档没画出来的容器）
           assert.deepEqual(
             { region: evaluation.region, presentation: evaluation.presentation, mount: evaluation.mount },
             hit,
-            `${family}/${algorithm} 的 ${evaluation.slot} 求值与装配不一致`,
+            `${family}/${algorithm}/${breakpoint} 的 ${evaluation.slot} 求值与装配不一致`,
           );
+        }
         }
       }
     }
+  });
+
+  it('手机档必须还有承载主内容的区：单列收敛不许把内容挤成侧栏', () => {
+    const lost: string[] = [];
+    for (const family of families()) {
+      const layout = layoutOf(family);
+      for (const algorithm of algorithmIds(family)) {
+        const slots = evaluateSlots(layout, 'mobile', algorithm);
+        if (!slots.some((item) => item.slot === 'main')) lost.push(`${family}/${algorithm}`);
+      }
+    }
+    assert.deepEqual(lost, [], `这些档的手机单列没有内容区：${lost.slice(0, 5).join('；')}`);
   });
 
   it('轨迹能解释被排除的形态：232 侧栏里导航给出完整树，横排形态记明因走向被排除', () => {
@@ -91,9 +105,11 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
       }
     }
     assert.deepEqual(empty, [], `有槽位算不出落区或形态：${empty.slice(0, 5).join('；')}`);
-    // 这七处全在 vs-code 档：它取的是编辑器实测尺寸，顶带 44 低于动作带下限 48、工具带装不下 160×32 的搜索框。
+    // 这十处全在 vs-code 档：它取的是编辑器实测尺寸，顶带 44 低于动作带下限 48、工具带装不下 160×32 的搜索框。
     // 底部状态栏那九处已经修掉——状态栏形态下限从 24 改成了实测的 22（见 status-bar-floor.test.ts）。
-    // 剩下的由资产校验那一批统一报错修掉，此前先钉住「只出现在 vs-code」。
+    // 手机档那三处是「以前压根算不出来、现在算得出来才发现装不下」：单列收敛曾按行取第一个 token，
+    // 同一条横带上 side 排在 content 前面，侧栏没声明抽屉的那十档连内容区都被挤掉（推导直接抛错）。
+    // 改按弹性列取内容区之后这些档才第一次有结论。剩下的由资产校验那一批统一报错修掉，此前先钉住「只出现在 vs-code」。
     const stray = forced.filter((entry) => !entry.includes('/vs-code/'));
     assert.deepEqual(stray, [], `vs-code 之外的档出现被迫收承载位，说明还有别的尺寸不够：${stray.slice(0, 5).join('；')}`);
   });

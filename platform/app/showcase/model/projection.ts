@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
 import { shellFormsDir } from '../../../frontend/shells/registry.ts';
+import { algorithmOfLayout, partitionLayoutOf } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
+import { evaluateSlots } from '../../../frontend/shells/implementations/partition/src/evaluation.ts';
+import { minWidthAt } from '../../../frontend/shells/implementations/partition/src/breakpoint.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; /** 呈现形态是运行时由区角色与算法宽高定夺的，声明里没有这个字段。 */ presentation?: string; order?: number; anchor?: string }
@@ -20,8 +23,17 @@ export interface ShellProjection {
   implementation: string;
   /** 区只报物理事实：走向（row 横带 / column 竖条）与钉在哪一边，没有「这是侧栏」这类标签。 */
   regions: Array<{ id: string; label: string; axis: string; sticky?: string; description: string }>;
-  /** 这套外壳挂的布局：哪几个容器出现、怎么排、多宽。外壳只给容器池，布局才是可选档。 */
-  layouts: Array<{ id: string; title: string; description?: string }>;
+  /**
+   * 这套外壳挂的布局：哪几个容器出现、怎么排、多宽。外壳只给容器池，布局才是可选档。
+   * `minWidth` / `slots` / `forced` 是求值器算出来的事实，不是声明字段——总览直接读它，
+   * 和预览页、真实页面同一份结论，不在展示层另算一遍。
+   */
+  layouts: Array<{
+    id: string; title: string; description?: string;
+    minWidth?: number; slots?: number; forced?: number;
+    /** 每个断点下求值器给出的落位与形态：总览的「落点与呈现」列直接读它，不在展示层自己挑形态。 */
+    evaluated?: Readonly<Record<string, readonly SlotEvaluationView[]>>;
+  }>;
   /** 默认布局：没点名时用它，等价于原来「开箱即用那套」。 */
   defaultLayout?: string;
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
@@ -155,6 +167,48 @@ function projectShell(
   };
 }
 
+/** 一条求值结论的展示面：只带界面要显示的字段，排除原因只报个数，不在 data 里塞整棵轨迹。 */
+export interface SlotEvaluationView {
+  readonly slot: string;
+  readonly region: string;
+  readonly presentation: string;
+  readonly forced: boolean;
+  readonly granted: number;
+}
+
+/** 一套布局的求值事实：最小可用宽（桌面档）+ 三个断点下每个槽位落哪、长什么样、是否被迫进承载位。 */
+function evaluatedFacts(
+  raw: unknown,
+  docs: readonly unknown[],
+  algorithmId: string,
+): { minWidth?: number; slots?: number; forced?: number; evaluated?: Readonly<Record<string, readonly SlotEvaluationView[]>> } {
+  try {
+    // 外壳声明的算法必须整组给进来：只给一套会触发「登记了但没文件」的合法校验。
+    const layout = partitionLayoutOf(raw, docs);
+    const algorithm = algorithmOfLayout(layout, algorithmId);
+    const desktop = evaluateSlots(layout, 'desktop', algorithm.id);
+    const evaluated = Object.fromEntries((['desktop', 'tablet', 'mobile'] as const).map((breakpoint) => [
+      breakpoint,
+      evaluateSlots(layout, breakpoint, algorithm.id).map((item): SlotEvaluationView => ({
+        slot: item.slot,
+        region: item.region,
+        presentation: item.presentation,
+        forced: item.forced,
+        granted: item.granted?.length ?? 0,
+      })),
+    ]));
+    return {
+      minWidth: minWidthAt(layout, algorithm, 'desktop'),
+      slots: desktop.length,
+      forced: desktop.filter((item) => item.forced).length,
+      evaluated,
+    };
+  } catch {
+    // 这一档的声明自己算不出来（比如没画内容区）：总览不显示编造的数字，让预览页如实报错。
+    return {};
+  }
+}
+
 /**
  * 外壳投影：一个形态一个资产。
  * `shells/forms/<id>/` 是形态资产——`form.json` 是声明（区域、槽位落区、轨道），
@@ -190,20 +244,29 @@ function loadShells(frontendDir: string): ShellProjection[] {
       : { ...decl, regions: decl.regions.filter((region) => isRecord(region) && typeof region.id === 'string' && usedTokens.has(region.id)) };
     // 布局清单直接从 `layouts/` 目录派生：目录里有几套就是几套，不在清单里另抄一遍。
     const layoutsDir = path.join(base, 'layouts');
-    const layouts = trackIsDirectory(layoutsDir)
+    const layoutDocs = trackIsDirectory(layoutsDir)
       ? readDir(layoutsDir)
         .filter((item) => item.name.endsWith('.json'))
         .sort((a, b) => a.name.localeCompare(b.name))
         .flatMap((item) => {
           const doc = readJson(path.join(layoutsDir, item.name));
-          if (!doc || typeof doc.id !== 'string') return [];
-          return [{
-            id: doc.id,
-            title: str(doc.title, doc.id),
-            ...(typeof doc.description === 'string' && doc.description !== '' ? { description: doc.description } : {}),
-          }];
+          return doc && typeof (doc as { id?: unknown }).id === 'string' ? [doc] : [];
         })
       : [];
+    const layouts = layoutDocs
+      .flatMap((doc) => {
+          if (!doc || typeof (doc as { id?: unknown }).id !== 'string') return [];
+          const id = (doc as { id: string }).id;
+          // 求值事实随声明一起投影：最小可用宽由轨道派生，落位与被迫承载由求值器算，
+          // 单档算不出来（资产非法）时这一档就不报数字，不拿猜测填。
+          const facts = evaluatedFacts(raw, layoutDocs, id);
+          return [{
+            id,
+            title: str((doc as { title?: unknown }).title, id),
+            ...(typeof (doc as { description?: unknown }).description === 'string' && (doc as { description: string }).description !== '' ? { description: (doc as { description: string }).description } : {}),
+            ...facts,
+          }];
+        });
     shells.push(projectShell(
       scoped, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
       str(preview?.renderer), true, undefined, layouts, defaultAlgorithm,
