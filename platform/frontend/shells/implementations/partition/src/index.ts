@@ -45,6 +45,7 @@ export {
 export {
   choiceContextFor,
   evaluateSlots,
+  placementFacts,
   resolveChoice,
   scopedLayoutFor,
   type ShellChoiceContext,
@@ -53,6 +54,9 @@ export {
 } from './evaluation.ts';
 export {
   diagnoseRun,
+  alternativesOf,
+  probeRun,
+  assertNoDrift,
   diagnoseShell,
   evaluationOf,
   staticChecks,

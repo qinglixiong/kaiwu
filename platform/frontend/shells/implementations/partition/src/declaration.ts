@@ -101,8 +101,10 @@ function placementOf(value: unknown, slot: string, regionIds: ReadonlySet<string
   if (!isRecord(value)) throw new Error(`槽位 ${slot} 的 binding.default 必须是对象`);
   const region = text(value.region, `slots.${slot}.binding.default.region`);
   if (!regionIds.has(region)) throw new Error(`槽位 ${slot} 落在不存在的区域：${region}`);
+  // 契约允许钉形态（`preferred`）；解析不保留它，就等于声明了也不生效、还不报错。
   return Object.freeze({
     region,
+    ...(typeof value.presentation === 'string' ? { presentation: value.presentation } : {}),
     ...(typeof value.order === 'number' ? { order: value.order } : {}),
     ...(typeof value.anchor === 'string' ? { anchor: value.anchor } : {}),
   });

@@ -99,7 +99,8 @@ node platform/tools/check-shell-assets.ts --json     # 机读
 
 | code | 含义 | 证据层 |
 | --- | --- | --- |
-| `schema-invalid` | 声明不合法（未知区、重复区、绑定缺失） | 加载/静态检查 |
+| `loader-failure` | 读取或解析阶段就断了（文件读不到、JSON 坏、算法缺失） | 加载 |
+| `schema-invalid` | 声明不合法（未知区、重复区、绑定缺失、钉了没有的形态） | 加载校验 + 静态检查 |
 | `no-viable-presentation` | 某槽位在任何候选形态下都放不进当前空间 | 求值（逐槽） |
 | `forced-fit` | 求值给出 `forced`：只能借不走位承载 | 求值 + 几何 |
 | `absent-in-layout` | 收窄前有落区，这一档求值不到 | 原始声明 + 收窄结果 |
@@ -110,11 +111,15 @@ node platform/tools/check-shell-assets.ts --json     # 机读
 
 **`absent-in-layout` 的五个子类**：`region-absent-from-algorithm`（这套布局从不使用该容器）、`collapsed-to-drawer`（容器还在，改了承载方式）、`binding-mismatch`（声明指向本档画不出的容器）、`family-inherited`（族级声明，被档级收窄过滤）、`derived-fallback`（被过滤后由推导重新落位）。四者语义不同，不能统称「缺席」。
 
+**替代落区证据**（`forced-fit` 里判「这里装不下、别处装得下」的依据）三条边界：主内容区只接受触发形态（与求值同一口径）、预算未知的区不算装得下、只问本档真正出现的容器。缺一条就会把「其实不行」当成可行替代。
+
 **抽屉预算**：`MAX_SAFE_INTEGER` 是「预算未知」的哨兵，不是真实尺寸。落在这种区里的形态一律标 `budgetKnown=false`；若它比兜底形态更丰富，再加 `overOptimistic`——表示未经真实空间验证，不是验证通过。
 
-**能力三计数**：`declaredRequirements`（应用声明了几条要求）、`runtimeWired`（生产求值路径是否接入）、`declaredDegraded` / `runtimeGranted`（声明层降级与求值层授权降级，两套语义分开记）。声明层 `degraded` 不等于运行时 `granted`。
+**能力三计数**：`declaredRequirements`（应用声明了几条要求）、`runtimeWired`（生产求值路径是否接入）、`declaredDegraded` / `runtimeGranted`（声明层降级与求值层授权降级，两套语义分开记）。声明层 `degraded` 不等于运行时 `granted`；`runtimeGranted` 为 `null` 表示有档求值失败、这个数不可得，不补 0。
 
-**边界**：诊断只解释结论，不改资产、不动形态下限、不碰 `regionTrackBudget`。加载复用 `platform/app/shell.ts`，其 `errors[]` 原样报为 `schema-invalid`；已知缺口是算法文件 `JSON.parse` 异常在加载层没有被转成 `errors[]`，这类异常如实记为加载校验缺口，不在诊断器里另补文件系统校验。每条结论带 `repairOwner`（`asset` / `evaluation-geometry` / `runtime-wiring` / `application`），报告按归属分开计数，避免把求值缺陷算到资产头上。
+**降级声明按本档读**：`degradation` 属于整套能力，档级覆盖会连它一起覆盖。诊断只按本次算法读，不拿默认档顶替；目标槽位在本档求值结果里不存在，就算不上兑现。
+
+**边界**：诊断只解释结论，不改资产、不动形态下限、不碰 `regionTrackBudget`。加载复用 `platform/app/shell.ts`，其 `errors[]` 原样报为 `schema-invalid`；已知缺口是算法文件 `JSON.parse` 异常在加载层没有被转成 `errors[]`，这类异常如实记为加载校验缺口，不在诊断器里另补文件系统校验。每条结论带 `repairOwner`（`loader` / `asset` / `evaluation-geometry` / `runtime-wiring` / `application`），报告按归属分开计数，避免把求值缺陷或加载中断算到资产头上。
 
 ## 断点与迟滞
 

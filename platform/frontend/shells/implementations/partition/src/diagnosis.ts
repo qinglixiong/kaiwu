@@ -31,11 +31,12 @@ import {
   type ShellPlacementSource,
   type SlotEvaluation,
 } from './evaluation.ts';
-import { evaluateSlots } from './evaluation.ts';
+import { evaluateSlots, placementFacts } from './evaluation.ts';
 import { regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 import { bindingsFor } from './binding-rules.ts';
 
 export type ShellDiagnosisCode =
+  | 'loader-failure'
   | 'schema-invalid'
   | 'no-viable-presentation'
   | 'forced-fit'
@@ -56,8 +57,11 @@ export type ShellForcedVerdict =
   | 'needs-resize-or-reshape'
   | 'space-short';
 
-/** 谁该修：资产声明 / 求值几何 / 运行时接线 / 应用声明。 */
-export type ShellDiagnosisOwner = 'asset' | 'evaluation-geometry' | 'runtime-wiring' | 'application';
+/**
+ * 谁该修：加载层 / 资产声明 / 求值几何 / 运行时接线 / 应用声明。
+ * `loader-failure` 单独归加载层：读取或解析阶段就断了，此时连「声明是否合法」都无从判断，不能混进资产非法计数。
+ */
+export type ShellDiagnosisOwner = 'loader' | 'asset' | 'evaluation-geometry' | 'runtime-wiring' | 'application';
 
 export interface ShellAssetDiagnosis {
   readonly code: ShellDiagnosisCode;
@@ -170,13 +174,13 @@ export function staticChecks(layout: PartitionLayout, algorithmId: string): read
   return out;
 }
 
-/** 逐槽调用契约的产物，字段与 `SlotEvaluation` 一一对应，用来和求值器做漂移自检。 */
+/** 逐槽调用契约的产物，字段与 `SlotEvaluation` 一一对应，用来和求值器做漂移自检（测试与本模块自检共用）。 */
 interface PerSlotProbe {
   readonly evaluation?: SlotEvaluation;
   readonly failure?: { readonly slot: string; readonly region: string; readonly message: string };
 }
 
-function probe(
+export function probeRun(
   layout: PartitionLayout,
   algorithm: ShellLayoutAlgorithm,
   breakpoint: ShellBreakpoint,
@@ -199,11 +203,12 @@ function probe(
     const placementSource: ShellPlacementSource = scoped.layoutSlots?.[algorithm.id]?.[slot] !== undefined
       ? 'layout'
       : scoped.slots?.[slot] !== undefined ? 'family' : 'derived';
+    const { section, order } = placementFacts(slot, region.axis, placement);
     if (placement.anchor === 'overlay') {
       out.push({
         evaluation: {
           slot, region: region.id, placementSource, presentation: 'floating-layer', mount: 'yield',
-          section: 'body', order: 0, floating: true, rejected: [], forced: false,
+          section, order, floating: true, rejected: [], forced: false,
         },
       });
       continue;
@@ -223,8 +228,8 @@ function probe(
           presentation: choice.resolution.presentation,
           mount: choice.resolution.mount,
           ...(choice.resolution.surface === undefined ? {} : { surface: choice.resolution.surface }),
-          section: 'body',
-          order: 0,
+          section,
+          order,
           floating: false,
           rejected: choice.rejected,
           forced: choice.forced,
@@ -238,15 +243,23 @@ function probe(
   return out;
 }
 
-const DRIFT_KEYS = ['slot', 'region', 'placementSource', 'presentation', 'mount', 'surface', 'floating', 'forced'] as const;
+const DRIFT_KEYS = ['slot', 'region', 'placementSource', 'presentation', 'mount', 'surface', 'section', 'order', 'floating', 'forced'] as const;
 
 /** 求值器与诊断器必须给出同一份结论：不一致就是诊断器自己漂移了，当场失败，不产出半真报告。 */
-function assertNoDrift(
+export function assertNoDrift(
   probes: readonly PerSlotProbe[],
   baseline: readonly SlotEvaluation[],
   where: string,
 ): void {
   const byslot = new Map(baseline.map((item) => [item.slot, item]));
+  const probed = new Set(probes.flatMap((item) => item.evaluation === undefined ? [] : [item.evaluation.slot]));
+  // 集合本身也要一致：多一个或少一个槽位，逐字段比较都会「恰好跳过」，反而看不出漏结论。
+  for (const item of baseline) {
+    if (!probed.has(item.slot)) throw new Error(`诊断器漏结论（${where} / ${item.slot}）：求值器给了这个槽位，诊断器没给`);
+  }
+  for (const slot of probed) {
+    if (!byslot.has(slot)) throw new Error(`诊断器多结论（${where} / ${slot}）：求值器里没有这个槽位，诊断器却给了`);
+  }
   for (const probeItem of probes) {
     if (probeItem.evaluation === undefined) continue;
     const mine = probeItem.evaluation;
@@ -306,7 +319,14 @@ function spaceFactsOf(slot: string, evaluation: SlotEvaluation, budget: { width:
   return { eligible, gapWidth, gapHeight, heightExceed, allRejectedByArea, allRejectedByShape };
 }
 
-/** 同档其它容器里，这个槽位能不能成立：只问契约，不改落区规则。 */
+/**
+ * 同档其它容器里，这个槽位能不能成立：只问契约，不改落区规则。
+ *
+ * 三条边界，缺一条就会把「其实不行」当成可行替代，进而把声明误判成错位：
+ *   - 主内容所在的区不参与竞争：那里不许别的槽位占位，判定与求值器同一条规则；
+ *   - 预算未知的区（抽屉哨兵值）不算「装得下」，未知就是不可判定；
+ *   - 只问本档真正出现的容器，声明里存在但这一档没画的容器不算替代。
+ */
 function alternativesFor(
   layout: PartitionLayout,
   algorithm: ShellLayoutAlgorithm,
@@ -314,6 +334,7 @@ function alternativesFor(
   slot: string,
   placement: { region: string; order?: number; anchor?: string; presentation?: string },
   regionIds: readonly string[],
+  mainRegion: string | undefined,
   options: ShellDiagnosisOptions,
 ): readonly { readonly region: string; readonly presentation: string }[] {
   const regionById = new Map(layout.regions.map((region) => [region.id, region]));
@@ -321,9 +342,11 @@ function alternativesFor(
   for (const regionId of regionIds) {
     const region: PartitionRegionSpec | undefined = regionById.get(regionId);
     if (region === undefined || regionId === placement.region) continue;
+    if (isUnknownBudget(regionTrackBudget(layout, algorithm, region.id, breakpoint))) continue;
     try {
       const context = choiceContextFor(layout, algorithm, region, slot, placement, {
         breakpoint,
+        ...(mainRegion === undefined ? {} : { mainRegion }),
         ...(options.requirements === undefined ? {} : { requirements: options.requirements }),
       });
       const choice = resolveChoice(slot, region.axis, context);
@@ -335,13 +358,17 @@ function alternativesFor(
   return found;
 }
 
-/** 声明层降级是否真的被承载：目标槽位在求值结果里存在，才算落实。 */
+/**
+ * 声明层降级是否真的被承载：目标槽位在本次求值结果里存在，才算落实。
+ * 档级槽位覆盖整条能力（含 degradation），所以先读本档、再读族级，不拿 defaultLayout 顶替。
+ */
 function degradationRealized(
   layout: PartitionLayout,
+  algorithmId: string,
   baseline: readonly SlotEvaluation[],
   slot: string,
 ): { readonly target?: string; readonly realized: boolean } {
-  const capability = layout.slots?.[slot] ?? layout.layoutSlots?.[layout.defaultLayout]?.[slot];
+  const capability = layout.layoutSlots?.[algorithmId]?.[slot] ?? layout.slots?.[slot];
   const target = capability?.degradation?.target;
   if (target === undefined) return { realized: false };
   const carrier = baseline.find((item) => item.slot === target);
@@ -370,7 +397,7 @@ export function diagnoseRun(
   } catch (error) {
     evaluationError = (error as Error).message;
   }
-  const probes = probe(layout, algorithm, breakpoint, options);
+  const probes = probeRun(layout, algorithm, breakpoint, options);
   if (evaluationError === undefined) assertNoDrift(probes, baseline, `${layout.id}/${algorithmId}/${breakpoint}`);
 
   const items: ShellAssetDiagnosis[] = [];
@@ -405,6 +432,9 @@ export function diagnoseRun(
   }
 
   const regionIds = grid.visibleRegions;
+  // 替代落区的候选范围：本档真正出现的容器（常驻 + 收进承载位），以及主内容区归属。
+  const alternateRegions = [...new Set([...grid.visibleRegions, ...grid.drawerRegions])];
+  const runMainRegion = bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main?.binding?.default?.region;
   for (const evaluation of baseline) {
     const placement = layout.layoutSlots?.[algorithmId]?.[evaluation.slot]?.binding?.default
       ?? layout.slots?.[evaluation.slot]?.binding?.default;
@@ -439,8 +469,10 @@ export function diagnoseRun(
 
     if (evaluation.forced) {
       const facts = spaceFactsOf(evaluation.slot, evaluation, budget);
-      const degradation = degradationRealized(layout, baseline, evaluation.slot);
-      const alternatives = placement === undefined ? [] : alternativesFor(layout, algorithm, breakpoint, evaluation.slot, placement, regionIds, options);
+      const degradation = degradationRealized(layout, algorithmId, baseline, evaluation.slot);
+      const alternatives = placement === undefined
+        ? []
+        : alternativesFor(layout, algorithm, breakpoint, evaluation.slot, placement, alternateRegions, runMainRegion, options);
       // 归因顺序固定：先看有没有授权/声明降级兜底，再看「这里装不下、别处装得下」的错位，
       // 最后才谈「只能改尺寸或换形态」。几何证明不了「该不该住这里」，所以错位必须有替代落区作证。
       const allFailed = facts.allRejectedByArea || facts.allRejectedByShape;
@@ -568,23 +600,35 @@ export function diagnoseShell(
   const declaredDegraded = Object.entries(layout.slots)
     .filter(([, capability]) => capability?.state === 'degraded')
     .map(([slot]) => slot);
-  const grantedCount = layout.layouts.reduce((total, algorithm) =>
-    total + (['desktop', 'tablet', 'mobile'] as const).reduce((inner, breakpoint) =>
-      inner + evaluateSlots(layout, breakpoint, algorithm.id, options.requirements).filter((item) => item.granted !== undefined).length, 0), 0);
-  const unrealized = declaredDegraded.filter((slot) => {
-    const capability = layout.slots[slot];
-    const target = capability?.degradation?.target;
-    if (target === undefined) return true;
-    return layout.layouts.every((algorithm) =>
-      (['desktop', 'tablet', 'mobile'] as const).every((breakpoint) =>
-        !evaluateSlots(layout, breakpoint, algorithm.id, options.requirements).some((item) => item.slot === target)));
-  });
+  // 逐档求值在这里只为统计；某档求不出来时记「不可判定」，不许把异常抛给整族诊断——
+  // 那会让前面已经定位好的逐槽结论一起丢掉（真实资产一旦出现定不出形态的槽位就会这样）。
+  const runs = layout.layouts.flatMap((algorithm) =>
+    (['desktop', 'tablet', 'mobile'] as const).map((breakpoint) => {
+      try {
+        return { items: evaluateSlots(layout, breakpoint, algorithm.id, options.requirements) };
+      } catch {
+        return { items: null };
+      }
+    }));
+  const known = runs.filter((run): run is { items: readonly SlotEvaluation[] } => run.items !== null);
+  const evaluationUnavailable = known.length === runs.length ? undefined : `${runs.length - known.length} 档求值失败`;
+  const grantedCount = evaluationUnavailable === undefined
+    ? known.reduce((total, run) => total + run.items.filter((item) => item.granted !== undefined).length, 0)
+    : null;
+  const unrealized: string[] = [];
+  const undecidable: string[] = [];
+  for (const slot of declaredDegraded) {
+    const target = layout.slots[slot]?.degradation?.target;
+    if (target === undefined) { unrealized.push(slot); continue; }
+    if (known.some((run) => run.items.some((item) => item.slot === target))) continue;
+    (evaluationUnavailable === undefined ? unrealized : undecidable).push(slot);
+  }
   items.push({
     code: 'capability-uncovered',
     severity: 'info',
     layout: layout.id,
     algorithm: '*',
-    breakpoint: 'desktop',
+    breakpoint: '*',
     repairOwner: 'application',
     evidence: {
       declaredRequirements,
@@ -592,11 +636,35 @@ export function diagnoseShell(
       declaredDegraded: declaredDegraded.length,
       runtimeGranted: grantedCount,
       declaredDegradedUnrealized: unrealized,
-      note: '声明层 degraded 与求值层 granted 是两种语义，禁止合并计数',
+      declaredDegradedUndecidable: undecidable,
+      ...(evaluationUnavailable === undefined ? {} : { evaluationUnavailable }),
+      note: '声明层 degraded 与求值层 granted 是两种语义，禁止合并计数；runtimeGranted 为 null 表示求值不可得',
     },
-    message: `${layout.id}：应用声明能力要求 ${declaredRequirements} 条，运行时${runtimeWired ? '已' : '未'}接入；声明降级 ${declaredDegraded.length} 条、求值授权降级 ${grantedCount} 条（两套语义）`,
+    message: `${layout.id}：应用声明能力要求 ${declaredRequirements} 条，运行时${runtimeWired ? '已' : '未'}接入；声明降级 ${declaredDegraded.length} 条、求值授权降级 ${grantedCount === null ? '不可判定' : `${grantedCount} 条`}（两套语义）`,
   });
   return items;
+}
+
+/**
+ * 替代落区证据：这个槽位在别处装得下吗。诊断归因要它作证，审查人也要能单独复核，
+ * 所以给一个薄封装，而不是让人去猜 forced 条目里的 alternatives 是怎么算的。
+ */
+export function alternativesOf(
+  layout: PartitionLayout,
+  algorithmId: string,
+  breakpoint: ShellBreakpoint,
+  slot: string,
+  options: ShellDiagnosisOptions = {},
+): readonly { readonly region: string; readonly presentation: string }[] {
+  const algorithm = algorithmOfLayout(layout, algorithmId);
+  const grid = resolvePartitionGrid(layout, algorithm, breakpoint);
+  const placement = layout.layoutSlots?.[algorithmId]?.[slot]?.binding?.default ?? layout.slots?.[slot]?.binding?.default;
+  if (placement === undefined) return [];
+  const mainRegion = bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main?.binding?.default?.region;
+  return alternativesFor(
+    layout, algorithm, breakpoint, slot, placement,
+    [...new Set([...grid.visibleRegions, ...grid.drawerRegions])], mainRegion, options,
+  );
 }
 
 /** 只需要「本档某槽位落在哪、为什么」时读这里；返回的是求值结论，不是诊断。 */

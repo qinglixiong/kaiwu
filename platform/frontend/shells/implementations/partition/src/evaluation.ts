@@ -149,6 +149,21 @@ export function resolveChoice(
 }
 
 /**
+ * 区内摆位事实：段位与先后只看「槽位自身 + 它落的容器轴」，两者都来自契约，不按容器名字分派。
+ * 求值器与诊断器共用这一个函数——诊断器自己算一遍就是第二个求值器，漂移也抓不到。
+ */
+export function placementFacts(
+  slot: string,
+  regionAxis: ShellRegionAxis,
+  placement: ShellSlotPlacement,
+): { readonly order: number; readonly section: ShellSlotSection } {
+  return {
+    order: placement.order ?? SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0,
+    section: slotSectionOf(slot, regionAxis),
+  };
+}
+
+/**
  * 算一套外壳在某个布局档、某个断点下的全部槽位结论。
  * 纯函数：只读声明与几何，不读浏览器，所以服务端预渲染、预览页、资产总览拿到的是同一份。
  */
@@ -177,8 +192,7 @@ export function evaluateSlots(
     const placementSource: ShellPlacementSource = perLayout[slot] !== undefined
       ? 'layout'
       : family[slot] !== undefined ? 'family' : 'derived';
-    const order = placement.order ?? SHELL_SLOT_PRECEDENCE[slot as ShellSlotId] ?? 0;
-    const section = slotSectionOf(slot, region.axis);
+    const { order, section } = placementFacts(slot, region.axis, placement);
     // 浮层借某个区的坐标系、整块覆盖，不占格子也不参与按宽高挑形态：它只有一种长相。
     if (placement.anchor === 'overlay') {
       out.push({

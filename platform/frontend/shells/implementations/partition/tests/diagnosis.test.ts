@@ -24,7 +24,9 @@ registerHooks({
   },
 });
 
-const { partitionLayoutOf, evaluateSlots, diagnoseShell, diagnoseRun, staticChecks } = await import('../src/index.ts');
+const { partitionLayoutOf, evaluateSlots, diagnoseShell, diagnoseRun, staticChecks, probeRun, assertNoDrift, alternativesOf } = await import('../src/index.ts');
+const { regionTrackBudget } = await import('../src/geometry.ts');
+const { SHELL_SLOT_PRESENTATIONS } = await import('../../../../../public/contracts/shell-slots/src/index.ts');
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 const BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
@@ -54,6 +56,7 @@ function diagnoseAll() {
 describe('诊断器与求值器同源', () => {
   it('87 组合逐槽诊断不漂移、当前无「定不出形态」的组合', () => {
     let runs = 0;
+    let compared = 0;
     for (const family of families()) {
       const layout = load(family);
       for (const algorithm of layout.layouts) {
@@ -61,10 +64,16 @@ describe('诊断器与求值器同源', () => {
           const run = diagnoseRun(layout, algorithm.id, breakpoint);
           runs += 1;
           assert.deepEqual(run.failures, [], `${family}/${algorithm.id}/${breakpoint} 不该有定不出形态的槽位`);
+          // 逐组合证明「诊断结论与求值结论一一对应」，不只证明两边都没抛：
+          // 集合一致 + 每个字段一致（assertNoDrift 已在 diagnoseRun 内执行，这里再取一次证据）。
+          const baseline = evaluateSlots(layout, breakpoint, algorithm.id);
+          assertNoDrift(probeRun(layout, algorithm, breakpoint, {}), baseline, `${family}/${algorithm.id}/${breakpoint}`);
+          compared += baseline.length;
         }
       }
     }
     assert.equal(runs, 87);
+    assert.ok(compared > 500, `87 组合逐槽比对应覆盖全部槽位，实际 ${compared}`);
   });
 
   it('诊断覆盖到每个求值结论：浮层与被迫承载都不漏', () => {
@@ -214,7 +223,8 @@ describe('应用侧三件事分开记', () => {
       assert.equal(evidence.runtimeWired, false, '当前生产求值路径没有接 requirements');
       assert.equal(evidence.runtimeGranted, 0, '当前没有授权降级');
       assert.ok((evidence.declaredDegraded as number) > 0, '声明层降级要单独计数');
-      assert.equal(evidence.note, '声明层 degraded 与求值层 granted 是两种语义，禁止合并计数');
+      assert.match(String(evidence.note), /禁止合并计数/);
+      assert.deepEqual(evidence.declaredDegradedUndecidable, [], '当前没有求不出来的档，未兑现一律可判定');
       assert.equal(item.repairOwner, 'application');
     }
   });
@@ -261,5 +271,150 @@ describe('构造输入的定位能力', () => {
     assert.ok(hit, '必须产出定位到槽位的 no-viable-presentation');
     assert.equal(hit.severity, 'error');
     assert.equal(hit.region, 'side');
+  });
+});
+
+describe('诊断证据可复现：未知不算已知，缺失不算通过', () => {
+  const wiring = { runtimeWiring: { requirementsWired: false, declaredRequirements: 0 } } as const;
+
+  it('漂移自检覆盖 section 与 order：任一字段不同都当场失败', () => {
+    const layout = load('region-4');
+    const algorithm = layout.layouts.find((item) => item.id === 'vs-code');
+    assert.ok(algorithm);
+    const probes = probeRun(layout, algorithm, 'desktop', {});
+    const baseline = evaluateSlots(layout, 'desktop', 'vs-code');
+    assertNoDrift(probes, baseline, 'region-4/vs-code/desktop');
+    const tamper = (patch: (item: { section: string; order: number }) => Record<string, unknown>) =>
+      probes.map((item) => item.evaluation === undefined
+        ? item
+        : { evaluation: { ...item.evaluation, ...patch({ section: item.evaluation.section, order: item.evaluation.order }) } });
+    assert.throws(
+      () => assertNoDrift(tamper((item) => ({ section: item.section === 'footer' ? 'header' : 'footer' })), baseline, '篡改 section'),
+      /section/,
+    );
+    assert.throws(() => assertNoDrift(tamper((item) => ({ order: item.order + 1 })), baseline, '篡改 order'), /order/);
+  });
+
+  it('probe 的 order 取声明值，不是固定 0', () => {
+    const layout = load('region-4');
+    const declared = layout.layoutSlots?.['vs-code'] ?? {};
+    const withOrder = {
+      ...layout,
+      layoutSlots: {
+        ...layout.layoutSlots,
+        'vs-code': { ...declared, 'user-menu': { state: 'provided' as const, binding: { default: { region: 'bottom', order: 77 } } } },
+      },
+    };
+    const algorithm = layout.layouts.find((item) => item.id === 'vs-code');
+    assert.ok(algorithm);
+    const probeItem = probeRun(withOrder, algorithm, 'desktop', {})
+      .find((item) => item.evaluation?.slot === 'user-menu')?.evaluation;
+    assert.equal(probeItem?.order, 77);
+  });
+
+  it('替代落区与求值器同口径：主内容区只认触发形态，未知预算区不算可行', () => {
+    const layout = load('region-4');
+    const alternatives = alternativesOf(layout, 'vs-code', 'mobile', 'user-menu');
+    const inMain = alternatives.find((item) => item.region === 'content');
+    assert.ok(inMain, 'content 是主内容区，按契约可放触发入口，仍算替代');
+    const triggers = (SHELL_SLOT_PRESENTATIONS['user-menu'] ?? []).filter((definition) => definition.mount === 'trigger').map((definition) => definition.id);
+    assert.ok(triggers.includes(inMain.presentation), '主内容区的替代必须是触发形态，不能拿占位形态充数');
+
+    for (const family of families()) {
+      const shell = load(family);
+      for (const algorithm of shell.layouts) {
+        for (const breakpoint of BREAKPOINTS) {
+          for (const item of diagnoseRun(shell, algorithm.id, breakpoint, wiring).items) {
+            if (item.code !== 'forced-fit') continue;
+            for (const alternative of item.evidence.alternatives as readonly { region: string }[]) {
+              const budget = regionTrackBudget(shell, algorithm, alternative.region, breakpoint);
+              assert.notEqual(budget.width, Number.MAX_SAFE_INTEGER, `${family}/${algorithm.id}/${breakpoint} 把预算未知的 ${alternative.region} 当成了可行替代`);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('某档求值失败不吞掉整族诊断，授权降级标为不可判定', () => {
+    const layout = load('region-5');
+    const declared = layout.layoutSlots?.['vs-code'] ?? {};
+    const broken = {
+      ...layout,
+      layoutSlots: {
+        ...layout.layoutSlots,
+        'vs-code': { ...declared, topbar: { state: 'provided' as const, binding: { default: { region: 'side' } } } },
+      },
+    };
+    const items = diagnoseShell(broken, wiring);
+    assert.ok(items.some((item) => item.code === 'no-viable-presentation' && item.slot === 'topbar'), '逐槽定位结果不能丢');
+    const capability = items.find((item) => item.code === 'capability-uncovered');
+    assert.ok(capability);
+    assert.equal(capability.evidence.runtimeGranted, null, '求值不可得时不能报 0');
+    assert.match(String(capability.evidence.evaluationUnavailable), /求值失败/);
+  });
+
+  it('加载阶段抛出记加载层问题，不混进「声明非法」', async () => {
+    const { mkdtempSync, cpSync, readdirSync: readDir, writeFileSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(path.join(tmpdir(), 'shell-assets-'));
+    const target = path.join(root, 'shells/forms/region-1');
+    cpSync(path.join(FORMS_DIR, 'region-1'), target, { recursive: true });
+    const layoutsDir = path.join(target, 'layouts');
+    const victim = readDir(layoutsDir).filter((name) => name.endsWith('.json'))[0];
+    assert.ok(victim);
+    writeFileSync(path.join(layoutsDir, victim), '{');
+    const { checkShellAssets } = await import('../../../../../tools/check-shell-assets.ts');
+    const report = checkShellAssets({ family: 'region-1', frontendDir: root });
+    rmSync(root, { recursive: true, force: true });
+    const hit = report.items.find((item) => item.code === 'loader-failure');
+    assert.ok(hit, '解析中断必须报 loader-failure');
+    assert.equal(hit.repairOwner, 'loader');
+    assert.equal(report.counts['schema-invalid'], 0, '加载中断时不能顺手报一堆声明非法');
+  });
+
+  it('钉形态的声明能被静态检查看见', () => {
+    const layout = load('region-4');
+    const declared = layout.layoutSlots?.['vs-code'] ?? {};
+    const good = declared['primary-nav'] ?? layout.slots['primary-nav'];
+    assert.ok(good?.binding?.default);
+    const broken = {
+      ...layout,
+      layoutSlots: {
+        ...layout.layoutSlots,
+        'vs-code': {
+          ...declared,
+          'primary-nav': { ...good, binding: { ...good.binding, default: { ...good.binding.default, presentation: 'floating-layer' } } },
+        },
+      },
+    };
+    const hit = staticChecks(broken, 'vs-code').find((item) => item.slot === 'primary-nav' && item.evidence.reason === 'unknown-presentation');
+    assert.ok(hit, '声明了它没有的形态要当场报，不能静默忽略');
+    assert.equal(hit.severity, 'error');
+  });
+
+  it('降级声明按本档读取，不拿默认档顶替', () => {
+    const layout = load('region-4');
+    assert.equal(layout.defaultLayout, 'ant-pro', '这条锁定的前提是 vs-code 不是默认档');
+    const declared = layout.layoutSlots?.['vs-code'] ?? {};
+    const broken = {
+      ...layout,
+      layoutSlots: {
+        ...layout.layoutSlots,
+        'vs-code': {
+          ...declared,
+          'user-menu': {
+            state: 'provided' as const,
+            binding: { default: { region: 'bottom' } },
+            degradation: { target: 'no-such-slot', mode: 'replace' as const },
+          },
+        },
+      },
+    };
+    const forced = diagnoseRun(broken, 'vs-code', 'mobile', wiring).items.find((item) => item.code === 'forced-fit' && item.slot === 'user-menu');
+    assert.ok(forced);
+    assert.equal(forced.evidence.degradationTarget, 'no-such-slot');
+    assert.equal(forced.evidence.degradationRealized, false, '本档声明的降级目标不存在就谈不上兑现');
+    assert.notEqual(forced.verdict, 'declared-degradation');
   });
 });

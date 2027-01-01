@@ -32,7 +32,7 @@ const FRONTEND_DIR = path.resolve(HERE, '../frontend');
 const RUNTIME_WIRING = Object.freeze({ requirementsWired: false, declaredRequirements: 0 });
 
 const CODE_ORDER: readonly ShellDiagnosisCode[] = Object.freeze([
-  'schema-invalid', 'no-viable-presentation', 'forced-fit', 'absent-in-layout', 'drawer-budget-unknown', 'capability-uncovered',
+  'loader-failure', 'schema-invalid', 'no-viable-presentation', 'forced-fit', 'absent-in-layout', 'drawer-budget-unknown', 'capability-uncovered',
 ]);
 
 export interface ShellAssetReport {
@@ -51,20 +51,20 @@ interface FamilyResult {
   readonly combinations: number;
 }
 
-function loadFamily(family: string): FamilyResult {
+function loadFamily(family: string, frontendDir: string): FamilyResult {
   let loaded: ReturnType<typeof loadShellLayout>;
   try {
-    loaded = loadShellLayout(family, FRONTEND_DIR);
+    loaded = loadShellLayout(family, frontendDir);
   } catch (error) {
     return {
       items: [{
-        code: 'schema-invalid',
+        code: 'loader-failure',
         severity: 'error',
         layout: family,
         algorithm: '*',
         breakpoint: '*',
-        repairOwner: 'asset',
-        evidence: { source: 'loader-threw', message: (error as Error).message, note: '加载层未把该错误转成 errors[]，属加载校验缺口' },
+        repairOwner: 'loader',
+        evidence: { phase: 'load', message: (error as Error).message, note: '加载层未把该错误转成 errors[]，属加载校验缺口；此处不判断声明对错' },
         message: `${family} 加载时抛出异常：${(error as Error).message}`,
       }],
       combinations: 0,
@@ -79,7 +79,7 @@ function loadFamily(family: string): FamilyResult {
         algorithm: '*',
         breakpoint: '*' as const,
         repairOwner: 'asset' as const,
-        evidence: { source: 'loader', message },
+        evidence: { phase: 'validate', message, note: '由加载层校验得出，属声明问题' },
         message: `${family} 加载未通过：${message}`,
       })),
       combinations: 0,
@@ -95,13 +95,13 @@ function loadFamily(family: string): FamilyResult {
   } catch (error) {
     return {
       items: [{
-        code: 'schema-invalid',
+        code: 'loader-failure',
         severity: 'error',
         layout: family,
         algorithm: '*',
         breakpoint: '*',
-        repairOwner: 'asset',
-        evidence: { source: 'parse', message: (error as Error).message },
+        repairOwner: 'loader',
+        evidence: { phase: 'parse', message: (error as Error).message, note: '解析阶段中断，声明是否合法无从判断' },
         message: `${family} 声明无法解析成布局：${(error as Error).message}`,
       }],
       combinations: 0,
@@ -109,12 +109,15 @@ function loadFamily(family: string): FamilyResult {
   }
 }
 
-export function checkShellAssets(options: { readonly family?: string } = {}): ShellAssetReport {
-  const families = (options.family === undefined ? shellFormIds(FRONTEND_DIR) : [options.family]).slice();
+export function checkShellAssets(
+  options: { readonly family?: string; readonly frontendDir?: string } = {},
+): ShellAssetReport {
+  const frontendDir = options.frontendDir ?? FRONTEND_DIR;
+  const families = (options.family === undefined ? shellFormIds(frontendDir) : [options.family]).slice();
   const items: ShellAssetDiagnosis[] = [];
   let combinations = 0;
   for (const family of families) {
-    const result = loadFamily(family);
+    const result = loadFamily(family, frontendDir);
     items.push(...result.items);
     combinations += result.combinations;
   }
@@ -148,7 +151,7 @@ function render(report: ShellAssetReport): string {
   const lines: string[] = [];
   lines.push(`外壳资产诊断 · ${report.families.length} 族 / ${report.combinations} 组合`);
   lines.push(`合计 错误 ${report.bySeverity.error ?? 0} · 警告 ${report.bySeverity.warn ?? 0} · 提示 ${report.bySeverity.info ?? 0}`);
-  const ownerLabel: Record<string, string> = { asset: '资产声明', 'evaluation-geometry': '求值几何', 'runtime-wiring': '运行时接线', application: '应用声明' };
+  const ownerLabel: Record<string, string> = { loader: '加载层', asset: '资产声明', 'evaluation-geometry': '求值几何', 'runtime-wiring': '运行时接线', application: '应用声明' };
   for (const [owner, tally] of Object.entries(report.byOwner)) {
     lines.push(`  ${(ownerLabel[owner] ?? owner).padEnd(6)} 错误 ${tally.error ?? 0} · 警告 ${tally.warn ?? 0} · 提示 ${tally.info ?? 0}`);
   }
