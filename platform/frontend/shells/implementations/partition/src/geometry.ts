@@ -9,10 +9,10 @@
  * 它和 CSS 用的是同一份轨道求解，不会一个说 232、一个说 240。
  */
 
-import type { ShellBreakpoint } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellBreakpoint, ShellSlotBudget } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import { SHELL_BREAKPOINTS, SHELL_REGION_DENSITY_WIDTH_PX } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { LayoutRegionRect, LayoutTrack } from '../../../../../public/contracts/layout-tracks/src/index.ts';
-import { layoutTracksCss, resolveLayoutRegions } from '../../../../../public/contracts/layout-tracks/src/index.ts';
+import { LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT, layoutTracksCss, resolveLayoutRegions } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import type { PartitionGrid, PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 
 export interface ResolvedPartitionGrid {
@@ -179,6 +179,20 @@ export function resolvePartitionRegions(
 ): readonly LayoutRegionRect[] {
   const grid = gridFor(layout, breakpoint);
   return resolveLayoutRegions(grid.areas, grid.columns, grid.rows, size);
+}
+
+/**
+ * 某区在本断点下能分到的空间，供槽位形态定档。
+ *
+ * 不读浏览器实测：用断点基准视口跑同一份轨道求解，于是 `fixed` 轨道给精确像素（侧栏 232 就是 232），
+ * `flex` 轨道给出该断点下的实际分配。所以侧栏写宽了、导航树就自动收成紧凑树，
+ * 不需要为某套布局在收拢链里单开一条。区不在网格里（走抽屉 / 浮层）时返回无上限，由区角色兜底形态。
+ */
+export function regionTrackBudget(grid: PartitionGrid, regionId: string, breakpoint: ShellBreakpoint): ShellSlotBudget {
+  const size = LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT[breakpoint];
+  const rect = resolveLayoutRegions(grid.areas, grid.columns, grid.rows, size).find((item) => item.id === regionId);
+  if (rect === undefined) return { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER };
+  return { width: rect.width, height: rect.height };
 }
 
 export function partitionGeometry(

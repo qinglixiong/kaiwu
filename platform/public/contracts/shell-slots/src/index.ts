@@ -229,6 +229,38 @@ export const SHELL_SLOT_PRESENTATIONS = {
 } as const satisfies Record<ShellSlotId, readonly string[]>;
 
 /**
+ * 形态的高度需求：宽度已在收拢链里逐「槽位 @ 区」标定，高度在链里没有出口，
+ * 所以这里单独给——「宽够、高不够」是真实场景（48px 顶栏放不下通高导航树），
+ * 但它的解不是收窄，而是换承载面（顶栏出浮层、底带出弹层），由 `SHELL_SLOT_OVERFLOW_SURFACE` 接住。
+ *
+ * 取值是「几行/几个图标」的可读下限：树与轨 3 行（3×40）、页签与横排 1 行 32、状态栏 24。
+ * 未登记的一律按 0 处理，表示该形态对高度无要求。
+ */
+export const SHELL_SLOT_PRESENTATION_MIN_HEIGHT: Readonly<Record<string, number>> = Object.freeze({
+  'side-nav-tree': 120,
+  'side-nav-tree-compact': 120,
+  'side-rail': 120,
+  'panel-nav-tree': 120,
+  'panel-subnav': 96,
+  'side-subnav': 96,
+  'drawer-subnav': 96,
+  'side-inspector': 160,
+  'overlay-inspector': 160,
+  'header-nav-inline': 32,
+  'header-nav-menu': 32,
+  'bottom-nav-icons': 48,
+  'content-nav-button': 32,
+  'tab-strip': 32,
+  'tab-dropdown': 32,
+  'search-field': 32,
+  'search-icon': 32,
+  'page-header': 40,
+  'page-header-compact': 32,
+  'status-bar': 24,
+  'status-bar-compact': 24,
+});
+
+/**
  * 槽位在区域内的段位：一个区里挤了多个槽位时，谁贴区首、谁撑主体、谁压区尾。
  *
  * 这是「区域内排布」的标准分段，不是每套形状自己摆：区首是标识类（品牌、项目切换），
@@ -288,13 +320,15 @@ export interface ShellSlotCollapseStep {
 
 /**
  * 收拢链（投影粒度规则，按槽位给出）：宽度不够就往下换形态，而不是各套自己发明一种收法。
- * 阈值取行业取值：Material 导航栏轨道 48px、侧栏最小可读 200px、页签横排可读 320px。
- * 内容项超出容器数（如底栏多于 5 项、顶区多于 3 项）由 `SHELL_SLOT_OVERFLOW_ITEM_LIMIT` 约束。
+ * 阈值取行业取值并与平台实际轨道对齐：Material 导航栏轨道 48px；侧栏最小可读取 208px
+ * （Ant Design Pro 侧栏下限，Material drawer 256 之下仍可读的一档）——平台 13 套里侧栏实宽 232px，
+ * 阈值若高于 232 就会把「实有 232px」判成放不下、无谓降级。内容项超出容器数
+ * （如底栏多于 5 项、顶区多于 3 项）由 `SHELL_SLOT_OVERFLOW_ITEM_LIMIT` 约束。
  */
 export const SHELL_SLOT_COLLAPSE_CHAIN: Readonly<Record<string, readonly ShellSlotCollapseStep[]>> = Object.freeze({
   'primary-nav@side': [
-    { presentation: 'side-nav-tree', minWidth: 240 },
-    { presentation: 'side-nav-tree-compact', minWidth: 200 },
+    { presentation: 'side-nav-tree', minWidth: 208 },
+    { presentation: 'side-nav-tree-compact', minWidth: 168 },
     { presentation: 'side-rail', minWidth: 48 },
   ],
   'primary-nav@panel': [{ presentation: 'panel-nav-tree', minWidth: 0 }],
@@ -348,21 +382,32 @@ export const SHELL_SLOT_OVERFLOW_SURFACE: Readonly<Record<string, string>> = Obj
   panel: 'drawer',
 });
 
+/** 区能给槽位多少空间。宽高都来自轨道声明（`fixed` 精确、`flex` 按断点基准视口求），不是视口实测。 */
+export interface ShellSlotBudget {
+  readonly width: number;
+  readonly height: number;
+}
+
 /**
- * 给定槽位、落区（区 id 优先、区角色兜底）与可用宽度，返回本档实际采用的呈现形态。
+ * 给定槽位、落区（区 id 优先、区角色兜底）与区预算，返回本档实际采用的呈现形态。
  *
- * 规则是「声明给首选、空间给下界」：声明形态在本区形态族里若仍放得下就保留，
- * 放不下就沿收拢链降到该宽度能承载的更紧一档。空间恢复后自动回到声明档，不需要记状态。
+ * 规则是「声明给首选、空间给下界」：声明形态在本区形态族里若仍放得下（宽够、高也够）就保留，
+ * 放不下就沿收拢链降到该预算能承载的更紧一档。空间恢复后自动回到声明档，不需要记状态。
+ *
+ * 预算来自布局声明的轨道，所以同一套布局在服务端就能算定，不依赖浏览器测量；
+ * 新增一套布局只要轨道写对，形态自动就对，不需要在收拢链里为它单独加一条。
  */
-export function collapsePresentationFor(slot: ShellSlotId, regionKeys: readonly string[], availableWidth: number, declared: string): string {
+export function collapsePresentationFor(slot: ShellSlotId, regionKeys: readonly string[], budget: ShellSlotBudget, declared: string): string {
   const chain = regionKeys.map((key) => SHELL_SLOT_COLLAPSE_CHAIN[`${slot}@${key}`]).find((item) => item !== undefined);
   if (chain === undefined || chain.length === 0) return declared;
-  const declaredIndex = chain.findIndex((step) => step.presentation === declared);
-  const widthIndex = chain.findIndex((step) => availableWidth >= step.minWidth);
-  const stepAt = (index: number): ShellSlotCollapseStep | undefined => chain[index === -1 ? chain.length - 1 : index];
-  const declaredStep = chain[declaredIndex];
-  if (declaredStep !== undefined && availableWidth >= declaredStep.minWidth) return declared;
-  return stepAt(widthIndex)?.presentation ?? declared;
+  const fits = (step: ShellSlotCollapseStep): boolean =>
+    budget.width >= step.minWidth && budget.height >= (SHELL_SLOT_PRESENTATION_MIN_HEIGHT[step.presentation] ?? 0);
+  const declaredStep = chain.find((step) => step.presentation === declared);
+  if (declaredStep !== undefined && fits(declaredStep)) return declared;
+  const firstFit = chain.find(fits);
+  // 链尾是兜底形态（minWidth 0）：宽放不下时靠它接住，宽够了才可能落到更丰富的档。
+  const fallback = chain[chain.length - 1];
+  return firstFit?.presentation ?? fallback?.presentation ?? declared;
 }
 
 /** 槽位落到某个物理区域时的呈现形态由布局定义；页面与业务模块不感知。 */

@@ -5,10 +5,10 @@
  * 所以切换布局只换 layoutId，业务页面与绑定代码都不改。
  */
 
-import { SHELL_REGION_DENSITY_WIDTH_PX, SHELL_SLOT_PRECEDENCE, collapsePresentationFor, slotSectionOf, type ShellBreakpoint, type ShellSlotId, type ShellSlotSection } from '../../../../../public/contracts/shell-slots/src/index.ts';
-import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
+import { SHELL_SLOT_PRECEDENCE, collapsePresentationFor, slotSectionOf, type ShellBreakpoint, type ShellSlotId, type ShellSlotSection } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { PartitionGrid, PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 import { bindingsFor, declarationFor } from './binding-rules.ts';
-import { densityAt, regionCss, regionCssClass, resolvePartitionGrid } from './geometry.ts';
+import { densityAt, regionCss, regionCssClass, regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 
 export interface PartitionSlotEntry {
   readonly id: string;
@@ -43,19 +43,20 @@ export interface PartitionShellModel {
 
 function cellOf(
   layout: PartitionLayout,
+  grid: PartitionGrid,
   region: PartitionRegionSpec,
   breakpoint: ShellBreakpoint,
   byRegion: ReadonlyMap<string, readonly PartitionSlotEntry[]>,
 ): PartitionCell {
   const density = densityAt(layout, region.id, breakpoint) as PartitionRegionSpec['density'];
-  // 区域密度档即可用宽度（regular 不限、compact 200、icon 48），换算后按收拢链求本档形态：
-  // 声明给首选，区不够宽时逐档收拢，切布局与切窗口都走这一条，不各写一套。
-  const densityWidth = SHELL_REGION_DENSITY_WIDTH_PX[density ?? 'regular'];
-  const availableWidth = densityWidth === 0 ? Number.MAX_SAFE_INTEGER : densityWidth;
+  // 可用空间取自轨道声明，不再拿密度档当宽度：fixed 轨道是精确像素（侧栏 232 就是 232），
+  // flex 轨道按该断点的基准视口求出实际分配。密度档只是「这个区该多紧」的样式事实。
+  // 声明给首选形态，区放不下就沿收拢链逐档收拢；切布局与切断点都走这一条，不各写一套。
+  const budget = regionTrackBudget(grid, region.id, breakpoint);
   const slots = [...(byRegion.get(region.id) ?? [])]
     .map((slot) => ({
       ...slot,
-      presentation: collapsePresentationFor(slot.id as ShellSlotId, [region.id, region.role], availableWidth, slot.presentation),
+      presentation: collapsePresentationFor(slot.id as ShellSlotId, [region.id, region.role], budget, slot.presentation),
       section: slotSectionOf(slot.id, region.role),
     }))
     .sort((left, right) => left.order - right.order);
@@ -102,7 +103,7 @@ export function createPartitionModel(
   const regionById = new Map(layout.regions.map((region) => [region.id, region]));
   const pick = (id: string): PartitionCell | undefined => {
     const region = regionById.get(id);
-    return region ? cellOf(layout, region, breakpoint, byRegion) : undefined;
+    return region ? cellOf(layout, resolved, region, breakpoint, byRegion) : undefined;
   };
   return {
     layoutId: layout.id,
