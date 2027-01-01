@@ -30,6 +30,13 @@ export interface PartitionShellProps {
   readonly layout: PartitionLayout;
   readonly breakpoint?: ShellBreakpoint;
   /**
+   * 首屏骨架标记：服务端渲染时还没有实测宽，此时外壳不能宣称自己处在某个档位。
+   * 页面壳按 `data-kw-min-width` 决定先藏起来还是保留，客户端接管后这个标记自然消失。
+   */
+  readonly bootPending?: boolean | undefined;
+  /** 这套外壳在最宽档下最少需要多宽；给首屏防闪脚本用。 */
+  readonly minWidth?: number | undefined;
+  /**
    * 槽位内容注入。给了就渲染真内容，不给则渲染呈现形态标签（骨架态）。
    * 注入内容由外层包一层带 `data-kw-slot` 锚点的容器，锚点契约不变。
    */
@@ -155,7 +162,10 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
       {
         className: 'kw-pt',
         'data-kw-partition': model.layoutId,
-        'data-kw-breakpoint': model.breakpoint,
+        // 首屏骨架不宣称档位（还没有实测宽）；客户端接管后才带上真实档。
+        'data-kw-breakpoint': props.bootPending === true ? undefined : model.breakpoint,
+        'data-kw-boot': props.bootPending === true ? 'pending' : undefined,
+        'data-kw-min-width': props.minWidth === undefined ? undefined : String(props.minWidth),
         style: styleObjectOf(model.style),
       },
       ...model.cells.map((cell) => regionNode(cell, true)),

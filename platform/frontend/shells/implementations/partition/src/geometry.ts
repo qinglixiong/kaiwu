@@ -93,7 +93,7 @@ function singleColumn(grid: ShellGrid, drop: ReadonlySet<string>): ShellGrid {
   return { areas: representatives, columns: [FLUID], rows: heights };
 }
 
-function gridFor(layout: PartitionLayout, algorithm: ShellLayoutAlgorithm, breakpoint: ShellBreakpoint): ShellGrid {
+export function gridAt(layout: PartitionLayout, algorithm: ShellLayoutAlgorithm, breakpoint: ShellBreakpoint): ShellGrid {
   if (breakpoint === 'desktop') return algorithm.grid;
   const declared = breakpoint === 'tablet' ? algorithm.tablet : algorithm.mobile;
   if (declared) return declared;
@@ -117,7 +117,7 @@ export function resolvePartitionGrid(
   algorithm: ShellLayoutAlgorithm,
   breakpoint: ShellBreakpoint = 'desktop',
 ): ResolvedPartitionGrid {
-  const grid = gridFor(layout, algorithm, breakpoint);
+  const grid = gridAt(layout, algorithm, breakpoint);
   const tokens = cellTokens(matrixOf(grid.areas));
   const declared = new Set(layout.regions.map((region) => region.id));
   const visibleRegions = layout.regions
@@ -141,7 +141,7 @@ export function resolvePartitionRegions(
   breakpoint: ShellBreakpoint,
   size: { readonly width: number; readonly height: number; readonly gap?: number },
 ): readonly LayoutRegionRect[] {
-  const grid = gridFor(layout, algorithm, breakpoint);
+  const grid = gridAt(layout, algorithm, breakpoint);
   return resolveLayoutRegions(grid.areas, grid.columns, grid.rows, size);
 }
 
@@ -158,7 +158,7 @@ export function regionTrackBudget(
   regionId: string,
   breakpoint: ShellBreakpoint,
 ): ShellSlotBudget {
-  const grid = gridFor(layout, algorithm, breakpoint);
+  const grid = gridAt(layout, algorithm, breakpoint);
   const size = LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT[breakpoint];
   const rect = resolveLayoutRegions(grid.areas, grid.columns, grid.rows, size).find((item) => item.id === regionId);
   if (rect === undefined) return { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER };
@@ -192,7 +192,7 @@ export function containerPositionOf(
   regionId: string,
   breakpoint: ShellBreakpoint,
 ): ShellContainerPosition | undefined {
-  return containerPositionsOf(gridFor(layout, algorithm, breakpoint).areas).get(regionId);
+  return containerPositionsOf(gridAt(layout, algorithm, breakpoint).areas).get(regionId);
 }
 
 /** 区在某档下的密度：由它实际分到的宽度派生，不是声明出来的。 */

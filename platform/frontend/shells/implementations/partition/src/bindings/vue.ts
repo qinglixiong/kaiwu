@@ -23,6 +23,9 @@ export interface PartitionShellProps {
   readonly algorithm?: string;
   readonly layout: PartitionLayout;
   readonly breakpoint?: ShellBreakpoint;
+  /** 首屏骨架标记与最小可用宽：与 React 侧同名同义，服务端渲染时用来防闪。 */
+  readonly bootPending?: boolean | undefined;
+  readonly minWidth?: number | undefined;
   readonly renderSlot?: (context: PartitionSlotContext) => unknown;
   readonly regionClassName?: (cell: PartitionCell) => string | undefined;
   readonly renderRegionFill?: (cell: PartitionCell) => unknown;
@@ -107,7 +110,14 @@ function renderShell(props: PartitionShellProps): VNode {
 
   return el(
     'div',
-    { class: 'kw-pt', 'data-kw-partition': model.layoutId, 'data-kw-breakpoint': model.breakpoint, style: styleObjectOf(model.style) },
+    {
+      class: 'kw-pt',
+      'data-kw-partition': model.layoutId,
+      'data-kw-breakpoint': props.bootPending === true ? undefined : model.breakpoint,
+      'data-kw-boot': props.bootPending === true ? 'pending' : undefined,
+      'data-kw-min-width': props.minWidth === undefined ? undefined : String(props.minWidth),
+      style: styleObjectOf(model.style),
+    },
     ...model.cells.map((cell) => regionNode(cell, true)),
     ...(model.floating.length > 0
       ? [el('div', { key: '__floating', class: 'kw-pt-floating', 'data-kw-floating': '' },

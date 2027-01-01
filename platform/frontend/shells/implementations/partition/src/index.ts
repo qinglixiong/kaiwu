@@ -24,6 +24,7 @@ export {
   regionTrackBudget,
   resolvePartitionGrid,
   resolvePartitionRegions,
+  gridAt,
   type PartitionGeometry,
   type ResolvedPartitionGrid,
 } from './geometry.ts';
@@ -42,3 +43,13 @@ export {
 } from './bindings/react.ts';
 
 export { evaluateSlots, type SlotEvaluation, type ShellPlacementSource } from './evaluation.ts';
+export {
+  SHELL_BREAKPOINT_HYSTERESIS_PX,
+  SHELL_BREAKPOINT_ORDER,
+  breakpointResolverFor,
+  minWidthAt,
+  minWidthOfGrid,
+  nextBreakpoint,
+  resolveBreakpointForWidth,
+  type ShellBreakpointResolver,
+} from './breakpoint.ts';
