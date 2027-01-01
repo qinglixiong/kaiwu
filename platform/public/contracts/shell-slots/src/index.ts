@@ -401,8 +401,12 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('inspector-drawer', '抽屉检查器', 'both', 0, 0, 'trigger', 'drawer'),
   ]),
   footer: Object.freeze([
-    presentation('status-bar', '状态栏', 'row', 320, 24),
-    presentation('status-bar-compact', '紧凑状态栏', 'row', 0, 24),
+    // 下限 22 是量出来的，不是抄来的：VS Code 的状态栏轨道就是 22px，里面 12px 字号、18.6 行高
+    // 居中后上下各余约 1.7px——真实渲染里文字与图标不裁切、不靠负 margin 补偿、键盘焦点轮廓不出容器。
+    // 24 找不到对应的事实来源（当年按「条带至少 24」估的）。代价是余量很薄：字号或行高一旦变大，
+    // 22 就不再成立，必须重新量，不能凭「22 一直没出事」往里继续加内容。
+    presentation('status-bar', '状态栏', 'row', 320, 22),
+    presentation('status-bar-compact', '紧凑状态栏', 'row', 0, 22),
   ]),
 });
 
