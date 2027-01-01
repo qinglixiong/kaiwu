@@ -348,3 +348,66 @@ test('--base 增量模式：只扫 diff/未提交改动的 .ts；改动仅非 .t
   const badBase = main(['--base', 'no-such-ref-000'], repo);
   assert.equal(badBase, 2);
 });
+
+test('TEST-ENTRY-001 真实历史错例：仓库曾靠 npm test 跑全仓，第三个入口一出现就报违规', (t) => {
+  const repo = makeFixtureRepo(t);
+  writeRepoFile(repo, 'package.json', JSON.stringify({
+    name: 'fixture', private: true, type: 'module', imports: BASE_IMPORTS,
+    scripts: { 'test:scope': 'node platform/tools/test-scope.ts --run', 'test:one': 'node --test', 'test': 'node --test platform' },
+  }, null, 2) + '\n');
+
+  const hits = codes(runArchLint({ repoRoot: repo }), 'TEST-ENTRY-001');
+  assert.ok(hits.length >= 1, `应报至少 1 条 TEST-ENTRY-001，实际：${JSON.stringify(hits)}`);
+  assert.ok(hits.some((hit) => hit.problem.includes('scripts.test')), hits.map((h) => h.problem).join(' | '));
+  assert.match(hits[0]!.requiredFix, /test:scope/);
+  assert.match(hits[0]!.requiredFix, /test:one/);
+});
+
+test('TEST-ENTRY-001 通配与目录树跑法同样报违规（换名字装回来的全仓入口）', (t) => {
+  const glob = makeFixtureRepo(t);
+  writeRepoFile(glob, 'package.json', JSON.stringify({
+    name: 'fixture', private: true, type: 'module', imports: BASE_IMPORTS,
+    scripts: { 'test:all': 'node --test "platform/**/*.test.ts"' },
+  }, null, 2) + '\n');
+  const globHits = codes(runArchLint({ repoRoot: glob }), 'TEST-ENTRY-001');
+  assert.ok(globHits.some((hit) => hit.problem.includes('通配')), JSON.stringify(globHits));
+
+  const dir = makeFixtureRepo(t);
+  writeRepoFile(dir, 'package.json', JSON.stringify({
+    name: 'fixture', private: true, type: 'module', imports: BASE_IMPORTS,
+    scripts: { 'test:full': 'node --import ./platform/app/test-setup.ts --test platform' },
+  }, null, 2) + '\n');
+  const dirHits = codes(runArchLint({ repoRoot: dir }), 'TEST-ENTRY-001');
+  assert.ok(dirHits.some((hit) => hit.problem.includes('目录树')), JSON.stringify(dirHits));
+});
+
+test('TEST-ENTRY-001 选测工具自己开全量开关也算把入口装回来', (t) => {
+  const repo = makeFixtureRepo(t);
+  writeRepoFile(repo, 'package.json', JSON.stringify({
+    name: 'fixture', private: true, type: 'module', imports: BASE_IMPORTS,
+    scripts: { 'test:scope': 'node platform/tools/test-scope.ts --run', 'test:one': 'node --test' },
+  }, null, 2) + '\n');
+  writeRepoFile(repo, 'platform/tools/test-scope.ts', "const argv = process.argv.slice(2);\nif (argv.includes('--all')) runEverything();\n");
+  const hits = codes(runArchLint({ repoRoot: repo }), 'TEST-ENTRY-001');
+  assert.equal(hits.length, 1, JSON.stringify(hits));
+  assert.equal(hits[0]!.file, 'platform/tools/test-scope.ts');
+  assert.equal(hits[0]!.line, 2, '定位到加开关的那一行');
+});
+
+test('TEST-ENTRY-001 不误伤：只有 test:scope 与 test:one 的仓库零违规', (t) => {
+  const repo = makeFixtureRepo(t);
+  writeRepoFile(repo, 'package.json', JSON.stringify({
+    name: 'fixture', private: true, type: 'module', imports: BASE_IMPORTS,
+    scripts: {
+      'test:scope': 'node platform/tools/test-scope.ts --run',
+      'test:one': 'node --import ./platform/app/test-setup.ts --test',
+      dev: 'node --watch platform/app/dev-entry.ts',
+    },
+  }, null, 2) + '\n');
+  assert.deepEqual(codes(runArchLint({ repoRoot: repo }), 'TEST-ENTRY-001'), []);
+});
+
+test('TEST-ENTRY-001 现状合法：本仓库没有任何全仓测试入口', () => {
+  const hits = codes(runArchLint({ repoRoot: ROOT }), 'TEST-ENTRY-001');
+  assert.deepEqual(hits, [], `仓库里不该存在全仓入口：${JSON.stringify(hits)}`);
+});
