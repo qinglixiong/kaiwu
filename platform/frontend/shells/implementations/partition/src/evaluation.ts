@@ -16,7 +16,7 @@ import {
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import { bindingsFor } from './binding-rules.ts';
 import { algorithmOfLayout, type PartitionLayout } from './declaration.ts';
-import { regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
+import { containerPositionOf, regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 
 /** 落区从哪来：档级覆盖 / 族级声明 / 按容器推导。 */
 export type ShellPlacementSource = 'layout' | 'family' | 'derived';
@@ -72,7 +72,8 @@ export function evaluateSlots(
     }
     const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
     const requirement = requirements?.[slot as ShellSlotId];
-    const choice = presentationChoiceFor(slot as never, region.axis, budget, region.sticky ?? 'none', {
+    const position = containerPositionOf(layout, algorithm, region.id, breakpoint);
+    const choice = presentationChoiceFor(slot as never, region.axis, budget, position, {
       sharesWithMain: mainRegion === region.id,
       ...(requirement?.requires === undefined ? {} : { requires: requirement.requires }),
       ...(requirement?.allow === undefined ? {} : { allow: requirement.allow }),

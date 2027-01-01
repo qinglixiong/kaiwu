@@ -15,12 +15,13 @@ import {
   type ShellSlotMountMode,
   type ShellSlotSection,
   type ShellSurface,
+  type ShellContainerPosition,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 import { algorithmOfLayout } from './declaration.ts';
 import { bindingsFor, declarationFor } from './binding-rules.ts';
-import { densityAt, regionCss, regionCssClass, regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
+import { containerPositionOf, densityAt, regionCss, regionCssClass, regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
 
 export interface PartitionSlotEntry {
   readonly id: string;
@@ -69,6 +70,7 @@ function resolveSlotEntry(
   floating = false,
   sharesWithMain = false,
   preferred?: string,
+  position?: ShellContainerPosition,
 ): PartitionSlotEntry {
   if (floating) {
     // 浮层是承载位、不是容器：它借某个区的坐标系，但整块覆盖、不参与那个区的排版，
@@ -81,7 +83,7 @@ function resolveSlotEntry(
       section: slotSectionOf(slot, region.axis),
     };
   }
-  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, region.sticky ?? 'none', {
+  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, position, {
     sharesWithMain,
     ...(preferred === undefined ? {} : { preferred }),
   });
@@ -105,12 +107,14 @@ function cellOf(
   // 区的可用空间取自算法的轨道：fixed 轨道是精确像素（侧栏 232 就是 232），
   // flex 轨道按该断点的基准视口求出实际分配。密度与形态都由这个宽度派生。
   const budget = regionTrackBudget(layout, algorithm, region.id, breakpoint);
+  // 序位是这一档的布局事实：同一个区在不同档可能落在文档流的首位或中间，所以按档算，不缓存到区上。
+  const position = containerPositionOf(layout, algorithm, region.id, breakpoint);
   const regionSlots = byRegion.get(region.id) ?? [];
   // 这个区里除了主内容还塞了别的东西吗？塞了就都不许占位，只能收成入口——主内容区不被分走一寸。
   const sharesWithMain = regionSlots.some((slot) => slot.id === 'main');
   const slots = [...regionSlots]
     .map((slot) => ({
-      ...resolveSlotEntry(slot.id, region, budget, false, sharesWithMain, slot.presentation),
+      ...resolveSlotEntry(slot.id, region, budget, false, sharesWithMain, slot.presentation, position),
       order: slot.order,
     }))
     .sort((left, right) => left.order - right.order);

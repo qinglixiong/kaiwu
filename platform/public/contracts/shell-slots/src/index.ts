@@ -242,13 +242,16 @@ export function slotAnchorSelector(slotId: string): string {
 const BAND_MAX_HEIGHT = 88;
 
 /**
- * 同一走向下长得像的两种样式，由「这条带钉在哪一边」区分：
- * 横排文字导航只钉上沿，底部图标导航只钉下沿。这是物理位置，不是给区起角色名。
+ * 容器在当前布局文档流里的物理位置：由 `grid.areas` 的行优先扫描顺序派生，不看 `regions` 的声明顺序、
+ * 不看区的 id 或显示名。只有一个容器时它既是首个也是末个。
+ *
+ * 形态可以声明自己只适用于某个序位（`ordinal`），这回答的是「能不能进候选集」，
+ * 不是「谁更优先」——顺序仍由形态清单决定，不引入第二套排序。
  */
-const PRESENTATION_EDGES: Readonly<Record<string, readonly ShellRegionStickyEdge[]>> = {
-  'nav-bar': ['top'],
-  'nav-bar-icons': ['bottom'],
-};
+export interface ShellContainerPosition {
+  readonly isFirst: boolean;
+  readonly isLast: boolean;
+}
 
 export const SHELL_PRESENTATION_AXES = ['column', 'row', 'both'] as const;
 export type ShellPresentationAxis = (typeof SHELL_PRESENTATION_AXES)[number];
@@ -277,7 +280,11 @@ export interface ShellPresentationDefinition {
   readonly overflowItemLimit?: number;
   /** 这个形态按真实交互实现能兑现的能力；没写就是一项都不兑现。 */
   readonly provides?: readonly ShellCapabilityId[];
+  /** 只适用于文档流首个 / 末个容器；没写就是不限序位。 */
+  readonly ordinal?: ShellContainerOrdinal;
 }
+export const SHELL_CONTAINER_ORDINALS = ['first', 'last'] as const;
+export type ShellContainerOrdinal = (typeof SHELL_CONTAINER_ORDINALS)[number];
 
 function presentation(
   id: string,
@@ -305,6 +312,11 @@ function presentation(
     ...(overflowItemLimit === undefined ? {} : { overflowItemLimit }),
     ...(provides === undefined ? {} : { provides }),
   });
+}
+
+/** 给形态补一个序位适用约束；序位只决定资格，不进偏好顺序。 */
+function pinned(definition: ShellPresentationDefinition, ordinal: ShellContainerOrdinal): ShellPresentationDefinition {
+  return Object.freeze({ ...definition, ordinal });
 }
 
 /**
@@ -355,10 +367,10 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('floating-layer', '浮层', 'both', 0, 0, 'inline', undefined, undefined, ['interaction.overlay.pin']),
   ]),
   'primary-nav': Object.freeze([
-    presentation('nav-bar', '横排导航', 'row', 360, 32, 'inline', undefined, 3, ['interaction.navigation.enter']),
+    pinned(presentation('nav-bar', '横排导航', 'row', 360, 32, 'inline', undefined, 3, ['interaction.navigation.enter']), 'first'),
     presentation('nav-tree', '导航树', 'column', 168, 120, 'inline', undefined, undefined, ['interaction.navigation.enter', 'interaction.navigation.multi-level']),
     presentation('nav-rail', '图标导航轨', 'column', 48, 120, 'inline', undefined, undefined, ['interaction.navigation.enter']),
-    presentation('nav-bar-icons', '底栏图标导航', 'row', 0, 48, 'inline', undefined, 5, ['interaction.navigation.enter']),
+    pinned(presentation('nav-bar-icons', '底栏图标导航', 'row', 0, 48, 'inline', undefined, 5, ['interaction.navigation.enter']), 'last'),
     presentation('nav-entry', '导航入口按钮', 'both', 0, 32, 'trigger', 'popover', undefined, ['interaction.navigation.enter']),
   ]),
   'secondary-nav': Object.freeze([
@@ -483,10 +495,9 @@ function resolutionOf(def: ShellPresentationDefinition): ShellSlotResolution {
  * 判定只用形状与尺寸，不读角色、不读浏览器，所以同一套外壳 + 同一套算法在服务端就能算定；
  * 新增外壳、新增算法、调算法参数，这里一行都不用改。
  */
-function fitsEdge(id: string, regionEdge: ShellRegionStickyEdge | 'none' | undefined): boolean {
-  if (regionEdge === undefined) return true;
-  const edges = PRESENTATION_EDGES[id];
-  return edges === undefined || (edges as readonly string[]).includes(regionEdge);
+function fitsOrdinal(definition: ShellPresentationDefinition, position: ShellContainerPosition | undefined): boolean {
+  if (position === undefined || definition.ordinal === undefined) return true;
+  return definition.ordinal === 'first' ? position.isFirst : position.isLast;
 }
 
 /** 朝向是几何的派生事实：宽大于高就是横条，否则竖条。声明里的走向只在零空间时兜底。 */
@@ -495,7 +506,7 @@ function axisOf(budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresen
   return budget.width > budget.height ? 'row' : 'column';
 }
 
-export type ShellPresentationRejection = 'axis' | 'edge' | 'min-size' | 'max-height' | 'shares-with-main' | 'capability';
+export type ShellPresentationRejection = 'axis' | 'ordinal' | 'min-size' | 'max-height' | 'shares-with-main' | 'capability';
 
 /** 形态判定的完整结论：选中的形态，以及每个被排除的候选与原因。 */
 export interface ShellPresentationChoice {
@@ -516,7 +527,7 @@ export function presentationChoiceFor(
   slot: ShellSlotId,
   regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
-  regionEdge?: ShellRegionStickyEdge | 'none',
+  position?: ShellContainerPosition,
   options?: {
     readonly sharesWithMain?: boolean;
     readonly preferred?: string;
@@ -536,8 +547,8 @@ export function presentationChoiceFor(
     if (pinned === undefined) {
       throw new Error(`槽位 ${slot} 没有形态「${options.preferred}」，可选：${definitions.map((def) => def.id).join(' / ')}`);
     }
-    if (!fitsAxis(pinned.axis, axis) || !fitsEdge(pinned.id, regionEdge)) {
-      throw new Error(`形态「${pinned.id}」不适用于「${axis}」走向${regionEdge === undefined ? '' : `且钉在 ${regionEdge} 边`}的区`);
+    if (!fitsAxis(pinned.axis, axis) || !fitsOrdinal(pinned, position)) {
+      throw new Error(`形态「${pinned.id}」不适用于「${axis}」走向${pinned.ordinal === undefined ? '' : `或不在文档流${pinned.ordinal === 'first' ? '首' : '末'}个容器的`}区`);
     }
     if (!fits(pinned, budget)) {
       throw new Error(`形态「${pinned.id}」至少要 ${pinned.minWidth}×${pinned.minHeight}，这里只有 ${budget.width}×${budget.height}`);
@@ -556,7 +567,7 @@ export function presentationChoiceFor(
   const usable: ShellPresentationDefinition[] = [];
   for (const def of definitions) {
     if (!fitsAxis(def.axis, axis)) { rejected.push({ id: def.id, reason: 'axis' }); continue; }
-    if (!fitsEdge(def.id, regionEdge)) { rejected.push({ id: def.id, reason: 'edge' }); continue; }
+    if (!fitsOrdinal(def, position)) { rejected.push({ id: def.id, reason: 'ordinal' }); continue; }
     usable.push(def);
   }
   candidates = usable;
@@ -605,10 +616,10 @@ export function presentationFor(
   slot: ShellSlotId,
   regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
-  regionEdge?: ShellRegionStickyEdge | 'none',
+  position?: ShellContainerPosition,
   options?: { readonly sharesWithMain?: boolean; readonly preferred?: string },
 ): ShellSlotResolution {
-  return presentationChoiceFor(slot, regionAxis, budget, regionEdge, options).resolution;
+  return presentationChoiceFor(slot, regionAxis, budget, position, options).resolution;
 }
 
 /**
