@@ -8,6 +8,7 @@
  * - ARCH-013  跨包禁止裸相对路径深链其他包 src/ 私有实现，给出 #kaiwu 公开别名替代
  * - DEP-014   禁止未在根 package.json `imports` 登记的 #kaiwu/* 说明符（package.json `imports`）
  * - DATA-009  禁止保留已过 drop YYYY-MM 期限的 Compatibility / Migration 标记（implementation-rules.md 规则 9）
+ * - TEST-ENTRY-001  仓库只认「按影响面选测」与「单文件」两个测试入口，禁止任何全仓入口（implementation-rules.md 规则 12）
  *
  * 性能设计：单次 `git ls-files` 构建全仓文件与包标记索引（避免逐文件 existsSync 探测），
  * 单次 `tar -cf - --null -T -` 子进程批量读取源码（避免逐文件 open 延迟叠加），冷启动全仓 <1s。
@@ -45,6 +46,82 @@ export interface LintDiagnostic {
   readonly requiredFix: string;
   readonly acceptance: readonly string[];
   readonly reference: string;
+}
+
+/**
+ * TEST-ENTRY-001：测试入口唯一口径（规则 12）。
+ *
+ * 全仓跑法不是被谁决定禁止，而是根本不该存在入口：它慢一两个数量级，且会把
+ * 环境噪音（发布清单漂移、pstack 自带脚本）混进改动证据里，让人误以为改动弄坏了别处。
+ * 这里挡三种能长出来的口子：多一个测试脚本、脚本里跑目录/通配、选测工具开全量开关。
+ */
+export function lintTestEntrypoints(repoRoot: string): LintDiagnostic[] {
+  const diagnostics: LintDiagnostic[] = [];
+  const make = (file: string, line: number, problem: string, rootCause: string, requiredFix: string): void => {
+    diagnostics.push({
+      code: 'TEST-ENTRY-001',
+      rule: 'single-test-entry',
+      file,
+      line,
+      problem,
+      rootCause,
+      requiredFix,
+      acceptance: [
+        '`npm run test:scope` 能列出本次改动选中的用例',
+        '`npm run test:one <文件>` 能单跑该用例',
+        '`npm run arch:check` 不再报 TEST-ENTRY-001',
+      ],
+      reference: 'platform/governance/standards/implementation-rules.md 规则 12',
+    });
+  };
+
+  const pkgPath = path.join(repoRoot, 'package.json');
+  if (fs.existsSync(pkgPath)) {
+    let scripts: Record<string, unknown> = {};
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { scripts?: Record<string, unknown> };
+      scripts = pkg.scripts ?? {};
+    } catch {
+      scripts = {};
+    }
+    const allowed = new Set(['test:scope', 'test:one']);
+    for (const [name, raw] of Object.entries(scripts)) {
+      if (typeof raw !== 'string') continue;
+      if (/^tests?([:._-].*)?$/i.test(name) && !allowed.has(name)) {
+        make('package.json', 1,
+          `package.json scripts.${name} 是第三个测试入口`,
+          '多一个测试入口就一定会被顺手跑起来，全仓跑法的入口就是这么长出来的',
+          `删掉 scripts.${name}：只保留 test:scope（按影响面选测）与 test:one（单文件）`);
+      }
+      if (/\*\.test\.ts/.test(raw)) {
+        make('package.json', 1,
+          `scripts.${name} 用通配枚举测试文件：${raw}`,
+          '通配枚举一次就把全仓用例拉进来，等于全仓入口',
+          '删掉通配；单文件用 test:one，按影响面用 test:scope');
+      }
+      // 对整棵树跑 `--test platform` / `--test ./platform` 就是全仓跑法；单文件路径不受影响。
+      if (/--test\b.*\s["']?(?:\.\/)?(?:platform|templates|tooling)(?:\/|["'\s]|$)/.test(raw)) {
+        make('package.json', 1,
+          `scripts.${name} 对整棵目录树跑 --test：${raw}`,
+          '对目录跑就是把全仓用例一次拉起，慢且把无关失败混进改动证据',
+          '删掉目录跑法；单文件用 test:one，按影响面用 test:scope');
+      }
+    }
+  }
+
+  const scopePath = path.join(repoRoot, 'platform/tools/test-scope.ts');
+  if (fs.existsSync(scopePath)) {
+    const source = fs.readFileSync(scopePath, 'utf8');
+    const flag = /['"]--(all|full)['"]/.exec(source);
+    if (flag !== null) {
+      make('platform/tools/test-scope.ts', source.slice(0, flag.index).split('\n').length,
+        `选测工具长出全量开关 ${flag[0]}`,
+        '给自己留后门等于把全仓入口装回来，只是换了个名字',
+        '删掉该开关；要扩大范围就改影响面推导（依赖闭包），不加全量旁路');
+    }
+  }
+
+  return diagnostics;
 }
 
 export interface ArchLintOptions {
@@ -396,7 +473,7 @@ export function runArchLint(options: ArchLintOptions): ArchLintReport {
   const allFileRels = [...new Set([...targetRels, ...coreFileRelSet])].sort();
   const contents = readFilesBatch(repoRoot, allFileRels);
   const packageRootOf = makePackageRootResolver(repoRoot, index.markerDirs);
-  const diagnostics: LintDiagnostic[] = [];
+  const diagnostics: LintDiagnostic[] = [...lintTestEntrypoints(repoRoot)];
 
   for (const relFile of allFileRels) {
     const source = contents.get(relFile);
@@ -610,7 +687,7 @@ function usage(): string {
     '',
     '用法：node platform/tools/arch-lint.ts [options]',
     '',
-    '  （默认）            扫描全仓第一方 .ts（git ls-files，回退目录遍历），跑全部 5 条规则',
+    '  （默认）            扫描全仓第一方 .ts（git ls-files，回退目录遍历），跑全部 6 条规则',
     '  --files <a,b,...>   只扫描指定文件（仓库相对或绝对路径；逗号分隔或重复传 --files）',
     '  --base <ref>        增量模式：只扫 git diff <ref>...HEAD 加未提交/未跟踪改动的 .ts 文件',
     '  --core-dir <dir>    指定/替换 ARCH-004 核心目录（逗号分隔或重复传；默认 ' + DEFAULT_CORE_DIR + '）',
@@ -621,7 +698,8 @@ function usage(): string {
     '规则：ARCH-002（契约不依赖适配器/消费侧，排除测试与示例脚本）、ARCH-004（默认核心目录禁 node:*）、',
     '      ARCH-013（跨包禁裸相对深链 src 私有实现，tests/ 与 *.test.ts 除外，自动给出 #kaiwu 别名）、',
     '      DEP-014（#kaiwu/ 必须在根 package.json imports 登记）、',
-    '      DATA-009（Compatibility/Migration 显式 drop YYYY-MM 且早于 --at 月份，无 drop 日期不报）。',
+    '      DATA-009（Compatibility/Migration 显式 drop YYYY-MM 且早于 --at 月份，无 drop 日期不报）、',
+    '      TEST-ENTRY-001（除 test:scope / test:one 外不认第三个测试入口，脚本内跑目录或通配同样报违规）。',
     '',
     '退出码：0 无违规 / 1 存在违规 / 2 参数错误（未知参数、--at 格式错、--files 文件不存在、--base 失败等）。',
   ].join('\n');

@@ -29,7 +29,7 @@
 11. **能力包必须可退出。** 删除能力包后平台桶内其它包零引用；后端适配器保留 `tests/uninstall.test.ts`；`copy-asset` 准入时以临时拷贝-卸载-门禁复验兜底；卸载测试不得放宽或删除。
    验证：各包 `tests/`、`copy-asset.ts` 的 `verifyRemovable` 与 `uninstall-asset.test.ts`。
 12. **测试从规格与契约推导，不从实现反向推导。** 只断言「当前实现输出什么」的测试会把 bug 一起固化；先有需求、契约或 conformance 用例，再让实现去对。测试覆盖失败路径；**不得删断言、跳过检查或改期望来制造绿色**。测试被重命名后必须确认仍被执行（防止匹配不到而假绿）。
-   验证：按影响面选测（`npm run test:scope`）或指定用例（`npm run test:one <文件>`）的失败项；`platform/public/contracts/capability-contract/examples` 的 conformance 用例是正面样板；审查新增测试是否只是在复述实现。
+   验证：按影响面选测（`npm run test:scope`）或指定用例（`npm run test:one <文件>`）的失败项；`npm run arch:check`（TEST-ENTRY-001 对 `test:scope` / `test:one` 之外的测试入口、脚本里的通配或目录跑法、选测工具的全量开关报违规）；`platform/public/contracts/capability-contract/examples` 的 conformance 用例是正面样板；审查新增测试是否只是在复述实现。
 
 ## C. 文档与上下文
 
