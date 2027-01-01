@@ -85,8 +85,8 @@ function fixtureModules(): ModuleRegistration[] {
                       order: 10,
                       target: { routeId: 'assets.catalog', params: { asset: 'console' } },
                       children: [
-                        { id: 'assets.story.console.overview', kind: 'page', labelKey: '总览', order: 10, target: { routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } } },
-                        { id: 'assets.story.console.mobile', kind: 'page', labelKey: '手机抽屉', order: 20, target: { routeId: 'assets.catalog', params: { asset: 'console', story: 'mobile-drawer' } } },
+                        { id: 'assets.view.console.overview', kind: 'page', labelKey: '总览', order: 10, target: { routeId: 'assets.catalog', params: { asset: 'console', view: 'overview' } } },
+                        { id: 'assets.view.console.mobile', kind: 'page', labelKey: '手机抽屉', order: 20, target: { routeId: 'assets.catalog', params: { asset: 'console', view: 'mobile-drawer' } } },
                       ],
                     },
                   ],
@@ -206,21 +206,21 @@ describe('kaiwu.navigation/1 解析', () => {
 
   it('局部导航：同一棵树换根，保留辅助分区，参数最深匹配，面包屑可返回', () => {
     const reg = createNavigationRegistry(fixtureModules());
-    const view = resolveNavigation(reg, { routeId: 'assets.catalog', params: { asset: 'console', story: 'overview', theme: 'dark' } }, localCtx);
+    const view = resolveNavigation(reg, { routeId: 'assets.catalog', params: { asset: 'console', view: 'overview', theme: 'dark' } }, localCtx);
     assert.equal(view.root.mode, 'local');
     assert.equal(view.root.nodeId, 'nav.assets');
     assert.equal(view.root.labelKey, '资产中心');
     assert.deepEqual(view.root.backTarget, { routeId: 'workbench.home' });
-    assert.equal(view.activeNodeId, 'assets.story.console.overview');
-    assert.deepEqual(view.activeTrail, ['nav.assets', 'assets.cat.app-shell', 'assets.asset.console', 'assets.story.console.overview']);
+    assert.equal(view.activeNodeId, 'assets.view.console.overview');
+    assert.deepEqual(view.activeTrail, ['nav.assets', 'assets.cat.app-shell', 'assets.asset.console', 'assets.view.console.overview']);
     assert.deepEqual(view.breadcrumb.map((item) => item.labelKey), ['资产中心', '应用外壳', 'Console', '总览']);
     assert.equal(view.breadcrumb[view.breadcrumb.length - 1]!.current, true);
     const primary = view.sections.find((section) => section.role === 'primary')!;
     assert.equal(primary.id, 'nav.assets.local');
     assert.deepEqual(primary.items.map((item) => item.id), ['assets.cat.app-shell', 'assets.cat.planned']);
     assert.equal(primary.items[0]!.expanded, true);
-    const story = primary.items[0]!.children![0]!.children![0]!;
-    assert.equal(story.active, true);
+    const activeItem = primary.items[0]!.children![0]!.children![0]!;
+    assert.equal(activeItem.active, true);
     assert.equal(view.sections.some((section) => section.id === 'utility'), true);
   });
 
@@ -238,7 +238,7 @@ describe('kaiwu.navigation/1 解析', () => {
     const reg = createNavigationRegistry(fixtureModules());
     assert.equal(defaultRouteId(reg, localCtx), 'workbench.home');
     assert.equal(defaultRouteId(reg, { permissions: ['project.read'], mode: 'local' }), 'workbench.home');
-    assert.equal(navigationTargetSpec({ routeId: 'assets.catalog', params: { story: 'overview', asset: 'console' } }), 'assets.catalog?asset=console&story=overview');
+    assert.equal(navigationTargetSpec({ routeId: 'assets.catalog', params: { view: 'overview', asset: 'console' } }), 'assets.catalog?asset=console&view=overview');
     assert.equal(sameNavigationTarget({ routeId: 'a', params: { x: '1' } }, { routeId: 'a', params: { x: '1' } }), true);
     assert.equal(sameNavigationTarget({ routeId: 'a', params: { x: '1' } }, { routeId: 'a' }), false);
     assert.deepEqual(canSwitchContext({ dirty: true, runningTaskCount: 1 }), { allowed: false, requiresConfirm: true, reason: 'dirty-and-running' });
@@ -268,7 +268,7 @@ describe('kaiwu.navigation/1 布局能力预检', () => {
 
   it('主导航深度超限与局部导航不支持明确阻断；降级只给警告', () => {
     const reg = createNavigationRegistry(fixtureModules());
-    const localView = resolveNavigation(reg, { routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } }, localCtx);
+    const localView = resolveNavigation(reg, { routeId: 'assets.catalog', params: { asset: 'console', view: 'overview' } }, localCtx);
     assert.equal(preflightNavigation(caps(2, 'provided', 2), localView).ok, false);
     assert.equal(preflightNavigation(caps(2, 'provided', 2), localView).diagnostics[0]!.code, 'navigation-depth-exceeded');
     assert.equal(preflightNavigation(caps(2, 'provided', null), localView).ok, true);

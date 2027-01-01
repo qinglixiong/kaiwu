@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kaiwu.dev/schemas/asset-preview.schema.json",
   "title": "kaiwu.asset-preview/1",
-  "description": "资产包提供的预览描述（stories/fixtures）。统一应用按资产汇总并通过通用预览宿主渲染，不按资产维护静态 HTML。",
+  "description": "资产包提供的预览描述（views/fixtures）。统一应用按资产汇总并通过通用预览宿主渲染，不按资产维护静态 HTML。",
   "type": "object",
   "required": [
     "schema",
     "asset",
     "kind",
     "title",
-    "stories"
+    "views"
   ],
   "additionalProperties": false,
   "properties": {
@@ -50,7 +50,7 @@
     "description": {
       "type": "string"
     },
-    "stories": {
+    "views": {
       "type": "array",
       "minItems": 1,
       "items": {
@@ -134,11 +134,11 @@
             ]
           }
         },
-        "description": "故事必须提供 viewport，或依赖 catalog.ends（可再用 ends 收窄到部分端）。"
+        "description": "视图必须提供 viewport，或依赖 catalog.ends（可再用 ends 收窄到部分端）。"
       }
     },
     "ends": {
-      "description": "多端是预览维度：同一资产声明支持的端与视口尺寸；故事未声明 ends 时使用全部端。",
+      "description": "多端是预览维度：同一资产声明支持的端与视口尺寸；视图未声明 ends 时使用全部端。",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,

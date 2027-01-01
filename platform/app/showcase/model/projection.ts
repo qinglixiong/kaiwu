@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SHELL_SLOT_DEFINITIONS } from '../../../public/contracts/shell-slots/src/index.ts';
-import { shellFormsDir, shellImplementationsDir } from '../../../frontend/shells/registry.ts';
+import { shellFormsDir } from '../../../frontend/shells/registry.ts';
 import { memoized, trackReadDir, trackReadText } from '../../fs-track.ts';
 
 export interface SlotBinding { breakpoint: string; region: string; presentation: string; order?: number; anchor?: string }
@@ -22,7 +22,7 @@ export interface ShellProjection {
   slots: Array<{ slot: string; state: string; bindings: SlotBinding[]; degradedTo?: string; degradedMode?: string; resolvedBindings?: SlotBinding[] }>;
   navigation: { presentation?: string; maxDepth?: number | null; localNav?: { state?: string; presentation?: string; maxDepth?: number | null } };
 }
-export interface ComponentPreviewStory {
+export interface ComponentPreviewView {
   id: string; title: string; description?: string; ends: string[];
 }
 export interface ComponentProjection {
@@ -30,8 +30,8 @@ export interface ComponentProjection {
   states: Array<{ name: string; declared: boolean }>; sizes: string[]; tokens: string[]; hasSkin: boolean;
   /** 组件声明里自己写明的已知缺口；资产中心只投影声明，不引用任何一次运行留下的截图。 */
   gaps: string[];
-  /** 资产自己声明的活样例故事（manifest.preview.stories）；没有就表示这组件还看不了实时样例。 */
-  previews: ComponentPreviewStory[];
+  /** 资产自己声明的活样例视图（manifest.preview.views）；没有就表示这组件还看不了实时样例。 */
+  previews: ComponentPreviewView[];
 }
 export interface PageTemplateRegion { id: string; label: string; role: string }
 export interface PageTemplateResponsive { end: string; rule: string }
@@ -41,7 +41,7 @@ export interface PageTemplateProjection {
   states: string[];
   responsive: PageTemplateResponsive[];
   gaps: string[];
-  previews: ComponentPreviewStory[];
+  previews: ComponentPreviewView[];
 }
 export interface ThemeToken {
   name: string; group: string; label: string; light?: string; dark?: string;
@@ -80,6 +80,9 @@ function readJson(file: string): JsonRecord | undefined {
 }
 function readDir(dir: string): fs.Dirent[] {
   try { return trackReadDir(dir); } catch { return []; }
+}
+function trackIsDirectory(target: string): boolean {
+  try { return fs.statSync(target).isDirectory(); } catch { return false; }
 }
 function str(value: unknown, fallback = ''): string { return typeof value === 'string' ? value : fallback; }
 function bool(value: unknown): boolean { return value === true; }
@@ -152,65 +155,53 @@ function projectShell(
 }
 
 /**
- * 外壳投影：形态优先。
- * `shells/forms/*.json` 是形态声明——一份文件一条投影，id 取声明的 layout，实现归属取文件里的 implementation；
- * `shells/implementations/<name>/` 是实现包，只有当它实现的形态还没被声明过时才单独占一条。
+ * 外壳投影：一个形态一个资产。
+ * `shells/forms/<id>/` 是形态资产——`form.json` 是声明（区域、槽位落区、轨道），
+ * `manifest.json` 的 `preview.renderer` 说由哪个实现画；`shells/implementations/<name>/` 只有实现，不出投影。
  */
 function loadShells(frontendDir: string): ShellProjection[] {
   const formsDir = shellFormsDir(frontendDir);
-  const implementationsDir = shellImplementationsDir(frontendDir);
-  const forms: ShellProjection[] = [];
+  const shells: ShellProjection[] = [];
   const claimed = new Set<string>();
-  const formFiles = readDir(formsDir)
-    .filter((item) => item.isFile() && item.name.endsWith('.json'))
+  const entries = readDir(formsDir)
+    .filter((item) => trackIsDirectory(path.join(formsDir, item.name)))
     .sort((a, b) => a.name.localeCompare(b.name));
-  for (const file of formFiles) {
-    const raw = readJson(path.join(formsDir, file.name));
+  for (const entry of entries) {
+    const base = path.join(formsDir, entry.name);
+    const raw = readJson(path.join(base, 'form.json'));
+    const manifest = readJson(path.join(base, 'manifest.json'));
     const decl = raw && isRecord(raw.declaration) ? raw.declaration : undefined;
     if (!decl) continue;
-    const id = str(decl.layout, file.name.replace(/\.json$/, ''));
+    const id = str(decl.layout, entry.name);
     if (claimed.has(id)) continue;
     claimed.add(id);
-    forms.push(projectShell(
-      decl, id, str(decl.title, id), str(decl.description), str(decl.version || '0.1.0'),
-      str(raw?.implementation, ''), true, undefined,
+    const preview = manifest && isRecord(manifest.preview) ? manifest.preview : undefined;
+    shells.push(projectShell(
+      decl, id, str(decl.title, id), str(decl.description), str(manifest?.version, '0.1.0'),
+      str(preview?.renderer), true, undefined,
     ));
   }
-  const implementations: ShellProjection[] = [];
-  const dirs = readDir(implementationsDir).filter((item) => item.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
-  for (const entry of dirs) {
-    const base = path.join(implementationsDir, entry.name);
-    const caps = readJson(path.join(base, 'appearance/capabilities.json'));
-    if (!caps) continue;
-    const id = str(caps.layout, entry.name);
-    if (claimed.has(id)) continue;
-    claimed.add(id);
-    implementations.push(projectShell(
-      caps, id, str(caps.title, entry.name), str(caps.description), str(caps.version), entry.name, false,
-      readJson(path.join(base, 'appearance/navigation.json')),
-    ));
-  }
-  return [...forms, ...implementations];
+  return shells;
 }
 
 /** 证据只认实际入库的截图与 manifest 里的成熟度声明，没有就不编造。 */
-function loadPreviewStories(dir: string, manifest: JsonRecord): ComponentPreviewStory[] {
+function loadPreviewViews(dir: string, manifest: JsonRecord): ComponentPreviewView[] {
   const preview = isRecord(manifest.preview) ? manifest.preview : undefined;
-  const relative = preview && typeof preview.stories === 'string' ? preview.stories : undefined;
+  const relative = preview && typeof preview.views === 'string' ? preview.views : undefined;
   if (!relative) return [];
   const raw = readJson(path.join(dir, relative));
-  if (!raw || !Array.isArray(raw.stories)) return [];
+  if (!raw || !Array.isArray(raw.views)) return [];
   const declaredEnds = isRecord(raw.ends) ? Object.keys(raw.ends) : [];
-  return raw.stories.flatMap((story): ComponentPreviewStory[] => {
-    if (!isRecord(story) || typeof story.id !== 'string' || typeof story.title !== 'string') return [];
-    const storyEnds = Array.isArray(story.ends) && story.ends.length > 0
-      ? story.ends.filter((end): end is string => typeof end === 'string')
+  return raw.views.flatMap((view): ComponentPreviewView[] => {
+    if (!isRecord(view) || typeof view.id !== 'string' || typeof view.title !== 'string') return [];
+    const storyEnds = Array.isArray(view.ends) && view.ends.length > 0
+      ? view.ends.filter((end): end is string => typeof end === 'string')
       : declaredEnds;
     return [{
-      id: story.id,
-      title: story.title,
+      id: view.id,
+      title: view.title,
       ends: storyEnds,
-      ...(typeof story.description === 'string' ? { description: story.description } : {}),
+      ...(typeof view.description === 'string' ? { description: view.description } : {}),
     }];
   });
 }
@@ -241,7 +232,7 @@ function loadComponents(frontendDir: string): ComponentProjection[] {
       ...(maturity ? { maturity } : {}),
       states, sizes, tokens, hasSkin: appearance !== undefined && typeof appearance.component === 'string',
       gaps,
-      previews: loadPreviewStories(path.join(dir, entry.name), manifest),
+      previews: loadPreviewViews(path.join(dir, entry.name), manifest),
     });
   }
   return list;
@@ -272,7 +263,7 @@ function loadPageTemplates(frontendDir: string): PageTemplateProjection[] {
       id, type: str(meta.type, id), title: str(manifest.title, id), version: str(manifest.version),
       ...(typeof manifest.description === 'string' ? { description: manifest.description } : {}),
       regions, states, responsive, gaps,
-      previews: loadPreviewStories(path.join(dir, entry.name), manifest),
+      previews: loadPreviewViews(path.join(dir, entry.name), manifest),
     });
   }
   return list;

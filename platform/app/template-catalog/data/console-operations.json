@@ -4,7 +4,7 @@
   "title": "驾驶舱运营台",
   "description": "侧边导航外壳 + 列表页模板的平台自有样例；换肤只改 themeMode 坐标，换案例只改内容变量。",
   "coordinates": {
-    "shell": "console",
+    "shell": "header-tabs-sidebar-content-footer",
     "theme": "cockpit-theme",
     "themeMode": "light",
     "pageLayout": "single",

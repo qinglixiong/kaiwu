@@ -21,8 +21,5 @@
   "thirdPartyDependencies": [],
   "maturity": {
     "level": "evidence-backed"
-  },
-  "preview": {
-    "stories": "stories/forms.json"
   }
 }

@@ -94,15 +94,15 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
   ctx.staticStates = index;
   // 预览状态：资产中心的内容是活样例，静态形态必须把他们也落成页面，否则详情页里的 iframe 指向需要服务端的宿主路由。
   const previewIndex = new Map<string, string>();
-  const previews: { asset: string; story: string; theme: AssetPreviewTheme; end: AssetPreviewEnd; relative: string }[] = [];
-  for (const view of ctx.showcase) {
-    if (!view.renderable) continue;
-    for (const story of view.stories) {
-      for (const theme of story.themes) {
-        for (const end of story.ends) {
-          const relative = path.join('assets', 'preview', view.asset, `story-${story.id}-${theme}-${end.id}`, 'index.html');
-          previewIndex.set(previewStateKey(view.asset, story.id, { theme, end: end.id }), relative);
-          previews.push({ asset: view.asset, story: story.id, theme, end: end.id, relative });
+  const previews: { asset: string; view: string; theme: AssetPreviewTheme; end: AssetPreviewEnd; relative: string }[] = [];
+  for (const catalog of ctx.showcase) {
+    if (!catalog.renderable) continue;
+    for (const assetView of catalog.views) {
+      for (const theme of assetView.themes) {
+        for (const end of assetView.ends) {
+          const relative = path.join('assets', 'preview', catalog.asset, `view-${assetView.id}-${theme}-${end.id}`, 'index.html');
+          previewIndex.set(previewStateKey(catalog.asset, assetView.id, { theme, end: end.id }), relative);
+          previews.push({ asset: catalog.asset, view: assetView.id, theme, end: end.id, relative });
         }
       }
     }
@@ -128,8 +128,8 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
     }
   }
   for (const preview of previews) {
-    const rendered = renderShowcasePreview(preview.asset, { story: preview.story, theme: preview.theme, end: preview.end }, FRONTEND_ROOT);
-    if (rendered.status !== 200) throw new Error(`预览状态渲染失败：${preview.asset} · ${preview.story} · ${preview.theme} · ${preview.end}`);
+    const rendered = renderShowcasePreview(preview.asset, { view: preview.view, theme: preview.theme, end: preview.end }, FRONTEND_ROOT);
+    if (rendered.status !== 200) throw new Error(`预览状态渲染失败：${preview.asset} · ${preview.view} · ${preview.theme} · ${preview.end}`);
     write(preview.relative, rendered.html);
   }
   const assets = writeAssets(outDir);

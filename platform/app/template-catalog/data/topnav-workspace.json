@@ -4,7 +4,7 @@
   "title": "顶栏工作台",
   "description": "顶栏导航外壳 + 列表页模板的平台自有样例；与驾驶舱运营台共享页面结构与内容变量，仅外壳坐标不同。",
   "coordinates": {
-    "shell": "topnav",
+    "shell": "header-content",
     "theme": "cockpit-theme",
     "themeMode": "light",
     "pageLayout": "single",

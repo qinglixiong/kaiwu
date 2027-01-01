@@ -7,7 +7,7 @@
 - **业务声明**：`ModuleRegistration.routes` 定义路由与标签策略（`single` / `multi` / `none`）；`ModuleRegistration.navigation` 声明分区（`primary` / `utility`）→ 分组 / 分支页 / 页面项，允许任意深度。业务不再声明 `rail` / `rail-footer` 等物理位置。
 - **路由与导航根**：路由声明 `localNav: true` 时，进入该路由且当前导航节点有子项，平台把导航根切换为该节点，并以同一棵树的子树生成局部导航；仍使用固定槽位 `primary-nav`，不新建第二个槽位。
 - **解析**：`resolveNavigation(registry, location, filter)` 返回与布局无关的 `NavigationResolution`：根信息、分区树、激活路径、面包屑、当前路由与诊断。导航根由路由与树推导，可随 URL 深链恢复。
-- **目标匹配**：`NavigationTarget` 支持同路由下的稳定参数（如 `assets.catalog?asset=console&story=overview`），参数子集匹配且参数最多者优先；用于同页局部导航，不强制每个子项占用独立路由或标签。
+- **目标匹配**：`NavigationTarget` 支持同路由下的稳定参数（如 `assets.catalog?asset=console&view=overview`），参数子集匹配且参数最多者优先；用于同页局部导航，不强制每个子项占用独立路由或标签。
 - **布局能力**：`appearance/navigation.json`（`kaiwu.navigation-layout/1`）声明主导航 `maxDepth` 与 `localNav` 支持情况；`preflightNavigation` 在渲染前对解析结果预检，深度超限或局部导航不支持时明确阻断，不静默退回页面自绘。
 
 ## 公开接口

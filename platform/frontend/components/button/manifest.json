@@ -23,6 +23,6 @@
     "level": "evidence-backed"
   },
   "preview": {
-    "stories": "stories/button.json"
+    "views": "views/button.json"
   }
 }

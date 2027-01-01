@@ -19,7 +19,7 @@
 | Design tokens / Theme | [tokens/](./tokens/)、[themes/](./themes/) | `cockpit-tokens`、`cockpit-theme` |
 | Components | [components/](./components/) | `button`、`input`、`select`、`checkbox`、`switch`、`table`、`tabs`、`dialog`、`toast`、`cascade-nav`、`cascade-dropdown` |
 | Icons | [icons/](./icons/) | `svg-icons` |
-| Shells | [shells/](./shells/) | 形态声明 [forms/](./shells/forms/)（13 种外壳级布局，纯数据）；实现在 [implementations/](./shells/implementations/)（`console`、`topnav`、`partition`）；归属由 [registry.ts](./shells/registry.ts) 审计 |
+| Shells | [shells/](./shells/) | 形态资产 [forms/](./shells/forms/)（13 种外壳级布局，一种形态一个资产目录）；实现在 [implementations/](./shells/implementations/)（`console`、`topnav`、`partition`，只做渲染不出资产）；归属由 [registry.ts](./shells/registry.ts) 审计 |
 | Page Layouts | [page-layouts/](./page-layouts/) | `single`、`split-detail`、`two-column` |
 | Page Template | [templates/](./templates/) | `list`（[`platform/frontend/templates/list`](./templates/list/)） |
 | Runtime / Binding | [runtime/](./runtime/)、[bindings/](./bindings/) | `view-runtime`、`view-bindings`（框架适配在 [bindings/adapters/](./bindings/adapters/)） |

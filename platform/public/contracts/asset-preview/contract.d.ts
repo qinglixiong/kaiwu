@@ -1,6 +1,6 @@
 /**
  * Asset preview contract (kaiwu.asset-preview/1).
- * 资产包只提供固定格式的预览描述（stories/fixtures）+ 渲染器；统一应用按该契约汇总并在隔离预览宿主中渲染。
+ * 资产包只提供固定格式的预览描述（views/fixtures）+ 渲染器；统一应用按该契约汇总并在隔离预览宿主中渲染。
  */
 export type AssetPreviewKind = 'layout' | 'component' | 'theme' | 'contract';
 export type AssetPreviewTheme = 'light' | 'dark';
@@ -19,18 +19,18 @@ export interface AssetPreviewEndViewport {
   height: number;
 }
 
-export interface AssetPreviewStory {
+export interface AssetPreviewView {
   id: string;
   title: string;
   description?: string;
   /** 旧式单端视口；与 catalog.ends 二选一。 */
   viewport?: AssetPreviewViewport;
-  /** 该故事适用的端；省略时使用 catalog.ends 的全部端。 */
+  /** 该视图适用的端；省略时使用 catalog.ends 的全部端。 */
   ends?: readonly AssetPreviewEnd[];
   defaultEnd?: AssetPreviewEnd;
   themes?: readonly AssetPreviewTheme[];
   defaultTheme?: AssetPreviewTheme;
-  /** 传递给资产渲染器的故事参数（如 variant、状态预置），不写死页面路径。 */
+  /** 传递给资产渲染器的视图参数（如 variant、状态预置），不写死页面路径。 */
   props?: Readonly<Record<string, unknown>>;
 }
 
@@ -44,9 +44,9 @@ export interface AssetPreviewCatalog {
   category?: AssetPreviewCategory;
   title: string;
   description?: string;
-  /** 多端是预览维度：同一资产声明支持的端与视口尺寸，故事可按需收窄。 */
+  /** 多端是预览维度：同一资产声明支持的端与视口尺寸，视图可按需收窄。 */
   ends?: Partial<Record<AssetPreviewEnd, AssetPreviewEndViewport>>;
-  stories: readonly AssetPreviewStory[];
+  views: readonly AssetPreviewView[];
 }
 
 export interface AssetPreviewRenderOptions {
@@ -55,7 +55,7 @@ export interface AssetPreviewRenderOptions {
 }
 
 /** 返回完整独立 HTML 文档（不含应用壳），由通用预览宿主通过隔离 iframe/整页路由提供。 */
-export type AssetPreviewRenderer = (story: AssetPreviewStory, options: AssetPreviewRenderOptions) => string;
+export type AssetPreviewRenderer = (view: AssetPreviewView, options: AssetPreviewRenderOptions) => string;
 
 export interface AssetPreviewModule {
   catalog: AssetPreviewCatalog;

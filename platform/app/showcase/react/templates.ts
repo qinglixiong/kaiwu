@@ -1,6 +1,6 @@
 /** 页面模板的平台预览渲染适配器：与组件预览同一工作台，只把模板公开入口与组件公开入口组合成整页。
  *
- * 分工：资产包声明 stories 与口径（区域/状态/多端规则）；本层用真实组件给模板注入示例内容，
+ * 分工：资产包声明 views 与口径（区域/状态/多端规则）；本层用真实组件给模板注入示例内容，
  * 按端切换集合区形态（桌面表格、平板隐藏次要列、手机卡片列表），不复制模板结构或外观数值。
  */
 import { ASSET_COMPONENT_STYLESHEETS } from '../../assets.ts';
@@ -8,7 +8,7 @@ import { renderIconSprite } from '../../icons.ts';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactButton, ReactInput, ReactListTemplate, ReactSelect, ReactTable } from '../../renderers/react/ui.ts';
-import type { AssetPreviewEnd, AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
+import type { AssetPreviewEnd, AssetPreviewRenderer, AssetPreviewView } from '../../../public/contracts/asset-preview/src/index.ts';
 
 const h = React.createElement;
 const Button = ReactButton as unknown as React.ComponentType<Record<string, unknown>>;
@@ -134,7 +134,7 @@ function caseBlock(title: string, node: React.ReactNode): string {
   return `<div class="tpl-demo-case"><h2>${escapeHtml(title)}</h2>${renderToStaticMarkup(h(React.Fragment, null, node))}</div>`;
 }
 
-function normalStory(end: AssetPreviewEnd): string {
+function normalView(end: AssetPreviewEnd): string {
   return renderToStaticMarkup(h(ListTemplate, {
     state: 'normal',
     header: demoHeader(),
@@ -144,7 +144,7 @@ function normalStory(end: AssetPreviewEnd): string {
   }));
 }
 
-function statesStory(end: AssetPreviewEnd): string {
+function statesView(end: AssetPreviewEnd): string {
   const header = demoHeader();
   const cases = [
     caseBlock('加载态', h(ListTemplate, { state: 'loading', header })),
@@ -158,13 +158,13 @@ function statesStory(end: AssetPreviewEnd): string {
 
 /** 由统一应用按 frontendDir 注入资产根；渲染器只消费模板与组件公开入口。 */
 export function createTemplateListRenderer(frontendDir: string): AssetPreviewRenderer {
-  return (story: AssetPreviewStory, options) => {
-    const variant = String(story.props?.variant ?? 'normal');
+  return (view: AssetPreviewView, options) => {
+    const variant = String(view.props?.variant ?? 'normal');
     return docPage({
       title: '列表页模板 · 实时预览',
       theme: options.theme,
       frontendDir,
-      body: variant === 'states' ? statesStory(options.end) : normalStory(options.end),
+      body: variant === 'states' ? statesView(options.end) : normalView(options.end),
     });
   };
 }

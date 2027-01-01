@@ -112,12 +112,12 @@ export interface SpecimenGroup {
 export interface StateChipFact { heading: string; items: StatusChip[]; emptyNote?: string | undefined }
 export interface SpecimensFact { groups: SpecimenGroup[]; modes: string[]; intro?: string | undefined; prompt?: string | undefined; tabs?: boolean | undefined }
 
-/** 活样例：组件自己声明的故事，直接跑同一份组件代码，随代码变化。 */
+/** 活样例：组件自己声明的视图，直接跑同一份组件代码，随代码变化。 */
 export interface PreviewFact {
   heading: string;
   intro?: string | undefined;
   contrast?: string | undefined;
-  stories: Array<{ title: string; description?: string | undefined; href: string; ends: string[] }>;
+  views: Array<{ title: string; description?: string | undefined; href: string; ends: string[] }>;
 }
 
 /** 各类资产共有的事实位：身份、来源、缺口。 */

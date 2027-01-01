@@ -13,7 +13,7 @@ const validCatalog: AssetPreviewCatalog = {
   version: '0.1.0',
   kind: 'layout',
   title: '演示布局',
-  stories: [
+  views: [
     {
       id: 'overview',
       title: '概览',
@@ -37,7 +37,7 @@ const multiEndCatalog: AssetPreviewCatalog = {
     tablet: { label: '平板', width: 1024, height: 768 },
     mobile: { label: '手机', width: 390, height: 844 },
   },
-  stories: [
+  views: [
     { id: 'overview', title: '总览', defaultEnd: 'desktop', themes: ['light', 'dark'], defaultTheme: 'light' },
     { id: 'mobile-drawer', title: '手机抽屉', ends: ['mobile'], defaultEnd: 'mobile', themes: ['light', 'dark'] },
   ],
@@ -48,11 +48,11 @@ test('合法资产预览描述通过校验（旧式单端视口与多端 catalog
   assert.deepEqual(validateAssetPreviewCatalog(multiEndCatalog), { ok: true, errors: [] });
 });
 
-test('非法描述逐项报错：schema、重复 story id、主题、视口', () => {
+test('非法描述逐项报错：schema、重复 view id、主题、视口', () => {
   const bad = {
     ...validCatalog,
     schema: 'kaiwu.asset-preview/0',
-    stories: [
+    views: [
       { id: 'overview', title: 'A', viewport: { width: 0, height: 900 }, themes: ['light'] },
       { id: 'overview', title: '', viewport: { width: 100, height: 100 }, themes: ['light'] as const, defaultTheme: 'dark' as const },
     ],
@@ -71,7 +71,7 @@ test('多端校验：拒绝未声明的端、与 viewport 混用、defaultEnd �
   const bad = {
     ...multiEndCatalog,
     ends: { desktop: { label: '桌面', width: 1440, height: 900 }, watch: { label: '手表', width: 200, height: 200 } },
-    stories: [
+    views: [
       { id: 'mixed', title: '混用', viewport: { width: 100, height: 100 } },
       { id: 'bad-end', title: '越界端', ends: ['mobile'], defaultEnd: 'mobile' },
       { id: 'bad-default', title: '默认端越界', ends: ['desktop'], defaultEnd: 'mobile' },
@@ -83,14 +83,14 @@ test('多端校验：拒绝未声明的端、与 viewport 混用、defaultEnd �
   assert.match(text, /ends\.watch 不是支持的端/);
   assert.match(text, /只能二选一/);
   assert.match(text, /引用了 catalog\.ends 未声明的端：mobile/);
-  assert.match(text, /defaultEnd 必须包含在故事支持的端里/);
-  const noSource = validateAssetPreviewCatalog({ ...validCatalog, stories: [{ id: 'bare', title: '裸故事' }] });
+  assert.match(text, /defaultEnd 必须包含在视图支持的端里/);
+  const noSource = validateAssetPreviewCatalog({ ...validCatalog, views: [{ id: 'bare', title: '裸视图' }] });
   assert.equal(noSource.ok, false);
   assert.match(noSource.errors.join('\n'), /必须提供 viewport 或通过 catalog\.ends 声明端/);
 });
 
 test('预览路由统一拼装并编码参数（含端与主题）', () => {
-  assert.equal(assetPreviewUrl('console', 'overview', { theme: 'dark', end: 'mobile' }), '/assets/preview/console?story=overview&theme=dark&end=mobile');
-  assert.equal(assetPreviewUrl('console', 'overview', { theme: 'dark' }), '/assets/preview/console?story=overview&theme=dark');
+  assert.equal(assetPreviewUrl('console', 'overview', { theme: 'dark', end: 'mobile' }), '/assets/preview/console?view=overview&theme=dark&end=mobile');
+  assert.equal(assetPreviewUrl('console', 'overview', { theme: 'dark' }), '/assets/preview/console?view=overview&theme=dark');
   assert.equal(assetPreviewUrl('console'), '/assets/preview/console');
 });

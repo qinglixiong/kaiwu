@@ -17,7 +17,7 @@ export type NavigationSectionRole = 'primary' | 'utility';
 export interface NavigationTarget {
   /** 目标路由 id。 */
   readonly routeId: string;
-  /** 同一路由下的稳定上下文参数（如资产中心的 asset/story）；参数子集匹配即视为命中。 */
+  /** 同一路由下的稳定上下文参数（如资产中心的 asset/view）；参数子集匹配即视为命中。 */
   readonly params?: Readonly<Record<string, string>>;
 }
 

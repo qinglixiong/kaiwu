@@ -33,7 +33,7 @@ function iframeDocument(iframe: HTMLIFrameElement | null): DocumentLike | null {
   }
 }
 
-/** 组件样例页有固定最小高度：裁掉内容以下的空白；带浮层的故事保留完整画布，避免截断弹层。 */
+/** 组件样例页有固定最小高度：裁掉内容以下的空白；带浮层的视图保留完整画布，避免截断弹层。 */
 function effectiveHeight(iframe: HTMLIFrameElement | null, fallback: number): number {
   const doc = iframeDocument(iframe);
   if (doc === null || doc.documentElement === null) return fallback;

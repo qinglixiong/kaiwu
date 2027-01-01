@@ -1,0 +1,50 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "button",
+  "kind": "component",
+  "category": "component",
+  "title": "按钮",
+  "description": "触发一次动作的控件：三种形态、五种语气、三种尺寸，状态由声明决定。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "variants",
+      "title": "形态 · 语气 · 尺寸",
+      "description": "三种形态 × 五种语气先看清按钮能表达哪些语气，再看尺寸如何缩放。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "variants"
+      }
+    },
+    {
+      "id": "states",
+      "title": "状态与图标",
+      "description": "禁用、加载、链接与图标位置：同一份外观下行为怎么变。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "states"
+      }
+    }
+  ]
+}

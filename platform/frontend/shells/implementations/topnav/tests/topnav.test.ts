@@ -30,7 +30,7 @@ const renderShell = (overrides: Partial<TopnavShellModel> = {}): string => rende
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSET = path.resolve(HERE, '..');
 const FRONTEND = path.resolve(ASSET, '../../..');
-const STORIES = path.join(ASSET, 'stories/topnav-shell.json');
+const STORIES = path.join(ASSET, 'views/topnav-shell.json');
 
 const icon = (id: string, options?: { size?: string; className?: string }): string => `<svg class="kw-icon ${options?.className ?? ''}" data-icon="${id}" aria-hidden="true"></svg>`;
 
@@ -140,14 +140,14 @@ describe('topnav 布局资产', () => {
     assert.ok(html.includes('data-open="false"'));
   });
 
-  it('资产预览故事声明覆盖槽位、三端与主题，不保留静态示例页', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.join(ASSET, 'manifest.json'), 'utf8')) as { version: string; preview?: { stories?: string } };
+  it('资产预览视图声明覆盖槽位、三端与主题，不保留静态示例页', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ASSET, 'manifest.json'), 'utf8')) as { version: string; preview?: { views?: string } };
     assert.match(manifest.version, /^\d+\.\d+\.\d+$/, '资产版本必须是 SemVer');
-    assert.equal(manifest.preview?.stories, 'stories/topnav-shell.json');
+    assert.equal(manifest.preview?.views, 'views/topnav-shell.json');
     const catalog = JSON.parse(fs.readFileSync(STORIES, 'utf8')) as {
       schema: string; asset: string; version: string; kind: string; category: string;
       ends: Record<string, { width: number; height: number }>;
-      stories: Array<{ id: string; title: string; ends?: string[]; defaultEnd?: string; themes?: string[]; defaultTheme?: string; props?: { slots?: unknown } }>;
+      views: Array<{ id: string; title: string; ends?: string[]; defaultEnd?: string; themes?: string[]; defaultTheme?: string; props?: { slots?: unknown } }>;
     };
     assert.equal(catalog.schema, 'kaiwu.asset-preview/1');
     assert.equal(catalog.asset, 'topnav');
@@ -155,20 +155,20 @@ describe('topnav 布局资产', () => {
     assert.equal(catalog.category, 'app-shell');
     assert.deepEqual(Object.keys(catalog.ends), ['desktop', 'tablet', 'mobile']);
     assert.ok(catalog.ends.desktop!.width >= 1200 && catalog.ends.mobile!.width <= 480);
-    assert.equal(new Set(catalog.stories.map((story) => story.id)).size, catalog.stories.length);
-    assert.ok(catalog.stories.some((story) => story.id === 'overview'));
-    assert.ok(catalog.stories.some((story) => story.id === 'navigation-menu'));
-    assert.ok(catalog.stories.some((story) => story.id === 'mobile-drawer'));
-    for (const story of catalog.stories) {
-      assert.ok(story.props?.slots && Array.isArray(story.props.slots), `故事 ${story.id} 必须声明 props.slots`);
-      assert.equal(new Set(story.props.slots as unknown[]).size, (story.props.slots as unknown[]).length);
-      for (const slot of story.props.slots as unknown[]) assert.ok(typeof slot === 'string' && (SHELL_SLOT_IDS as readonly string[]).includes(slot), `故事 ${story.id} 引用了未知槽位 ${String(slot)}`);
-      assert.ok((story.props.slots as string[]).includes('primary-nav'));
-      assert.deepEqual(story.themes, ['light', 'dark']);
-      assert.equal(story.defaultTheme, 'light');
-      for (const end of story.ends ?? Object.keys(catalog.ends)) assert.ok(end in catalog.ends, `故事 ${story.id} 引用了未声明端 ${end}`);
+    assert.equal(new Set(catalog.views.map((view) => view.id)).size, catalog.views.length);
+    assert.ok(catalog.views.some((view) => view.id === 'overview'));
+    assert.ok(catalog.views.some((view) => view.id === 'navigation-menu'));
+    assert.ok(catalog.views.some((view) => view.id === 'mobile-drawer'));
+    for (const view of catalog.views) {
+      assert.ok(view.props?.slots && Array.isArray(view.props.slots), `视图 ${view.id} 必须声明 props.slots`);
+      assert.equal(new Set(view.props.slots as unknown[]).size, (view.props.slots as unknown[]).length);
+      for (const slot of view.props.slots as unknown[]) assert.ok(typeof slot === 'string' && (SHELL_SLOT_IDS as readonly string[]).includes(slot), `视图 ${view.id} 引用了未知槽位 ${String(slot)}`);
+      assert.ok((view.props.slots as string[]).includes('primary-nav'));
+      assert.deepEqual(view.themes, ['light', 'dark']);
+      assert.equal(view.defaultTheme, 'light');
+      for (const end of view.ends ?? Object.keys(catalog.ends)) assert.ok(end in catalog.ends, `视图 ${view.id} 引用了未声明端 ${end}`);
     }
-    for (const rel of ['appearance/shell.css', 'appearance/capabilities.json', 'stories/topnav-shell.json']) assert.ok(fs.existsSync(path.join(ASSET, rel)));
+    for (const rel of ['appearance/shell.css', 'appearance/capabilities.json', 'views/topnav-shell.json']) assert.ok(fs.existsSync(path.join(ASSET, rel)));
     assert.equal(fs.existsSync(path.join(ASSET, 'examples')), false, '不应维护静态示例 HTML');
     assert.equal(fs.existsSync(path.join(ASSET, 'preview/index.html')), false, '不应维护静态预览 HTML');
   });

@@ -10,7 +10,7 @@ import {
   type TopnavNavSection,
   type TopnavTopAction,
 } from '../../../frontend/shells/implementations/topnav/src/assembly.ts';
-import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
+import type { AssetPreviewRenderer, AssetPreviewView } from '../../../public/contracts/asset-preview/src/index.ts';
 import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
 import { previewDocumentHtml } from '../model/preview-document.ts';
 
@@ -89,8 +89,8 @@ function navSectionsFor(variant: string): TopnavNavSection[] {
   ];
 }
 
-function shellModel(story: AssetPreviewStory): { model: Omit<TopnavShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {
-  const variant = String(story.props?.variant ?? 'overview');
+function shellModel(view: AssetPreviewView): { model: Omit<TopnavShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {
+  const variant = String(view.props?.variant ?? 'overview');
   const navSections = navSectionsFor(variant);
   const topActions: TopnavTopAction[] = [
     { id: 'refresh', label: '刷新', iconId: 'refresh-cw' },
@@ -139,7 +139,7 @@ function shellModel(story: AssetPreviewStory): { model: Omit<TopnavShellReactMod
 
 /** 由统一应用按 frontendDir 注入资产根，渲染器消费 topnav React 绑定与组件 React 绑定。 */
 export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRenderer {
-  return (story, options) => {
+  return (view, options) => {
     const icon = (iconId: string, iconOptions?: { size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }): React.ReactElement => {
       const className = iconOptions?.className === undefined ? 'kw-icon' : `kw-icon ${iconOptions.className}`;
       return React.createElement('svg', {
@@ -147,20 +147,20 @@ export function createTopnavPreviewRenderer(frontendDir: string): AssetPreviewRe
         strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
       }, React.createElement('use', { href: `#icon-${resolveAppIconName(iconId, frontendDir)}` }));
     };
-    const { model, spriteIds } = shellModel(story);
+    const { model, spriteIds } = shellModel(view);
     const dark = options.theme === 'dark';
     const topActions = (model.topActions ?? []).map((action) => action.id === 'theme'
       ? { ...action, iconId: dark ? 'sun' : 'moon', label: dark ? '浅色' : '深色', pressed: dark }
       : action);
     const family = options.themeFamily ?? 'cockpit-theme';
     const theme = `${family.replace(/-theme$/, '')}${dark ? '-dark' : ''}`;
-    // 状态故事默认展开第一个带子项的分组菜单：分组菜单带展开箭头与状态项，是壳层菜单的完整形态。
+    // 状态视图默认展开第一个带子项的分组菜单：分组菜单带展开箭头与状态项，是壳层菜单的完整形态。
     const groupSection = (model.navSections ?? []).find((section) => (section.items ?? []).some((item) => (item.children ?? []).length > 0));
     const firstGroup = groupSection === undefined ? undefined : (groupSection.items ?? []).find((item) => (item.children ?? []).length > 0);
     const firstGroupKey = firstGroup === undefined ? 'project-menu' : `group:${firstGroup.id}`;
     const stateProps = {
-      ...(story.props?.variant === 'states' ? { openMenu: firstGroupKey } : {}),
-      ...(story.props?.variant === 'mobile' ? { drawerOpen: true } : {}),
+      ...(view.props?.variant === 'states' ? { openMenu: firstGroupKey } : {}),
+      ...(view.props?.variant === 'mobile' ? { drawerOpen: true } : {}),
     };
     const overlay = React.createElement('p', null, '右浮层槽位：详情、检查器、任务面板等由宿主注入。');
     const shellMarkup = renderToStaticMarkup(React.createElement(TopnavShell as unknown as React.FC<Record<string, unknown>>, {

@@ -10,7 +10,7 @@ import {
   type Graph,
   PART,
   ruleKey,
-  type Story,
+  type View,
   type View,
   type Walk,
 } from "./ir.ts";
@@ -50,7 +50,7 @@ export function project(graph: Graph, walked: Walk, view: View, found: Bug[]) {
   loopCheck(chart, labels, walked, found);
   return {
     chart: lift(lie ? { ...chart, lie } : chart),
-    stories: storiesOf(graph, found, walked, first.labels),
+    views: storiesOf(graph, found, walked, first.labels),
   };
 }
 
@@ -58,11 +58,11 @@ export function compile(result: CheckResult, view: CheckedView) {
   const walked = walk(result.graph);
   const found = [...(result.paths ?? bugs(result.graph, walked))].sort(shortestFirst);
   for (const p of result.properties) if (p.bug) found.push({ rule: p.rule, ...p.bug });
-  const { chart, stories } =
+  const { chart, views } =
     found.length || !result.paths
       ? project(result.graph, walked, view, found)
-      : { chart: undefined, stories: new Map<Bug, Story>() };
-  const text = report(result, found, chart, stories);
+      : { chart: undefined, views: new Map<Bug, View>() };
+  const text = report(result, found, chart, views);
   const files = new Map<string, Iterable<string | Uint8Array>>();
   if (chart) files.set("chart.mmd", inParts(mermaidLines(chart)));
   files.set("report.md", [text]);

@@ -10,6 +10,16 @@ export type AssetPreviewTheme = (typeof ASSET_PREVIEW_THEMES)[number];
 export type AssetPreviewEnd = (typeof ASSET_PREVIEW_ENDS)[number];
 export type AssetPreviewCategory = (typeof ASSET_PREVIEW_CATEGORIES)[number];
 
+/**
+ * 三端视口（桌面 / 平板 / 手机）是平台的既定尺寸，不是每个资产自己报的数：
+ * 一份常量在这里，资产需要更多端才在 views 里额外声明。
+ */
+export const ASSET_PREVIEW_VIEWPORTS: Readonly<Record<AssetPreviewEnd, { readonly label: string; readonly width: number; readonly height: number }>> = {
+  desktop: { label: '桌面', width: 1440, height: 900 },
+  tablet: { label: '平板', width: 1024, height: 768 },
+  mobile: { label: '手机', width: 390, height: 844 },
+};
+
 export interface AssetPreviewViewport {
   width: number;
   height: number;
@@ -22,15 +32,15 @@ export interface AssetPreviewEndViewport {
   height: number;
 }
 
-export interface AssetPreviewStory {
+export interface AssetPreviewView {
   id: string;
   title: string;
   description?: string;
   /** 旧式单端视口；与 catalog.ends 二选一。 */
   viewport?: AssetPreviewViewport;
-  /** 该故事适用的端；省略时使用 catalog.ends 的全部端。需要 catalog.ends 已声明。 */
+  /** 该视图适用的端；省略时使用 catalog.ends 的全部端。需要 catalog.ends 已声明。 */
   ends?: readonly AssetPreviewEnd[];
-  /** 单端直达或默认渲染使用的端；必须包含在故事支持的端里。 */
+  /** 单端直达或默认渲染使用的端；必须包含在视图支持的端里。 */
   defaultEnd?: AssetPreviewEnd;
   themes?: readonly AssetPreviewTheme[];
   defaultTheme?: AssetPreviewTheme;
@@ -47,14 +57,19 @@ export interface AssetPreviewCatalog {
   category?: AssetPreviewCategory;
   title: string;
   description?: string;
-  /** 多端是预览维度：同一资产声明支持的端与视口尺寸，故事可按需收窄。 */
+  /** 多端是预览维度：同一资产声明支持的端与视口尺寸，视图可按需收窄。 */
   ends?: Partial<Record<AssetPreviewEnd, AssetPreviewEndViewport>>;
-  stories: readonly AssetPreviewStory[];
+  views: readonly AssetPreviewView[];
 }
 
 export interface AssetPreviewRenderOptions {
   theme: AssetPreviewTheme;
   end: AssetPreviewEnd;
+  /**
+   * 正在渲染的资产 id。形态资产化后一个渲染适配器会画多种资产（分区渲染器画十余种外壳形态），
+   * 所以「我在画谁」由宿主传入，不靠视图 props 里再写一遍。
+   */
+  asset?: string;
   /** 主题族；缺省为平台默认 cockpit。每套主题自带浅深明暗模式。 */
   themeFamily?: string;
   /** 案例内容变量覆盖；只改文案与数据，不改结构坐标。 */
@@ -62,7 +77,7 @@ export interface AssetPreviewRenderOptions {
 }
 
 /** 返回完整独立 HTML 文档（不含应用壳），由通用预览宿主通过隔离 iframe/整页路由提供。 */
-export type AssetPreviewRenderer = (story: AssetPreviewStory, options: AssetPreviewRenderOptions) => string;
+export type AssetPreviewRenderer = (view: AssetPreviewView, options: AssetPreviewRenderOptions) => string;
 
 export interface AssetPreviewModule {
   catalog: AssetPreviewCatalog;
@@ -128,56 +143,56 @@ export function validateAssetPreviewCatalog(value: unknown): AssetPreviewValidat
   if (typeof value.title !== 'string' || !value.title.trim()) errors.push('title 不能为空');
   if (value.description !== undefined && typeof value.description !== 'string') errors.push('description 必须是字符串');
   const catalogEnds = value.ends === undefined ? [] : validateEnds(value.ends, errors);
-  if (!Array.isArray(value.stories) || value.stories.length === 0) {
-    errors.push('stories 必须是非空数组');
+  if (!Array.isArray(value.views) || value.views.length === 0) {
+    errors.push('views 必须是非空数组');
     return { ok: errors.length === 0, errors };
   }
   const storyIds = new Set<string>();
-  value.stories.forEach((story: unknown, index: number) => {
-    const at = `stories[${index}]`;
-    if (!isRecord(story)) { errors.push(`${at} 必须是对象`); return; }
-    if (typeof story.id !== 'string' || !SLUG.test(story.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
-    else if (storyIds.has(story.id)) errors.push(`${at}.id 重复：${story.id}`);
-    else storyIds.add(story.id);
-    if (typeof story.title !== 'string' || !story.title.trim()) errors.push(`${at}.title 不能为空`);
-    if (story.description !== undefined && typeof story.description !== 'string') errors.push(`${at}.description 必须是字符串`);
-    const hasViewport = story.viewport !== undefined;
-    if (hasViewport) validateViewport(story.viewport, `${at}.viewport`, errors, false);
+  value.views.forEach((view: unknown, index: number) => {
+    const at = `views[${index}]`;
+    if (!isRecord(view)) { errors.push(`${at} 必须是对象`); return; }
+    if (typeof view.id !== 'string' || !SLUG.test(view.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
+    else if (storyIds.has(view.id)) errors.push(`${at}.id 重复：${view.id}`);
+    else storyIds.add(view.id);
+    if (typeof view.title !== 'string' || !view.title.trim()) errors.push(`${at}.title 不能为空`);
+    if (view.description !== undefined && typeof view.description !== 'string') errors.push(`${at}.description 必须是字符串`);
+    const hasViewport = view.viewport !== undefined;
+    if (hasViewport) validateViewport(view.viewport, `${at}.viewport`, errors, false);
     if (catalogEnds.length > 0 && hasViewport) errors.push(`${at}.viewport 与 catalog.ends 只能二选一`);
     let storyEnds: string[] = [];
-    if (story.ends !== undefined) {
-      if (!Array.isArray(story.ends) || story.ends.length === 0 || new Set(story.ends).size !== story.ends.length || story.ends.some((end: unknown) => typeof end !== 'string' || !(ASSET_PREVIEW_ENDS as readonly string[]).includes(end))) {
+    if (view.ends !== undefined) {
+      if (!Array.isArray(view.ends) || view.ends.length === 0 || new Set(view.ends).size !== view.ends.length || view.ends.some((end: unknown) => typeof end !== 'string' || !(ASSET_PREVIEW_ENDS as readonly string[]).includes(end))) {
         errors.push(`${at}.ends 必须是 desktop/tablet/mobile 的非空无重复数组`);
       } else if (catalogEnds.length === 0) {
         errors.push(`${at}.ends 需要先在 catalog.ends 声明对应端`);
       } else {
-        const invalid = story.ends.filter((end: AssetPreviewEnd) => !catalogEnds.includes(end));
+        const invalid = view.ends.filter((end: AssetPreviewEnd) => !catalogEnds.includes(end));
         for (const end of invalid) errors.push(`${at}.ends 引用了 catalog.ends 未声明的端：${end}`);
-        storyEnds = story.ends.filter((end: AssetPreviewEnd) => catalogEnds.includes(end));
+        storyEnds = view.ends.filter((end: AssetPreviewEnd) => catalogEnds.includes(end));
       }
     } else if (catalogEnds.length > 0) {
       storyEnds = [...catalogEnds];
     }
     if (catalogEnds.length === 0 && !hasViewport) errors.push(`${at} 必须提供 viewport 或通过 catalog.ends 声明端`);
-    if (story.defaultEnd !== undefined) {
-      if (typeof story.defaultEnd !== 'string' || !(ASSET_PREVIEW_ENDS as readonly string[]).includes(story.defaultEnd)) errors.push(`${at}.defaultEnd 必须是 desktop/tablet/mobile`);
+    if (view.defaultEnd !== undefined) {
+      if (typeof view.defaultEnd !== 'string' || !(ASSET_PREVIEW_ENDS as readonly string[]).includes(view.defaultEnd)) errors.push(`${at}.defaultEnd 必须是 desktop/tablet/mobile`);
       else if (storyEnds.length === 0) errors.push(`${at}.defaultEnd 只能在声明 ends 时使用`);
-      else if (!storyEnds.includes(story.defaultEnd)) errors.push(`${at}.defaultEnd 必须包含在故事支持的端里`);
+      else if (!storyEnds.includes(view.defaultEnd)) errors.push(`${at}.defaultEnd 必须包含在视图支持的端里`);
     }
-    const themes = story.themes === undefined ? [...ASSET_PREVIEW_THEMES] : story.themes;
+    const themes = view.themes === undefined ? [...ASSET_PREVIEW_THEMES] : view.themes;
     if (!Array.isArray(themes) || themes.length === 0 || themes.some((theme: unknown) => typeof theme !== 'string' || !(ASSET_PREVIEW_THEMES as readonly string[]).includes(theme))) {
       errors.push(`${at}.themes 只能是 light/dark 的非空数组`);
-    } else if (story.defaultTheme !== undefined && !themes.includes(story.defaultTheme)) {
+    } else if (view.defaultTheme !== undefined && !themes.includes(view.defaultTheme)) {
       errors.push(`${at}.defaultTheme 必须包含在 themes 里`);
     }
-    if (story.props !== undefined && !isRecord(story.props)) errors.push(`${at}.props 必须是对象`);
+    if (view.props !== undefined && !isRecord(view.props)) errors.push(`${at}.props 必须是对象`);
   });
   return { ok: errors.length === 0, errors };
 }
 
 export function assetPreviewUrl(asset: string, storyId?: string, options: { theme?: AssetPreviewTheme; end?: AssetPreviewEnd; themeFamily?: string; caseId?: string } = {}): string {
   const params: string[] = [];
-  if (storyId) params.push(`story=${encodeURIComponent(storyId)}`);
+  if (storyId) params.push(`view=${encodeURIComponent(storyId)}`);
   if (options.theme) params.push(`theme=${encodeURIComponent(options.theme)}`);
   if (options.themeFamily) params.push(`themeFamily=${encodeURIComponent(options.themeFamily)}`);
   if (options.caseId) params.push(`case=${encodeURIComponent(options.caseId)}`);

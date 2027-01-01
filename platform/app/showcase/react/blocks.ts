@@ -212,11 +212,11 @@ function previewBlock(facts: AssetFacts): React.ReactNode {
   if (!('preview' in facts) || facts.preview === undefined) return null;
   const preview = facts.preview;
   const intro = preview.intro ? h('p', { className: 'kw-muted' }, preview.intro) : null;
-  const links = preview.stories.map((story) => h('li', { key: story.href },
-    h('a', { className: 'aw-preview-link', href: story.href },
-      h('strong', null, story.title),
-      h('span', { className: 'kw-muted' }, story.ends.map((end) => phrase('breakpoint', end)).join(' · ')),
-      story.description ? h('span', { className: 'aw-preview-desc' }, story.description) : null,
+  const links = preview.views.map((view) => h('li', { key: view.href },
+    h('a', { className: 'aw-preview-link', href: view.href },
+      h('strong', null, view.title),
+      h('span', { className: 'kw-muted' }, view.ends.map((end) => phrase('breakpoint', end)).join(' · ')),
+      view.description ? h('span', { className: 'aw-preview-desc' }, view.description) : null,
       h('span', { className: 'aw-preview-go' }, '打开样例 →'))));
   const contrast = preview.contrast ? h('p', { className: 'aw-group-note' }, preview.contrast) : null;
   return section(preview.heading, '', h(React.Fragment, null,

@@ -1,0 +1,283 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/2",
+    "layout": "header3-sidebar-content-footer",
+    "version": "0.1.0",
+    "title": "三层上带 + 侧栏 + 内容 + 底栏",
+    "description": "桌面工具形态：菜单栏、选项栏、页签带三层上带，侧区从第三层之下起。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "menu",
+        "label": "菜单栏",
+        "role": "header",
+        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+      },
+      {
+        "id": "toolbar",
+        "label": "选项栏",
+        "role": "header",
+        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+      },
+      {
+        "id": "tabs",
+        "label": "页签带",
+        "role": "tabs",
+        "description": "横向页签带，承载多视图并行"
+      },
+      {
+        "id": "side",
+        "label": "侧区",
+        "role": "side",
+        "description": "通高侧区，垂直方向承载导航与分区树"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "role": "content",
+        "description": "主内容区，业务页面唯一落点"
+      },
+      {
+        "id": "footer",
+        "label": "底栏带",
+        "role": "footer",
+        "description": "横向底带，承载状态、进度或移动端主导航"
+      }
+    ],
+    "slots": {
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "project-switcher",
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "brand": {
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
+        }
+      },
+      "search": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "toolbar",
+            "presentation": "search-field",
+            "anchor": "search"
+          }
+        }
+      },
+      "notifications": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "presentation": "notifications-bell",
+            "anchor": "notifications"
+          }
+        }
+      },
+      "help": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "toolbar",
+            "presentation": "help-menu",
+            "anchor": "help"
+          }
+        }
+      },
+      "settings": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "toolbar",
+            "presentation": "settings-entry",
+            "anchor": "settings"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "presentation": "account-menu",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "presentation": "floating-layer",
+            "anchor": "overlay"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "side-nav-tree",
+            "anchor": "primary-nav"
+          }
+        }
+      },
+      "secondary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "side-subnav",
+            "anchor": "secondary-nav"
+          }
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "menu",
+            "presentation": "top-actions",
+            "anchor": "topbar"
+          }
+        }
+      },
+      "tabs": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "tabs",
+            "presentation": "tab-strip",
+            "anchor": "tabs"
+          }
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "anchor": "main"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      },
+      "footer": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "footer",
+            "presentation": "status-bar",
+            "anchor": "footer"
+          }
+        }
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "provided"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "provided"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "provided"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    }
+  },
+  "grid": {
+    "areas": [
+      "menu menu",
+      "toolbar toolbar",
+      "tabs tabs",
+      "side content",
+      "side footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 232
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "fixed",
+        "px": 44
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
+      }
+    ]
+  },
+  "drawerRegions": [
+    "side"
+  ]
+}

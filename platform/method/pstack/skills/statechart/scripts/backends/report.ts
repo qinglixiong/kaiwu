@@ -11,13 +11,13 @@ import {
   ruleKey,
   type Spec,
   type Stop,
-  type Story,
+  type View,
   type Verdict,
 } from "../ir.ts";
 
-const stepsOf = (story: Story) => {
+const stepsOf = (view: View) => {
   const path: { step?: string; state: string }[] = [];
-  for (const { step, state } of story) {
+  for (const { step, state } of view) {
     const parts: string[] = [];
     for (const [name, names] of Object.entries(state))
       parts.push((name ? `${name} ` : "") + names.join(" / "));
@@ -60,7 +60,7 @@ export function report(
   },
   found: Bug[],
   chart: Chart | undefined,
-  stories: Map<Bug, Story>,
+  views: Map<Bug, View>,
 ) {
   let size = 0;
   let arrows = 0;
@@ -135,7 +135,7 @@ export function report(
         ? `TLC's counterexample is in tlc-${bug.rule.name}.out. It has ${steps}:`
         : `The shortest path has ${steps}:`,
     );
-    const path = stepsOf(must(stories, bug));
+    const path = stepsOf(must(views, bug));
     for (const [i, p] of path.entries()) out.push(`${i}. ${p.step ? `${p.step}: ` : ""}${p.state}`);
     if (bug.loop !== undefined) out.push(forever(path.slice(bug.loop), bug.stutters));
   }

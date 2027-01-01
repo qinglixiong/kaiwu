@@ -25,6 +25,6 @@
     "level": "evidence-backed"
   },
   "preview": {
-    "stories": "stories/toast.json"
+    "views": "views/toast.json"
   }
 }

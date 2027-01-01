@@ -1,7 +1,7 @@
 /**
  * 预览渲染框架登记：资产 id → 预览渲染适配器的工厂表，按渲染框架一家一行。
  *
- * 资产包只声明 stories，具体渲染适配器留在平台侧；换框架＝在 `showcase/<framework>/` 补一份同形状工厂表，
+ * 资产包只声明 views，具体渲染适配器留在平台侧；换框架＝在 `showcase/<framework>/` 补一份同形状工厂表，
  * 并在这里登记一行。保留位取用即抛错，未登记的名字也不静默退回默认框架。
  */
 import { RENDERERS } from '../renderers/index.ts';

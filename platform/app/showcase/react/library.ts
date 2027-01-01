@@ -21,9 +21,9 @@ function previewThumbUrl(
   themeFamily: string,
 ): string {
   const catalog = showcase.find((item) => item.asset === instance.coordinates.shell);
-  const story = catalog?.stories.find((item) => item.id === 'overview') ?? catalog?.stories[0];
-  if (!story) return '';
-  const base = story.previewUrls['light' as AssetPreviewTheme]?.['desktop'] ?? story.previewUrl;
+  const view = catalog?.views.find((item) => item.id === 'overview') ?? catalog?.views[0];
+  if (!view) return '';
+  const base = view.previewUrls['light' as AssetPreviewTheme]?.['desktop'] ?? view.previewUrl;
   const params = [
     `themeFamily=${encodeURIComponent(themeFamily)}`,
     `case=${encodeURIComponent(caseId)}`,

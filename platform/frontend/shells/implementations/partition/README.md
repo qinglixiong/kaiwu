@@ -61,11 +61,11 @@
 
 ## 与 console / topnav 的关系
 
-**布局是形态，外壳是实现。** 形态声明集中在 `shells/forms/`，实现放在 `shells/implementations/` 下：第 10 种形态由 `console` 实现、第 9 种由 `topnav` 实现，其余 11 种由本包（`partition`）的分区渲染器实现。`shells/forms/<id>.json` 里的 `implementation` 字段标明这条归属，`shells/registry.ts` 负责审计。所以应用选布局时选的是形态，换实现不影响业务页面。
+**布局是形态，外壳是实现。** 每种形态在 `shells/forms/<id>/` 下就是一个资产（`form.json` 声明 + `manifest.json` 里 `preview.renderer` 写归属），实现放在 `shells/implementations/` 下：13 种形态里「顶栏 + 页签 + 侧栏 + 内容 + 底栏」由 `console` 实现，其余 12 种由本包（`partition`）的分区渲染器实现；`topnav` 目前没有承载任何形态，是实现位的保留位。`shells/registry.ts` 负责审计归属。所以应用选布局时选的是形态，换实现不影响业务页面。
 
 ## 登记
 
-- `shells/forms/*.json`：每种形态的 `kaiwu.shell-slots/2` 声明 + grid + 实现归属（在 `shells/forms/`，不在本包目录内）
+- `shells/forms/<id>/form.json`：每种形态的 `kaiwu.shell-slots/2` 声明 + grid（在 `shells/forms/`，不在本包目录内；归属写在该目录的 `manifest.json.preview.renderer`）
 - `shells/registry.ts`：形态与实现的目录约定与不变量，归属关系以此为准
 - `appearance/capabilities.json`：默认形态（第 10 种）的完整声明，供外壳投影读取
 - 资产清单由 `platform/tools/asset-catalog.ts` 生成，不手改

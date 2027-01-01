@@ -17,7 +17,7 @@ import type { LayoutConsumerRow, LayoutConsumers } from '../../app/layout-consum
 import type { LayoutCarriage } from '../../app/layout-carriage.ts';
 import type { PageLayoutId } from '../../public/contracts/page-layout/src/index.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
-import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseStoryView } from '../../app/showcase/index.ts';
+import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseAssetView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/model/projection.ts';
 import { findCategory, type CategoryDef } from '../../app/showcase/model/category-model.ts';
 import { renderAssetView } from '../../app/showcase/react/blocks.ts';
@@ -87,20 +87,20 @@ function consumersByLayout(consumers: LayoutConsumers): Readonly<Record<string, 
 
 interface Selection {
   catalog: ShowcaseCatalogView;
-  story: ShowcaseStoryView;
+  view: ShowcaseAssetView;
   endMode: EndMode;
   theme: AssetPreviewTheme;
 }
 
 function resolveSelection(catalogs: readonly ShowcaseCatalogView[], params: Record<string, string>): Selection | null {
   const catalog = catalogs.find((item) => item.asset === params['asset'])
-    ?? catalogs.find((item) => item.stories.length > 0)
+    ?? catalogs.find((item) => item.views.length > 0)
     ?? catalogs[0];
   if (!catalog) return null;
-  const story = catalog.stories.find((item) => item.id === params['story']) ?? catalog.stories[0];
-  if (!story) return null;
-  const ends = story.ends;
-  // 组件样例按桌面单端聚焦展示，避免与手机端并排后内容缩在左上角；多端外壳故事仍默认并排对比。
+  const view = catalog.views.find((item) => item.id === params['view']) ?? catalog.views[0];
+  if (!view) return null;
+  const ends = view.ends;
+  // 组件样例按桌面单端聚焦展示，避免与手机端并排后内容缩在左上角；多端外壳视图仍默认并排对比。
   const defaultEnd: EndMode = ends.length === 1
     ? ends[0]!.id
     : catalog.category === 'component'
@@ -108,29 +108,29 @@ function resolveSelection(catalogs: readonly ShowcaseCatalogView[], params: Reco
       : 'all';
   let endMode: EndMode = defaultEnd;
   if (ends.length > 1 && params['ends'] && params['ends'] !== 'all' && ends.some((end) => end.id === params['ends'])) endMode = params['ends'] as AssetPreviewEnd;
-  const theme = story.themes.includes(params['theme'] as AssetPreviewTheme) ? params['theme'] as AssetPreviewTheme : story.defaultTheme;
-  return { catalog, story, endMode, theme };
+  const theme = view.themes.includes(params['theme'] as AssetPreviewTheme) ? params['theme'] as AssetPreviewTheme : view.defaultTheme;
+  return { catalog, view, endMode, theme };
 }
 
-function visibleEnds(story: ShowcaseStoryView, endMode: EndMode): readonly ShowcaseEndView[] {
-  const ends = endMode === 'all' ? story.ends : story.ends.filter((end) => end.id === endMode);
-  return ends.length > 0 ? ends : story.ends;
+function visibleEnds(view: ShowcaseAssetView, endMode: EndMode): readonly ShowcaseEndView[] {
+  const ends = endMode === 'all' ? view.ends : view.ends.filter((end) => end.id === endMode);
+  return ends.length > 0 ? ends : view.ends;
 }
 
-function renderFrame(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, theme: AssetPreviewTheme, end: ShowcaseEndView): React.ReactElement {
-  const src = story.previewUrls[theme][end.id] ?? story.previewUrl;
+function renderFrame(catalog: ShowcaseCatalogView, view: ShowcaseAssetView, theme: AssetPreviewTheme, end: ShowcaseEndView): React.ReactElement {
+  const src = view.previewUrls[theme][end.id] ?? view.previewUrl;
   return h('figure', { className: 'aw-frame', 'data-aw-frame': end.id },
     h('figcaption', { className: 'aw-frame-cap' }, h('strong', null, end.label), h('span', null, `${end.width}×${end.height}`)),
     h('div', { className: 'aw-viewport', 'data-aw-w': end.width, 'data-aw-h': end.height },
-      h('iframe', { src, width: end.width, height: end.height, title: `${catalog.title} · ${story.title} · ${end.label}`, loading: 'eager' })));
+      h('iframe', { src, width: end.width, height: end.height, title: `${catalog.title} · ${view.title} · ${end.label}`, loading: 'eager' })));
 }
 
-function renderStage(catalog: ShowcaseCatalogView, story: ShowcaseStoryView, endMode: EndMode, theme: AssetPreviewTheme): React.ReactElement {
+function renderStage(catalog: ShowcaseCatalogView, view: ShowcaseAssetView, endMode: EndMode, theme: AssetPreviewTheme): React.ReactElement {
   if (!catalog.renderable) {
     return h('div', { className: 'aw-unavailable' }, catalog.diagnostic ?? '暂无预览渲染器');
   }
-  const ends = visibleEnds(story, endMode);
-  const frames = ends.map((end) => h(React.Fragment, { key: end.id }, renderFrame(catalog, story, theme, end)));
+  const ends = visibleEnds(view, endMode);
+  const frames = ends.map((end) => h(React.Fragment, { key: end.id }, renderFrame(catalog, view, theme, end)));
   const stack = endMode === 'all' && ends.length > 1 ? ' is-multi' : '';
   return h('div', { className: `aw-stage${stack}`, 'data-aw-stage': '' }, frames);
 }
@@ -141,20 +141,20 @@ function requestTabsChange(key: string, value: string): void {
   document.dispatchEvent(new CustomEvent('kw:tabs-change', { detail: { key, value } }));
 }
 
-function renderEndModeTabs(story: ShowcaseStoryView, endMode: EndMode): React.ReactElement {
-  const items = story.ends.length > 1
-    ? [{ id: 'all', label: '并排' }, ...story.ends.map((end) => ({ id: end.id, label: end.label }))]
-    : story.ends.map((end) => ({ id: end.id, label: end.label }));
+function renderEndModeTabs(view: ShowcaseAssetView, endMode: EndMode): React.ReactElement {
+  const items = view.ends.length > 1
+    ? [{ id: 'all', label: '并排' }, ...view.ends.map((end) => ({ id: end.id, label: end.label }))]
+    : view.ends.map((end) => ({ id: end.id, label: end.label }));
   return h(ReactTabs, {
     tabsKey: 'aw-end-mode', items, value: endMode, ariaLabel: '预览端', inline: true,
     onChange: (value: string): void => requestTabsChange('aw-end-mode', value),
   });
 }
 
-function renderThemeTabs(story: ShowcaseStoryView, theme: AssetPreviewTheme): React.ReactElement {
+function renderThemeTabs(view: ShowcaseAssetView, theme: AssetPreviewTheme): React.ReactElement {
   return h(ReactTabs, {
     tabsKey: 'aw-theme',
-    items: story.themes.map((item) => ({ id: item, label: item === 'light' ? '浅色' : '深色' })),
+    items: view.themes.map((item) => ({ id: item, label: item === 'light' ? '浅色' : '深色' })),
     value: theme,
     ariaLabel: '预览主题',
     inline: true,
@@ -202,34 +202,34 @@ function renderNotFound(title: string, hint: string): React.ReactElement {
 function renderWorkbench(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], params: Record<string, string>): React.ReactElement {
   const selection = resolveSelection(showcase, params);
   const declaredShell = projection.shells.find((item) => item.id === (params['asset'] ?? ''));
-  // 布局形态先要能看清自己：区域划分 + 16 个槽位落点都由声明投影而来，不依赖是否有预览故事。
+  // 布局形态先要能看清自己：区域划分 + 16 个槽位落点都由声明投影而来，不依赖是否有预览视图。
   if (declaredShell && selection?.catalog.asset !== declaredShell.id) {
     return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
       h('div', { className: 'aw-head' }, h('div', null,
         h('h2', { className: 'kw-section-title', id: 'showcase-title' }, declaredShell.title),
         h('p', { className: 'kw-muted' }, declaredShell.description || '这套布局的区域划分与槽位落点，直接投影自它的声明。'))),
       renderAssetView(shellFacts(projection, declaredShell), { blocks: ['placements', 'table', 'provenance'], variant: 'shell-declaration' }),
-      h('p', { className: 'kw-muted' }, '这套布局还没有登记预览故事（manifest.preview.stories），这里只列声明。'));
+      h('p', { className: 'kw-muted' }, '这套布局还没有登记预览视图（manifest.preview.views），这里只列声明。'));
   }
   if (!selection) {
     return h('section', { className: 'kw-stack asset-workbench', 'data-aw-root': '', 'aria-labelledby': 'showcase-title' },
       h('h2', { className: 'kw-section-title', id: 'showcase-title' }, '资产体验中心'),
-      h(REmptyState, { message: '还没有资产提供预览故事（在资产 manifest.preview 声明 stories/*.json）。' }));
+      h(REmptyState, { message: '还没有资产提供预览视图（在资产 manifest.preview 声明 views/*.json）。' }));
   }
-  const { catalog, story, endMode, theme } = selection;
+  const { catalog, view, endMode, theme } = selection;
   const storyConfigs: Record<string, unknown> = {};
   for (const item of showcase) {
-    for (const s of item.stories) {
+    for (const s of item.views) {
       storyConfigs[`${item.asset}::${s.id}`] = {
-        asset: item.asset, story: s.id, title: s.title, description: s.description ?? '',
+        asset: item.asset, view: s.id, title: s.title, description: s.description ?? '',
         ends: s.ends, defaultEnd: s.defaultEnd, themes: s.themes, defaultTheme: s.defaultTheme, previewUrl: s.previewUrl, previewUrls: s.previewUrls,
       };
     }
   }
   const config = {
-    default: { asset: catalog.asset, story: story.id, ends: endMode, theme },
+    default: { asset: catalog.asset, view: view.id, ends: endMode, theme },
     catalogs: Object.fromEntries(showcase.map((item) => [item.asset, { title: item.title, version: item.version, kind: item.kind, renderable: item.renderable, diagnostic: item.diagnostic ?? '' }])),
-    stories: storyConfigs,
+    views: storyConfigs,
   };
   const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
   const shell = projection.shells.find((item) => item.id === catalog.asset);
@@ -238,20 +238,20 @@ function renderWorkbench(projection: AssetProjection, showcase: readonly Showcas
     h('div', { className: 'aw-head' },
       h('div', null,
         h('h2', { className: 'kw-section-title', id: 'showcase-title' }, catalog.title),
-        h('p', { className: 'kw-muted' }, catalog.description ?? '应用外壳声明投影与多端故事预览：导航栏选外壳与故事，顶部切端与主题，中间画布直接交互。')),
+        h('p', { className: 'kw-muted' }, catalog.description ?? '应用外壳声明投影与多端视图预览：导航栏选外壳与视图，顶部切端与主题，中间画布直接交互。')),
       h('div', { className: 'aw-toolbar', role: 'group', 'aria-label': '预览工具条' },
-        h('div', { className: 'aw-group' }, h('span', { className: 'aw-label' }, '端'), h('div', { className: 'aw-switch', 'data-aw-end-modes': '' }, renderEndModeTabs(story, endMode))),
-        h('div', { className: 'aw-group' }, h('span', { className: 'aw-label' }, '主题'), h('div', { className: 'aw-switch', 'data-aw-themes': '' }, renderThemeTabs(story, theme))),
+        h('div', { className: 'aw-group' }, h('span', { className: 'aw-label' }, '端'), h('div', { className: 'aw-switch', 'data-aw-end-modes': '' }, renderEndModeTabs(view, endMode))),
+        h('div', { className: 'aw-group' }, h('span', { className: 'aw-label' }, '主题'), h('div', { className: 'aw-switch', 'data-aw-themes': '' }, renderThemeTabs(view, theme))),
         h(RButton, { size: 'sm', variant: 'text', 'data-aw-refresh': '' }, '刷新预览'),
         h(RButton, { size: 'sm', variant: 'text', 'data-aw-zoom': '', 'aria-pressed': 'false' }, '放大画布'))),
     declaration,
     h('div', { className: 'aw-main' },
-      h('header', { className: 'aw-story-head' },
+      h('header', { className: 'aw-view-head' },
         h('div', null,
-          h('h3', { className: 'aw-story-title', 'data-aw-story-title': '' }, story.title),
-          h('p', { className: 'aw-story-desc', 'data-aw-story-desc': '' }, story.description ?? '')),
-        h('span', { className: 'aw-meta', 'data-aw-story-meta': '' }, `${catalog.title} v${catalog.version} · `, h('code', null, story.id))),
-      h('div', { 'data-aw-stage-wrap': '' }, renderStage(catalog, story, endMode, theme))),
+          h('h3', { className: 'aw-view-title', 'data-aw-view-title': '' }, view.title),
+          h('p', { className: 'aw-view-desc', 'data-aw-view-desc': '' }, view.description ?? '')),
+        h('span', { className: 'aw-meta', 'data-aw-view-meta': '' }, `${catalog.title} v${catalog.version} · `, h('code', null, view.id))),
+      h('div', { 'data-aw-stage-wrap': '' }, renderStage(catalog, view, endMode, theme))),
     h('script', { type: 'application/json', id: 'aw-config', dangerouslySetInnerHTML: { __html: configJson } }));
 }
 
@@ -283,7 +283,12 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
       ? { kind: 'contract', title: `资产中心 · ${contract.id}`, hint: '', category: null }
       : { kind: 'not-found', title: '契约不存在', hint: `没有找到契约：${params['contract']}`, category: null };
   }
-  if (params['asset'] || params['story']) return { kind: 'workbench', title: '资产中心', hint: '', category: null };
+  // 单资产详情才进旧工作台；具名视图（overview / library / layout 等）各走各的页面，未知视图仍兜到工作台。
+  if (params['asset']) return { kind: 'workbench', title: '资产中心', hint: '', category: null };
+  const namedView = params['view'] ?? '';
+  if (namedView !== '' && !['overview', 'category', 'journey', 'models', 'layout', 'catalog', 'library', 'workbench'].includes(namedView)) {
+    return { kind: 'workbench', title: '资产中心', hint: '', category: null };
+  }
   if (params['view'] === 'category') {
     const categoryCatalog = ctx.categoryCatalog;
     const category = params['category'] ? findCategory(categoryCatalog, params['category']) : categoryCatalog.categories[0];
@@ -304,44 +309,44 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
  * 静态形态才能指到已导出的预览页而不是需要服务端的预览宿主路由。
  */
 function withPreviewLinks(ctx: AppContext, showcase: readonly ShowcaseCatalogView[]): ShowcaseCatalogView[] {
-  return showcase.map((view) => ({
-    ...view,
-    stories: view.stories.map((story) => {
+  return showcase.map((catalog) => ({
+    ...catalog,
+    views: catalog.views.map((assetView) => {
       const previewUrls: Record<string, Partial<Record<string, string>>> = {};
-      for (const [theme, byEnd] of Object.entries(story.previewUrls)) {
+      for (const [theme, byEnd] of Object.entries(assetView.previewUrls)) {
         const rewritten: Partial<Record<string, string>> = {};
         for (const [end, url] of Object.entries(byEnd ?? {})) {
           if (url === undefined) continue;
-          rewritten[end] = previewHref(ctx, view.asset, story.id, { theme: theme as AssetPreviewTheme, end: end as AssetPreviewEnd });
+          rewritten[end] = previewHref(ctx, catalog.asset, assetView.id, { theme: theme as AssetPreviewTheme, end: end as AssetPreviewEnd });
         }
         previewUrls[theme] = rewritten;
       }
       return {
-        ...story,
-        previewUrl: previewHref(ctx, view.asset, story.id, { theme: story.defaultTheme, end: story.defaultEnd }),
-        previewUrls: previewUrls as ShowcaseStoryView['previewUrls'],
+        ...assetView,
+        previewUrl: previewHref(ctx, catalog.asset, assetView.id, { theme: assetView.defaultTheme, end: assetView.defaultEnd }),
+        previewUrls: previewUrls as ShowcaseAssetView['previewUrls'],
       };
     }),
   }));
 }
 
 /**
- * 静态导出用的视图状态：可运行资产各一个 canonical 首屏（`asset`），外加每个故事一份（`asset`+`story`）。
+ * 静态导出用的视图状态：可运行资产各一个 canonical 首屏（`asset`），外加每个视图一份（`asset`+`view`）。
  *
  * 状态参数必须与页面内链接产出的参数同一份（`linksHref` 按规范化查询串匹配），
  * 否则静态站点的链接只能回落到目录首页、点出来是另一张页面。主题与端由页面默认值决定，不进状态。
  */
 function catalogStates(ctx: AppContext): readonly RouteViewState[] {
   const states: RouteViewState[] = [];
-  for (const view of ctx.showcase) {
-    if (!view.renderable || view.stories.length === 0) continue;
-    const id = (params: Record<string, string>): string => `asset-${params['asset']}-${params['story'] ?? 'overview'}`
+  for (const catalog of ctx.showcase) {
+    if (!catalog.renderable || catalog.views.length === 0) continue;
+    const id = (params: Record<string, string>): string => `asset-${params['asset']}-${params['view'] ?? 'overview'}`
       .toLowerCase().replace(/[^a-z0-9-]+/g, '-');
-    const canonical = { asset: view.asset };
-    states.push({ id: `asset-${view.asset}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-'), params: canonical, title: view.title });
-    for (const story of view.stories) {
-      const params = { asset: view.asset, story: story.id };
-      states.push({ id: id(params), params, title: `${view.title} · ${story.title}` });
+    const canonical = { asset: catalog.asset };
+    states.push({ id: `asset-${catalog.asset}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-'), params: canonical, title: catalog.title });
+    for (const assetView of catalog.views) {
+      const params = { asset: catalog.asset, view: assetView.id };
+      states.push({ id: id(params), params, title: `${catalog.title} · ${assetView.title}` });
     }
   }
   return states;

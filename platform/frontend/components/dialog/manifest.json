@@ -37,6 +37,6 @@
     "knownGaps": []
   },
   "preview": {
-    "stories": "stories/dialog.json"
+    "views": "views/dialog.json"
   }
 }

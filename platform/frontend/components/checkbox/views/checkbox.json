@@ -1,0 +1,50 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "checkbox",
+  "kind": "component",
+  "category": "component",
+  "title": "勾选框",
+  "description": "原生语义的勾选控件：状态、标签、提示与校验失败都由声明表达，键盘与表单提交保持原生。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "states",
+      "title": "状态与校验",
+      "description": "默认、已勾选、禁用、校验失败、提示与必填并排对照。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "states"
+      }
+    },
+    {
+      "id": "sizes",
+      "title": "尺寸与分组",
+      "description": "三种尺寸与成组多选（表单提交需要 name/value）。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "sizes"
+      }
+    }
+  ]
+}

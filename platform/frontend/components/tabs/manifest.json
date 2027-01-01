@@ -22,6 +22,6 @@
     "knownGaps": []
   },
   "preview": {
-    "stories": "stories/tabs.json"
+    "views": "views/tabs.json"
   }
 }

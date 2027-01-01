@@ -1,0 +1,50 @@
+{
+  "schema": "kaiwu.asset-preview/1",
+  "asset": "table",
+  "kind": "component",
+  "category": "component",
+  "title": "数据表格",
+  "description": "行列表格：列声明、排序、行选择、分页与密度，全部走组件声明。",
+  "ends": {
+    "desktop": {
+      "label": "桌面",
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "label": "手机",
+      "width": 390,
+      "height": 844
+    }
+  },
+  "views": [
+    {
+      "id": "default",
+      "title": "标准表格",
+      "description": "表头、行、排序、行选择与分页一起出现时的标准形态。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "default"
+      }
+    },
+    {
+      "id": "variants",
+      "title": "变体与密度",
+      "description": "描边、斑马纹与紧凑密度：信息更密或更难跟读时的取舍。",
+      "defaultEnd": "desktop",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "defaultTheme": "light",
+      "props": {
+        "variant": "variants"
+      }
+    }
+  ]
+}

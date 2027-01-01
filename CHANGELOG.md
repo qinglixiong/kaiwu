@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 布局形态升为独立资产（取消样例清单这一层）
+- 13 种外壳级形态各自成为一个资产：`shells/forms/<id>/` 目录下 `form.json` 声明 + `manifest.json`，资产中心「布局」维度列的就是这 13 个资产，一种形态一个条目、一种样子，不再挂二级样例节点。
+- 资产预览的口径统一为「视图（view）」：`AssetPreviewStory` / `stories/` / `manifest.preview.stories` 全部更名为 `AssetPreviewView` / `views/` / `manifest.preview.views`，不再有编造的中间层。
+- 没有写视图清单的资产由宿主派生唯一默认视图（`view=default`），三端视口收成平台一份常量 `ASSET_PREVIEW_VIEWPORTS`，资产不必各自再报一遍尺寸。
+- 外壳实现退为渲染器：`shells/implementations/*/manifest.json` 不再声明预览，因此不再出现在资产中心；归属只在形态的 `preview.renderer` 写一处。预览宿主按渲染器名找适配器，并把「正在画哪个资产」作为 `options.asset` 传入。
+- `topnav` 实现当前没有承载任何形态，如实是保留位。
+
 ### 布局轨道尺寸策略与几何求解（`kaiwu.layout-tracks/1`）
 - 新增公开契约 `layout-tracks`：五种轨道尺寸策略（固定 / 弹性 / 内容自适应 / 上下界 / 上限）与 CSS Grid 标准轨宽函数一一对应，配 `resolveLayoutTracks` / `resolveLayoutRegions` 纯函数，同一份声明既出 CSS 也出像素解。
 - 区宽档（窄 / 中 / 宽 / 流式）与断点阈值（1120 / 768）收敛到该契约一份，页面布局与外壳共用同一套词。
