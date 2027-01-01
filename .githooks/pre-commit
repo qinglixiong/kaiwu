@@ -1,7 +1,31 @@
 #!/bin/sh
-# 可选提交前安全钩子（启用：git config core.hooksPath .githooks）：
-# 只查本次暂存文件的明文密钥与 JS 语法（目标 1 秒内），不跑测试或全量检查，不是强制门禁。
-# 其他诊断按需手动调用（npm run check、npm run test:scope / test:one <文件> 等；仓库没有全量测试入口）。
+# 提交闸（启用：npm run hooks:install；core.hooksPath=.githooks，钩子随仓库走而不是躺在个人 .git/hooks）
+# 1) 分支闸：main/master 上不许直接提交；分支提交前对齐基线——落后只提醒，真冲突或覆盖主线新改动才拒绝。
+# 2) 暂存文件：明文密钥与 JS 语法（目标 1 秒内），不跑测试或全量检查。
+set -u
+root=$(git rev-parse --show-toplevel)
+branch=$(git rev-parse --abbrev-ref HEAD)
+
+case "$branch" in
+  main | master)
+    printf '%s\n' "✗ 拒绝在 $branch 上直接提交。" >&2
+    printf '%s\n' "  流程：先 git switch -c <branch> 建分支、开草稿 PR 写明目标/做法/范围/依赖，再动代码（AGENTS.md「工作区」）。" >&2
+    printf '%s\n' "  绕过（--no-verify）不是流程，是把撞车风险留给下一个会话。" >&2
+    exit 1
+    ;;
+esac
+
+guard_out=$(mktemp)
+node "$root/platform/tools/branch-guard.ts" --head HEAD --max-behind 999999 >"$guard_out" 2>&1
+guard_rc=$?
+cat "$guard_out" >&2
+rm -f "$guard_out"
+if [ "$guard_rc" -ne 0 ]; then
+  printf '%s\n' "✗ 提交前基线检查未通过（见上）。先 git rebase origin/main 同步，再提交。" >&2
+  exit 1
+fi
+
+cd "$root" || exit 1
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 node platform/tools/check-all.ts --staged || exit 1
 exit 0

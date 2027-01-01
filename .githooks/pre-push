@@ -1,0 +1,33 @@
+#!/bin/sh
+# 推送闸（启用：npm run hooks:install）
+# 1) 不许直推 main/master：主干只走 PR 合并，否则「最新状态」随时被别人踩掉。
+# 2) 分支必须基于最新 origin/main（--max-behind 0），落后就拒绝并给出 rebase 指引——这样任何人拿到远端分支都知道它的基点。
+# 3) 删除远端分支（local_sha 全 0）放行。
+set -u
+root=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+
+# 先把 origin/main 取新，基线判断才有意义。离线时只提醒，不拦（避免断网无法推送）。
+if ! git fetch --quiet origin main 2>/dev/null; then
+  printf '%s\n' "! 取不到 origin/main（离线？），基线判断按本地已知值进行。" >&2
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/master)
+      printf '%s\n' "✗ 拒绝直接推 $remote_ref：主干只通过 PR 合并（先开分支与草稿 PR）。" >&2
+      exit 1
+      ;;
+  esac
+  guard_out=$(mktemp)
+  node "$root/platform/tools/branch-guard.ts" --head "$local_sha" --base origin/main >"$guard_out" 2>&1
+  guard_rc=$?
+  cat "$guard_out" >&2
+  rm -f "$guard_out"
+  if [ "$guard_rc" -ne 0 ]; then
+    printf '%s\n' "✗ 推送前基线检查未通过：git rebase origin/main 同步后再推（远端分支的基点必须是最新主干）。" >&2
+    exit 1
+  fi
+done
+exit 0
