@@ -437,7 +437,7 @@ function resolutionOf(def: ShellPresentationDefinition): ShellSlotResolution {
 /**
  * 给定槽位、区走向与区预算，定出这一档实际用的形态。
  *
- * 三步，顺序不能换：方向匹配 → 宽高够用 → 取清单里第一个（最丰富）。
+ * 三步，顺序不能换：按几何定朝向 → 宽高够用 → 取清单里第一个（最丰富）。
  * 两个过滤都过完还没剩下可用的，就取该槽位需求最小的形态并强制走承载位——槽位绝不允许无声消失。
  * 槽位连一个同方向的形态都没有时直接抛错，不让装配悄悄产出一个错的界面。
  *
@@ -450,15 +450,40 @@ function fitsEdge(id: string, regionEdge: ShellRegionStickyEdge | 'none' | undef
   return edges === undefined || (edges as readonly string[]).includes(regionEdge);
 }
 
+/** 朝向是几何的派生事实：宽大于高就是横条，否则竖条。声明里的走向只在零空间时兜底。 */
+function axisOf(budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresentationAxis {
+  if (budget.width === 0 && budget.height === 0) return declared as ShellPresentationAxis;
+  return budget.width > budget.height ? 'row' : 'column';
+}
+
 export function presentationFor(
   slot: ShellSlotId,
   regionAxis: ShellRegionAxis,
   budget: ShellSlotBudget,
   regionEdge?: ShellRegionStickyEdge | 'none',
-  options?: { readonly sharesWithMain?: boolean },
+  options?: { readonly sharesWithMain?: boolean; readonly preferred?: string },
 ): ShellSlotResolution {
   const definitions = SHELL_SLOT_PRESENTATIONS[slot] ?? [];
-  let candidates = definitions.filter((def) => fitsAxis(def.axis, regionAxis) && fitsEdge(def.id, regionEdge));
+  const axis = axisOf(budget, regionAxis);
+  // 显式钉了形态：必须是这个槽位的形态之一、朝向与贴边成立、空间也装得下。
+  // 装不下就报错而不是静默换一个——「我指定了」变成别的长相，比直接失败更难查。
+  if (options?.preferred !== undefined) {
+    const pinned = definitions.find((def) => def.id === options.preferred);
+    if (pinned === undefined) {
+      throw new Error(`槽位 ${slot} 没有形态「${options.preferred}」，可选：${definitions.map((def) => def.id).join(' / ')}`);
+    }
+    if (!fitsAxis(pinned.axis, axis) || !fitsEdge(pinned.id, regionEdge)) {
+      throw new Error(`形态「${pinned.id}」不适用于「${axis}」走向${regionEdge === undefined ? '' : `且钉在 ${regionEdge} 边`}的区`);
+    }
+    if (!fits(pinned, budget)) {
+      throw new Error(`形态「${pinned.id}」至少要 ${pinned.minWidth}×${pinned.minHeight}，这里只有 ${budget.width}×${budget.height}`);
+    }
+    if (options.sharesWithMain === true && slot !== 'main' && pinned.mount !== 'trigger') {
+      throw new Error(`形态「${pinned.id}」会在主内容区里占位；和业务内容挤同一个容器时只能钉入口形态`);
+    }
+    return resolutionOf(pinned);
+  }
+  let candidates = definitions.filter((def) => fitsAxis(def.axis, axis) && fitsEdge(def.id, regionEdge));
   // 和业务内容挤同一个容器时，除主内容自己以外的槽位都不许占位：它们只能是入口，点开才展开。
   // 否则导航会从主内容区里切走一条 168px 的列，页面被挤到只剩半幅——这正是「主内容区唯一落点」的反面。
   if (options?.sharesWithMain === true && slot !== 'main') {
@@ -466,7 +491,7 @@ export function presentationFor(
     if (nonOccupying.length > 0) candidates = nonOccupying;
   }
   if (candidates.length === 0) {
-    throw new Error(`槽位 ${slot} 在「${regionAxis}」走向的区里没有任何形态：这个槽位没法往这个方向铺`);
+    throw new Error(`槽位 ${slot} 在「${axis}」走向的区里没有任何形态：这个槽位没法往这个方向铺`);
   }
   const fit = candidates.find((def) => fits(def, budget));
   if (fit !== undefined) return resolutionOf(fit);
@@ -498,6 +523,11 @@ export interface ShellSlotPlacement {
   order?: number;
   /** 活样例 DOM 里的语义槽位标记值（kebab-case，默认等于槽位 id）；provided 槽位必填。 */
   anchor?: string;
+  /**
+   * 钉住这一处必须用哪个形态。不写就按容器给的空间自动挑；
+   * 写了就必须装得下，装不下直接报错（见 `presentationFor` 的 preferred 分支）。
+   */
+  presentation?: string;
 }
 
 export interface ShellSlotBinding {

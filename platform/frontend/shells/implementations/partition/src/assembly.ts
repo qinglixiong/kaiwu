@@ -68,6 +68,7 @@ function resolveSlotEntry(
   budget: { readonly width: number; readonly height: number },
   floating = false,
   sharesWithMain = false,
+  preferred?: string,
 ): PartitionSlotEntry {
   if (floating) {
     // 浮层是承载位、不是容器：它借某个区的坐标系，但整块覆盖、不参与那个区的排版，
@@ -80,7 +81,10 @@ function resolveSlotEntry(
       section: slotSectionOf(slot, region.axis),
     };
   }
-  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, region.sticky ?? 'none', { sharesWithMain });
+  const resolution = presentationFor(slot as ShellSlotId, region.axis, budget, region.sticky ?? 'none', {
+    sharesWithMain,
+    ...(preferred === undefined ? {} : { preferred }),
+  });
   return {
     id: slot,
     presentation: resolution.presentation,
@@ -96,7 +100,7 @@ function cellOf(
   algorithm: ShellLayoutAlgorithm,
   region: PartitionRegionSpec,
   breakpoint: ShellBreakpoint,
-  byRegion: ReadonlyMap<string, readonly { id: string; order: number }[]>,
+  byRegion: ReadonlyMap<string, readonly { id: string; order: number; presentation?: string }[]>,
 ): PartitionCell {
   // 区的可用空间取自算法的轨道：fixed 轨道是精确像素（侧栏 232 就是 232），
   // flex 轨道按该断点的基准视口求出实际分配。密度与形态都由这个宽度派生。
@@ -105,7 +109,10 @@ function cellOf(
   // 这个区里除了主内容还塞了别的东西吗？塞了就都不许占位，只能收成入口——主内容区不被分走一寸。
   const sharesWithMain = regionSlots.some((slot) => slot.id === 'main');
   const slots = [...regionSlots]
-    .map((slot) => ({ ...resolveSlotEntry(slot.id, region, budget, false, sharesWithMain), order: slot.order }))
+    .map((slot) => ({
+      ...resolveSlotEntry(slot.id, region, budget, false, sharesWithMain, slot.presentation),
+      order: slot.order,
+    }))
     .sort((left, right) => left.order - right.order);
   return {
     regionId: region.id,
@@ -147,7 +154,7 @@ export function createPartitionModel(
       };
   const capabilities = bindingsFor(scoped, algorithm.id);
   const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
-  const byRegion = new Map<string, { id: string; order: number }[]>();
+  const byRegion = new Map<string, { id: string; order: number; presentation?: string }[]>();
   const floating: PartitionSlotEntry[] = [];
   for (const [id, capability] of Object.entries(capabilities)) {
     const placement = capability.binding?.default;
@@ -162,7 +169,7 @@ export function createPartitionModel(
     }
     const order = placement.order ?? SHELL_SLOT_PRECEDENCE[id as ShellSlotId] ?? 0;
     const bucket = byRegion.get(placement.region) ?? [];
-    bucket.push({ id, order });
+    bucket.push({ id, order, ...(placement.presentation === undefined ? {} : { presentation: placement.presentation }) });
     byRegion.set(placement.region, bucket);
   }
   const pick = (id: string): PartitionCell | undefined => {

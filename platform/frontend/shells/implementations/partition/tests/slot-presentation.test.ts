@@ -24,6 +24,7 @@ registerHooks({
 });
 
 const { partitionLayoutOf, createPartitionModel } = await import('../src/index.ts');
+const { presentationFor } = await import('../../../../../public/contracts/shell-slots/src/index.ts');
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 

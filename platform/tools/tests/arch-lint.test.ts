@@ -442,3 +442,24 @@ test('ARCH-021：资产模块 import 具体资产或写死样式路径必报；�
   assert.ok(hits.some((d) => d.requiredFix.includes('ctx.projection')), '修复指引要指向投影');
   assert.deepEqual(hits.map((d) => d.line).sort((a, b) => a - b), [1, 2]);
 });
+
+test('ARCH-030 容器 id 当角色分派：按字面量比较报违规，按变量做主键匹配不误伤', (t) => {
+  const repo = makeFixtureRepo(t);
+  const badRel = 'platform/frontend/shells/implementations/partition/src/panels.ts';
+  writeRepoFile(repo, badRel, "export const isSide = (region: { id: string }): boolean => region.id === 'side';\n");
+  const goodRel = 'platform/frontend/shells/implementations/partition/src/lookup.ts';
+  writeRepoFile(repo, goodRel, [
+    'export function findRegion(regions: { id: string }[], id: string) {',
+    '  return regions.find((region) => region.id === id);',
+    '}',
+    '',
+  ].join('\n'));
+
+  const report = runArchLint({ repoRoot: repo });
+  const hits = codes(report, 'ARCH-030');
+  assert.equal(hits.length, 1, `应报 1 条 ARCH-030，实际：${JSON.stringify(report.diagnostics)}`);
+  const diag = hits[0]!;
+  assert.equal(diag.file, badRel);
+  assert.equal(diag.line, 1);
+  assert.match(diag.requiredFix, /序位/);
+});
