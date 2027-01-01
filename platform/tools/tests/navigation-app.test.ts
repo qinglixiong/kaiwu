@@ -18,14 +18,14 @@ test('资产中心作为主导航子树消费统一导航模型：Console 与 to
     assert.equal(view.root.mode, 'global');
     assert.ok(view.sections[0]!.items.some((node) => node.id === 'nav.workbench'), '主导航保留常规业务入口');
     assert.ok(view.sections[0]!.items.some((node) => node.id === 'nav.assets'), '资产中心挂在主导航而不是独立局部导航');
-    assert.deepEqual(view.breadcrumb.map((item) => item.labelKey), ['资产中心', '应用外壳', '驾驶舱 Shell', '五区布局总览']);
+    assert.deepEqual(view.breadcrumb.map((item) => item.labelKey), ['资产中心', '布局', '顶栏 + 页签 + 侧栏 + 内容 + 底栏', '五区布局总览']);
 
     const consoleHtml = await renderShellDocument(ctx, { layoutId: 'console', routeId: 'assets.catalog', params: { asset: 'console', story: 'overview' } });
     assert.equal(consoleHtml.includes('data-nav-context'), false, '主导航未被局部导航替换');
     assert.ok(consoleHtml.includes('data-group="nav.assets"'), 'Console 侧栏直接呈现资产中心子树');
     assert.equal(consoleHtml.includes('<nav class="tn-breadcrumb"'), false, '全局主导航已有侧栏与标签页定位，内容区不再重复显示面包屑');
     assert.ok(/data-nav="assets\.story\.console\.overview"[^>]*aria-current="page"/.test(consoleHtml), '当前故事在局部导航中激活');
-    assert.ok(consoleHtml.includes('应用外壳') && consoleHtml.includes('驾驶舱 Shell') && consoleHtml.includes('五区布局总览'));
+    assert.ok(consoleHtml.includes('布局') && consoleHtml.includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏') && consoleHtml.includes('五区布局总览'), '侧栏从「布局」展开到形态与故事，不再有并行的「应用外壳」分类');
     assert.equal(consoleHtml.includes('aw-side'), false, '页面不得再自绘侧栏');
     assert.equal(consoleHtml.includes('aw-tree'), false, '页面不得再自绘导航树');
     assert.ok(consoleHtml.includes('data-nav="nav.workbench"'), '主导航常规入口保持可见');
