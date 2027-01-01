@@ -251,23 +251,7 @@ const TopnavShellComp = defineComponent({ inheritAttrs: false, setup(_, ctx) {
             vh('div', { className: 'tn-actions', role: 'group', 'aria-label': '全局动作', 'data-kw-slot': 'topbar' }, renderTopActions(model.topActions ?? [], icon)),
             accountArea)),
         vh('main', { className: 'tn-content kw-panel', id: 'main-content', 'data-region': 'content', tabIndex: -1, role: 'main' },
-          model.contentTracks === undefined
-            ? [vh(BreadcrumbComp, { context: model.navContext, icon }), vh('div', { id: 'page' }, model.page)]
-            : vh('div', {
-                className: 'kw-content-grid',
-                'data-kw-layout': model.contentTracks.layoutId,
-                style: { display: 'grid', gridTemplateColumns: model.contentTracks.columns, gap: 'var(--sh-gap)', minHeight: 0 },
-              },
-              model.contentTracks.cells.map((cell) => vh('div', {
-                key: cell.region,
-                className: 'kw-content-region',
-                'data-layout-region': cell.region,
-                style: { minWidth: 0, minHeight: 0, overflow: cell.scroll === 'scroll' ? 'auto' : 'hidden' },
-              }, cell.content === 'page'
-                ? [vh(BreadcrumbComp, { context: model.navContext, icon }), vh('div', { id: 'page' }, model.page)]
-                : (cell.node === undefined
-                  ? null
-                  : vh('div', { className: 'kw-content-detail' }, cell.node)))))),
+            [vh(BreadcrumbComp, { context: model.navContext, icon }), vh('div', { id: 'page' }, model.page) ]),
         vh('div', { className: 'tn-drawer', id: 'nav-drawer', 'data-region': 'drawer', 'data-open': String(drawerOpen.value), 'aria-hidden': String(!drawerOpen.value) },
           vh('div', { className: 'tn-drawer-backdrop', id: 'nav-drawer-backdrop', onClick: () => { drawerOpen.value = false; } }),
           vh('aside', { className: 'tn-drawer-panel kw-panel', id: 'nav-drawer-panel', 'aria-label': labels.primaryNav },

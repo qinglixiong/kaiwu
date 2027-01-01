@@ -44,6 +44,11 @@ export interface ShellLayoutAlgorithm {
   readonly schema: typeof SHELL_LAYOUT_SCHEMA_ID;
   readonly id: string;
   readonly title: string;
+  /**
+   * 参数档：继承同一外壳内另一套算法，只写要变的轴（grid / tablet / mobile / motion 任一给出即整体覆盖那一轴）。
+   * 调宽度、调行高就是加一个参数档，不复制整份栅格声明。
+   */
+  readonly extends?: string;
   readonly description?: string;
   /** 桌面基准栅格。 */
   readonly grid: ShellGrid;
@@ -114,4 +119,53 @@ export function validateShellLayoutAlgorithm(value: unknown): ShellLayoutAlgorit
     }
   }
   return { ok: errors.length === 0, errors };
+}
+
+/** 参数档解析结果：合并后的算法，或逐条可读的错误。 */
+export interface ShellAlgorithmResolution {
+  readonly ok: boolean;
+  readonly algorithm: ShellLayoutAlgorithm | null;
+  readonly errors: readonly string[];
+}
+
+const MAX_EXTENDS_DEPTH = 4;
+
+/**
+ * 把参数档展开成完整算法：自身写了的轴优先，没写的继承被继承者；
+ * 链最多 4 层、不许成环、被继承者必须存在。错误逐条返回，不静默降级成半份声明。
+ */
+export function resolveShellAlgorithm(id: string, all: readonly ShellLayoutAlgorithm[]): ShellAlgorithmResolution {
+  const byId = new Map(all.map((item) => [item.id, item]));
+  const chain: ShellLayoutAlgorithm[] = [];
+  const seen = new Set<string>();
+  let current = byId.get(id);
+  if (current === undefined) return { ok: false, algorithm: null, errors: ["算法 " + id + " 不在声明里"] };
+  for (let depth = 0; ; depth += 1) {
+    if (seen.has(current.id)) return { ok: false, algorithm: null, errors: ["参数档成环：" + [...seen, current.id].join(" -> ")] };
+    if (depth > MAX_EXTENDS_DEPTH) return { ok: false, algorithm: null, errors: ["参数档继承超过 " + MAX_EXTENDS_DEPTH + " 层：" + id] };
+    seen.add(current.id);
+    chain.push(current);
+    const parentId = current.extends;
+    if (parentId === undefined) break;
+    const parent = byId.get(parentId);
+    if (parent === undefined) return { ok: false, algorithm: null, errors: ["算法 " + current.id + " 继承的 " + parentId + " 不存在"] };
+    current = parent;
+  }
+  const merged: ShellLayoutAlgorithm = { ...chain[chain.length - 1]!, id, title: chain[0]!.title };
+  for (let index = chain.length - 2; index >= 0; index -= 1) {
+    const own = chain[index]!;
+    // 场级合并：参数档可以只写 rows 或 columns，没写的字段继续继承，避免整份栅格抄一遍。
+    Object.assign(merged, {
+      ...(own.description === undefined ? {} : { description: own.description }),
+      // 展开后仍保留 extends，展示层才能说明它继承的是哪套基线。
+      ...(own.extends === undefined ? {} : { extends: own.extends }),
+      ...(own.grid === undefined ? {} : { grid: { ...merged.grid, ...own.grid } }),
+      ...(own.tablet === undefined ? {} : { tablet: own.tablet }),
+      ...(own.mobile === undefined ? {} : { mobile: own.mobile }),
+      ...(own.motion === undefined ? {} : { motion: own.motion }),
+    });
+  }
+  const validation = validateShellLayoutAlgorithm({ ...merged, extends: undefined });
+  if (!validation.ok) return { ok: false, algorithm: null, errors: validation.errors };
+  return { ok: true, algorithm: merged, errors: [] };
 }

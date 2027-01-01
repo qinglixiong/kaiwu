@@ -1,5 +1,6 @@
 /** 统一应用槽位装配（composition root）：加载布局槽位声明、生成项目 Profile 并执行切布局预检。 */
 import { memoized, trackReadText } from './fs-track.ts';
+import { resolveShellAlgorithm, type ShellLayoutAlgorithm } from '../public/contracts/shell-layout/src/index.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ShellLayoutSource } from './types.ts';
@@ -17,15 +18,6 @@ import {
   type ShellProjectProfile,
 } from '../public/contracts/shell-slots/src/index.ts';
 import { NAVIGATION_LAYOUT_SCHEMA_ID, validateNavigationLayoutCapabilities, type NavigationLayoutCapabilities } from '../public/contracts/navigation/src/index.ts';
-import {
-  PAGE_LAYOUT_IDS,
-  checkShellLayoutAnswer,
-  validateShellLayoutAnswer,
-  type PageLayoutId,
-  type PageLayoutRequirement,
-  type ShellLayoutAnswer,
-} from '../public/contracts/page-layout/src/index.ts';
-import { pageLayoutById } from './page-layouts.ts';
 import { nativeShellAdapter, resolveShellAdapter, type ShellAdapter } from './shell-adapters/index.ts';
 import type { KaiwuModule } from './types.ts';
 
@@ -64,7 +56,36 @@ export function shellFormIds(frontendDir: string): readonly string[] {
  * 读一套外壳下并列的布局算法原文（`layouts/<id>.json`）。
  * 算法是独立对象：外壳只说有哪几套，尺寸全在算法里，所以换宽度不用碰外壳。
  */
+/** 参数档展开后的算法清单 + 逐条错误：外壳里任何一套算法不成立都算装配失败，不静默降级。 */
+/** 只判「是不是一份算法声明」，参数档允许省略被继承的轴，所以不在这里跑完整校验。 */
+function isShellLayoutAlgorithm(value: unknown): value is ShellLayoutAlgorithm {
+  return typeof value === "object" && value !== null && typeof (value as { id?: unknown }).id === "string";
+}
+
+export interface ShellAlgorithmsResult {
+  readonly algorithms: readonly unknown[];
+  readonly errors: readonly string[];
+}
+
+export function readShellAlgorithmsWithErrors(layoutId: string, frontendDir: string): ShellAlgorithmsResult {
+  const raws = readShellAlgorithmFiles(layoutId, frontendDir);
+  const algorithms = raws.filter((raw): raw is ShellLayoutAlgorithm => isShellLayoutAlgorithm(raw));
+  const errors: string[] = [];
+  const resolved: unknown[] = [];
+  for (const raw of raws) {
+    if (!isShellLayoutAlgorithm(raw)) { errors.push(`${layoutId} 的算法声明不合 schema`); continue; }
+    const resolution = resolveShellAlgorithm(raw.id, algorithms);
+    if (!resolution.ok) { errors.push(...resolution.errors); continue; }
+    resolved.push(resolution.algorithm);
+  }
+  return { algorithms: resolved, errors };
+}
+
 export function readShellAlgorithms(layoutId: string, frontendDir: string): readonly unknown[] {
+  return readShellAlgorithmsWithErrors(layoutId, frontendDir).algorithms;
+}
+
+function readShellAlgorithmFiles(layoutId: string, frontendDir: string): readonly unknown[] {
   return memoized(`shell-algorithms:${layoutId}:${frontendDir}`, () => {
     const dir = path.join(frontendDir, 'shells', 'forms', layoutId, 'layouts');
     let names: readonly string[];
@@ -110,7 +131,9 @@ export function loadShellLayout(layoutId: string, frontendDir: string): ShellLay
       return { layout: null, source: null, adapter: nativeShellAdapter, errors: [(error as Error).message] };
     }
     // 尺寸层在算法里：外壳没登记或磁盘上缺文件都当场报错，不静默给一套默认轨道。
-    const algorithms = readShellAlgorithms(layoutId, frontendDir);
+    const algorithmResult = readShellAlgorithmsWithErrors(layoutId, frontendDir);
+    const algorithms = algorithmResult.algorithms;
+    if (algorithmResult.errors.length > 0) return { layout: null, source: null, adapter: nativeShellAdapter, errors: algorithmResult.errors };
     // 算法缺席不在这里拦：几何由声明驱动的实现（声明里列了 layouts）缺文件才致命，
     // 而几何仍写在实现源码里的（console / topnav 待统一）本来就该由那个实现自己负责。
     // 「列了算法」与「磁盘上有」的一致性由 partition 装配期硬校验，那里是算法的真实消费者。
@@ -226,39 +249,4 @@ export function slotBoundToRegion(layout: ShellLayoutDeclaration, slot: Paramete
 export function regionSlots(layout: ShellLayoutDeclaration, regionId: string, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop') {
   return slotsInRegion(layout, regionId, breakpoint);
 }
-/* ── 布局承载：外壳按声明作答，装配入口在此处读它并把缺失摆到台面上 ── */
 
-/** 读取单套外壳的布局承载答复：shells/<id>/appearance/layout-answer.json（kaiwu.page-layout-answer/1）。 */
-export function loadShellLayoutAnswer(layoutId: string, frontendDir: string): { answer: ShellLayoutAnswer | null; errors: readonly string[] } {
-  const file = path.join(frontendDir, 'shells', 'implementations', layoutId, 'appearance', 'layout-answer.json');
-  let raw: unknown;
-  try {
-    raw = JSON.parse(trackReadText(file)) as unknown;
-  } catch {
-    return { answer: null, errors: [`无法读取外壳承载答复：${file}`] };
-  }
-  const validation = validateShellLayoutAnswer(raw);
-  if (!validation.ok) return { answer: null, errors: validation.errors };
-  const answer = raw as ShellLayoutAnswer;
-  if (answer.shell !== layoutId) return { answer: null, errors: [`外壳目录 ${layoutId} 与答复 shell=${answer.shell} 不一致`] };
-  return { answer, errors: [] };
-}
-
-export interface ShellLayoutCarriage {
-  ok: boolean;
-  /** 逐分区的缺失承载要求；为空表示该分区可装配。 */
-  missing: Partial<Record<PageLayoutId, readonly PageLayoutRequirement[]>>;
-  errors: readonly string[];
-}
-
-/** 装配预检：这套外壳能不能承载平台已声明的每一套分区；缺什么逐条列出，不静默降级。 */
-export function checkShellCarriesLayouts(layoutId: string, frontendDir: string): ShellLayoutCarriage {
-  const loaded = loadShellLayoutAnswer(layoutId, frontendDir);
-  if (!loaded.answer) return { ok: false, missing: {}, errors: loaded.errors };
-  const missing: Partial<Record<PageLayoutId, readonly PageLayoutRequirement[]>> = {};
-  for (const id of PAGE_LAYOUT_IDS) {
-    const result = checkShellLayoutAnswer(loaded.answer, pageLayoutById(id));
-    if (!result.ok) missing[id] = result.missing;
-  }
-  return { ok: Object.keys(missing).length === 0, missing, errors: [] };
-}

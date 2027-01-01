@@ -10,9 +10,7 @@ import type { CascadeOption } from '../../../frontend/components/cascade-nav/ind
 import type { AssetPreviewEnd, AssetPreviewTheme } from '../../../public/contracts/asset-preview/src/index.ts';
 import { SHELL_SLOT_DEFINITIONS, slotAnchorSelector } from '../../../public/contracts/shell-slots/src/index.ts';
 import { allowsEntitlement } from '../../../public/contracts/template-instance/src/index.ts';
-import { PAGE_LAYOUT_IDS } from '../../../public/contracts/page-layout/src/index.ts';
-import type { TemplateCoordinates, TemplateEnd, TemplatePageLayout, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
-import { LAYOUT_LABELS } from '../../layout-labels.ts';
+import type { TemplateCoordinates, TemplateEnd, TemplateThemeMode } from '../../../public/contracts/template-instance/src/index.ts';
 import { dimensionsOf, resolveTemplateView } from '../../template-catalog/view.ts';
 import type { TemplateInstance } from '../../../public/contracts/template-instance/src/index.ts';
 import type { AssetProjection, ShellProjection, SlotBinding, ThemeToken } from '../model/projection.ts';
@@ -47,14 +45,6 @@ const BASELINE_SLOT_IDS: ReadonlySet<string> = new Set(
   SHELL_SLOT_DEFINITIONS.filter((definition) => definition.baseline).map((definition) => definition.id),
 );
 
-/** 口径来自《设计系统与组件标准》§7.2 / §7.5，目录未建时不编视觉样例。 */
-const PLANNED_PAGE_TEMPLATES = [
-  { id: 'overview', label: '概览页' },
-  { id: 'list', label: '列表页' },
-  { id: 'detail', label: '详情页' },
-  { id: 'form', label: '表单/编辑页' },
-  { id: 'settings', label: '设置页' },
-] as const;
 const PLANNED_BLOCKS = ['页头与操作区', '筛选与搜索', '集合视图', '分页与批量操作', '概览摘要', '详情摘要', '表单区块', '设置分组导航', '状态视图', '确认与反馈'] as const;
 
 function slotLabelOf(id: string): string {
@@ -446,35 +436,6 @@ function renderShellInspector(
       h('p', null, `${summary.provided} 提供 · ${summary.degraded} 降级 · ${summary.unsupported} 不支持`))));
 }
 
-function renderPageTemplateInspector(projection: AssetProjection, showcase: readonly ShowcaseCatalogView[], catalogHref: CatalogHref = DEFAULT_CATALOG_HREF): React.ReactElement {
-  const built = projection.pageTemplates.map((template) => {
-    const catalogView = showcase.find((item) => item.asset === template.id);
-    const assetView = catalogView?.views[0];
-    const href = assetView
-      ? catalogHref({ asset: template.id, view: assetView.id })
-      : catalogHref({ asset: template.id });
-    return h('a', { key: template.id, className: 'aw-ov-slot', href, 'data-ov-item': template.id },
-      h('span', { className: 'aw-ov-slot-head' },
-        h('strong', null, template.title),
-        h('span', { className: 'aw-ov-chip is-ok' }, `${template.regions.length} 区域 · ${template.states.length} 状态`)),
-      h('span', { className: 'aw-ov-slot-meta' }, `${template.id} · v${template.version} · ${template.previews.length} 个活样例`));
-  });
-  const planned = PLANNED_PAGE_TEMPLATES.filter((entry) => !projection.pageTemplates.some((template) => template.type === entry.id));
-  const plannedRows = planned.map((entry) => h('div', {
-    key: entry.id, className: 'aw-ov-region-item', 'data-ov-item': entry.label,
-  }, h('span', { className: 'aw-ov-region-item-head' }, h('strong', null, entry.label), h('em', null, '待建'))));
-  return inspector('页面模板', h(React.Fragment, null,
-    h('header', { className: 'aw-ov-insp-head' },
-      h('div', null,
-        h('strong', null, '页面模板'),
-        h('span', { className: 'aw-ov-insp-sub' }, `${projection.pageTemplates.length} 个已建 · ${planned.length} 类待建`))),
-    built.length > 0
-      ? h('div', { className: 'aw-ov-slots' }, built)
-      : h('p', { className: 'aw-ov-shell-desc' }, '标准 §7.2 已定下 5 类页面模板；目录未建前骨架上不编造视觉样例，点击画布上的待建贴片可核对口径。'),
-    plannedRows.length > 0 ? h('div', { className: 'aw-ov-region-list' }, plannedRows) : null,
-    h('p', { className: 'aw-ov-insp-foot' }, '点已建模板看多端活样例；待建类型只保留口径，不编视觉样例')));
-}
-
 function renderPlannedInspector(title: string, items: readonly string[], section: string): React.ReactElement {
   const list = items.map((item) => h('div', { key: item, className: 'aw-ov-region-item', 'data-ov-item': item },
     h('span', { className: 'aw-ov-region-item-head' }, h('strong', null, item), h('em', null, '待建'))));
@@ -603,18 +564,12 @@ function facetItems(
     case 'theme': return projection.themes.map((item) => ({ id: item.id, label: item.title }));
     case 'slot': return placementsOf(projection, shell, endId).slots.map((slot) => ({ id: slot.id, label: slot.label }));
     case 'shell': return shell.regions.map((region) => ({ id: region.id, label: region.label }));
-    case 'page-template': {
-      const built = projection.pageTemplates.map((template) => ({ id: template.id, label: template.title }));
-      const planned = PLANNED_PAGE_TEMPLATES
-        .filter((entry) => !projection.pageTemplates.some((template) => template.type === entry.id))
-        .map((entry) => ({ id: entry.label, label: entry.label }));
-      return [...built, ...planned];
-    }
     case 'block': return PLANNED_BLOCKS.map((id) => ({ id, label: id }));
     case 'component': return projection.components.map((component) => ({ id: component.id, label: component.title }));
     case 'contract': return projection.contracts.map((contract) => ({ id: contract.id, label: contract.schemaId ?? contract.id }));
     case 'app': return [];
   }
+  return [];
 }
 
 /** 主题检查器：列出全部真实主题族及其自带明暗模式，点选即把主题族加载到预览画布。 */
@@ -666,8 +621,6 @@ export function renderOverview(
   if (params.shell) coordinatesPatch.shell = params.shell;
   if (params.theme) coordinatesPatch.themeMode = params.theme as TemplateThemeMode;
   if (params.end) coordinatesPatch.ends = [params.end as TemplateEnd];
-  if (params.page) coordinatesPatch.pageTemplate = params.page;
-  if (params.pageLayout) coordinatesPatch.pageLayout = params.pageLayout as TemplatePageLayout;
   // 未从模板库选中实例时，预览区展示平台活样例；只有显式选中某套实例才载入其实例坐标与案例内容变量。
   const templateView = params.instance === undefined || params.instance === ''
     ? { ok: true, errors: [] as readonly string[], coordinates: undefined, instance: undefined, caseItem: undefined }
@@ -748,18 +701,12 @@ export function renderOverview(
   })();
 
   const themeItems = (activeTheme?.modes ?? []).map((mode) => ({ id: mode.mode, label: mode.label }));
-  const pageLayoutId: TemplatePageLayout = templateView.coordinates?.pageLayout
-    ?? (params.pageLayout as TemplatePageLayout | undefined)
-    ?? 'single';
-  const pageTemplateId = templateView.coordinates?.pageTemplate ?? params.page ?? (projection.pageTemplates[0]?.id ?? '');
   /**
    * 「应用」一级的维度条：五个封闭维度各是一组候选，当前值即该应用已应用的那一项。
    * 候选只从平台声明派生（外壳投影 / 页面形态投影 / 分区契约 / 主题族 / 主题自带明暗），实例不能扩充维度。
    */
   const appDimensions: readonly AppDimension[] = [
     { key: 'ov-dim-shell', ariaLabel: '布局', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: item.title })), value: shell.id },
-    { key: 'ov-dim-page', ariaLabel: '页面分区', items: PAGE_LAYOUT_IDS.map((id) => ({ id, label: LAYOUT_LABELS[id] })), value: pageLayoutId },
-    { key: 'ov-dim-template', ariaLabel: '页面形态', items: projection.pageTemplates.map((item) => ({ id: item.id, label: item.title })), value: pageTemplateId },
     { key: 'ov-dim-theme', ariaLabel: '主题族', items: projection.themes.map((item) => ({ id: item.id, label: item.title })), value: themeFamily },
     { key: 'ov-dim-mode', ariaLabel: '明暗', items: themeItems, value: theme },
   ];
@@ -874,8 +821,6 @@ export function renderOverview(
       ? renderSlotInspector(placements, summary, effectiveRegion, catalogHref, item)
       : layer === 'shell'
         ? renderShellInspector(shell, placements, summary, catalogHref, selectedRegionParam, insp, tones)
-        : layer === 'page-template'
-          ? renderPageTemplateInspector(projection, showcase, catalogHref)
           : layer === 'block'
             ? renderPlannedInspector('业务区块 / 模式', PLANNED_BLOCKS, '§7.5')
             : layer === 'component'
@@ -890,7 +835,7 @@ export function renderOverview(
   return h('section', {
     className: 'aw-ov', 'data-aw-ov-root': '', 'data-aw-ov-layer': layer, 'data-aw-ov-top': activeTop.id, 'data-aw-ov-shell': shell.id,
     'data-aw-ov-region': selectedRegionParam, 'data-aw-ov-insp': insp, 'data-aw-ov-theme': theme,
-    'data-aw-ov-theme-family': themeFamily, 'data-aw-ov-page-layout': pageLayoutId, 'aria-label': '资产总览',
+    'data-aw-ov-theme-family': themeFamily, 'aria-label': '资产总览',
   },
     controls,
     h('div', { className: 'aw-ov-stage', 'data-aw-ov-stage': '' },

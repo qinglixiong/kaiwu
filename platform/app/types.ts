@@ -1,4 +1,3 @@
-import type { PageInsertion, PageLayoutId } from '../public/contracts/page-layout/src/index.ts';
 import type { ShellLayoutDeclaration } from '../public/contracts/shell-slots/src/index.ts';
 /** Kaiwu 统一应用骨架（第二层）共享类型：只描述装配契约，不包含任何业务模块实现。 */
 import type { ModuleRegistration, NavigationMode, NavigationSectionDef } from '../public/contracts/navigation/contract.d.ts';
@@ -10,8 +9,6 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
-import type { LayoutCarriage } from './layout-carriage.ts';
-import type { LayoutConsumers } from './layout-consumers.ts';
 import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;
@@ -220,13 +217,11 @@ export interface AppContext {
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
   /** 布局维度矩阵：外壳能否装下某套分区的三态结论，装配处一次算出，页面只画。 */
-  layoutCarriage?: LayoutCarriage;
   /**
    * 布局的真实消费者台账：现算，只在真的要看它时跑（资产中心的布局视图）。
    * 走上下文注入而不是让页面 import 台账模块——页面模块同时会被打进浏览器包，
    * 台账要遍历注册表、装载页面，那是 Node 专属能力（`node:fs` 一进来浏览器包就废）。
    */
-  layoutConsumers?: () => Promise<LayoutConsumers>;
   /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
   categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];
@@ -257,13 +252,9 @@ export interface ModuleRoutePage<Data = unknown> extends ModuleRouteView<Data> {
   load(ctx: AppContext, params?: Readonly<Record<string, string>>): Data | Promise<Data>;
   view(data: Data): unknown;
   /** 该页内容区分区；省略即单栏。主从/双栏必须显式声明，外壳据此切格。 */
-  layout?: PageLayoutId;
   /** 该页要用哪些插入点、各放什么形态的内容；声明了非单栏分区时必须给，装配期校验。 */
-  insertions?: readonly PageInsertion[];
   /** 分区随数据变化时用它（与 `titleOf` 同一形状）：返回 undefined 即回落到 `layout`。 */
-  layoutOf?(data: Data): PageLayoutId | undefined;
   /** 插入点随数据变化时的取值；缺省用 `insertions`。 */
-  insertionsOf?(data: Data): readonly PageInsertion[] | undefined;
   /**
    * 每个插入点放什么内容：键必须是本页 `insertions` 里声明过的点。
    * 主区内容由 `view` 承载，不在这里给；装配器按分区声明的「点 → 区」把内容放到位。
@@ -297,9 +288,7 @@ export interface ModulePageResult {
   title: string;
   view: unknown;
   /** 页面声明的内容区分区；省略即单栏。 */
-  layout?: PageLayoutId;
   /** 页面声明要用的插入点；与 `layout` 一起在装配期校验。 */
-  insertions?: readonly PageInsertion[];
   /** 插入点内容（键 = 插入点 id）；主区内容在 `view` 里，不在这里。 */
   contents?: Readonly<Record<string, unknown>>;
 }

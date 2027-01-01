@@ -7,7 +7,6 @@ import { createRoot } from 'react-dom/client';
 import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
 import { ShellClientController, applyTheme, errorText, specHref } from '../shell-controller.ts';
-import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';
 import type { ShellLayoutBinding } from '../../types.ts';
 import { REACT_SHELL_BINDINGS } from '../../renderers/react/shell-bindings.ts';
@@ -91,15 +90,7 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
         },
         payload.layout,
       ));
-  const trackInsertions = dataEntry?.insertionsOf?.(pageData as never) ?? dataEntry?.insertions;
-  const trackContents = dataEntry?.insertionContent?.(pageData as never);
-  const tracks = dataReady && dataEntry !== undefined
-    ? contentTracksModel(binding, dataEntry.layoutOf?.(pageData as never) ?? pageLayoutOf(dataEntry), {
-        ...(trackInsertions === undefined ? {} : { insertions: trackInsertions }),
-        ...(trackContents === undefined ? {} : { contents: trackContents }),
-      })
-    : undefined;
-  const model = controller.buildModel(pageNode, overlayNode(snap.state.overlay), icon, tracks);
+  const model = controller.buildModel(pageNode, overlayNode(snap.state.overlay), icon);
   // 外壳由绑定的 `shell()` 出，不再在这里按 layoutId 二选一硬分派：
   // 登记实现与形态资产走同一条出口，客户端与首屏共用一份绑定，换布局不需要改这里。
   return binding.shell(model) as React.ReactElement;

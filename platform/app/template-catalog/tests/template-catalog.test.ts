@@ -23,7 +23,6 @@ test('封闭维度表从平台现行声明派生，不从实例反推', () => {
   assert.ok(dimensions.shell.has('console') && dimensions.shell.has('topnav'), '两个已实现外壳仍在维度里，实例坐标指向它们');
   assert.equal(projection.shells.filter((shell) => shell.form).length, 13, '13 种布局形态全部登记为可切换形态');
   assert.ok(dimensions.theme.has('cockpit-theme'));
-  assert.ok(dimensions.pageTemplate.has('template-list'));
   assert.deepEqual([...dimensions.themeMode], ['light', 'dark']);
   assert.deepEqual([...dimensions.end], ['desktop', 'tablet', 'mobile']);
 });

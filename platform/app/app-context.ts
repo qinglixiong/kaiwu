@@ -12,7 +12,6 @@ import type { LearningJourney } from '../model/learning-journey.ts';
 import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
-import type { LayoutCarriage } from './layout-carriage.ts';
 import type { TemplateInstance } from '../public/contracts/template-instance/src/index.ts';
 import type { ShowcaseCatalogView } from './showcase/index.ts';
 
@@ -44,7 +43,6 @@ export interface AppContextSeed {
   liveModelOverview?: LiveModelOverview;
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
-  layoutCarriage?: LayoutCarriage;
   categoryCatalog?: CategoryCatalog;
   staticStates?: ReadonlyMap<string, string>;
   staticPreviews?: ReadonlyMap<string, string>;
@@ -69,7 +67,7 @@ export function brandProjection(seed: BrandSeed): BrandProjection {
 
 /** 空投影：没有声明资产中心时，外壳与页面仍可渲染，不伪造任何资产内容。 */
 export function emptyProjection(brand: BrandProjection): AssetProjection {
-  return { brand, slots: [], shells: [], components: [], pageTemplates: [], themes: [], contracts: [], pageRequirements: [] };
+  return { brand, slots: [], shells: [], components: [], themes: [], contracts: [], pageRequirements: [] };
 }
 
 /** 空教学主线：产品应用没有平台模型图，给空声明而不是编内容。 */
@@ -101,7 +99,6 @@ export function createAppContext(seed: AppContextSeed): AppContext {
     liveModelOverview: seed.liveModelOverview ?? EMPTY_LIVE_MODEL_OVERVIEW,
     ...(seed.modelGraph === undefined ? {} : { modelGraph: seed.modelGraph }),
     ...(seed.modelRealizations === undefined ? {} : { modelRealizations: seed.modelRealizations }),
-    ...(seed.layoutCarriage === undefined ? {} : { layoutCarriage: seed.layoutCarriage }),
     categoryCatalog: seed.categoryCatalog ?? { schema: 'kaiwu.category-catalog/1', categories: [] },
     studioDrafts: [],
     pendingStudioDrafts: [],

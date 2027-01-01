@@ -136,11 +136,6 @@ test('双栏各落一半：左栏配置、右栏活预览，页面主体只出�
     assert.ok(!detailHtml.includes('data-rcfg-data'), '预览半边不该再塞一份脚本');
 
     assert.equal(data.kind, 'models');
-    assert.deepEqual(
-      assetsCatalog.insertionsOf?.(data)?.map((item) => `${item.point}:${item.kind}`),
-      ['primary-content:content', 'secondary-content:content'],
-    );
-    assert.equal(assetsCatalog.layoutOf?.(data), 'two-column');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

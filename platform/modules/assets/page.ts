@@ -11,11 +11,7 @@ import type { ModelGraph } from '../../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../../public/contracts/model-system/src/index.ts';
 import { renderRuntimeConfigView } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
-import { LayoutsView } from './layouts-view.ts';
 // 只按类型消费：台账模块会遍历注册表、装载页面，值引入会把 node:fs 拖进浏览器包。
-import type { LayoutConsumerRow, LayoutConsumers } from '../../app/layout-consumers.ts';
-import type { LayoutCarriage } from '../../app/layout-carriage.ts';
-import type { PageLayoutId } from '../../public/contracts/page-layout/src/index.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
 import type { ShowcaseCatalogView, ShowcaseEndView, ShowcaseAssetView } from '../../app/showcase/index.ts';
 import type { AssetProjection } from '../../app/showcase/model/projection.ts';
@@ -49,7 +45,6 @@ export type AssetPageKind =
   | 'library'
   | 'journey'
   | 'models'
-  | 'layout'
   | 'not-found';
 
 export interface AssetsData {
@@ -72,18 +67,8 @@ export interface AssetsData {
   /** 模型工作台当前选中规范的 ContextSlice 简报 Markdown（服务端装载时按真实模型图预计算）。 */
   modelGraph?: ModelGraph;
   modelRealizations?: readonly ModelRealizationEntry[];
-  /** 布局维度矩阵：装配处已算好并提供，视图只画。 */
-  layoutCarriage?: LayoutCarriage;
-  /** 布局的真实消费者：哪些页面的求值分区落在哪。只在看布局视图时现算。 */
-  layoutConsumers?: LayoutConsumers;
 }
 
-/** 台账按分区归拢：纯数据变换，留在这里，不从读盘模块值引入。 */
-function consumersByLayout(consumers: LayoutConsumers): Readonly<Record<string, readonly LayoutConsumerRow[]>> {
-  const byLayout: Record<string, LayoutConsumerRow[]> = {};
-  for (const row of consumers.rows) (byLayout[row.layoutId] ??= []).push(row);
-  return byLayout;
-}
 
 interface Selection {
   catalog: ShowcaseCatalogView;
@@ -286,7 +271,7 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
   // 单资产详情才进旧工作台；具名视图（overview / library / layout 等）各走各的页面，未知视图仍兜到工作台。
   if (params['asset']) return { kind: 'workbench', title: '资产中心', hint: '', category: null };
   const namedView = params['view'] ?? '';
-  if (namedView !== '' && !['overview', 'category', 'journey', 'models', 'layout', 'catalog', 'library', 'workbench'].includes(namedView)) {
+  if (namedView !== '' && !['overview', 'category', 'journey', 'models', 'catalog', 'library', 'workbench'].includes(namedView)) {
     return { kind: 'workbench', title: '资产中心', hint: '', category: null };
   }
   if (params['view'] === 'category') {
@@ -298,7 +283,6 @@ function resolvePage(ctx: AppContext, params: Record<string, string>): { kind: A
   }
   if (params['view'] === 'journey') return { kind: 'journey', title: '资产中心 · 开发主线', hint: '', category: null };
   if (params['view'] === 'models') return { kind: 'models', title: '资产中心 · 运行与配置', hint: '', category: null };
-  if (params['view'] === 'layout') return { kind: 'layout', title: '资产中心 · 布局', hint: '', category: null };
   if (params['view'] === 'catalog') return { kind: 'slot-catalog', title: '资产中心 · 槽位目录', hint: '', category: null };
   if (params['view'] === 'library') return { kind: 'library', title: '资产中心 · 模板库', hint: '', category: null };
   return { kind: 'overview', title: '资产中心 · 资产总览', hint: '', category: null };
@@ -358,44 +342,11 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   titleOf(data: AssetsData): string {
     return data.title;
   },
-  /** 组件详情是主从（样例 + 检查器）；模型工作台是双栏（左配置、右预览）。 */
-  layoutOf(data: AssetsData): PageLayoutId | undefined {
-    if (data.kind === 'component') return 'split-detail';
-    if (data.kind === 'models') return 'two-column';
-    return undefined;
-  },
   /** 组件详情是这套分区唯一的真实样本：拿投影里第一个带活样例的组件去点它。 */
-  layoutSamples(ctx: AppContext): readonly Readonly<Record<string, string>>[] {
-    const probe = ctx.projection.components.find((component) => component.previews.length > 0) ?? ctx.projection.components[0];
-    // 带参就是组件详情（主从），不带参是该路由的默认视图（仍是单栏）——同一条路由两套分区都要显形。
-    return probe === undefined ? [{}] : [{ component: probe.id }, { view: 'models' }, {}];
-  },
-  insertionsOf(data: AssetsData) {
-    if (data.kind === 'component') return [{ point: 'primary-content', kind: 'content' }, { point: 'contextual-detail', kind: 'detail' }] as const;
-    if (data.kind === 'models') return [{ point: 'primary-content', kind: 'content' }, { point: 'secondary-content', kind: 'content' }] as const;
-    return undefined;
-  },
-  insertionContent(data: AssetsData): Readonly<Record<string, unknown>> {
-    // 每个插入点各自给内容，落在哪个区由所选分区声明决定：换分区时这份代码一个字不改。
-    // 双栏的右栏就是同一份配置视图的预览半边：一份实现，两个落点。
-    if (data.kind === 'models') {
-      return { 'secondary-content': renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], data.params, 'preview') };
-    }
-    if (data.kind !== 'component') return {};
-    const component = data.projection.components.find((item) => item.id === data.params['component']);
-    if (component === undefined) return {};
-    return {
-      'contextual-detail': renderAssetView(componentFacts(component, (next) => linksHref(data.links, next)), {
-        blocks: ['dependencies', 'table', 'provenance'],
-        variant: 'component-inspector',
-      }),
-    };
-  },
   async load(ctx: AppContext, params?: Readonly<Record<string, string>>): Promise<AssetsData> {
     const query: Record<string, string> = { ...(params ?? {}) };
     const page = resolvePage(ctx, query);
     // 真实消费者只在看布局视图时现算（能力由上下文提供）：其它视图多一毫秒都不多花。
-    const layoutConsumers = page.kind === 'layout' ? await ctx.layoutConsumers?.() : undefined;
     return {
       title: page.title,
       kind: page.kind,
@@ -411,8 +362,6 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       liveModelOverview: ctx.liveModelOverview,
       ...(ctx.modelGraph ? { modelGraph: ctx.modelGraph } : {}),
       ...(ctx.modelRealizations ? { modelRealizations: ctx.modelRealizations } : {}),
-      ...(ctx.layoutCarriage ? { layoutCarriage: ctx.layoutCarriage } : {}),
-      ...(layoutConsumers === undefined ? {} : { layoutConsumers }),
     };
   },
   view(data: AssetsData): React.ReactNode {
@@ -446,15 +395,6 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
       case 'slot-catalog': return renderSlotCatalog(projection, catalogHref);
       case 'journey': return renderLearningJourney(data.journey, catalogHref);
       case 'models': return renderRuntimeConfigView(data.showcase, data.modelRealizations ?? [], params, 'controls');
-      case 'layout': return data.layoutCarriage
-        ? h(LayoutsView, {
-          shellIds: data.layoutCarriage.shellIds,
-          rows: data.layoutCarriage.rows,
-          ...(data.layoutConsumers === undefined
-            ? {}
-            : { consumers: consumersByLayout(data.layoutConsumers), failures: data.layoutConsumers.failures }),
-        })
-        : renderNotFound('布局矩阵不可用', '装配处没有提供布局矩阵。');
       case 'not-found': return renderNotFound(data.title, data.hint);
       case 'library': return renderTemplateLibrary(
         projection, data.showcase, data.templateInstances, data.templateErrors, catalogHref, params,

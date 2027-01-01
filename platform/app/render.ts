@@ -4,8 +4,6 @@
 import { createHash } from 'node:crypto';
 import { memoizedAsync } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
-import { PAGE_LAYOUT_IDS, layoutTracks } from '../public/contracts/page-layout/src/index.ts';
-import { pageLayoutById } from './page-layouts.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
 import { assertShellReady, loadNavigationCapabilities, loadShellLayout, readShellAlgorithms, regionSlots } from './shell.ts';
@@ -14,7 +12,6 @@ import { preflightNavigation, type NavigationResolution, type NavigationTarget }
 import { RENDER_MODES } from './render-modes/index.ts';
 import { DEFAULT_APP_RENDERER } from './renderers/index.ts';
 import { renderDocumentEnvelope } from './document-envelope.ts';
-import { assertPageLayoutUsage } from './page-layout-usage.ts';
 import type { AppContext, AppRenderer, ShellContentTracks, ShellIconNode, ShellLayoutBinding } from './types.ts';
 
 const SHELL_ICON_NAMES: readonly string[] = [
@@ -612,30 +609,14 @@ function clientPayload(
   iconNames: Record<string, string>,
   page: unknown,
 ): unknown {
-  const { page: _pageNode, overlay: _overlayNode, contentTracks: rawTracks, ...shellModel } = model as Record<string, unknown> & {
-    contentTracks?: ContentTracksModel;
-  };
-  const contentTracks: ContentTracksModel | undefined = rawTracks;
-  // 服务端造的框架元素一旦进载荷，JSON 化后只剩 {type,key,ref,props}，客户端当子节点用就会炸：
-  // 载荷只发结构（分区、列轨道、每格归属），每格内容由客户端按同一份页面数据自己求。
-  const tracks = contentTracks === undefined
-    ? undefined
-    : { ...contentTracks, cells: contentTracks.cells.map(({ node: _node, ...cell }) => cell) };
-  return {
-    layout,
-    model: tracks === undefined ? shellModel : { ...shellModel, contentTracks: tracks },
-    page,
-    iconNames,
-    boot,
-    route,
-  };
+  // 载荷只发结构：页面节点与浮层由客户端按同一份页面数据自己求，服务端造的框架元素不进 JSON。
+  const { page: _pageNode, overlay: _overlayNode, ...shellModel } = model as Record<string, unknown>;
+  return { layout, model: shellModel, page, iconNames, boot, route };
 }
 
 /** 唯一 Render Pipeline 的壳文档装配：AppShape 解析 → load 求值 → 模型装配 → 能力预检 → 薄绑定 → 序列化 → Document Envelope。 */
 /** 分区投影在 content-tracks.ts：服务端与客户端共用同一份，避免两侧算出不同结构。 */
-import { contentTracksFor, pageLayoutOf, type ContentTracksModel } from './content-tracks.ts';
 
-export { contentTracksFor, pageLayoutOf };
 
 export async function renderShellDocument(ctx: AppContext, options: RenderShellOptions = {}): Promise<string> {
   const renderer = rendererOf(ctx);
@@ -659,8 +640,6 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const resolved = clientOnly ? null : await renderRouteWithData(ctx, routeId, options.params);
   const pageTitle = resolved === null ? await renderRouteTitle(ctx, routeId, options.params) : resolved.page.title;
   const pageNode = resolved === null ? null : resolved.page.view;
-  assertPageLayoutUsage(resolved?.page ?? null);
-  const pageLayoutId = pageLayoutOf(resolved?.page);
   const pageLoaded = resolved?.loaded ?? null;
   const pagePayload = clientOnly || pageLoaded === null ? null : { mode: 'data' as const, route: routeId, title: pageLoaded.title, data: pageLoaded.data };
 
@@ -702,7 +681,6 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   for (const name of spriteIds) iconNames[name] = resolveAppIconName(name, frontendDir);
   for (const [id, name] of Object.entries(routeIcons)) iconNames[id] = name;
 
-  const contentTracks = contentTracksFor(binding, pageLayoutId, resolved?.page);
   const shellModel = binding.shellModel({
     brand,
     workspaceName: ctx.workspace?.name ?? '未打开工作区',
@@ -714,7 +692,6 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
     routeIconId: activeIconId,
     pageTitle,
     pageNode,
-    ...(contentTracks === undefined ? {} : { contentTracks }),
     summaryItems: summary.items.map((item) => ({ level: item.level, stale: item.stale, iconId: item.iconId, label: item.label, detail: item.detail })),
   });
   const bodyMarkup = await renderer.hydrate(binding.shell({ ...shellModel, icon: shellIconFor(renderer, frontendDir) }));
