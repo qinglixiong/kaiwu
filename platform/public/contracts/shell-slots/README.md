@@ -83,6 +83,44 @@
 - 装配（`createPartitionModel`）、单套预览、资产总览与详情页都消费这一份结果。预览可以额外展示排除轨迹与被迫承载，但不得自建判断规则，也不得为预览另写一套简化求值。
 - 没在本档出现的区不参与分配；它名下的槽位由承载位接管，并如实标成「被迫收进承载位」，不假装它装得下。
 
+## 资产诊断
+
+一条命令说清「哪些组合有问题、属于哪一类、该谁修」，而不是只报一个失败数字。
+
+```
+node platform/tools/check-shell-assets.ts            # 全量
+node platform/tools/check-shell-assets.ts --family region-6
+node platform/tools/check-shell-assets.ts --json     # 机读
+```
+
+按需只读，不进 npm scripts、不进 CI。判定全在 `diagnosis.ts`：它调用 `evaluateSlots`、`regionTrackBudget`、`presentationChoiceFor`，不复制形态筛选、候选排序与落区推导，因此不会成为第二个求值器。每条结论都同时保留原始声明、这份布局的实际几何与最终求值三层证据。
+
+**六条 `code`**
+
+| code | 含义 | 证据层 |
+| --- | --- | --- |
+| `loader-failure` | 读取或解析阶段就断了（文件读不到、JSON 坏、算法缺失） | 加载 |
+| `schema-invalid` | 声明不合法（未知区、重复区、绑定缺失、钉了没有的形态） | 加载校验 + 静态检查 |
+| `no-viable-presentation` | 某槽位在任何候选形态下都放不进当前空间 | 求值（逐槽） |
+| `forced-fit` | 求值给出 `forced`：只能借不走位承载 | 求值 + 几何 |
+| `absent-in-layout` | 收窄前有落区，这一档求值不到 | 原始声明 + 收窄结果 |
+| `drawer-budget-unknown` | 落在抽屉区，而抽屉预算未知 | 几何 |
+| `capability-uncovered` | 能力要求没有声明方，或声明降级未在求值时兑现 | 应用声明 + 接线 |
+
+**`forced` 的五种归因**（`verdict`）：`invalid-declaration`（声明本身就不该这么落）、`space-short`（声明合法，缺口按「符合轴向/序位/能力的最小可行形态」算）、`authorized-degradation`（求值时确有 `granted` 与目标形态）、`declared-degradation`（声明了 `degradation.target`，且目标真的承载了该槽位）、`needs-resize-or-reshape`（几何只能证明装不下，装哪去要人来定）。几何单独不能证明「该搬去哪」，所以 `invalid-declaration` 必须同时看声明来源与槽位语义，不能由 `forced` 或尺寸缺口推出。
+
+**`absent-in-layout` 的五个子类**：`region-absent-from-algorithm`（这套布局从不使用该容器）、`collapsed-to-drawer`（容器还在，改了承载方式）、`binding-mismatch`（声明指向本档画不出的容器）、`family-inherited`（族级声明，被档级收窄过滤）、`derived-fallback`（被过滤后由推导重新落位）。四者语义不同，不能统称「缺席」。
+
+**替代落区证据**（`forced-fit` 里判「这里装不下、别处装得下」的依据）三条边界：主内容区只接受触发形态（与求值同一口径）、预算未知的区不算装得下、只问本档真正出现的容器。缺一条就会把「其实不行」当成可行替代。
+
+**抽屉预算**：`MAX_SAFE_INTEGER` 是「预算未知」的哨兵，不是真实尺寸。落在这种区里的形态一律标 `budgetKnown=false`；若它比兜底形态更丰富，再加 `overOptimistic`——表示未经真实空间验证，不是验证通过。
+
+**能力三计数**：`declaredRequirements`（应用声明了几条要求）、`runtimeWired`（生产求值路径是否接入）、`declaredDegraded` / `runtimeGranted`（声明层降级与求值层授权降级，两套语义分开记）。`declaredDegraded` 按**每套算法的有效声明**统计（档级覆盖优先、没覆盖才回落族级），同一族级降级会在多套算法里各算一次，所以另给 `declaredDegradedDistinctSlots` 与 `declaredDegradedByAlgorithm`，别把「按算法计数」读成「多少个不同槽位」。声明层 `degraded` 不等于运行时 `granted`；`runtimeGranted` 为 `null` 表示有档求值失败、这个数不可得，不补 0。
+
+**降级声明按本档读**：`degradation` 属于整套能力，档级覆盖会连它一起覆盖。诊断只按本次算法读，不拿默认档顶替；目标槽位在本档求值结果里不存在，就算不上兑现。
+
+**边界**：诊断只解释结论，不改资产、不动形态下限、不碰 `regionTrackBudget`。加载复用 `platform/app/shell.ts`：它返回的 `failure` 标明失败发生在哪一层——`read`/`parse`/`algorithm`/`adapter` 还没读到声明就断了，记为 `loader-failure`；只有 `declaration`（读到之后校验不通过、目录与声明 id 不符）才记 `schema-invalid`。`form.json` 坏 JSON 与算法文件坏 JSON 同一口径，都在加载层。诊断器不补文件系统校验。每条结论带 `repairOwner`（`loader` / `asset` / `evaluation-geometry` / `runtime-wiring` / `application`），报告按归属分开计数，避免把求值缺陷或加载中断算到资产头上。
+
 ## 断点与迟滞
 
 断点不是一组人手填的数字，是「这套布局自己装不装得下」的结论。
