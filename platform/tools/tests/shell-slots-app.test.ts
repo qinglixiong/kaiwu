@@ -40,7 +40,9 @@ test('region-5 资产通过契约校验，语义槽位绑定到真实物理区�
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'desktop'), true);
   assert.equal(slotBoundToRegion(layout, 'primary-nav', 'side', 'mobile'), true);
   assert.deepEqual(regionSlots(layout, 'content').map((entry) => entry.slot).sort(), ['main', 'overlay', 'page-header']);
-  assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'secondary-nav', 'user-menu']);
+  // 侧栏装标识、一级树、账号：二级导航并进主导航的树里，不再单列一份。
+  assert.deepEqual(slotsInRegion(layout, 'side').map((entry) => entry.slot), ['project-switcher', 'primary-nav', 'user-menu']);
+  assert.equal(resolveShellSlot(layout, 'secondary-nav').resolvedSlot, 'primary-nav');
   assert.throws(() => requireShellLayout('no-such-layout', FRONTEND), /槽位声明不可用/);
 });
 

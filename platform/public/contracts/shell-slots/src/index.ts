@@ -388,6 +388,15 @@ export function slotSectionOf(slot: ShellSlotId | string, regionAxis: ShellRegio
   return 'body';
 }
 
+/** 形态的展示名：按 id 反查契约里自带的名字，找不到返回 undefined（调用方回退原值）。 */
+export function presentationLabelOf(presentationId: string): string | undefined {
+  for (const definitions of Object.values(SHELL_SLOT_PRESENTATIONS)) {
+    const hit = definitions.find((definition) => definition.id === presentationId);
+    if (hit !== undefined) return hit.label;
+  }
+  return undefined;
+}
+
 /** 某槽位合法的呈现形态集合。 */
 export function presentationsOf(slot: ShellSlotId): readonly ShellPresentationDefinition[] {
   return SHELL_SLOT_PRESENTATIONS[slot];

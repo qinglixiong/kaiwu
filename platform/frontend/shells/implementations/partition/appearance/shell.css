@@ -82,11 +82,20 @@
   align-items: center;
 }
 
-/* 伸展策略：主内容与主导航吃掉剩余空间，其余按内容自身尺寸排。 */
-.kw-pt-filled .kw-pt-fill[data-kw-slot="main"],
-.kw-pt-filled .kw-pt-fill[data-kw-slot="primary-nav"],
-.kw-pt-filled .kw-pt-fill[data-kw-slot="topbar"] {
+/* 伸展策略：主内容吃满剩余空间；竖区里只有主体段的最后一块吃剩余并滚动（页面树是滚动主体），
+   其余按内容自身尺寸排。按区在版面里的位置定，不按槽位 id 写死名单——
+   写死的话，侧栏里一旦同时装模块切换与页面树，前一块就会把高度抢光、后一块被顶到区底。 */
+.kw-pt-filled .kw-pt-fill[data-kw-slot="main"] {
   flex: 1 1 auto;
+}
+.kw-pt-filled [data-kw-region-axis="column"] > .kw-pt-section.is-body > *:last-child {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+/* 横带里详情栏吃剩余宽度：底部面板是「面板 + 右上角动作」的样子，不是一小块贴着左边。 */
+.kw-pt [data-kw-region-axis="row"] > .kw-pt-section.is-body > .kw-pt-fill[data-kw-slot="detail-panel"] {
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }
 
 /* 区域边界：竖条只画右面一条线；横带按它钉在哪一边画对面那条线。 */

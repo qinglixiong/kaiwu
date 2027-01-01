@@ -48,9 +48,11 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
   it('详情槽位：240 宽就地铺开，收窄到 208 自动落抽屉', () => {
     // 探针算法：只换 panel 的宽度，外壳一个字不动——形态变了是因为空间变了，不是因为在壳里写死了。
     const base = layoutOf('region-3');
+    // 探针自己把详情栏声明到 panel 上：这里测的是「空间 → 形态」，不该依赖某族恰好这么声明。
+    const withDetail = { ...base, slots: { ...base.slots, 'detail-panel': { state: 'provided', binding: { default: { region: 'panel', anchor: 'detail-panel' } } } } };
     const probe = (px: number) => {
       const grid = { areas: ['rail panel content'], columns: [{ kind: 'fixed', px: 48 }, { kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }], rows: [{ kind: 'flex', weight: 1 }] };
-      return { ...base, layouts: [...base.layouts, { schema: 'kaiwu.shell-layout/1', id: `panel-${px}`, title: '探针', grid }] };
+      return { ...withDetail, layouts: [...withDetail.layouts, { schema: 'kaiwu.shell-layout/1', id: `panel-${px}`, title: '探针', grid }] };
     };
 
     const standard = slotOf(probe(240), 'panel-240', 'detail-panel');
@@ -110,8 +112,10 @@ describe('槽位形态：空间决定长相，外壳只声明落区', () => {
       .map((entry) => entry.name)
       .filter((id) => existsSync(path.join(FORMS_DIR, id, 'form.json')))
       .filter((id) => {
-        const declaration = (JSON.parse(readFileSync(path.join(FORMS_DIR, id, 'form.json'), 'utf8')) as { declaration: { slots?: Record<string, { state?: string }> } }).declaration;
-        return declaration.slots?.['detail-panel']?.state === 'provided';
+        const declaration = (JSON.parse(readFileSync(path.join(FORMS_DIR, id, 'form.json'), 'utf8')) as { declaration: { slots?: Record<string, { state?: string }>; layoutSlots?: Record<string, Record<string, { state?: string }>> } }).declaration;
+        // 族级或任一档级提供了都算：详情栏是否出现是每套排法自己的事。
+        if (declaration.slots?.['detail-panel']?.state === 'provided') return true;
+        return Object.values(declaration.layoutSlots ?? {}).some((override) => override['detail-panel']?.state === 'provided');
       });
     assert.ok(providers.length >= 1, `没有任何外壳提供 detail-panel：${providers.join('、')}`);
   });

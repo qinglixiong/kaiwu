@@ -3,6 +3,8 @@
  * 只做"词 → 短语"的映射与回退，不含任何资产专属文案；词典缺词时原样回显标识符，绝不空着。
  */
 
+import { presentationLabelOf, SHELL_SLOT_PRESENTATIONS } from '../../../public/contracts/shell-slots/src/index.ts';
+
 export type GlossaryKind = 'state' | 'group' | 'presentation' | 'axis' | 'sticky' | 'breakpoint' | 'degradationMode' | 'maturity' | 'componentState' | 'size';
 
 const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string>>>> = Object.freeze({
@@ -10,38 +12,8 @@ const DICTIONARIES: Readonly<Record<GlossaryKind, Readonly<Record<string, string
   state: { provided: '提供', degraded: '合并降级', unsupported: '不支持' },
   // 槽位分组
   group: { global: '全局入口', navigation: '导航区', content: '内容区' },
-  // 落地形态：外壳声明的 presentation 字符串
-  presentation: {
-    'side-switcher': '左侧栏切换入口',
-    'side-panel': '左侧栏导航面板',
-    'account-footer': '侧栏底部账号区',
-    'drawer-list': '抽屉里的列表',
-    'action-band': '顶栏动作带',
-    'account-menu': '顶栏账号菜单',
-    menubar: '顶栏菜单条',
-    'project-menu': '顶栏项目菜单',
-    'tab-strip': '标签带',
-    'page-head': '页面页头',
-    'page-body': '页面主体',
-    'status-bar': '底栏状态条',
-    'layer-stack': '浮层层叠',
-    'detail-inspector': '右侧详情面板',
-    'side-nav-tree': '侧栏导航树',
-    'side-subnav': '侧栏二级导航',
-    'search-field': '全局搜索框',
-    'help-menu': '帮助菜单',
-    'settings-entry': '设置入口',
-    'bottom-nav-icons': '底部图标导航条',
-    'header-nav-button': '顶栏导航按钮',
-    'nav-button': '导航入口按钮',
-    'brand-mark': '品牌标记',
-    'project-switcher': '项目切换器',
-    'notifications-bell': '通知铃',
-    'top-actions': '顶栏动作组',
-    'page-header': '页面页头',
-    'main-content': '主内容',
-    'floating-layer': '浮在内容之上的图层',
-  },
+  // 落地形态的名字不在这里抄第二份：唯一来源是契约里每个形态自带的 label（presentationLabelOf）。
+  presentation: {},
   // 物理区域角色
   axis: { column: '竖条区', row: '横带区' },
   sticky: { top: '钉上沿', bottom: '钉下沿' },
@@ -83,8 +55,11 @@ const STATE_TONES: Readonly<Record<string, GlossaryTone>> = Object.freeze({
 /** 翻译一个标识符；词典没有就原样返回，保证永远有内容可显示。 */
 export function phrase(kind: GlossaryKind, value: string | undefined): string {
   if (value === undefined || value === '') return '';
-  const table = DICTIONARIES[kind];
-  return table[value] ?? value;
+  if (kind === 'presentation') {
+    const fromContract = presentationLabelOf(value);
+    if (fromContract !== undefined) return fromContract;
+  }
+  return DICTIONARIES[kind][value] ?? value;
 }
 
 /** 状态对应的语气，供徽标着色；未知状态按中性处理。 */
@@ -94,6 +69,9 @@ export function stateTone(state: string): GlossaryTone {
 
 /** 列出词典当前覆盖的键，供检查与文档核对使用。 */
 export function glossaryKeys(kind: GlossaryKind): string[] {
+  if (kind === 'presentation') {
+    return Object.values(SHELL_SLOT_PRESENTATIONS).flatMap((definitions) => definitions.map((definition) => definition.id)).sort();
+  }
   return Object.keys(DICTIONARIES[kind]).sort();
 }
 
