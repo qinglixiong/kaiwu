@@ -93,12 +93,13 @@ describe('容器序位：布局事实，只当候选资格', () => {
       for (const algorithm of algorithms) {
         for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
           for (const evaluation of evaluateSlots(layout, breakpoint, algorithm.id as string)) {
-            const rule = pinned[evaluation.presentation];
+            const presentation = evaluation.outcome.kind === 'infeasible' ? undefined : evaluation.outcome.presentation;
+            const rule = presentation === undefined ? undefined : pinned[presentation];
             if (rule === undefined) continue;
             const positions = containerPositionsOf((layout.layouts.find((item) => item.id === algorithm.id) as { breakpoints?: Record<string, { areas: readonly string[] }> } | undefined)?.breakpoints?.[breakpoint]?.areas ?? (algorithm.grid as { areas: readonly string[] }).areas);
             const position = positions.get(evaluation.region);
             const ok = rule === 'first' ? position?.isFirst === true : position?.isLast === true;
-            if (!ok) wrong.push(`${family}/${algorithm.id}/${breakpoint} ${evaluation.presentation}@${evaluation.region}`);
+            if (!ok) wrong.push(`${family}/${algorithm.id}/${breakpoint} ${presentation}@${evaluation.region}`);
           }
         }
       }

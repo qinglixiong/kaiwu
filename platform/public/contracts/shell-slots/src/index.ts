@@ -264,6 +264,40 @@ export type ShellSlotMountMode = (typeof SHELL_SLOT_MOUNT_MODES)[number];
 export const SHELL_SURFACES = ['drawer', 'popover', 'sheet', 'dialog'] as const;
 export type ShellSurface = (typeof SHELL_SURFACES)[number];
 
+/**
+ * 承载位里「完整内容」的最低可用尺寸。入口自己占多大仍由 `minWidth` / `minHeight` 表达。
+ *
+ * 两件事不能混：入口可以很小（0×32 的图标入口），完整内容可能需要 280×420。
+ * 这一项只约束独立承载的内容面板，不是浮层的默认尺寸，也不是浮层尺寸模型——
+ * 最大尺寸、视口适配、内部滚动归承载空间契约（Surface Host），不往入口形态上堆字段。
+ */
+export interface ShellSurfaceRequirement {
+  readonly width: number;
+  readonly height: number;
+}
+
+const SURFACE_REQUIREMENT_KEYS = ['width', 'height'] as const;
+
+/** 只认有限正整数：0、负数、小数、NaN、无穷、字符串、数组与多余字段都当场拒绝，不让声明变成不可执行的契约。 */
+export function surfaceRequirementOf(presentationId: string, value: unknown): ShellSurfaceRequirement {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`形态「${presentationId}」的 surfaceMin 必须是 { width, height } 对象`);
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!(SURFACE_REQUIREMENT_KEYS as readonly string[]).includes(key)) {
+      throw new Error(`形态「${presentationId}」的 surfaceMin 只接受 width / height，不接受 ${key}`);
+    }
+  }
+  for (const key of SURFACE_REQUIREMENT_KEYS) {
+    const size = record[key];
+    if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
+      throw new Error(`形态「${presentationId}」的 surfaceMin.${key} 必须是正整数，收到 ${String(size)}`);
+    }
+  }
+  return Object.freeze({ width: record.width as number, height: record.height as number });
+}
+
 export interface ShellPresentationDefinition {
   readonly id: string;
   readonly label: string;
@@ -276,6 +310,11 @@ export interface ShellPresentationDefinition {
   readonly mount: ShellSlotMountMode;
   /** mount 为 trigger 时需要的承载位。 */
   readonly surface?: ShellSurface;
+  /**
+   * mount 为 trigger 时，承载位里完整内容需要的最低可用尺寸。
+   * 缺省表示「还没量过」：静态层不据此判任何结论，如实记一条声明完整性提示（surface-unverified）。
+   */
+  readonly surfaceMin?: ShellSurfaceRequirement;
   /** 明面上最多保留几项，其余收进承载位：底栏 5 项、顶区 3 项是行业可点区域上限。 */
   readonly overflowItemLimit?: number;
   /** 这个形态按真实交互实现能兑现的能力；没写就是一项都不兑现。 */
@@ -317,6 +356,19 @@ function presentation(
 /** 给形态补一个序位适用约束；序位只决定资格，不进偏好顺序。 */
 function pinned(definition: ShellPresentationDefinition, ordinal: ShellContainerOrdinal): ShellPresentationDefinition {
   return Object.freeze({ ...definition, ordinal });
+}
+
+/**
+ * 给形态补「承载位里完整内容的最低可用尺寸」。
+ *
+ * 只有入口形态能声明：就地展开没有承载位，写在这里就是不可执行的声明，直接拒绝而不是留给运行时猜。
+ * 值必须是有限正整数（见 `surfaceRequirementOf`）。
+ */
+export function withSurfaceMinimum(definition: ShellPresentationDefinition, surfaceMin: unknown): ShellPresentationDefinition {
+  if (definition.mount !== 'trigger') {
+    throw new Error(`形态「${definition.id}」不是入口形态（mount=${definition.mount}），不能声明 surfaceMin：就地展开没有承载位`);
+  }
+  return Object.freeze({ ...definition, surfaceMin: surfaceRequirementOf(definition.id, surfaceMin) });
 }
 
 /**
@@ -443,6 +495,15 @@ export function slotSectionOf(slot: ShellSlotId | string, regionAxis: ShellRegio
   return 'body';
 }
 
+/** 按 id 反查形态定义；挂载方式、承载位、尺寸约束都从这里读，任何调用方都不许自己写一份。 */
+export function presentationById(presentationId: string): ShellPresentationDefinition | undefined {
+  for (const definitions of Object.values(SHELL_SLOT_PRESENTATIONS)) {
+    const hit = definitions.find((definition) => definition.id === presentationId);
+    if (hit !== undefined) return hit;
+  }
+  return undefined;
+}
+
 /** 形态的展示名：按 id 反查契约里自带的名字，找不到返回 undefined（调用方回退原值）。 */
 export function presentationLabelOf(presentationId: string): string | undefined {
   for (const definitions of Object.values(SHELL_SLOT_PRESENTATIONS)) {
@@ -512,14 +573,40 @@ function axisOf(budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresen
 
 export type ShellPresentationRejection = 'axis' | 'ordinal' | 'min-size' | 'max-height' | 'shares-with-main' | 'capability';
 
-/** 形态判定的完整结论：选中的形态，以及每个被排除的候选与原因。 */
+/** 一条被违反的尺寸硬约束：哪个字段、要求多少、实际多少、说的入口还是就地内容。 */
+export interface ShellSizeViolation {
+  readonly field: 'minWidth' | 'minHeight' | 'maxHeight';
+  readonly required: number;
+  readonly available: number;
+  /** 入口形态比的是入口占位；就地形态比的是完整内容。承载位里的完整内容尺寸不在静态层判。 */
+  readonly scope: 'entry' | 'inline-content';
+}
+
+/** 形态判定的完整结论：选中的形态、被排除的候选与原因、以及选中形态是否真的装得下。 */
 export interface ShellPresentationChoice {
+  /** 永远是形态表里真实声明过的形态；不写挂载方式、不写承载位——两者都由声明给。 */
   readonly resolution: ShellSlotResolution;
   readonly rejected: readonly { readonly id: string; readonly reason: ShellPresentationRejection }[];
-  /** 一个都放不下、被迫收进承载位时为 true。 */
-  readonly forced: boolean;
+  /** 选中形态被违反的尺寸硬约束，逐项列出；空数组表示真的装得下。 */
+  readonly violations: readonly ShellSizeViolation[];
+  /**
+   * 没有任何形态装得进这个容器：`resolution` 只是「最接近的声明」，**不是可挂载结论**。
+   * 只要选中形态违反了任意一条尺寸硬约束（宽、高下限，或带的高度上限）就是真，渲染层不得挂载它。
+   */
+  readonly infeasible: boolean;
   /** 走应用授权降级时，明确放弃了哪几项能力、依据哪一条授权。 */
   readonly granted?: readonly ShellCapabilityGrant[];
+}
+
+function sizeViolationsOf(def: ShellPresentationDefinition, budget: ShellSlotBudget): ShellSizeViolation[] {
+  const scope = def.mount === 'trigger' ? 'entry' as const : 'inline-content' as const;
+  const out: ShellSizeViolation[] = [];
+  if (budget.width < def.minWidth) out.push({ field: 'minWidth', required: def.minWidth, available: budget.width, scope });
+  if (budget.height < def.minHeight) out.push({ field: 'minHeight', required: def.minHeight, available: budget.height, scope });
+  if (def.maxHeight !== undefined && budget.height > def.maxHeight) {
+    out.push({ field: 'maxHeight', required: def.maxHeight, available: budget.height, scope });
+  }
+  return out;
 }
 
 function providesAll(def: ShellPresentationDefinition, required: readonly ShellCapabilityId[]): boolean {
@@ -565,7 +652,7 @@ export function presentationChoiceFor(
     if (missing.length > allowed.length) {
       throw new Error(`形态「${pinned.id}」兑现不了 ${missing.join('、')}，应用也没有对它的放弃授权`);
     }
-    return { resolution: resolutionOf(pinned), rejected, forced: false, ...(allowed.length === 0 ? {} : { granted: allowed }) };
+    return { resolution: resolutionOf(pinned), rejected, violations: [], infeasible: false, ...(allowed.length === 0 ? {} : { granted: allowed }) };
   }
   let candidates: readonly ShellPresentationDefinition[] = [];
   const usable: ShellPresentationDefinition[] = [];
@@ -597,10 +684,11 @@ export function presentationChoiceFor(
   if (admissible.length === 0) {
     throw new Error(`槽位 ${slot} 的候选形态都兑现不了 ${required.join('、')}，应用也没有为它们写放弃授权：${candidates.map((def) => def.id).join(' / ')}`);
   }
-  const withGrant = (item: { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] }, extra: { forced?: boolean } = {}): ShellPresentationChoice => ({
+  const withGrant = (item: { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] }): ShellPresentationChoice => ({
     resolution: resolutionOf(item.def),
     rejected,
-    forced: extra.forced ?? false,
+    violations: [],
+    infeasible: false,
     ...(item.granted.length === 0 ? {} : { granted: item.granted }),
   });
   for (const item of admissible) {
@@ -609,11 +697,20 @@ export function presentationChoiceFor(
     if (def.maxHeight !== undefined && budget.height > def.maxHeight) { rejected.push({ id: def.id, reason: 'max-height' }); continue; }
     return withGrant(item);
   }
+  // 一个都装不下：取需求最小的**真实声明形态**，如实带上「差在哪个字段、差多少」。
+  // 绝不在这里改写挂载方式或承载位——那会给求值制造一个没有声明过、渲染层也未必支持的能力。
   const smallest = [...admissible].sort((left, right) => (left.def.minWidth + left.def.minHeight) - (right.def.minWidth + right.def.minHeight))[0] as { def: ShellPresentationDefinition; granted: readonly ShellCapabilityGrant[] };
-  const resolution = smallest.def.mount === 'trigger'
-    ? resolutionOf(smallest.def)
-    : Object.freeze({ presentation: smallest.def.id, mount: 'trigger', surface: 'popover' });
-  return { resolution, rejected, forced: true, ...(smallest.granted.length === 0 ? {} : { granted: smallest.granted }) };
+  const violations = sizeViolationsOf(smallest.def, budget);
+  // 任何一条尺寸硬约束被违反，这个形态就不成立：宽高不够会裁掉内容或交互目标，超上限则说明它根本不是这个空间的形状。
+  // 两者都不能靠挂上去「先显示再说」——那就是用一个更接近的声明冒充可承载结论。
+  const infeasible = violations.length > 0;
+  return {
+    resolution: resolutionOf(smallest.def),
+    rejected,
+    violations,
+    infeasible,
+    ...(smallest.granted.length === 0 ? {} : { granted: smallest.granted }),
+  };
 }
 
 export function presentationFor(

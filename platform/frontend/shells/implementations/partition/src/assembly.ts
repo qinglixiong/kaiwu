@@ -22,23 +22,28 @@ import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell
 import type { PartitionLayout, PartitionRegionSpec } from './declaration.ts';
 import { algorithmOfLayout } from './declaration.ts';
 import { declarationFor } from './binding-rules.ts';
-import { evaluateSlots, scopedLayoutFor } from './evaluation.ts';
+import { evaluateSlots, presentedOf, scopedLayoutFor, type SlotOutcome } from './evaluation.ts';
 import { densityAt, regionCss, regionCssClass, resolvePartitionGrid } from './geometry.ts';
 
 export interface PartitionSlotEntry {
   readonly id: string;
-  readonly presentation: string;
+  /** 求值结论原文：预览要回答「为什么是这样」时只读它，不另存副本。 */
+  readonly outcome: SlotOutcome;
+  /** 选中形态；不可承载时没有——渲染层据此不许把它当正常形态挂上去。 */
+  readonly presentation?: string;
   readonly order: number;
-  /** 按哪种方式挂载：就地展开 / 收成入口走承载位 / 让位。 */
-  readonly mount: ShellSlotMountMode;
+  /** 按哪种方式挂载：就地展开 / 收成入口走承载位 / 让位。取自形态声明，不取自求值。 */
+  readonly mount?: ShellSlotMountMode;
   /** mount 为 trigger 时用的承载位。 */
   readonly surface?: ShellSurface;
   /** 区内段位：区首 / 主体 / 区尾，由契约的段位表决定，不由形状自己摆。 */
   readonly section: ShellSlotSection;
   /** 没被选中的形态与原因：预览页回答「为什么不是另一种样子」直接读这里。 */
   readonly rejected: readonly { readonly id: string; readonly reason: string }[];
-  /** 一个都放不下、被迫收进承载位。 */
-  readonly forced: boolean;
+  /** 静态空间证据强度：共享预算时是 shared-unknown，预览不许声称「已证明放得下」。 */
+  readonly spaceCertainty: string;
+  /** 这个结论能不能当空间可行性证明。 */
+  readonly feasibility: string;
   /** 应用授权放弃的某项能力与退到的形态。 */
   readonly granted?: readonly ShellCapabilityGrant[];
 }
@@ -106,15 +111,18 @@ export function createPartitionModel(
   const floating: PartitionSlotEntry[] = [];
   const byRegion = new Map<string, PartitionSlotEntry[]>();
   for (const evaluation of evaluateSlots(layout, breakpoint, algorithm.id, requirements)) {
+    const presented = presentedOf(evaluation);
     const entry: PartitionSlotEntry = {
       id: evaluation.slot,
-      presentation: evaluation.presentation,
+      outcome: evaluation.outcome,
+      ...(presented === undefined ? {} : { presentation: presented.presentation }),
       order: evaluation.order,
-      mount: evaluation.mount,
-      ...(evaluation.surface === undefined ? {} : { surface: evaluation.surface }),
+      ...(presented === undefined ? {} : { mount: presented.mount }),
+      ...(presented?.surface === undefined ? {} : { surface: presented.surface }),
       section: evaluation.section,
       rejected: evaluation.rejected,
-      forced: evaluation.forced,
+      spaceCertainty: evaluation.spaceCertainty,
+      feasibility: evaluation.feasibility,
       ...(evaluation.granted === undefined ? {} : { granted: evaluation.granted }),
     };
     // 浮层不占格子：槽位自己声明了浮层锚点，就整块覆盖在它借坐标系的区之上。

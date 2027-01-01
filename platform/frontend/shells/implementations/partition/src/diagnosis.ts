@@ -20,17 +20,21 @@ import {
   type ShellSlotCapability,
   type ShellSlotCapabilityRequirement,
   type ShellSlotDefinition,
+  type ShellPresentationDefinition,
   type ShellSlotId,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import { algorithmOfLayout, type PartitionLayout, type PartitionRegionSpec } from './declaration.ts';
 import {
   choiceContextFor,
+  finalizeEvaluations,
+  presentedOf,
   resolveChoice,
   scopedLayoutFor,
   type ShellChoiceContext,
   type ShellPlacementSource,
   type SlotEvaluation,
+  type SlotEvaluationDraft,
 } from './evaluation.ts';
 import { evaluateSlots, placementAt, placementFacts } from './evaluation.ts';
 import { regionTrackBudget, resolvePartitionGrid } from './geometry.ts';
@@ -40,23 +44,27 @@ export type ShellDiagnosisCode =
   | 'loader-failure'
   | 'schema-invalid'
   | 'no-viable-presentation'
-  | 'forced-fit'
+  /** 有入口形态，但入口自己就放不下（容器比入口还矮/还窄）。 */
+  | 'entry-shortfall'
+  /** 这个容器里没有属于它的形态：连可收成入口的形态都没有，或仅因高度超上限而不属于该容器。 */
+  | 'unhostable'
+  /** 空间不够但成因无法归入上面两类（今天为零；留存是为了不把混合成因硬塞进某一类）。 */
+  | 'space-short-unclassified'
+  /** 另有声明的降级/授权在起作用，几何事实照样记录，但不作为资产缺陷计入。 */
+  | 'authorized-degradation'
   | 'absent-in-layout'
   | 'drawer-budget-unknown'
-  | 'capability-uncovered';
+  | 'capability-uncovered'
+  /** 入口形态声明了承载位、却没声明承载位里完整内容的最低可用尺寸：声明完整性提示，不是失败。 */
+  | 'surface-unverified';
 
 export type ShellDiagnosisSeverity = 'error' | 'warn' | 'info';
 
 /**
- * forced 的五种归因。注意这是**归因建议**，最终由逐项修复清单裁决：
- * 几何能证明「这里装不下、别处装得下」，但证明不了「产品上它就该住别处」。
+ * 只在「另有授权/声明兜底」时保留的归因；空间不足的成因已由 code 区分
+ * （`entry-shortfall` / `unhostable` / `space-short-unclassified`），不再重复写一遍。
  */
-export type ShellForcedVerdict =
-  | 'authorized-degradation'
-  | 'declared-degradation'
-  | 'invalid-declaration'
-  | 'needs-resize-or-reshape'
-  | 'space-short';
+export type ShellForcedVerdict = 'authorized-degradation';
 
 /**
  * 谁该修：加载层 / 资产声明 / 求值几何 / 运行时接线 / 应用声明。
@@ -99,7 +107,7 @@ const isUnknownBudget = (budget: { width: number; height: number }): boolean =>
 const slotIdOf = (slot: string): ShellSlotId | undefined =>
   (SHELL_SLOT_IDS as readonly string[]).includes(slot) ? slot as ShellSlotId : undefined;
 
-const definitionsOf = (slot: string): readonly { id: string; minWidth: number; minHeight: number; maxHeight?: number }[] => {
+const definitionsOf = (slot: string): readonly ShellPresentationDefinition[] => {
   const id = slotIdOf(slot);
   return id === undefined ? [] : presentationsOf(id);
 };
@@ -195,7 +203,9 @@ export function probeRun(
   const capabilities = bindingsFor(scoped, algorithm.id);
   const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
   const mainRegion = placementAt(capabilities.main, breakpoint)?.region;
-  const out: PerSlotProbe[] = [];
+  // 中间态先攒着：共享组要按「全部槽位落定后」的占位集合一次性算，逐槽边算边定会漏。
+  const drafts: SlotEvaluationDraft[] = [];
+  const failures: { readonly slot: string; readonly region: string; readonly message: string }[] = [];
   for (const [slot, capability] of Object.entries(capabilities)) {
     const placement = placementAt(capability, breakpoint);
     if (placement === undefined) continue;
@@ -206,11 +216,9 @@ export function probeRun(
       : scoped.slots?.[slot] !== undefined ? 'family' : 'derived';
     const { section, order } = placementFacts(slot, region.axis, placement);
     if (placement.anchor === 'overlay') {
-      out.push({
-        evaluation: {
-          slot, region: region.id, placementSource, presentation: 'floating-layer', mount: 'yield',
-          section, order, floating: true, rejected: [], forced: false,
-        },
+      drafts.push({
+        slot, region: region.id, placementSource, outcome: { kind: 'chosen', presentation: 'floating-layer' },
+        section, order, floating: true, rejected: [],
       });
       continue;
     }
@@ -221,30 +229,32 @@ export function probeRun(
         ...(options.requirements === undefined ? {} : { requirements: options.requirements }),
       });
       const choice = resolveChoice(slot, region.axis, context);
-      out.push({
-        evaluation: {
-          slot,
-          region: region.id,
-          placementSource,
-          presentation: choice.resolution.presentation,
-          mount: choice.resolution.mount,
-          ...(choice.resolution.surface === undefined ? {} : { surface: choice.resolution.surface }),
-          section,
-          order,
-          floating: false,
-          rejected: choice.rejected,
-          forced: choice.forced,
-          ...(choice.granted === undefined ? {} : { granted: choice.granted }),
-        },
+      const selected = choice.resolution.presentation;
+      drafts.push({
+        slot,
+        region: region.id,
+        placementSource,
+        // 与正式求值同一条判定：契约给出违约就没有可挂载结论。
+        outcome: choice.infeasible || choice.violations.length > 0
+          ? { kind: 'infeasible', nearest: [selected], violations: choice.violations }
+          : { kind: 'chosen', presentation: selected },
+        section,
+        order,
+        floating: false,
+        rejected: choice.rejected,
+        ...(choice.granted === undefined ? {} : { granted: choice.granted }),
       });
     } catch (error) {
-      out.push({ failure: { slot, region: region.id, message: (error as Error).message } });
+      failures.push({ slot, region: region.id, message: (error as Error).message });
     }
   }
-  return out;
+  // 收口只做一次，且与求值器同一个函数：诊断器与求值器拿到的是同一份空间证据强度。
+  const byslot = new Map(finalizeEvaluations(drafts).map((item) => [item.slot, item]));
+  const out: PerSlotProbe[] = [...byslot.values()].map((evaluation) => ({ evaluation }));
+  return [...out, ...failures.map((failure) => ({ failure }))];
 }
 
-const DRIFT_KEYS = ['slot', 'region', 'placementSource', 'presentation', 'mount', 'surface', 'section', 'order', 'floating', 'forced'] as const;
+const DRIFT_KEYS = ['slot', 'region', 'placementSource', 'outcome', 'section', 'order', 'floating', 'spaceCertainty', 'feasibility'] as const;
 
 /** 求值器与诊断器必须给出同一份结论：不一致就是诊断器自己漂移了，当场失败，不产出半真报告。 */
 export function assertNoDrift(
@@ -284,7 +294,9 @@ export function assertNoDrift(
 const PRE_ELIMINATED = new Set(['axis', 'ordinal', 'capability', 'shares-with-main']);
 
 interface SpaceFacts {
-  readonly eligible: readonly { id: string; minWidth: number; minHeight: number; maxHeight?: number }[];
+  readonly eligible: readonly ShellPresentationDefinition[];
+  /** 非尺寸过滤之后仍存在的入口形态：判定「入口放不下」与「根本没有入口」的分水岭。 */
+  readonly eligibleTrigger: readonly string[];
   readonly gapWidth: number;
   readonly gapHeight: number;
   readonly heightExceed: number;
@@ -317,7 +329,55 @@ function spaceFactsOf(slot: string, evaluation: SlotEvaluation, budget: { width:
     const fitsArea = budget.width >= definition.minWidth && budget.height >= definition.minHeight;
     return fitsArea && definition.maxHeight !== undefined && budget.height > definition.maxHeight;
   });
-  return { eligible, gapWidth, gapHeight, heightExceed, allRejectedByArea, allRejectedByShape };
+  const eligibleTrigger = eligible.filter((definition) => definition.mount === 'trigger').map((definition) => definition.id);
+  return { eligible, eligibleTrigger, gapWidth, gapHeight, heightExceed, allRejectedByArea, allRejectedByShape };
+}
+
+/** 结果里没有 presentation 字段时的可读名：不可承载时点出「最近的声明」，不假装选中了它。 */
+function labelOf(evaluation: SlotEvaluation): string {
+  const presented = presentedOf(evaluation);
+  if (presented !== undefined) return presented.presentation;
+  return evaluation.outcome.kind === 'infeasible' ? `（不可承载，最近：${evaluation.outcome.nearest.join(' / ')}）` : '（未知）';
+}
+
+function violationsText(evaluation: SlotEvaluation): string {
+  if (evaluation.outcome.kind === 'chosen') return '';
+  return evaluation.outcome.violations
+    .map((violation) => `${violation.field} 需 ${violation.required}、实有 ${violation.available}`)
+    .join('，');
+}
+
+/**
+ * 空间装不下的成因分类，三类互斥，判定条件只看「非尺寸过滤后还剩谁」和「谁因尺寸失败」：
+ *  - `entry-shortfall`：还有入口形态，且入口形态全部只因尺寸失败（入口自己放不下）；
+ *  - `unhostable`：一个入口形态都不剩，就地形态也全部因尺寸失败（这个容器里没有属于它的形状）；
+ *  - `space-short-unclassified`：其余混合成因（今天为零，不让它冒充上面两类）。
+ * 判定只读契约给出的原因，不重新算几何。
+ */
+function classifyShortfall(evaluation: SlotEvaluation, facts: SpaceFacts): { code: ShellDiagnosisCode; reason: string } {
+  const reasons = new Map(evaluation.rejected.map((item) => [item.id, item.reason]));
+  const bySize = (definition: ShellPresentationDefinition): boolean => {
+    const reason = reasons.get(definition.id);
+    return reason === 'min-size' || reason === 'max-height';
+  };
+  const triggers = facts.eligible.filter((definition) => definition.mount === 'trigger');
+  const detail = violationsText(evaluation);
+  if (triggers.length > 0 && triggers.every(bySize)) {
+    return {
+      code: 'entry-shortfall',
+      reason: `有入口形态（${triggers.map((definition) => definition.id).join(' / ')}），但入口本身就放不下：${detail}`,
+    };
+  }
+  if (triggers.length === 0 && facts.eligible.length > 0 && facts.eligible.every(bySize)) {
+    return {
+      code: 'unhostable',
+      reason: `没有任何入口形态，就地形态也放不下：${detail}`,
+    };
+  }
+  return {
+    code: 'space-short-unclassified',
+    reason: `没有可用形态，但成因无法归入「入口放不下」或「无承载形态」：${detail}`,
+  };
 }
 
 /**
@@ -351,7 +411,9 @@ function alternativesFor(
         ...(options.requirements === undefined ? {} : { requirements: options.requirements }),
       });
       const choice = resolveChoice(slot, region.axis, context);
-      if (!choice.forced) found.push({ region: regionId, presentation: choice.resolution.presentation });
+      if (choice.violations.length === 0 && !choice.infeasible) {
+        found.push({ region: regionId, presentation: choice.resolution.presentation });
+      }
     } catch {
       // 这个容器里装不下也没关系：替代落区只是证据之一，不改变任何结论。
     }
@@ -463,38 +525,34 @@ export function diagnoseRun(
           evidence: {
             budgetKnown: false,
             budgetSentinel: 'unknown',
-            presentation: evaluation.presentation,
-            overOptimistic: last !== undefined && evaluation.presentation !== last,
+            presentation: labelOf(evaluation),
+            overOptimistic: last !== undefined && labelOf(evaluation) !== last,
           },
-          message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${evaluation.slot} 落在承载位 ${evaluation.region}：预算未知（哨兵值），形态「${evaluation.presentation}」未经真实空间验证`,
+          message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${evaluation.slot} 落在承载位 ${evaluation.region}：预算未知（哨兵值），形态「${labelOf(evaluation)}」未经真实空间验证`,
         });
       }
     }
 
-    if (evaluation.forced) {
+    // 空间装不下（outcome 落定为 forced 或 infeasible）：按「为什么」拆成互斥三类，不重复计数。
+    if (evaluation.outcome.kind !== 'chosen') {
       const facts = spaceFactsOf(evaluation.slot, evaluation, budget);
       const degradation = degradationRealized(layout, algorithmId, baseline, evaluation.slot);
       const alternatives = placement === undefined
         ? []
         : alternativesFor(layout, algorithm, breakpoint, evaluation.slot, placement, alternateRegions, runMainRegion, options);
-      // 归因顺序固定：先看有没有授权/声明降级兜底，再看「这里装不下、别处装得下」的错位，
-      // 最后才谈「只能改尺寸或换形态」。几何证明不了「该不该住这里」，所以错位必须有替代落区作证。
-      const allFailed = facts.allRejectedByArea || facts.allRejectedByShape;
-      const verdict: ShellForcedVerdict =
-        evaluation.granted !== undefined && evaluation.granted.length > 0
-          ? 'authorized-degradation'
-          : degradation.realized
-            ? 'declared-degradation'
-            : allFailed && alternatives.length > 0
-              ? 'invalid-declaration'
-              : allFailed && (facts.allRejectedByShape || (facts.gapWidth <= 4 && facts.gapHeight <= 4))
-                ? 'needs-resize-or-reshape'
-                : 'space-short';
+      const classification = classifyShortfall(evaluation, facts);
+      const authorized = evaluation.granted !== undefined && evaluation.granted.length > 0;
+      // 只有一种降级是「确实被授权的」：应用写了放弃授权且求值带回了 granted。
+      // 其余都只是装不下——声明里写了降级链不等于这条链在本档接上了（那是 binding-mismatch 的事）。
+      const verdict: ShellForcedVerdict | undefined = authorized ? 'authorized-degradation' : undefined;
+      const code: ShellDiagnosisCode = authorized
+        ? 'authorized-degradation'
+        : classification.code;
       items.push({
         ...base,
-        code: 'forced-fit',
-        severity: verdict === 'authorized-degradation' || verdict === 'declared-degradation' ? 'info' : 'warn',
-        verdict,
+        code,
+        severity: authorized ? 'info' : 'warn',
+        ...(verdict === undefined ? {} : { verdict }),
         slot: evaluation.slot,
         region: evaluation.region,
         placementSource: evaluation.placementSource,
@@ -502,21 +560,26 @@ export function diagnoseRun(
         ...(layout.layoutSlots?.[algorithmId]?.[evaluation.slot]?.binding?.default !== undefined
           ? { declaredRegionSource: 'layout' as const }
           : layout.slots?.[evaluation.slot]?.binding?.default === undefined ? {} : { declaredRegionSource: 'family' as const }),
-        repairOwner: verdict === 'authorized-degradation' || verdict === 'declared-degradation' ? 'application' : 'asset',
+        repairOwner: authorized ? 'application' : 'asset',
         evidence: {
+          outcome: evaluation.outcome.kind,
           budget: { width: budget.width, height: budget.height },
           budgetKnown: !isUnknownBudget(budget),
-          presentation: evaluation.presentation,
-          mount: evaluation.mount,
+          spaceCertainty: evaluation.spaceCertainty,
+          // 共享预算时的缺口是按「整容器」算的上界，不是该槽位实际能用的空间——标出来，别当独占证据。
+          gapBasis: evaluation.spaceCertainty === 'shared-unknown' ? 'container-upper-bound' : 'exclusive',
+          presentation: labelOf(evaluation),
+          violations: evaluation.outcome.violations,
           gapPx: { width: facts.gapWidth, height: facts.gapHeight },
           heightExceedPx: facts.heightExceed,
           eligible: facts.eligible.map((definition) => definition.id),
+          eligibleTrigger: facts.eligibleTrigger,
           rejected: evaluation.rejected,
           alternatives,
           ...(evaluation.granted === undefined ? {} : { granted: evaluation.granted }),
           ...(degradation.target === undefined ? {} : { degradationTarget: degradation.target, degradationRealized: degradation.realized }),
         },
-        message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${evaluation.slot} 在 ${evaluation.region}（${budget.width}×${budget.height}）没有可用形态，被判 ${verdict}`,
+        message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${evaluation.slot} 在 ${evaluation.region}（${budget.width}×${budget.height}）${classification.reason}`,
       });
     }
   }
@@ -666,6 +729,31 @@ export function diagnoseShell(
     },
     message: `${layout.id}：应用声明能力要求 ${declaredRequirements} 条，运行时${runtimeWired ? '已' : '未'}接入；声明降级 ${declaredTotal} 条（按 ${layout.layouts.length} 套算法的有效声明计，去重后 ${declaredDistinct} 个槽位）、求值授权降级 ${grantedCount === null ? '不可判定' : `${grantedCount} 条`}（两套语义）`,
   });
+  // 声明完整性提示：入口形态声明了承载位，却没声明「承载位里完整内容的最低可用尺寸」。
+  // 这不是失败、也不进修复清单——静态层拿它判不了任何结论，只把还没量过的地方如实记账。
+  // 一个形态在多少套算法里被绑都一样，所以按 (槽位, 形态) 去重，挂在族级（algorithm '*'）。
+  const declaredSlotsAll = new Set<string>([
+    ...Object.keys(layout.slots),
+    ...layout.layouts.flatMap((algorithm) => Object.keys(layout.layoutSlots?.[algorithm.id] ?? {})),
+  ]);
+  for (const slot of [...declaredSlotsAll].sort()) {
+    const id = slotIdOf(slot);
+    if (id === undefined) continue;
+    for (const definition of presentationsOf(id)) {
+      if (definition.mount !== 'trigger' || definition.surface === undefined || definition.surfaceMin !== undefined) continue;
+      items.push({
+        code: 'surface-unverified',
+        severity: 'info',
+        layout: layout.id,
+        algorithm: '*',
+        breakpoint: '*',
+        slot,
+        repairOwner: 'asset',
+        evidence: { presentation: definition.id, surface: definition.surface, surfaceMin: null },
+        message: `${layout.id}：${slot} 的入口形态「${definition.id}」声明了承载位 ${definition.surface}，但没声明承载位里完整内容的最低可用尺寸——运行时尚无法判定内容是否放得下`,
+      });
+    }
+  }
   return items;
 }
 

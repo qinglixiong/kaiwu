@@ -298,10 +298,14 @@ function trailHtml(layout: PartitionLayout, algorithmId: string, breakpoint: She
   const rows = evaluateSlots(layout, breakpoint, algorithmId).map((slot) => {
     const notes: string[] = [];
     if (slot.floating) notes.push('浮层承载');
-    if (slot.forced) notes.push('被迫收进承载位');
+    if (slot.outcome.kind === 'infeasible') notes.push('空间不足，这里放不了这个槽位');
+    if (slot.outcome.kind === 'infeasible') notes.push('这个容器没有属于它的形态，不可承载');
+    if (slot.spaceCertainty === 'shared-unknown') notes.push('与同段槽位共享预算，静态不证明');
+    if (slot.feasibility === 'provisional') notes.push('空间结论仅为暂定');
+    if (slot.feasibility === 'failed') notes.push('空间结论：不成立');
     if (slot.granted !== undefined && slot.granted.length > 0) notes.push(`授权降级：放弃 ${slot.granted.map((grant) => grant.capability).join('、')}`);
     if (slot.rejected.length > 0) notes.push(`排除 ${slot.rejected.length} 种形态`);
-    return `<tr><th>${escape(labelOf(slot.slot))}</th><td>${escape(slot.region)}</td><td>${escape(slot.presentation)}</td><td class="is-note">${escape(notes.join(' · ') || '—')}</td></tr>`;
+    return `<tr><th>${escape(labelOf(slot.slot))}</th><td>${escape(slot.region)}</td><td>${escape(slot.outcome.kind === 'infeasible' ? `不可承载（最近：${slot.outcome.nearest.join(' / ')}）` : slot.outcome.presentation)}</td><td class="is-note">${escape(notes.join(' · ') || '—')}</td></tr>`;
   }).join('');
   return `<section class="kw-pt-trail" aria-label="槽位落位">
 <p class="kw-pt-trail-title">槽位落位 · ${escape(algorithmId)} · ${escape(breakpoint)}（${evaluateSlots(layout, breakpoint, algorithmId).length} 个槽位）</p>

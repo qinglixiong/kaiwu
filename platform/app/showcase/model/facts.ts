@@ -318,8 +318,8 @@ export function shellFacts(projection: AssetProjection, shell: ShellProjection):
     const shape = evaluated?.presentation ?? undefined;
     const items = bindings.map((binding) => {
       const presentation = shape ?? binding.presentation;
-      const forced = evaluated?.forced === true && binding.region === evaluated.region ? ' · 被迫进承载位' : '';
-      return `${phrase('breakpoint', binding.breakpoint)} · ${regionLabelOf(shell, binding.region)} / ${phrase('presentation', presentation)}${forced}`;
+      const unhostable = evaluated?.unhostable === true && binding.region === evaluated.region ? ' · 这里放不了' : '';
+      return `${phrase('breakpoint', binding.breakpoint)} · ${regionLabelOf(shell, binding.region)} / ${phrase('presentation', presentation)}${unhostable}`;
     });
     if (items.length > 0 && slot.degradedTo) {
       // 降级槽位没有自己的落点：跟着承载它的那个槽位的求值结论走，不拼一个半截字符串。

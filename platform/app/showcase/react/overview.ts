@@ -243,7 +243,7 @@ function placementsOf(
       regionId,
       regionLabel: regionId ? (regionLabels.get(regionId) ?? regionId) : '',
       presentationLabel: evaluation !== undefined
-        ? `${phrase('presentation', evaluation.presentation)}${evaluation.forced ? ' · 被迫进承载位' : ''}`
+        ? `${phrase('presentation', evaluation.presentation)}${evaluation.unhostable ? ' · 这里放不了' : ''}`
         : binding && binding.presentation !== undefined ? phrase('presentation', binding.presentation) : '',
       ...(binding?.order === undefined ? {} : { order: binding.order }),
       ...(anchor === undefined ? {} : { anchor }),
@@ -426,7 +426,7 @@ function renderShellInspector(
         h('span', { className: 'aw-ov-insp-sub' }, [
           `${shell.regions.length} 个分区 · ${placements.length} 个槽位`,
           activeLayout?.minWidth === undefined ? '' : ` · 最小可用 ${activeLayout.minWidth}px`,
-          (activeLayout?.forced ?? 0) === 0 ? '' : ` · ${activeLayout?.forced} 处被迫进承载位`,
+          (activeLayout?.unhostable ?? 0) === 0 ? '' : ` · ${activeLayout?.unhostable} 处放不了`,
         ].join(''))),
       h('a', { className: 'kw-link aw-ov-insp-link', href: catalogHref({ asset: shell.id }) }, '详情')),
     switcher,

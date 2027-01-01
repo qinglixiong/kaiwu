@@ -23,10 +23,12 @@ import {
   type ShellSlotCapability,
   type ShellSlotCapabilityRequirement,
   type ShellSlotId,
+  type ShellSizeViolation,
   type ShellSlotMountMode,
   type ShellSlotPlacement,
   type ShellSlotSection,
   type ShellSurface,
+  presentationById,
 } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
 import { bindingsFor } from './binding-rules.ts';
@@ -55,13 +57,34 @@ export function placementAt(
   return override === undefined ? binding.default : { ...binding.default, ...override };
 }
 
+/**
+ * 求值真正选了什么：装得下就给出形态，装不下就明说装不下。
+ *
+ * 只有两态，因为「用真实声明的形态但尺寸不够」不是第三种结论——那就是装不下。
+ * 没有授权来源的强制挂载一律不存在：把装不下的形态挂上去只会裁掉内容或交互目标。
+ * 空间证据够不够不在这里，那是 `spaceCertainty` 的事。
+ */
+export type SlotOutcome =
+  | { readonly kind: 'chosen'; readonly presentation: string }
+  | { readonly kind: 'infeasible'; readonly nearest: readonly string[]; readonly violations: readonly ShellSizeViolation[] };
+
+/**
+ * 静态空间证据够不够：
+ *  - `certain`：这个槽位单独占容器，预算就是它能用的空间；
+ *  - `shared-unknown`：同区同段还有别的就地占位槽位在分 flex 空间，静态无法证明各自最终拿到多少；
+ *  - `unmeasured`：浮层这类本来就不占格子，没有可比的预算。
+ */
+export type SpaceCertainty = 'certain' | 'shared-unknown' | 'unmeasured';
+
+/** 当前结论能不能当空间可行性证明。空间证据不足时只能是 `provisional`/`unknown`，不许升格成 `proven`。 */
+export type SlotFeasibility = 'proven' | 'provisional' | 'failed' | 'unknown';
+
 export interface SlotEvaluation {
   readonly slot: string;
   readonly region: string;
   readonly placementSource: ShellPlacementSource;
-  readonly presentation: string;
-  readonly mount: ShellSlotMountMode;
-  readonly surface?: ShellSurface;
+  /** 唯一一处「选了什么」：挂载方式与承载位不在结果里重复写，一律回形态表读。 */
+  readonly outcome: SlotOutcome;
   /** 区内段位与先后：渲染只按这两个事实摆，不自己重排。 */
   readonly section: ShellSlotSection;
   readonly order: number;
@@ -69,10 +92,84 @@ export interface SlotEvaluation {
   readonly floating: boolean;
   /** 每个没被选中的形态及原因，界面回答「为什么不是另一种样子」时直接读这里。 */
   readonly rejected: readonly { readonly id: string; readonly reason: string }[];
-  /** 一个都放不下、被迫收进承载位。 */
-  readonly forced: boolean;
+  /** 静态空间证据强度；与 `outcome` 正交，不替换选中结果。 */
+  readonly spaceCertainty: SpaceCertainty;
+  /** 由 `outcome` 与 `spaceCertainty` 派生，仅此一处计算。 */
+  readonly feasibility: SlotFeasibility;
   /** 应用授权放弃的某项能力，以及授权让它退到的形态；没走授权降级时为空。 */
   readonly granted?: readonly ShellCapabilityGrant[];
+}
+
+/** 求值中间态：还没算空间证据强度，因此不许当结论用。 */
+export type SlotEvaluationDraft = Omit<SlotEvaluation, 'spaceCertainty' | 'feasibility'>;
+
+/**
+ * 选中的形态与挂载方式；不可承载时没有，绝不补一个假的可挂载结论。
+ * 挂载方式与承载位一律从形态表读：求值器不写出这两个字段，也就不可能伪造。
+ */
+export function presentedOf(evaluation: SlotEvaluation): {
+  readonly presentation: string;
+  readonly mount: ShellSlotMountMode;
+  readonly surface?: ShellSurface;
+} | undefined {
+  const outcome = evaluation.outcome;
+  if (outcome.kind !== 'chosen') return undefined;
+  const definition = presentationById(outcome.presentation);
+  if (definition === undefined) return undefined;
+  return Object.freeze({
+    presentation: definition.id,
+    mount: definition.mount,
+    ...(definition.surface === undefined ? {} : { surface: definition.surface }),
+  });
+}
+
+/** 同区同段里，实际落定为就地占位的槽位是否在分同一份 flex 空间。 */
+export interface BudgetSharingFact {
+  readonly region: string;
+  readonly section: ShellSlotSection;
+  /** 实际落定为就地占位的槽位（outcome 落定且形态声明 mount 为 inline），不含入口形态与不可承载槽位。 */
+  readonly slots: readonly string[];
+}
+
+function isOccupying(item: SlotEvaluationDraft): boolean {
+  if (item.floating || item.outcome.kind === 'infeasible') return false;
+  return presentationById(item.outcome.presentation)?.mount === 'inline';
+}
+
+/**
+ * 共享组是**组级**派生事实，只算一次；槽位级的 `spaceCertainty` 从它投影出来，各槽位不重复算。
+ *
+ * 成员只来自实际落定的就地占位槽位：入口形态、不可承载、浮层都不参与。
+ * 两个就地槽位挤同一段时，它们分的是同一份 flex 空间，静态求值给不出各自最终尺寸——
+ * 这不是「未知的失败」，是「空间可行性证明不成立」，所以只降低结论强度，不替换结论。
+ */
+export function budgetSharingOf(evaluations: readonly SlotEvaluationDraft[]): readonly BudgetSharingFact[] {
+  const groups = new Map<string, { region: string; section: ShellSlotSection; slots: string[] }>();
+  for (const item of evaluations) {
+    if (!isOccupying(item)) continue;
+    const key = `${item.region}\u0000${item.section}`;
+    const group = groups.get(key) ?? { region: item.region, section: item.section, slots: [] };
+    group.slots.push(item.slot);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .filter((group) => group.slots.length >= 2)
+    .map((group) => Object.freeze({ ...group, slots: Object.freeze([...group.slots].sort()) }));
+}
+
+function feasibilityOf(outcome: SlotOutcome, certainty: SpaceCertainty): SlotFeasibility {
+  if (outcome.kind === 'infeasible') return 'failed';
+  if (certainty === 'certain') return 'proven';
+  return certainty === 'shared-unknown' ? 'provisional' : 'unknown';
+}
+
+/** 把中间态收成结论：共享组只算一次，`spaceCertainty` 与 `feasibility` 在这里唯一确定。 */
+export function finalizeEvaluations(drafts: readonly SlotEvaluationDraft[]): readonly SlotEvaluation[] {
+  const shared = new Set(budgetSharingOf(drafts).flatMap((fact) => fact.slots));
+  return drafts.map((draft) => {
+    const spaceCertainty: SpaceCertainty = draft.floating ? 'unmeasured' : shared.has(draft.slot) ? 'shared-unknown' : 'certain';
+    return { ...draft, spaceCertainty, feasibility: feasibilityOf(draft.outcome, spaceCertainty) };
+  });
 }
 
 /** 本档真正画出来的容器：常驻区 + 收进承载位的区。 */
@@ -201,7 +298,7 @@ export function evaluateSlots(
   const family = scoped.slots ?? {};
   // 主内容落在哪个区，那个区里其它槽位就不许占位——与装配同一条规则，判定仍在一处。
   const mainRegion = placementAt(capabilities.main, breakpoint)?.region;
-  const out: SlotEvaluation[] = [];
+  const out: SlotEvaluationDraft[] = [];
   for (const [slot, capability] of Object.entries(capabilities)) {
     const placement = placementAt(capability, breakpoint);
     if (placement === undefined) continue;
@@ -215,8 +312,8 @@ export function evaluateSlots(
     // 浮层借某个区的坐标系、整块覆盖，不占格子也不参与按宽高挑形态：它只有一种长相。
     if (placement.anchor === 'overlay') {
       out.push({
-        slot, region: region.id, placementSource, presentation: 'floating-layer', mount: 'yield',
-        section, order, floating: true, rejected: [], forced: false,
+        slot, region: region.id, placementSource, outcome: { kind: 'chosen', presentation: 'floating-layer' },
+        section, order, floating: true, rejected: [],
       });
       continue;
     }
@@ -226,20 +323,22 @@ export function evaluateSlots(
       ...(requirements === undefined ? {} : { requirements }),
     });
     const choice = resolveChoice(slot, region.axis, context);
+    const selected = choice.resolution.presentation;
+    // 契约只要给出违约，这里就没有可挂载结论：不降级成「先用最接近的形态挂着」。
+    const outcome: SlotOutcome = choice.infeasible || choice.violations.length > 0
+      ? { kind: 'infeasible', nearest: [selected], violations: choice.violations }
+      : { kind: 'chosen', presentation: selected };
     out.push({
       slot,
       region: region.id,
       placementSource,
-      presentation: choice.resolution.presentation,
-      mount: choice.resolution.mount,
-      ...(choice.resolution.surface === undefined ? {} : { surface: choice.resolution.surface }),
+      outcome,
       section,
       order,
       floating: false,
       rejected: choice.rejected,
-      forced: choice.forced,
       ...(choice.granted === undefined ? {} : { granted: choice.granted }),
     });
   }
-  return out.sort((left, right) => left.slot.localeCompare(right.slot));
+  return finalizeEvaluations([...out].sort((left, right) => left.slot.localeCompare(right.slot)));
 }

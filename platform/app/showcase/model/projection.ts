@@ -25,12 +25,12 @@ export interface ShellProjection {
   regions: Array<{ id: string; label: string; axis: string; sticky?: string; description: string }>;
   /**
    * 这套外壳挂的布局：哪几个容器出现、怎么排、多宽。外壳只给容器池，布局才是可选档。
-   * `minWidth` / `slots` / `forced` 是求值器算出来的事实，不是声明字段——总览直接读它，
+   * `minWidth` / `slots` / `unhostable` 是求值器算出来的事实，不是声明字段——总览直接读它，
    * 和预览页、真实页面同一份结论，不在展示层另算一遍。
    */
   layouts: Array<{
     id: string; title: string; description?: string;
-    minWidth?: number; slots?: number; forced?: number;
+    minWidth?: number; slots?: number; /** 桌面档里放不了这个槽位的条数。 */ unhostable?: number;
     /** 每个断点下求值器给出的落位与形态：总览的「落点与呈现」列直接读它，不在展示层自己挑形态。 */
     evaluated?: Readonly<Record<string, readonly SlotEvaluationView[]>>;
   }>;
@@ -171,8 +171,10 @@ function projectShell(
 export interface SlotEvaluationView {
   readonly slot: string;
   readonly region: string;
-  readonly presentation: string;
-  readonly forced: boolean;
+  /** 不可承载时为空：界面据此说「这里放不了」，不拿最接近的声明冒充选中。 */
+  readonly presentation?: string;
+  /** 这里放不了这个槽位：没有可挂载的形态，界面说「放不了」，不拿最接近的声明冒充。 */
+  readonly unhostable: boolean;
   readonly granted: number;
 }
 
@@ -181,7 +183,7 @@ function evaluatedFacts(
   raw: unknown,
   docs: readonly unknown[],
   algorithmId: string,
-): { minWidth?: number; slots?: number; forced?: number; evaluated?: Readonly<Record<string, readonly SlotEvaluationView[]>> } {
+): { minWidth?: number; slots?: number; unhostable?: number; evaluated?: Readonly<Record<string, readonly SlotEvaluationView[]>> } {
   try {
     // 外壳声明的算法必须整组给进来：只给一套会触发「登记了但没文件」的合法校验。
     const layout = partitionLayoutOf(raw, docs);
@@ -192,15 +194,15 @@ function evaluatedFacts(
       evaluateSlots(layout, breakpoint, algorithm.id).map((item): SlotEvaluationView => ({
         slot: item.slot,
         region: item.region,
-        presentation: item.presentation,
-        forced: item.forced,
+        ...(item.outcome.kind === 'infeasible' ? {} : { presentation: item.outcome.presentation }),
+        unhostable: item.outcome.kind === 'infeasible',
         granted: item.granted?.length ?? 0,
       })),
     ]));
     return {
       minWidth: minWidthAt(layout, algorithm, 'desktop'),
       slots: desktop.length,
-      forced: desktop.filter((item) => item.forced).length,
+      unhostable: desktop.filter((item) => item.outcome.kind === 'infeasible').length,
       evaluated,
     };
   } catch {

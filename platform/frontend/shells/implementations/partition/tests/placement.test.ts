@@ -96,7 +96,7 @@ describe('断点覆盖的落区读取', () => {
     assert.equal(at('mobile')?.region, 'content', '写了覆盖的这一档按覆盖走');
     assert.equal(at('desktop')?.region, 'rail', '没写的档必须保持原落区');
     assert.equal(at('tablet')?.region, 'rail');
-    assert.equal(at('mobile')?.forced, false, '换到装得下的容器后不该再是 forced');
+    assert.equal(at('mobile')?.outcome.kind, 'chosen', '换到装得下的容器后不该再是空间不足');
   });
 
   it('诊断探针与求值读同一份覆盖，落区漂移不再误报', () => {
@@ -112,7 +112,7 @@ describe('断点覆盖的落区读取', () => {
     const run = diagnoseRun(layout, 'vs-code', 'mobile');
     const absent = run.items.filter((item) => item.code === 'absent-in-layout' && item.slot === 'user-menu');
     assert.deepEqual(absent, [], '本档声明与求值结论一致时不该报落区漂移');
-    const forced = run.items.filter((item) => item.code === 'forced-fit' && item.slot === 'user-menu');
-    assert.deepEqual(forced, [], '换到装得下的容器后不该再报 forced');
+    const shortfall = run.items.filter((item) => ['entry-shortfall', 'unhostable', 'space-short-unclassified'].includes(item.code) && item.slot === 'user-menu');
+    assert.deepEqual(shortfall, [], '换到装得下的容器后不该再报空间不足');
   });
 });

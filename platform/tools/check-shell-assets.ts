@@ -35,7 +35,9 @@ const FRONTEND_DIR = path.resolve(HERE, '../frontend');
 const RUNTIME_WIRING = Object.freeze({ requirementsWired: false, declaredRequirements: 0 });
 
 const CODE_ORDER: readonly ShellDiagnosisCode[] = Object.freeze([
-  'loader-failure', 'schema-invalid', 'no-viable-presentation', 'forced-fit', 'absent-in-layout', 'drawer-budget-unknown', 'capability-uncovered',
+  'loader-failure', 'schema-invalid', 'no-viable-presentation',
+  'entry-shortfall', 'unhostable', 'space-short-unclassified', 'authorized-degradation',
+  'absent-in-layout', 'drawer-budget-unknown', 'capability-uncovered', 'surface-unverified',
 ]);
 
 export interface ShellAssetReport {

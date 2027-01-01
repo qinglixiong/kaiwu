@@ -79,7 +79,7 @@
 
 同一份声明、同一份输入，落位与形态只有一处结论。
 
-- `evaluateSlots(layout, breakpoint, algorithmId, requirements?)` 是唯一求值入口：先用 `scopedLayoutFor` 按本档 `grid.areas` 里实际出现的容器收窄，再做能力过滤、容器序位、形态选择与降级，逐槽给出 `region` / `presentation` / `rejected` / `forced` / `granted`。
+- `evaluateSlots(layout, breakpoint, algorithmId, requirements?)` 是唯一求值入口：先用 `scopedLayoutFor` 按本档 `grid.areas` 里实际出现的容器收窄，再做能力过滤、容器序位、形态选择与降级，逐槽给出 `region` / `outcome`（`chosen` 或 `infeasible`）/ `rejected` / `spaceCertainty` / `feasibility` / `granted`。挂载方式与承载位不在结果里重复写，一律由 `presentedOf()` 回形态表读。
 - 装配（`createPartitionModel`）、单套预览、资产总览与详情页都消费这一份结果。预览可以额外展示排除轨迹与被迫承载，但不得自建判断规则，也不得为预览另写一套简化求值。
 - 没在本档出现的区不参与分配；它名下的槽位由承载位接管，并如实标成「被迫收进承载位」，不假装它装得下。
 
@@ -95,23 +95,29 @@ node platform/tools/check-shell-assets.ts --json     # 机读
 
 按需只读，不进 npm scripts、不进 CI。判定全在 `diagnosis.ts`：它调用 `evaluateSlots`、`regionTrackBudget`、`presentationChoiceFor`，不复制形态筛选、候选排序与落区推导，因此不会成为第二个求值器。每条结论都同时保留原始声明、这份布局的实际几何与最终求值三层证据。
 
-**六条 `code`**
+**十一条 `code`**
 
 | code | 含义 | 证据层 |
 | --- | --- | --- |
 | `loader-failure` | 读取或解析阶段就断了（文件读不到、JSON 坏、算法缺失） | 加载 |
 | `schema-invalid` | 声明不合法（未知区、重复区、绑定缺失、钉了没有的形态） | 加载校验 + 静态检查 |
-| `no-viable-presentation` | 某槽位在任何候选形态下都放不进当前空间 | 求值（逐槽） |
-| `forced-fit` | 求值给出 `forced`：只能借不走位承载 | 求值 + 几何 |
+| `no-viable-presentation` | 这个槽位连一个同方向的形态都没有（契约直接抛错） | 求值（逐槽） |
+| `entry-shortfall` | 有入口形态，且入口经非尺寸过滤后仍在，但入口自己就放不下 | 求值 + 几何 |
+| `unhostable` | 没有入口形态，就地形态也全部因几何失败：这个容器里没有属于它的形状 | 求值 + 几何 |
+| `space-short-unclassified` | 放不下，但成因不归上面两类（今天为零，不许拿来冒充） | 求值 + 几何 |
+| `authorized-degradation` | 应用写了放弃授权，求值确实带着 `granted` 退到了授权目标 | 应用声明 + 求值 |
 | `absent-in-layout` | 收窄前有落区，这一档求值不到 | 原始声明 + 收窄结果 |
 | `drawer-budget-unknown` | 落在抽屉区，而抽屉预算未知 | 几何 |
 | `capability-uncovered` | 能力要求没有声明方，或声明降级未在求值时兑现 | 应用声明 + 接线 |
+| `surface-unverified` | 入口形态声明了承载位，却没声明承载位里完整内容的最低可用尺寸 | 声明完整性 |
 
-**`forced` 的五种归因**（`verdict`）：`invalid-declaration`（声明本身就不该这么落）、`space-short`（声明合法，缺口按「符合轴向/序位/能力的最小可行形态」算）、`authorized-degradation`（求值时确有 `granted` 与目标形态）、`declared-degradation`（声明了 `degradation.target`，且目标真的承载了该槽位）、`needs-resize-or-reshape`（几何只能证明装不下，装哪去要人来定）。几何单独不能证明「该搬去哪」，所以 `invalid-declaration` 必须同时看声明来源与槽位语义，不能由 `forced` 或尺寸缺口推出。
+前七条按「一个事件只有一个主分类」互斥计数；`absent-in-layout` / `drawer-budget-unknown` / `capability-uncovered` 各管一件事；`surface-unverified` 是提示，不是违约。
+
+**`verdict` 只有一个值**：`authorized-degradation`。它表示这条降级有应用写下的放弃授权作依据。其余情况一律没有 `verdict`：声明里写了 `degradation.target` 不等于这条链在本档接上了（那是 `absent-in-layout` 的 `binding-mismatch` 说的），几何上装不下也不等于被授权强用。
 
 **`absent-in-layout` 的五个子类**：`region-absent-from-algorithm`（这套布局从不使用该容器）、`collapsed-to-drawer`（容器还在，改了承载方式）、`binding-mismatch`（声明指向本档画不出的容器）、`family-inherited`（族级声明，被档级收窄过滤）、`derived-fallback`（被过滤后由推导重新落位）。四者语义不同，不能统称「缺席」。
 
-**替代落区证据**（`forced-fit` 里判「这里装不下、别处装得下」的依据）三条边界：主内容区只接受触发形态（与求值同一口径）、预算未知的区不算装得下、只问本档真正出现的容器。缺一条就会把「其实不行」当成可行替代。
+**替代落区证据**（判「这里放不了、别处放得下」的依据）三条边界：主内容区只接受触发形态（与求值同一口径）、预算未知的区不算装得下、只问本档真正出现的容器。它只作证据附在条目里，不参与主分类——这两件事必须分开。
 
 **抽屉预算**：`MAX_SAFE_INTEGER` 是「预算未知」的哨兵，不是真实尺寸。落在这种区里的形态一律标 `budgetKnown=false`；若它比兜底形态更丰富，再加 `overOptimistic`——表示未经真实空间验证，不是验证通过。
 
