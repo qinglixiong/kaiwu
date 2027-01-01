@@ -168,10 +168,10 @@ export function featuresFor(layout: PartitionLayout): Readonly<Record<ShellFeatu
   };
 }
 
-/** 合成一份可交给外壳契约校验的完整声明（`kaiwu.shell-slots/3`）。 */
+/** 合成一份可交给外壳契约校验的完整声明（`kaiwu.shell-slots/4`）。 */
 export function declarationFor(layout: PartitionLayout, version: string): ShellLayoutDeclaration {
   return {
-    schema: 'kaiwu.shell-slots/3',
+    schema: 'kaiwu.shell-slots/4',
     layout: layout.id,
     version,
     title: layout.title,

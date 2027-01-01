@@ -85,20 +85,19 @@ export function readShellAlgorithms(layoutId: string, frontendDir: string): read
  */
 export function loadShellLayout(layoutId: string, frontendDir: string): ShellLayoutLoadResult {
   return memoized(`shell-layout:${layoutId}:${frontendDir}`, () => {
-    const implFile = path.join(frontendDir, 'shells', 'implementations', layoutId, 'appearance/capabilities.json');
+    // 声明只有一处：`shells/forms/<id>/form.json`。实现包里不再另存一份 capabilities，
+    // 否则同一套外壳有两个事实源，改了一边另一边就会悄悄过期。
     const formFile = path.join(frontendDir, 'shells', 'forms', layoutId, 'form.json');
-    let record: unknown;
-    let raw: unknown;
-    try {
-      record = JSON.parse(trackReadText(implFile)) as unknown;
-      raw = record;
-    } catch {
+    const record: unknown = (() => {
       try {
-        record = JSON.parse(trackReadText(formFile)) as unknown;
-        raw = (record as { declaration?: unknown }).declaration;
+        return JSON.parse(trackReadText(formFile)) as unknown;
       } catch {
-        return { layout: null, source: null, adapter: nativeShellAdapter, errors: [`无法读取布局槽位声明：${implFile}（形态声明：${formFile}）`] };
+        return null;
       }
+    })();
+    const raw: unknown = (record as { declaration?: unknown } | null)?.declaration;
+    if (record === null) {
+      return { layout: null, source: null, adapter: nativeShellAdapter, errors: [`无法读取外壳声明：${formFile}`] };
     }
     const validation = validateShellLayout(raw);
     if (!validation.ok) return { layout: null, source: null, adapter: nativeShellAdapter, errors: validation.errors };

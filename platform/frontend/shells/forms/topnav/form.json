@@ -1,0 +1,194 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/4",
+    "layout": "topnav",
+    "version": "0.1.0",
+    "title": "顶栏导航外壳",
+    "description": "轻量顶栏应用外壳：主导航、项目切换、全局动作与账号入口同处顶栏，下方为通栏内容区；窄屏主导航收进抽屉，详情与顶层容器走右浮层。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "header",
+        "label": "顶栏带",
+        "description": "横向顶带，主导航与全局入口都在这条带上",
+        "axis": "row",
+        "sticky": "top"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "description": "主内容区，业务页面唯一落点",
+        "axis": "row",
+        "scroll": "region"
+      }
+    ],
+    "slots": {
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "brand": {
+        "state": "degraded",
+        "degradation": {
+          "target": "project-switcher",
+          "mode": "replace"
+        }
+      },
+      "search": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "search"
+          }
+        }
+      },
+      "notifications": {
+        "state": "unsupported"
+      },
+      "help": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "help"
+          }
+        }
+      },
+      "settings": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "settings"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "user-menu"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "overlay"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "primary-nav"
+          },
+          "mobile": {
+            "region": "header"
+          }
+        }
+      },
+      "secondary-nav": {
+        "state": "degraded",
+        "degradation": {
+          "target": "primary-nav",
+          "mode": "inline"
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "anchor": "topbar"
+          }
+        }
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "page-header"
+          }
+        }
+      },
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "anchor": "main"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      },
+      "footer": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "unsupported"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "unsupported"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "unsupported"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    },
+    "layouts": [
+      "standard"
+    ],
+    "defaultLayout": "standard",
+    "surfaces": {
+      "drawer": [
+        "header"
+      ]
+    }
+  }
+}

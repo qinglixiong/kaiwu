@@ -2,7 +2,7 @@
  * 标准语义槽位契约（kaiwu.shell-slots/2）的纯字典、布局声明校验、区域绑定解析与切壳预检。
  * 语义槽位跨项目/布局固定；物理区域与呈现形态由布局声明，绑定进区域，不进入槽位名称。
  */
-export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/3' as const;
+export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/4' as const;
 
 export const SHELL_SLOT_GROUPS = ['global', 'navigation', 'content'] as const;
 export type ShellSlotGroup = (typeof SHELL_SLOT_GROUPS)[number];
@@ -497,7 +497,7 @@ export interface ShellFeatureCapability {
  * 可以原地改一套算法的参数，也可以再挂一套新的，两种都不碰这份文件。
  */
 export interface ShellLayoutDeclaration {
-  schema: 'kaiwu.shell-slots/3';
+  schema: 'kaiwu.shell-slots/4';
   layout: string;
   version: string;
   title: string;

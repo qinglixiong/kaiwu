@@ -157,7 +157,7 @@ export function createPartitionModel(
   };
 }
 
-/** 供外壳契约校验用的完整声明（`kaiwu.shell-slots/3`）。 */
+/** 供外壳契约校验用的完整声明（`kaiwu.shell-slots/4`）。 */
 export function shellDeclarationOf(layout: PartitionLayout, version = '0.1.0') {
   return declarationFor(layout, version);
 }

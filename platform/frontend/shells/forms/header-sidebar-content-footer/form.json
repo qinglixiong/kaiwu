@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/3",
+    "schema": "kaiwu.shell-slots/4",
     "layout": "header-sidebar-content-footer",
     "version": "0.1.0",
     "title": "顶栏 + 侧栏 + 内容 + 底栏",

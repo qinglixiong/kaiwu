@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/3",
+    "schema": "kaiwu.shell-slots/4",
     "layout": "rail-panel-content",
     "version": "0.1.0",
     "title": "图标条 + 二级面板 + 内容",
