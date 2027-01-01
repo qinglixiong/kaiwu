@@ -10,6 +10,7 @@ import type { LiveModelOverview } from '../model/live-model-overview.ts';
 import type { ModelGraph } from '../model/shared/index.ts';
 import type { ModelRealizationEntry } from '../public/contracts/model-system/src/index.ts';
 import type { LayoutCarriage } from './layout-carriage.ts';
+import type { LayoutConsumers } from './layout-consumers.ts';
 import type { NavigationResolution, NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 
 export type ShellMode = NavigationMode;
@@ -203,6 +204,12 @@ export interface AppContext {
   modelRealizations?: readonly ModelRealizationEntry[];
   /** 布局维度矩阵：外壳能否装下某套分区的三态结论，装配处一次算出，页面只画。 */
   layoutCarriage?: LayoutCarriage;
+  /**
+   * 布局的真实消费者台账：现算，只在真的要看它时跑（资产中心的布局视图）。
+   * 走上下文注入而不是让页面 import 台账模块——页面模块同时会被打进浏览器包，
+   * 台账要遍历注册表、装载页面，那是 Node 专属能力（`node:fs` 一进来浏览器包就废）。
+   */
+  layoutConsumers?: () => Promise<LayoutConsumers>;
   /** 品类目录：页面装载只做查找，读盘与校验统一在上下文装配处完成。 */
   categoryCatalog: CategoryCatalog;
   studioDrafts: AppStudioDraft[];

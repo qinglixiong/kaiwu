@@ -20,6 +20,7 @@ import { solveComposition } from '../model/engine/solve.ts';
 import type { AppIntent } from '../model/composition/types.ts';
 import { resolveAppShape } from './app-shapes/index.ts';
 import { buildLayoutCarriage } from './layout-carriage.ts';
+import { collectLayoutConsumers } from './layout-consumers.ts';
 import { REACT_SHELL_BINDINGS } from './renderers/react/shell-bindings.ts';
 import { DEFAULT_RENDER_MODE } from './render-modes/index.ts';
 import type {
@@ -284,6 +285,9 @@ export async function loadAppContext(options: LoadAppContextOptions = {}): Promi
 }
 
 async function assembleAppContext(root: string | undefined, renderMode: RenderMode, resourcesRoot: string | undefined, now: string | undefined, framework: string, appRenderer: AppContext['renderer']): Promise<AppContext> {
+  // 台账的懒加载结果挂在这次装配上：闭包自引用上下文，只在第一次被调用时现算。
+  let layoutConsumersPromise: Promise<import('./layout-consumers.ts').LayoutConsumers> | undefined;
+  const context: AppContext = {} as AppContext;
   let workspace: AppWorkspace | null = null;
   let studioDrafts: AppStudioDraft[] = [];
   let pendingStudioDrafts: AppPendingStudioDraft[] = [];
@@ -301,7 +305,7 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
   const modelConformance = evaluateConformance(modelGraph);
   const projection = loadAssetProjection(frontendDirOf(resourcesRoot), resourcesRoot, currentPageRequirements());
   const templates = loadTemplateInstances('local-fs', dimensionsOf(projection));
-  return {
+  Object.assign(context, {
     generatedAt: now ?? new Date().toISOString(),
     mode: 'local',
     renderMode,
@@ -334,6 +338,8 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
         ready: binding.consumesContentTracks === true,
       })),
     ),
+    // 台账按需现算并记忆化：没有哪个页面会白付这笔钱，第二次要同一份结论也不再跑一遍。
+    layoutConsumers: () => (layoutConsumersPromise ??= collectLayoutConsumers(context)),
     categoryCatalog: loadCategoryCatalog(categoryCatalogPath(resourcesRoot)),
     studioDrafts,
     pendingStudioDrafts,
@@ -342,5 +348,6 @@ async function assembleAppContext(root: string | undefined, renderMode: RenderMo
     runtime: { connection: 'offline' },
     sync: { state: 'synced' },
     health: { state: 'healthy' },
-  };
+  });
+  return context;
 }

@@ -12,7 +12,8 @@ import type { ModelRealizationEntry } from '../../public/contracts/model-system/
 import { renderRuntimeConfigView } from './models-view.ts';
 import { renderLearningJourney } from './journey-view.ts';
 import { LayoutsView } from './layouts-view.ts';
-import { collectLayoutConsumers, consumersByLayout, type LayoutConsumers } from '../../app/layout-consumers.ts';
+// 只按类型消费：台账模块会遍历注册表、装载页面，值引入会把 node:fs 拖进浏览器包。
+import type { LayoutConsumerRow, LayoutConsumers } from '../../app/layout-consumers.ts';
 import type { LayoutCarriage } from '../../app/layout-carriage.ts';
 import type { PageLayoutId } from '../../public/contracts/page-layout/src/index.ts';
 import { RButton, REmptyState, ReactInput, ReactTabs } from '../../app/renderers/react/ui.ts';
@@ -75,6 +76,13 @@ export interface AssetsData {
   layoutCarriage?: LayoutCarriage;
   /** 布局的真实消费者：哪些页面的求值分区落在哪。只在看布局视图时现算。 */
   layoutConsumers?: LayoutConsumers;
+}
+
+/** 台账按分区归拢：纯数据变换，留在这里，不从读盘模块值引入。 */
+function consumersByLayout(consumers: LayoutConsumers): Readonly<Record<string, readonly LayoutConsumerRow[]>> {
+  const byLayout: Record<string, LayoutConsumerRow[]> = {};
+  for (const row of consumers.rows) (byLayout[row.layoutId] ??= []).push(row);
+  return byLayout;
 }
 
 interface Selection {
@@ -366,8 +374,8 @@ export const assetsCatalog: ModuleRoutePage<AssetsData> = {
   async load(ctx: AppContext, params?: Readonly<Record<string, string>>): Promise<AssetsData> {
     const query: Record<string, string> = { ...(params ?? {}) };
     const page = resolvePage(ctx, query);
-    // 真实消费者只在看布局视图时现算：其它视图多一毫秒都不多花。
-    const layoutConsumers = page.kind === 'layout' ? await collectLayoutConsumers(ctx) : undefined;
+    // 真实消费者只在看布局视图时现算（能力由上下文提供）：其它视图多一毫秒都不多花。
+    const layoutConsumers = page.kind === 'layout' ? await ctx.layoutConsumers?.() : undefined;
     return {
       title: page.title,
       kind: page.kind,
