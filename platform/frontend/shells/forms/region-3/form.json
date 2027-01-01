@@ -235,9 +235,6 @@
       },
       "settings-center": {
         "state": "provided"
-      },
-      "detail-panel": {
-        "state": "provided"
       }
     },
     "surfaces": {
