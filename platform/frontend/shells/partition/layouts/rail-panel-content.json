@@ -1,0 +1,192 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/1",
+    "layout": "rail-panel-content",
+    "version": "0.1.0",
+    "title": "图标条 + 二级面板 + 内容",
+    "description": "双列侧区：图标条放一级分区，面板放当前分区的导航。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "rail",
+        "label": "图标条",
+        "role": "side",
+        "description": "窄图标条，只放一级分区的图标入口"
+      },
+      {
+        "id": "panel",
+        "label": "二级面板",
+        "role": "side",
+        "description": "图标条旁的二级面板，展示当前分区的导航"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "role": "content",
+        "description": "主内容区，业务页面唯一落点"
+      }
+    ],
+    "slots": {
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "order": 10,
+            "anchor": "main-content"
+          }
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "order": 20,
+            "anchor": "page-header"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "floating-layer",
+            "order": 90,
+            "anchor": "floating-layer"
+          }
+        }
+      },
+      "brand": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "brand-mark",
+            "order": 30,
+            "anchor": "brand-mark"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "account-menu",
+            "order": 40,
+            "anchor": "account-menu"
+          }
+        }
+      },
+      "notifications": {
+        "state": "degraded",
+        "degradation": {
+          "target": "user-menu",
+          "mode": "replace"
+        }
+      },
+      "topbar": {
+        "state": "degraded",
+        "degradation": {
+          "target": "page-header",
+          "mode": "inline"
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "side-nav-tree",
+            "order": 60,
+            "anchor": "side-nav-tree"
+          }
+        }
+      },
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "rail",
+            "presentation": "project-switcher",
+            "order": 70,
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "tabs": {
+        "state": "degraded",
+        "degradation": {
+          "target": "main",
+          "mode": "replace"
+        }
+      },
+      "footer": {
+        "state": "unsupported"
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "provided"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "unsupported"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    }
+  },
+  "grid": {
+    "areas": [
+      "rail panel content"
+    ],
+    "columns": [
+      "64px",
+      "240px",
+      "1fr"
+    ],
+    "rows": [
+      "1fr"
+    ]
+  },
+  "drawerRegions": [
+    "rail",
+    "panel"
+  ],
+  "implementation": "partition"
+}

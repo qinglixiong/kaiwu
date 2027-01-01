@@ -1,0 +1,38 @@
+/**
+ * 分区外壳：声明驱动的多布局外壳实现。
+ *
+ * 平台要支持的 13 种外壳级布局全部由这里提供，每种只是一份「区域集合 + grid」声明，
+ * 槽位落区与呈现形态按区域集合推导，几何按断点从同一份声明收敛。
+ */
+
+export {
+  PARTITION_LAYOUTS,
+  partitionLayoutById,
+  type PartitionGrid,
+  type PartitionLayout,
+  type PartitionRegionSpec,
+} from './declaration.ts';
+export {
+  bindingsFor,
+  declarationFor,
+  featuresFor,
+} from './binding-rules.ts';
+export {
+  partitionGeometry,
+  regionCssClass,
+  resolvePartitionGrid,
+  type PartitionGeometry,
+  type ResolvedPartitionGrid,
+} from './geometry.ts';
+export {
+  createPartitionModel,
+  shellDeclarationOf,
+  type PartitionCell,
+  type PartitionShellModel,
+  type PartitionSlotEntry,
+} from './assembly.ts';
+export {
+  createPartitionShellBinding,
+  type PartitionReactApi,
+  type PartitionShellProps,
+} from './bindings/react.ts';

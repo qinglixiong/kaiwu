@@ -1,0 +1,208 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/1",
+    "layout": "sidebar-content-panel-footer",
+    "version": "0.1.0",
+    "title": "侧栏 + 内容 + 底部面板 + 状态栏",
+    "description": "内容区下方挂一条可收面板（终端、详情），最底下是通宽状态栏。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "side",
+        "label": "侧区",
+        "role": "side",
+        "description": "通高侧区，垂直方向承载导航与分区树"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "role": "content",
+        "description": "主内容区，业务页面唯一落点"
+      },
+      {
+        "id": "panel",
+        "label": "底部面板",
+        "role": "footer",
+        "description": "横向底带，承载状态、进度或移动端主导航"
+      },
+      {
+        "id": "footer",
+        "label": "底栏带",
+        "role": "footer",
+        "description": "横向底带，承载状态、进度或移动端主导航"
+      }
+    ],
+    "slots": {
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "order": 10,
+            "anchor": "main-content"
+          }
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "order": 20,
+            "anchor": "page-header"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "floating-layer",
+            "order": 90,
+            "anchor": "floating-layer"
+          }
+        }
+      },
+      "brand": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "brand-mark",
+            "order": 30,
+            "anchor": "brand-mark"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "account-menu",
+            "order": 40,
+            "anchor": "account-menu"
+          }
+        }
+      },
+      "notifications": {
+        "state": "degraded",
+        "degradation": {
+          "target": "user-menu",
+          "mode": "replace"
+        }
+      },
+      "topbar": {
+        "state": "degraded",
+        "degradation": {
+          "target": "page-header",
+          "mode": "inline"
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "side-nav-tree",
+            "order": 60,
+            "anchor": "side-nav-tree"
+          }
+        }
+      },
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "side",
+            "presentation": "project-switcher",
+            "order": 70,
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "tabs": {
+        "state": "degraded",
+        "degradation": {
+          "target": "main",
+          "mode": "replace"
+        }
+      },
+      "footer": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "footer",
+            "presentation": "status-bar",
+            "order": 100,
+            "anchor": "status-bar"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "provided"
+      },
+      "drawer": {
+        "state": "provided"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "provided"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    }
+  },
+  "grid": {
+    "areas": [
+      "side content",
+      "side panel",
+      "footer footer"
+    ],
+    "columns": [
+      "232px",
+      "1fr"
+    ],
+    "rows": [
+      "1fr",
+      "240px",
+      "28px"
+    ]
+  },
+  "drawerRegions": [
+    "side"
+  ],
+  "implementation": "partition"
+}

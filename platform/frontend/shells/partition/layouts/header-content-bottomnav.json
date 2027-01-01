@@ -1,0 +1,206 @@
+{
+  "declaration": {
+    "schema": "kaiwu.shell-slots/1",
+    "layout": "header-content-bottomnav",
+    "version": "0.1.0",
+    "title": "顶栏 + 内容 + 底部导航",
+    "description": "主导航落到通宽底带，只放 3–5 个图标入口，窄屏与桌面同一形态。",
+    "adapter": "native",
+    "regions": [
+      {
+        "id": "header",
+        "label": "顶栏带",
+        "role": "header",
+        "description": "横向顶带，承载品牌、账号、动作与全局入口"
+      },
+      {
+        "id": "content",
+        "label": "主内容区",
+        "role": "content",
+        "description": "主内容区，业务页面唯一落点"
+      },
+      {
+        "id": "footer",
+        "label": "底部导航",
+        "role": "footer",
+        "description": "横向底带，承载状态、进度或移动端主导航"
+      }
+    ],
+    "slots": {
+      "main": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "main-content",
+            "order": 10,
+            "anchor": "main-content"
+          }
+        }
+      },
+      "page-header": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "content",
+            "presentation": "page-header",
+            "order": 20,
+            "anchor": "page-header"
+          }
+        }
+      },
+      "overlay": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "floating-layer",
+            "order": 90,
+            "anchor": "floating-layer"
+          }
+        }
+      },
+      "brand": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "brand-mark",
+            "order": 30,
+            "anchor": "brand-mark"
+          }
+        }
+      },
+      "user-menu": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "account-menu",
+            "order": 40,
+            "anchor": "account-menu"
+          }
+        }
+      },
+      "notifications": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "notifications-bell",
+            "order": 50,
+            "anchor": "notifications-bell"
+          }
+        }
+      },
+      "topbar": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "header",
+            "presentation": "top-actions",
+            "order": 55,
+            "anchor": "top-actions"
+          }
+        }
+      },
+      "primary-nav": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "footer",
+            "presentation": "bottom-nav-icons",
+            "order": 60,
+            "anchor": "bottom-nav-icons"
+          }
+        }
+      },
+      "project-switcher": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "footer",
+            "presentation": "project-switcher",
+            "order": 70,
+            "anchor": "project-switcher"
+          }
+        }
+      },
+      "tabs": {
+        "state": "degraded",
+        "degradation": {
+          "target": "main",
+          "mode": "replace"
+        }
+      },
+      "footer": {
+        "state": "provided",
+        "binding": {
+          "default": {
+            "region": "footer",
+            "presentation": "status-bar",
+            "order": 100,
+            "anchor": "status-bar"
+          }
+        }
+      },
+      "detail-panel": {
+        "state": "unsupported"
+      }
+    },
+    "features": {
+      "rail-collapse": {
+        "state": "unsupported"
+      },
+      "drawer": {
+        "state": "unsupported"
+      },
+      "tabs": {
+        "state": "unsupported"
+      },
+      "project-switcher": {
+        "state": "provided"
+      },
+      "right-overlay": {
+        "state": "provided"
+      },
+      "bottom-status": {
+        "state": "provided"
+      },
+      "theme-toggle": {
+        "state": "provided"
+      },
+      "dock-bar": {
+        "state": "unsupported"
+      },
+      "flush-layout": {
+        "state": "provided"
+      },
+      "keyboard-shortcuts": {
+        "state": "provided"
+      },
+      "motion-reduce": {
+        "state": "provided"
+      },
+      "settings-center": {
+        "state": "provided"
+      }
+    }
+  },
+  "grid": {
+    "areas": [
+      "header",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      "1fr"
+    ],
+    "rows": [
+      "48px",
+      "1fr",
+      "56px"
+    ]
+  },
+  "implementation": "partition"
+}
