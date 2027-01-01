@@ -25,6 +25,8 @@ export interface PartitionSlotContext {
 }
 
 export interface PartitionShellProps {
+  /** 这套外壳下用哪套算法档（`layouts/<id>.json`）；缺省用外壳声明的默认档。 */
+  readonly algorithm?: string;
   readonly layout: PartitionLayout;
   readonly breakpoint?: ShellBreakpoint;
   /**
@@ -60,7 +62,7 @@ function styleObjectOf(css: string): Record<string, string> {
 
 export function createPartitionShellBinding(React: PartitionReactApi) {
   return function PartitionShell(props: PartitionShellProps) {
-    const model: PartitionShellModel = createPartitionModel(props.layout, props.breakpoint ?? 'desktop');
+    const model: PartitionShellModel = createPartitionModel(props.layout, props.breakpoint ?? 'desktop', props.algorithm ?? props.layout.defaultLayout);
     const filled = props.renderSlot !== undefined;
     const slotNode = (slot: PartitionSlotEntry, cell: PartitionCell, key: string) => {
       const injected = props.renderSlot?.({ slot, regionId: cell.regionId, axis: cell.axis, main: cell.slots.some((slot) => slot.id === 'main'), density: cell.density });
