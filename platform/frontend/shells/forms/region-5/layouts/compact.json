@@ -1,0 +1,43 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "compact",
+  "title": "驾驶舱紧凑",
+  "grid": {
+    "areas": [
+      "side header",
+      "side tabstrip",
+      "side content",
+      "side bottom"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 192
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 44
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "description": "驾驶舱紧凑排布：侧栏 192，顶栏 44，页签 36，状态栏 24。"
+}

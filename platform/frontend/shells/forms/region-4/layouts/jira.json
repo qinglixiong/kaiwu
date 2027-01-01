@@ -1,0 +1,39 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "jira",
+  "title": "Jira",
+  "grid": {
+    "areas": [
+      "header",
+      "tabstrip",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
+      }
+    ]
+  },
+  "description": "对标 Jira：顶栏 56 + 页签 40 + 内容 + 底栏 28。"
+}

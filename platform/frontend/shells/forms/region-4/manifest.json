@@ -1,0 +1,22 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "region-4",
+  "bucket": "frontend",
+  "kind": "layouts",
+  "side": "frontend",
+  "version": "0.1.0",
+  "title": "4 区",
+  "description": "四个容器：两到三个副区 + 主内容，或副区 + 内容 + 两条底带。",
+  "publicSurface": [
+    "form.json（容器位与槽位落区的唯一事实源）",
+    "layouts/<id>.json（每套布局用哪几个容器、怎么排、多宽）"
+  ],
+  "dependencies": [
+    "shell-slots",
+    "layout-tracks"
+  ],
+  "thirdPartyDependencies": [],
+  "preview": {
+    "renderer": "partition"
+  }
+}

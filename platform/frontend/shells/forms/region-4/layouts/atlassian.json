@@ -1,0 +1,38 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "atlassian",
+  "title": "Atlassian",
+  "grid": {
+    "areas": [
+      "side header",
+      "side content",
+      "footer footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
+      }
+    ]
+  },
+  "description": "对标 Atlassian：侧栏通高 240，顶栏 56，底栏 28。"
+}

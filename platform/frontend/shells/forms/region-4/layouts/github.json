@@ -1,0 +1,38 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "github",
+  "title": "GitHub",
+  "grid": {
+    "areas": [
+      "header header",
+      "side content",
+      "footer footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 300
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "description": "对标 GitHub：顶栏通宽 64、侧栏 300、底栏 24。"
+}

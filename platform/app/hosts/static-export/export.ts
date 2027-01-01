@@ -148,8 +148,8 @@ export async function exportStatic(options: ExportOptions): Promise<{ files: str
 
 async function main(argv: readonly string[]): Promise<number> {
   const out = flagValue(argv, 'out') ?? path.join(REPO_ROOT, 'dist/static');
-  const layout = flagValue(argv, 'layout') ?? 'console';
-  if (layout !== 'console' && layout !== 'topnav') throw new Error(`--layout 必须是 console 或 topnav，实际 ${layout}`);
+  // 外壳是资产目录里的一套形态，不在这里维护白名单：给什么 id 就出哪族，不存在由装配期报错。
+  const layout = flagValue(argv, 'layout') ?? 'region-5';
   const workspace = flagValue(argv, 'workspace');
   const result = await exportStatic({
     ...(workspace === undefined ? {} : { workspace }),

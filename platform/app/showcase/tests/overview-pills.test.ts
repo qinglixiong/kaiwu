@@ -47,11 +47,11 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
 
     const shellHtml = await render({ view: 'overview', facet: 'layout' });
     assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('全画布'), '布局行第一项就是只有主内容区的全画布');
-    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏'), '五区形态在清单里');
+    assert.ok(tabsGroupText(shellHtml, 'ov-shell').includes('5 区'), '五区形态在清单里');
     const formTitles = [
       '全画布', '顶栏 + 内容', '侧栏 + 内容', '图标条 + 内容', '图标条 + 二级面板 + 内容',
       '顶栏 + 侧栏 + 内容（侧栏通高）', '顶栏通宽 + 侧栏 + 内容', '顶栏 + 侧栏 + 内容 + 底栏',
-      '顶栏 + 页签 + 内容', '顶栏 + 页签 + 侧栏 + 内容 + 底栏', '顶栏 + 内容 + 底部导航',
+      '顶栏 + 页签 + 内容', '5 区', '顶栏 + 内容 + 底部导航',
       '侧栏 + 内容 + 底部面板 + 状态栏', '三层上带 + 侧栏 + 内容 + 底栏',
     ];
     assert.ok(formTitles.every((title) => shellHtml.includes(title)), '13 种布局形态一次列全');
@@ -82,12 +82,12 @@ test('资产总览行业标准层级：体系（应用外壳/槽位）→ 库（
     }
 
     // 每种布局形态都有自己的活样例：切形态就是切真预览，帧里跑的正是该形态的分区预览。
-    const rail = await render({ view: 'overview', facet: 'layout', shell: 'rail-panel-content' });
+    const rail = await render({ view: 'overview', facet: 'layout', shell: 'region-3' });
     assert.ok(rail.includes('data-aw-ov-frame'), '布局形态出真预览帧');
-    assert.ok(rail.includes('preview/rail-panel-content'), '帧地址指向该形态自己的预览');
-    assert.ok(rail.includes('data-aw-ov-shell="rail-panel-content"'), '外层标记当前形态');
-    const mono = await render({ view: 'overview', facet: 'layout', shell: 'full-canvas' });
-    assert.ok(mono.includes('data-aw-ov-shell="full-canvas"') && mono.includes('preview/full-canvas'), '全画布形态同样出它自己的预览');
+    assert.ok(rail.includes('preview/region-3'), '帧地址指向该形态自己的预览');
+    assert.ok(rail.includes('data-aw-ov-shell="region-3"'), '外层标记当前形态');
+    const mono = await render({ view: 'overview', facet: 'layout', shell: 'region-1' });
+    assert.ok(mono.includes('data-aw-ov-shell="region-1"') && mono.includes('preview/region-1'), '全画布形态同样出它自己的预览');
 
     const themeHtml = await render({ view: 'overview', facet: 'theme', themeFamily: 'paper-theme' });
     for (const family of ['cockpit-theme', 'paper-theme', 'indigo-theme']) {
@@ -117,7 +117,6 @@ test('模板库独立卡片视图与加载闭环：选中后加载到预览区�
     const library = await render({ view: 'library' });
     assert.ok(library.includes('data-aw-lib-card="console-operations:overview"'), '模板库按案例展开缩略卡片');
     assert.ok(library.includes('data-aw-lib-card="console-operations:delivery"'), '同一实例的不同案例各自成卡');
-    assert.ok(library.includes('data-aw-lib-card="topnav-workspace:projects"'), '模板库列出全部已登记实例');
     assert.ok(library.includes('保留位') && library.includes('private-registry'), '源适配器并列位如实展示');
     assert.ok(library.includes('返回资产总览'), '模板库可返回总览');
 
@@ -130,18 +129,14 @@ test('模板库独立卡片视图与加载闭环：选中后加载到预览区�
     const base = await render({ view: 'overview', instance: 'console-operations', case: 'delivery' });
     assert.ok(base.includes('data-aw-ov-loaded-instance="console-operations"'), '选中卡片后加载到预览区');
     assert.ok(base.includes('data-aw-ov-fullscreen'), '授权允许时提供全屏试玩入口');
-    assert.ok(base.includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏') && base.includes('驾驶舱运营台'), '实例坐标（形态名）与标题来自目录投影');
+    assert.ok(base.includes('5 区') && base.includes('驾驶舱运营台'), '实例坐标（形态名）与标题来自目录投影');
     assert.ok(base.includes('case=delivery'), '预览 iframe 携带案例内容变量');
 
     const paper = await render({ view: 'overview', instance: 'console-operations', themeFamily: 'paper-theme', theme: 'dark' });
     assert.ok(paper.includes('data-aw-ov-theme-family="paper-theme"'), '换主题族只改主题族坐标');
     assert.ok(paper.includes('data-aw-ov-theme="dark"'), '明暗是主题自带模式坐标');
     assert.ok(paper.includes('themeFamily=paper-theme'), '预览 iframe 落到主题族样式');
-    assert.ok(paper.includes('顶栏 + 页签 + 侧栏 + 内容 + 底栏'), '换主题族不改变外壳坐标');
-
-    const topnav = await render({ view: 'overview', instance: 'topnav-workspace', case: 'projects' });
-    assert.ok(topnav.includes('data-aw-ov-shell="header-content"') && topnav.includes('data-aw-ov-loaded-instance="topnav-workspace"')
-      && topnav.includes('case=projects'), '换实例与案例可复现视图');
+    assert.ok(paper.includes('5 区'), '换主题族不改变外壳坐标');
 
     const invalid = await render({ view: 'overview', instance: 'console-operations', shell: 'ghost-shell' });
     assert.ok(invalid.includes('data-aw-ov-instance-error') && invalid.includes('coordinates.shell'), '非法组合明确拒绝而非静默降级');

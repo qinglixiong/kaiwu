@@ -1,0 +1,48 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "compact",
+  "title": "工作台紧凑",
+  "grid": {
+    "areas": [
+      "menu menu",
+      "toolbar toolbar",
+      "tabstrip tabstrip",
+      "side content",
+      "side footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 192
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "description": "工作台紧凑排布：菜单栏 32、工具栏 40、页签 36，侧栏 192，底栏 24。"
+}

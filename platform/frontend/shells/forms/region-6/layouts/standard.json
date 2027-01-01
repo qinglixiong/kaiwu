@@ -1,0 +1,48 @@
+{
+  "schema": "kaiwu.shell-layout/1",
+  "id": "standard",
+  "title": "工作台",
+  "grid": {
+    "areas": [
+      "menu menu",
+      "toolbar toolbar",
+      "tabstrip tabstrip",
+      "side content",
+      "side footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
+      }
+    ]
+  },
+  "description": "工作台现用排布：菜单栏 36、工具栏 48、页签 40 通宽，侧栏 240 通高，底栏 28。"
+}

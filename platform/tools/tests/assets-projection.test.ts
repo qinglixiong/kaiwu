@@ -27,7 +27,7 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(slots.includes('primary-nav') && slots.includes('detail-panel') && slots.includes('user-menu'));
     const slotDetail = await page({ slot: 'primary-nav' });
     // 投影只出版形态资产（shells/forms）；console / topnav 是实现，不出投影，这一口径没变。
-    assert.ok(slotDetail.includes('sidebar-content') && slotDetail.includes('rail-content'), '槽位详情列出声明了这个槽位的形态资产');
+    assert.ok(slotDetail.includes('region-2') && slotDetail.includes('region-3'), '槽位详情列出声明了这个槽位的形态资产');
     // 形态不进声明：槽位详情只说落在哪个区，真实长相交给实时预览。
     assert.equal(slotDetail.includes('side-panel'), false, '旧的手写形态名不该再出现在声明投影里');
     const brandDetail = await page({ slot: 'brand' });
@@ -37,13 +37,13 @@ test('资产中心声明投影：槽位目录、外壳、组件、主题与契�
     assert.ok(brandDetail.includes('project-switcher'), '品牌槽位的承载去向仍是项目切换槽位');
     assert.ok(brandDetail.includes('kaiwu.brand.json'));
 
-    const shell = await page({ asset: 'console', view: 'overview' });
+    const shell = await page({ asset: 'region-5', view: 'overview' });
     assert.ok(shell.includes('外壳声明投影') && shell.includes('物理区域') && shell.includes('槽位绑定'));
     assert.ok(shell.includes('data-kw-tabs="aw-end-mode"') && shell.includes('data-kw-tabs="aw-theme"'), '工作台端/主题切换也使用标准 Tabs 组件');
     assert.ok(shell.includes('导航承载能力'));
     assert.ok(shell.includes('aw-sketch-column') && shell.includes('aw-sketch-flow'), '侧列与内容列分开画，不是把区域平铺成一排');
     // 声明里没有 overlay 承载位的布局，骨架里就不画浮层：不画一个没实现的层。
-    assert.equal(shell.includes('aw-sketch-float is-overlay'), false, 'console 不提供 overlay 承载位，骨架不该画出浮层');
+    assert.equal(shell.includes('aw-sketch-float is-overlay'), false, '5 区不提供 overlay 承载位，骨架不该画出浮层');
     assert.ok(/data-region="side"[\s\S]{0,400}?aw-sketch-chip/.test(shell), '区域里要写清落在这个位置的槽位');
     assert.ok(/data-region="content"[\s\S]{0,400}?页头/.test(shell), '内容区要标出页头与主内容');
     const navSlot = await page({ slot: 'primary-nav' });

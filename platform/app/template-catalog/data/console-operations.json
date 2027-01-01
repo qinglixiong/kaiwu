@@ -4,12 +4,16 @@
   "title": "驾驶舱运营台",
   "description": "侧边导航外壳 + 列表页模板的平台自有样例；换肤只改 themeMode 坐标，换案例只改内容变量。",
   "coordinates": {
-    "shell": "header-tabs-sidebar-content-footer",
+    "shell": "region-5",
     "theme": "cockpit-theme",
     "themeMode": "light",
     "pageLayout": "single",
     "pageTemplate": "template-list",
-    "ends": ["desktop", "tablet", "mobile"]
+    "ends": [
+      "desktop",
+      "tablet",
+      "mobile"
+    ]
   },
   "content": {
     "defaultCase": "overview",
@@ -17,12 +21,22 @@
       {
         "id": "overview",
         "title": "项目概览",
-        "values": { "title": "概览", "subtitle": "产品研发工作区", "primaryAction": "新建", "caseNote": "五区驾驶舱总览" }
+        "values": {
+          "title": "概览",
+          "subtitle": "产品研发工作区",
+          "primaryAction": "新建",
+          "caseNote": "五区驾驶舱总览"
+        }
       },
       {
         "id": "delivery",
         "title": "客户交付",
-        "values": { "title": "客户交付", "subtitle": "交付项目集合", "primaryAction": "创建交付", "caseNote": "交付看板案例" }
+        "values": {
+          "title": "客户交付",
+          "subtitle": "交付项目集合",
+          "primaryAction": "创建交付",
+          "caseNote": "交付看板案例"
+        }
       }
     ]
   },

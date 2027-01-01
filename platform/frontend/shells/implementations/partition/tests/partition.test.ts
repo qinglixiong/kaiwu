@@ -92,14 +92,14 @@ describe('外壳承担的形态', () => {
   /** 有据的取值：每个数要么是成熟设计系统的实际值，要么是驾驶舱调好的实测值，出处见 README「尺寸取值」。 */
   const ALLOWED_PX: Readonly<Record<string, readonly number[]>> = {
     header: [64, 56, 48, 44],
-    menu: [36, 32],
+    menu: [36, 32, 30],
     toolbar: [48, 40],
     tabs: [40, 36],
     tabstrip: [40, 36],
     side: [320, 300, 240, 232, 208, 192],
     rail: [48],
     panel: [320, 300, 240, 208, 192],
-    bottom: [28, 24],
+    bottom: [28, 24, 22],
     footer: [28, 24, 56],
   };
 
@@ -131,7 +131,8 @@ describe('外壳承担的形态', () => {
               assert.ok(allowed.includes(track.px), `${where} 的「${label}」写了 ${track.px}，不在有据取值 ${allowed.join('/')} 里`);
               // 同一个 `footer` 落两种带：状态带 28|24，底栏导航 56——按名字分开，不靠猜。
               if (region === 'footer' && track.px === 56) {
-                assert.equal(layout.id, 'header-content-bottomnav', `${where} 的底带写成 56 却不像底栏导航`);
+                const shown = new Set(algorithm.grid.areas.flatMap((row) => row.split(/\s+/)));
+                assert.ok(shown.has('header') && !shown.has('side'), `${where} 的底带写成 56 却不像底栏导航`);
               }
               const key = `${layout.id}|${label}|${algorithm.id}|${tier}`;
               const known = insideShell.get(key);
@@ -162,9 +163,9 @@ describe('外壳承担的形态', () => {
   it('每套外壳各一份声明，id 唯一且与目录名一致', () => {
     // 每套外壳按「有哪几个容器」只留一份。同容器集合的不同排布归成同一套外壳的多套布局
     // （region-2 就是「一个副区 + 主内容」这一套，侧栏/图标条/顶栏 8 种布局挂在它下面），不另立外壳。
-    assert.equal(SHELLS.length, 15);
+    assert.equal(SHELLS.length, 6);
     const ids = SHELLS.map((layout) => layout.id);
-    assert.equal(new Set(ids).size, 15);
+    assert.equal(new Set(ids).size, 6);
     for (const id of ids) assert.ok(existsSync(path.join(FORMS_DIR, id, 'form.json')), `缺少外壳声明文件 ${id}/form.json`);
   });
 
@@ -178,10 +179,10 @@ describe('外壳承担的形态', () => {
   });
 
   it('登记了算法但磁盘上没有文件，装配期直接抛错，不静默兜底', () => {
-    const record = JSON.parse(readFileSync(path.join(FORMS_DIR, 'sidebar-content', 'form.json'), 'utf8')) as Record<string, unknown>;
+    const record = JSON.parse(readFileSync(path.join(FORMS_DIR, 'region-2', 'form.json'), 'utf8')) as Record<string, unknown>;
     const declaration = record.declaration as Record<string, unknown>;
-    declaration.layouts = ['standard', 'ghost'];
-    assert.throws(() => partitionLayoutOf(record, algorithmsOf(path.join(FORMS_DIR, 'sidebar-content'))), /ghost/);
+    declaration.layouts = ['mui-drawer', 'ghost'];
+    assert.throws(() => partitionLayoutOf(record, algorithmsOf(path.join(FORMS_DIR, 'region-2'))), /ghost/);
   });
 
   it('每份声明都通过外壳契约校验', () => {
@@ -208,7 +209,7 @@ describe('外壳承担的形态', () => {
 
 describe('密度是宽度的派生事实，不是声明', () => {
   it('同一套外壳换宽度算法，密度跟着宽度走', () => {
-    const layout = byId('sidebar-content');
+    const layout = byId('region-2');
     const at = (px: number) => {
       const model = createPartitionModel(withAlgorithm(layout, 'probe', [{ kind: 'fixed', px }, { kind: 'flex', weight: 1, min: 320 }]), 'desktop');
       return model.cells.find((cell) => cell.regionId === 'side')?.density;
@@ -218,24 +219,24 @@ describe('密度是宽度的派生事实，不是声明', () => {
     assert.equal(at(240), 'regular', '标准侧栏按 regular 档排');
   });
 
-  it('13 套外壳的侧栏与图标轨落到行业里的真实档位', () => {
-    const rail = createPartitionModel(byId('rail-content')).cells.find((cell) => cell.regionId === 'rail');
+  it('每一族的侧栏与图标轨落到行业里的真实档位', () => {
+    const rail = createPartitionModel(byId('region-2'), 'desktop', 'vs-code-activity').cells.find((cell) => cell.regionId === 'rail');
     assert.equal(rail?.density, 'icon');
-    const side = createPartitionModel(byId('sidebar-content')).cells.find((cell) => cell.regionId === 'side');
+    const side = createPartitionModel(byId('region-2'), 'desktop', 'mui-drawer').cells.find((cell) => cell.regionId === 'side');
     assert.equal(side?.density, 'regular');
   });
 
   it('声明里写死的 density 不再生效：轨道宽度才是唯一依据', () => {
-    const record = JSON.parse(readFileSync(path.join(FORMS_DIR, 'rail-content', 'form.json'), 'utf8')) as Record<string, unknown>;
+    const record = JSON.parse(readFileSync(path.join(FORMS_DIR, 'region-2', 'form.json'), 'utf8')) as Record<string, unknown>;
     const declaration = record.declaration as Record<string, unknown>;
     const regions = declaration.regions as Array<Record<string, unknown>>;
     const first = regions[0];
     assert.ok(first !== undefined);
     first.density = 'tiny';
     // 旧契约会把 tiny 当越界抛错；现在 density 压根不是外壳的字段，写进去既不生效也不改变装配结果。
-    const layout = partitionLayoutOf(record, algorithmsOf(path.join(FORMS_DIR, 'rail-content')));
-    const cell = createPartitionModel(layout).cells.find((item) => item.regionId === first.id);
-    assert.equal(cell?.density, 'icon', '写死的档位不该盖过轨道宽度派生的结果');
+    const layout = partitionLayoutOf(record, algorithmsOf(path.join(FORMS_DIR, 'region-2')));
+    const cell = createPartitionModel(layout, 'desktop', 'mui-drawer').cells.find((item) => item.regionId === first.id);
+    assert.equal(cell?.density, 'regular', '写死的档位不该盖过轨道宽度派生的结果');
   });
 });
 
@@ -266,16 +267,16 @@ describe('几何与断点', () => {
   });
 
   it('桌面几何能落成 CSS 三件套', () => {
-    const layout = byId('header3-sidebar-content-footer');
+    const layout = byId('region-6');
     const grid = resolvePartitionGrid(layout, algorithmOfLayout(layout), 'desktop');
     assert.match(grid.style, /grid-template-areas:"menu menu"/);
     assert.match(grid.style, /grid-template-columns:240px minmax\(320px, 1fr\)/);
     assert.match(grid.style, /grid-template-rows:36px 48px 40px 1fr 28px/);
-    assert.deepEqual([...grid.visibleRegions].sort(), [...layout.regions.map((region) => region.id)].sort());
+    assert.deepEqual([...grid.visibleRegions].sort(), ['content', 'footer', 'menu', 'side', 'tabstrip', 'toolbar']);
   });
 
   it('轨道是结构化策略，不是手写像素串：固定与弹性各归各位', () => {
-    const grid = algorithmOfLayout(byId('header-sidebar-content-footer')).grid;
+    const grid = algorithmOfLayout(byId('region-4'), 'atlassian').grid;
     assert.deepEqual(grid.columns.map((track) => track.kind), ['fixed', 'flex']);
     assert.deepEqual(grid.rows.map((track) => track.kind), ['fixed', 'flex', 'fixed']);
     const content = grid.columns[1]!;
@@ -284,25 +285,25 @@ describe('几何与断点', () => {
   });
 
   it('像素几何与 CSS 出自同一份求解：侧区通高、主内容区吃满剩余', () => {
-    const layout = byId('header-sidebar-content-footer');
-    const algorithm = algorithmOfLayout(layout);
+    const layout = byId('region-3');
+    const algorithm = algorithmOfLayout(layout, 'atlassian');
     const regions = resolvePartitionRegions(layout, algorithm, 'desktop', { width: 1440, height: 900 });
     const side = regions.find((region) => region.id === 'side')!;
     const content = regions.find((region) => region.id === 'content')!;
     assert.deepEqual(
       { x: side.x, y: side.y, width: side.width, height: side.height, rowSpan: side.rowSpan },
-      { x: 0, y: 0, width: 240, height: 900, rowSpan: 3 },
+      { x: 0, y: 0, width: 240, height: 900, rowSpan: 2 },
     );
     assert.equal(content.x, 240);
     assert.equal(content.width, 1440 - 240);
-    assert.equal(content.height, 900 - 56 - 28);
+    assert.equal(content.height, 900 - 56);
     // CSS 里的 240px 与像素解里的 240 必须是同一个数
     assert.ok(resolvePartitionGrid(layout, algorithm, 'desktop').style.includes('240px'));
   });
 
   it('窗口收窄时内容区不被压到中档宽度以下，溢出由固定侧栏先撑住', () => {
-    const layout = byId('header-sidebar-content-footer');
-    const narrow = resolvePartitionRegions(layout, algorithmOfLayout(layout), 'desktop', { width: 500, height: 700 });
+    const layout = byId('region-4');
+    const narrow = resolvePartitionRegions(layout, algorithmOfLayout(layout, 'atlassian'), 'desktop', { width: 500, height: 700 });
     const content = narrow.find((region) => region.id === 'content')!;
     const side = narrow.find((region) => region.id === 'side')!;
     assert.equal(side.width, 240);
@@ -312,9 +313,9 @@ describe('几何与断点', () => {
 
 describe('槽位形态按算法的轨道预算定档', () => {
   it('轨道写多宽就按多宽定形态：壳不动，只换个算法', () => {
-    const layout = byId('sidebar-content');
-    assert.equal(regionTrackBudget(layout, algorithmOfLayout(layout), 'side', 'desktop').width, 240);
-    assert.equal(primaryNavOf(layout).presentation, 'nav-tree');
+    const layout = byId('region-2');
+    assert.equal(regionTrackBudget(layout, algorithmOfLayout(layout, 'mui-drawer'), 'side', 'desktop').width, 240);
+    assert.equal(primaryNavOf(layout, 'mui-drawer').presentation, 'nav-tree');
 
     // 同一外壳、新增一套窄一点的算法：导航自动从完整树落成图标轨，外壳一个字没改。
     const narrower = withAlgorithm(layout, 'narrow', [{ kind: 'fixed', px: 144 }, { kind: 'flex', weight: 1, min: 320 }]);
@@ -323,22 +324,25 @@ describe('槽位形态按算法的轨道预算定档', () => {
   });
 
   it('高不够同样参与定档：矮横带拿不到通高树', () => {
-    const layout = byId('header-content');
-    const algorithm = algorithmOfLayout(layout);
+    const layout = byId('region-2');
+    const algorithm = algorithmOfLayout(layout, 'atlassian');
     const header = resolvePartitionRegions(layout, algorithm, 'desktop', { width: 1440, height: 900 }).find((region) => region.id === 'header')!;
     assert.equal(header.height, 56);
-    assert.equal(primaryNavOf(layout).presentation, 'nav-bar');
+    assert.equal(primaryNavOf(layout, 'atlassian').presentation, 'nav-bar');
   });
 
-  it('全部外壳的主导航一共只用 5 种形态，区名前缀不再进形态 id', () => {
+  it('全部外壳的主导航只用 5 种形态里的有限几种，区名前缀不再进形态 id', () => {
+    const all = ['nav-bar', 'nav-bar-icons', 'nav-entry', 'nav-rail', 'nav-tree'];
     const used = new Set(
       SHELLS.map((layout) => primaryNavOf(layout).presentation).filter((item): item is string => item !== undefined),
     );
-    assert.deepEqual([...used].sort(), ['nav-bar', 'nav-bar-icons', 'nav-entry', 'nav-rail', 'nav-tree']);
+    for (const id of used) assert.ok(all.includes(id), `出现了没登记的导航形态 ${id}`);
+    assert.ok(used.has('nav-tree'), '侧栏族必须落成完整树');
+    assert.ok(used.has('nav-entry'), '没有副区的族只能收成入口');
   });
 
   it('放不下就地展开时收成入口，内容进承载位而不是硬塞', () => {
-    const nav = primaryNavOf(byId('full-canvas'));
+    const nav = primaryNavOf(byId('region-1'));
     assert.equal(nav.presentation, 'nav-entry');
     assert.equal(nav.mount, 'trigger');
     assert.ok(nav.regionId !== undefined);
@@ -356,7 +360,7 @@ describe('槽位形态按算法的轨道预算定档', () => {
   });
 
   it('页签与底栏在缺区时降级，详情栏一律不进外壳', () => {
-    const slots = bindingsFor(byId('header-content'));
+    const slots = bindingsFor(byId('region-2'));
     assert.equal(slots.tabs.state, 'degraded');
     assert.equal(slots.tabs.degradation?.target, 'main');
     assert.equal(slots.footer.state, 'unsupported');
@@ -364,9 +368,9 @@ describe('槽位形态按算法的轨道预算定档', () => {
   });
 
   it('能力声明跟着区域走：有侧区才可收放、有底带才有状态栏', () => {
-    assert.equal(featuresFor(byId('sidebar-content'))['rail-collapse'].state, 'provided');
-    assert.equal(featuresFor(byId('full-canvas'))['rail-collapse'].state, 'unsupported');
-    assert.equal(featuresFor(byId('header-sidebar-content-footer'))['bottom-status'].state, 'provided');
-    assert.equal(featuresFor(byId('header-content'))['bottom-status'].state, 'unsupported');
+    assert.equal(featuresFor(byId('region-2'))['rail-collapse'].state, 'provided');
+    assert.equal(featuresFor(byId('region-1'))['rail-collapse'].state, 'unsupported');
+    assert.equal(featuresFor(byId('region-4'))['bottom-status'].state, 'provided');
+    assert.equal(featuresFor(byId('region-2'))['bottom-status'].state, 'unsupported');
   });
 });

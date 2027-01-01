@@ -123,9 +123,14 @@ export function resolvePartitionGrid(
   const visibleRegions = layout.regions
     .map((region) => region.id)
     .filter((id) => tokens.includes(id) && declared.has(id));
-  const drawerRegions = layout.regions
-    .map((region) => region.id)
-    .filter((id) => !tokens.includes(id));
+  // 抽屉只发生在窄屏，而且只针对「这套布局真正摆出来的区」：桌面没出现的容器是这套布局没用它，
+  // 不是被收进了抽屉。按 surfaces.drawer 去猜会把没用到的容器也算成抽屉，装配时视角收不窄。
+  const desktopTokens = cellTokens(matrixOf(algorithm.grid.areas));
+  const drawerRegions = breakpoint === 'mobile'
+    ? layout.regions
+      .map((region) => region.id)
+      .filter((id) => (layout.surfaces?.drawer ?? []).includes(id) && desktopTokens.includes(id))
+    : [];
   return { ...grid, visibleRegions, drawerRegions, style: styleOf(grid) };
 }
 

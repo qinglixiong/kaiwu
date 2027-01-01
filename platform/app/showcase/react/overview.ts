@@ -170,7 +170,7 @@ const FACET_ALIASES: Readonly<Record<string, TopFacetId>> = Object.freeze({
 });
 
 /** 没指定形态时默认落在哪一种：等价现网驾驶舱，五个区都在，不至于一进来就是全画布。 */
-const DEFAULT_FORM_ID = 'header-tabs-sidebar-content-footer';
+const DEFAULT_FORM_ID = 'region-5';
 
 /** 一级第一项是「布局」，但进门先看应用本体：完整预览 + 五维。 */
 const DEFAULT_FACET: TopFacetId = 'app';

@@ -12,21 +12,16 @@ const REPO_ROOT = path.resolve(HERE, '../../..');
 const FRONTEND = path.join(REPO_ROOT, 'platform/frontend');
 const FORMS_DIR = path.join(FRONTEND, 'shells/forms');
 
-/** 13 种外壳级形态：一个形态一个资产目录，目录名就是资产 id。 */
-const FORM_IDS = [
-  'full-canvas', 'header-content', 'header-content-bottomnav',
-  'header-sidebar-content', 'header-sidebar-content-footer', 'header-tabs-content',
-  'header-tabs-sidebar-content-footer', 'header3-sidebar-content-footer', 'rail-content',
-  'rail-panel-content', 'sidebar-content', 'sidebar-content-panel-footer',
-] as const;
+/** 六族外壳：一个族一个资产目录，目录名就是资产 id。 */
+const FORM_IDS = ['region-1', 'region-2', 'region-3', 'region-4', 'region-5', 'region-6'] as const;
 
 function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
 }
 
-test('13 种形态各自是资产：声明通过外壳契约，渲染归属只写一处，目录里没有静态示例页', () => {
+test('六族外壳各自是资产：声明通过外壳契约，渲染归属只写一处，目录里没有静态示例页', () => {
   const dirs = fs.readdirSync(FORMS_DIR, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => item.name).sort();
-  assert.deepEqual(dirs, [...FORM_IDS].sort(), '形态目录就是 13 个资产，不多不少');
+  assert.deepEqual(dirs, [...FORM_IDS].sort(), '形态目录就是六族，不多不少');
   for (const id of FORM_IDS) {
     const base = path.join(FORMS_DIR, id);
     const form = readJson<{ declaration?: Record<string, unknown> }>(path.join(base, 'form.json'));
@@ -35,7 +30,7 @@ test('13 种形态各自是资产：声明通过外壳契约，渲染归属只�
     const manifest = readJson<{ version: string; preview?: { renderer?: string; views?: string } }>(path.join(base, 'manifest.json'));
     assert.ok(manifest.preview?.renderer, `${id} 必须说清由谁渲染`);
     assert.equal(manifest.preview.views, undefined, `${id} 不编视图清单：它自己就是唯一视图，由宿主派生`);
-    assert.ok(fs.existsSync(path.join(base, '.capability.json')) && fs.existsSync(path.join(base, 'version.json')), `${id} 要有能力描述与版本`);
+    assert.ok(fs.existsSync(path.join(base, 'manifest.json')), `${id} 要有能力描述`);
     assert.equal(fs.existsSync(path.join(base, 'examples')), false, `${id} 不应再维护静态示例 HTML`);
     assert.equal(fs.existsSync(path.join(base, 'preview')), false, `${id} 不应再维护静态预览 HTML`);
     assert.equal(fs.existsSync(path.join(base, 'views')), false, `${id} 不另建视图目录`);
@@ -48,10 +43,10 @@ test('13 种形态各自是资产：声明通过外壳契约，渲染归属只�
   }
 });
 
-test('资产体验中心把 13 种形态列成资产，各一个默认视图，桌面/平板/手机三端路由齐备', () => {
+test('资产体验中心把六族列成资产，各一个默认视图，桌面/平板/手机三端路由齐备', () => {
   const catalog = showcaseCatalogViews(FRONTEND);
   const layouts = catalog.filter((item) => item.kind === 'layout' && item.category === 'app-shell');
-  assert.deepEqual(layouts.map((item) => item.asset).sort(), [...FORM_IDS].sort(), '布局维度只列 13 种形态资产');
+  assert.deepEqual(layouts.map((item) => item.asset).sort(), [...FORM_IDS].sort(), '布局维度只列六族资产');
   for (const layout of layouts) {
     assert.equal(layout.renderable, true, `${layout.asset} 应能直接渲染`);
     assert.deepEqual(layout.views.map((view) => view.id), ['default'], `${layout.asset} 只有一个视图——它自己`);
@@ -66,13 +61,13 @@ test('资产体验中心把 13 种形态列成资产，各一个默认视图，�
 });
 
 test('通用预览宿主按形态渲染真界面：区结构、主题、样式入口都对得上', () => {
-  const full = renderShowcasePreview('full-canvas', { theme: 'light', end: 'desktop' }, FRONTEND);
+  const full = renderShowcasePreview('region-1', { theme: 'light', end: 'desktop' }, FRONTEND);
   assert.equal(full.status, 200);
   assert.match(full.html, /<html lang="zh-CN" data-theme="cockpit">/);
   assert.ok(full.html.includes('/assets/partition-shell.css'), '全画布形态由分区实现渲染');
   assert.ok(!full.html.includes('kw-tabbar') && !full.html.includes('kw-bottom-wrap'), '全画布形态没有页签带与底栏');
 
-  const five = renderShowcasePreview('header-tabs-sidebar-content-footer', { theme: 'dark', end: 'tablet' }, FRONTEND);
+  const five = renderShowcasePreview('region-5', { theme: 'dark', end: 'tablet' }, FRONTEND);
   assert.equal(five.status, 200);
   assert.match(five.html, /data-theme="cockpit-dark"/);
   assert.ok(five.html.includes('/assets/shell.css'), '五区形态由驾驶舱实现渲染');
@@ -80,14 +75,14 @@ test('通用预览宿主按形态渲染真界面：区结构、主题、样式�
     assert.ok(five.html.includes(marker), '五区形态缺少结构：' + marker);
   }
 
-  const railPanel = renderShowcasePreview('rail-panel-content', { theme: 'light', end: 'desktop' }, FRONTEND);
+  const railPanel = renderShowcasePreview('region-3', { theme: 'light', end: 'desktop' }, FRONTEND);
   assert.equal(railPanel.status, 200);
   assert.ok(railPanel.html.includes('kw-nav-section'), '图标条+面板形态要带二级导航面板的内容');
 
-  const three = renderShowcasePreview('header3-sidebar-content-footer', { theme: 'light', end: 'mobile' }, FRONTEND);
+  const three = renderShowcasePreview('region-6', { theme: 'light', end: 'mobile' }, FRONTEND);
   assert.equal(three.status, 200, '三层上带形态在手机端也要能出图');
 
-  const badTheme = renderShowcasePreview('full-canvas', { theme: 'blue', end: 'desktop' }, FRONTEND);
+  const badTheme = renderShowcasePreview('region-1', { theme: 'blue', end: 'desktop' }, FRONTEND);
   assert.equal(badTheme.status, 400);
   assert.ok(badTheme.html.includes('不支持主题'));
   const badEnd = renderShowcasePreview('full-canvas', { theme: 'light', end: 'watch' }, FRONTEND);

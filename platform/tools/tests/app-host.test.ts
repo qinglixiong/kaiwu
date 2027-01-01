@@ -27,7 +27,7 @@ test('宿主入口：命中出文档、缺尾斜杠 301、未命中 404、布局
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-workspace'), cwd: dir });
     const host = createAppDocumentHost(ctx, {
       // 宿主只认「外壳 → 它登记的算法档」这份清单：`?algorithm=` 的合法集合就是它。
-      layouts: { console: ['standard', 'compact'], topnav: ['standard', 'compact'] },
+      layouts: { 'region-5': ['standard', 'compact'], 'region-2': ['mui-drawer', 'jira'] },
     });
 
     const home = await host.resolve(new URL('http://localhost/'));
