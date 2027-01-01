@@ -17,6 +17,8 @@ export {
   featuresFor,
 } from './binding-rules.ts';
 export {
+  containerPositionOf,
+  containerPositionsOf,
   partitionGeometry,
   regionCssClass,
   regionTrackBudget,

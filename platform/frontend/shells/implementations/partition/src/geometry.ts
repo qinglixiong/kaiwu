@@ -11,7 +11,7 @@
  * 它和 CSS 用的是同一份轨道求解，不会一个说 232、一个说 240。
  */
 
-import type { ShellBreakpoint, ShellSlotBudget } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellBreakpoint, ShellContainerPosition, ShellSlotBudget } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import { SHELL_BREAKPOINTS, regionDensityOf } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { LayoutRegionRect, LayoutTrack } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import { LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT, layoutTracksCss, resolveLayoutRegions } from '../../../../../public/contracts/layout-tracks/src/index.ts';
@@ -163,6 +163,36 @@ export function regionTrackBudget(
   const rect = resolveLayoutRegions(grid.areas, grid.columns, grid.rows, size).find((item) => item.id === regionId);
   if (rect === undefined) return { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER };
   return { width: rect.width, height: rect.height };
+}
+
+/**
+ * 容器在这个档的文档流序位：由 `grid.areas` 按行优先、行内按列的顺序扫描，容器首次出现的格子就是它的位置。
+ *
+ * 三条硬规矩：一个容器跨多个格子只算一次；不看 `regions` 的候选池声明顺序；不看区的 id 或显示名。
+ * 只有一个容器时它既是首个也是末个，所以钉在末位的形态在单容器外壳里同样成立。
+ */
+export function containerPositionsOf(areas: readonly string[]): ReadonlyMap<string, ShellContainerPosition> {
+  const firstSeen = new Map<string, number>();
+  for (const row of areas) {
+    for (const token of row.trim().split(/\s+/)) {
+      if (token.length === 0 || firstSeen.has(token)) continue;
+      firstSeen.set(token, firstSeen.size);
+    }
+  }
+  const ordered = [...firstSeen.entries()].sort((left, right) => left[1] - right[1]).map(([token]) => token);
+  const positions = new Map<string, ShellContainerPosition>();
+  ordered.forEach((token, index) => positions.set(token, Object.freeze({ isFirst: index === 0, isLast: index === ordered.length - 1 })));
+  return positions;
+}
+
+/** 某个容器在某档的序位；这个容器在本档没出现时返回 undefined，判定按「不校验」处理。 */
+export function containerPositionOf(
+  layout: PartitionLayout,
+  algorithm: ShellLayoutAlgorithm,
+  regionId: string,
+  breakpoint: ShellBreakpoint,
+): ShellContainerPosition | undefined {
+  return containerPositionsOf(gridFor(layout, algorithm, breakpoint).areas).get(regionId);
 }
 
 /** 区在某档下的密度：由它实际分到的宽度派生，不是声明出来的。 */
