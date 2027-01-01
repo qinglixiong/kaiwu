@@ -1,0 +1,156 @@
+/**
+ * 分区外壳外观：只管「区域怎么占位、边界怎么表达、内容怎么落格」。
+ *
+ * 网格几何由布局声明内联给出（`grid-template` 写在元素 style 上），这里不写死任何一套几何，
+ * 所以同一份样式服务 13 种形态；换形态只换声明，不换皮肤。
+ *
+ * 两种状态：
+ * - 骨架态（默认）：画虚线边界与槽位标签，用来验收「分区对不对」。
+ * - 真内容态（.kw-pt-filled）：去掉调试边界，边界交给分区自己的底色与分隔线。
+ */
+
+.kw-pt {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--kw-s-color-surface-canvas);
+  color: var(--kw-s-color-label-primary);
+  font-family: var(--kw-s-font-family-text);
+  overflow: hidden;
+}
+
+.kw-pt-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kw-s-space-inline);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 骨架态：虚线边界 + 小字标签，只有验收分区时才会看到。 */
+.kw-pt-region:not(.kw-pt-filled) {
+  padding: var(--kw-s-space-field);
+  border: var(--kw-s-border-hairline) dashed var(--kw-s-color-border-l2);
+  border-radius: var(--kw-s-radius-sm);
+  background: var(--kw-s-color-bg-surface);
+}
+
+.kw-pt-region-label {
+  font-size: var(--kw-s-font-caption);
+  line-height: var(--kw-s-leading-caption);
+  color: var(--kw-s-color-label-tertiary);
+  letter-spacing: .02em;
+}
+
+.kw-pt-slot {
+  font-size: var(--kw-s-font-caption);
+  line-height: var(--kw-s-leading-caption);
+  color: var(--kw-s-color-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 真内容态：槽位容器撑满区域，内容自己决定内部排布。 */
+.kw-pt-fill {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/*
+ * 区域内方向由区域形状决定，不由槽位身份决定：
+ * 横带（顶带、底带、页签带）横向排一行并垂直居中，竖区（侧区、内容区）纵向排。
+ */
+.kw-pt-filled[data-kw-region-role="header"],
+.kw-pt-filled[data-kw-region-role="footer"],
+.kw-pt-filled[data-kw-region-role="tabs"] {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+  padding-inline: var(--kw-s-space-field);
+}
+
+.kw-pt-filled[data-kw-region-role="header"] .kw-pt-fill,
+.kw-pt-filled[data-kw-region-role="footer"] .kw-pt-fill,
+.kw-pt-filled[data-kw-region-role="tabs"] .kw-pt-fill {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+}
+
+/* 伸展策略：主内容与导航树吃掉剩余空间，其余按内容自身高度排。 */
+.kw-pt-filled[data-kw-region-role="content"] .kw-pt-fill[data-kw-slot="main"],
+.kw-pt-filled[data-kw-region-role="side"] .kw-pt-fill[data-kw-slot="primary-nav"],
+.kw-pt-filled[data-kw-region-role="header"] .kw-pt-fill[data-kw-slot="topbar"] {
+  flex: 1 1 auto;
+}
+
+/* 真内容态的区域边界：只由底色与一条分隔线表达，不画框。 */
+.kw-pt-filled[data-kw-region-role="side"] {
+  background: var(--kw-s-color-bg-surface);
+  border-right: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+}
+
+.kw-pt-filled[data-kw-region-role="header"],
+.kw-pt-filled[data-kw-region-role="tabs"] {
+  background: var(--kw-s-color-bg-surface);
+  border-bottom: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+}
+
+.kw-pt-filled[data-kw-region-role="footer"] {
+  background: var(--kw-s-color-bg-surface);
+  border-top: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);
+}
+
+.kw-pt-filled[data-kw-region-role="content"] {
+  background: var(--kw-s-color-surface-canvas);
+}
+
+/* 浮层：不占格子，覆盖在内容之上，默认不吃鼠标。 */
+.kw-pt-floating {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kw-pt-floating .kw-pt-slot {
+  pointer-events: auto;
+}
+
+/* 窄图标条：区域没有槽位承载时，外壳自己放一级分区图标。 */
+.kw-pt-region-fill:has(> .kw-pt-railicons) {
+  width: 100%;
+}
+
+.kw-pt-railicons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+  padding-block: var(--kw-s-space-field);
+  width: 100%;
+}
+
+.kw-pt-railicons .kw-btn {
+  width: var(--kw-s-size-control-md);
+  height: var(--kw-s-size-control-md);
+  justify-content: center;
+  padding: 0;
+}
+
+/* 图标条（density: icon）：槽位退成图标形态，文字与箭头一律不出。 */
+.kw-pt-region-fill:has(> .kw-pt-railicons) { width: 100%; }
+.kw-project-switch.is-icon,
+.kw-account-bar.is-icon { display: flex; justify-content: center; padding: 0; }
+.kw-project-switch.is-icon .kw-nav-label,
+.kw-project-switch.is-icon .kw-project-chevron,
+.kw-account-bar.is-icon .kw-nav-label,
+.kw-account-bar.is-icon .kw-account-chevron { display: none; }

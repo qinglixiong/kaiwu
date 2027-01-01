@@ -21,7 +21,7 @@
           "default": {
             "region": "content",
             "presentation": "main-content",
-            "order": 10,
+            "order": 30,
             "anchor": "main"
           }
         }
@@ -32,7 +32,7 @@
           "default": {
             "region": "content",
             "presentation": "page-header",
-            "order": 20,
+            "order": 10,
             "anchor": "page-header"
           }
         }
@@ -61,7 +61,7 @@
           "default": {
             "region": "content",
             "presentation": "account-menu",
-            "order": 40,
+            "order": 60,
             "anchor": "user-menu"
           }
         }
@@ -86,7 +86,7 @@
           "default": {
             "region": "content",
             "presentation": "nav-button",
-            "order": 60,
+            "order": 20,
             "anchor": "primary-nav"
           }
         }
@@ -97,7 +97,7 @@
           "default": {
             "region": "content",
             "presentation": "project-switcher",
-            "order": 70,
+            "order": 5,
             "anchor": "project-switcher"
           }
         }

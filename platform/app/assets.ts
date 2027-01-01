@@ -9,7 +9,7 @@
  */
 
 /** 某条外壳专属样式：`scope` 缺省表示进入所有布局的公共栈。 */
-type StylesheetScope = 'console' | 'topnav';
+type StylesheetScope = 'console' | 'topnav' | 'partition';
 
 interface StylesheetEntry {
   /** 对外 URL（浏览器与静态导出共用）。 */
@@ -45,6 +45,7 @@ const STYLESHEETS: readonly StylesheetEntry[] = Object.freeze([
   { url: '/assets/icon.css', file: 'icons/svg-icons/appearance/icon.css' },
   { url: '/assets/shell.css', file: 'shells/implementations/console/appearance/shell.css', scope: 'console' },
   { url: '/assets/topnav-shell.css', file: 'shells/implementations/topnav/appearance/shell.css', scope: 'topnav' },
+  { url: '/assets/partition-shell.css', file: 'shells/implementations/partition/appearance/shell.css', scope: 'partition' },
 ]);
 
 /** 公共样式（不含任何外壳布局样式），顺序即注册表顺序。 */
@@ -65,10 +66,19 @@ export const ASSET_STYLESHEETS: readonly string[] = scoped('console');
 /** 顶栏导航外壳样式栈。 */
 export const TOPNAV_ASSET_STYLESHEETS: readonly string[] = scoped('topnav');
 
-/** 布局 id → 壳样式栈；新增布局在组合根登记样式入口。 */
+/** 分区外壳样式栈：13 种形态共用一份皮肤（几何来自各自的布局声明）。 */
+export const PARTITION_ASSET_STYLESHEETS: readonly string[] = scoped('partition');
+
+/**
+ * 外壳实现 id → 壳样式栈。
+ *
+ * 皮肤属于「实现」不属于「形态」：13 种形态里 11 种由 partition 实现、1 种 console、1 种 topnav，
+ * 形态经 `shells/forms/*.json` 的 `implementation` 字段落到实现，再由这里取皮肤。
+ */
 export const LAYOUT_STYLESHEETS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   console: ASSET_STYLESHEETS,
   topnav: TOPNAV_ASSET_STYLESHEETS,
+  partition: PARTITION_ASSET_STYLESHEETS,
 });
 
 export function layoutStylesheets(layoutId: string): readonly string[] {

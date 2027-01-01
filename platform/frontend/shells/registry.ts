@@ -26,15 +26,23 @@ export interface ShellRegistryEntry {
   readonly implementation: string;
 }
 
-/** 登记表问题：形态未认领、认领了不存在的实现、形态重复声明、实现闲置。 */
+/** 登记表问题：形态未认领、认领了不存在的实现、形态重复声明。 */
 export interface ShellRegistryIssue {
   readonly form: string;
-  readonly reason: 'unclaimed' | 'duplicate' | `unknown-implementation:${string}` | `idle-implementation:${string}`;
+  readonly reason: 'unclaimed' | 'duplicate' | `unknown-implementation:${string}`;
+}
+
+/** 实现位的状态：被形态占用（occupied），或作为并列保留位待用（reserved）。 */
+export interface ShellImplementationStatus {
+  readonly implementation: string;
+  readonly status: 'occupied' | 'reserved';
+  readonly forms: readonly string[];
 }
 
 /**
  * 审计形态与实现的归属关系。
- * 返回空数组即登记表自洽；任何一条形态没写实现、指到不存在的实现，或某个实现没被任何形态使用，都会被报出来。
+ * 返回空数组即登记表自洽。没有形态占用的实现不是错误——实现位允许并列留全，
+ * 由 `implementationStatusOf` 标成 reserved，选中即报错的口径交给运行期。
  */
 export function auditShellRegistry(
   forms: readonly ShellRegistryEntry[],
@@ -42,7 +50,6 @@ export function auditShellRegistry(
 ): ShellRegistryIssue[] {
   const issues: ShellRegistryIssue[] = [];
   const known = new Set(availableImplementations);
-  const used = new Set<string>();
   const seen = new Set<string>();
   for (const entry of forms) {
     if (seen.has(entry.form)) issues.push({ form: entry.form, reason: 'duplicate' });
@@ -54,10 +61,17 @@ export function auditShellRegistry(
     if (!known.has(entry.implementation)) {
       issues.push({ form: entry.form, reason: `unknown-implementation:${entry.implementation}` });
     }
-    used.add(entry.implementation);
-  }
-  for (const id of availableImplementations) {
-    if (!used.has(id)) issues.push({ form: '', reason: `idle-implementation:${id}` });
   }
   return issues;
+}
+
+/** 每个实现位当前是被占用还是保留位；形态按名反查，不写死常量。 */
+export function implementationStatusOf(
+  forms: readonly ShellRegistryEntry[],
+  availableImplementations: readonly string[],
+): ShellImplementationStatus[] {
+  return availableImplementations.map((implementation) => {
+    const owned = forms.filter((entry) => entry.implementation === implementation).map((entry) => entry.form);
+    return { implementation, status: owned.length > 0 ? 'occupied' : 'reserved', forms: owned } as const;
+  });
 }

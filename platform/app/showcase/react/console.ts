@@ -6,80 +6,19 @@ import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
 import { createConsoleShellBinding, type ConsoleShellReactModel } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
 import type { ConsoleAccountMenuItem, ConsoleNavButton, ConsoleNavSection, ConsoleTabView, ConsoleTopAction } from '../../../frontend/shells/implementations/console/src/assembly.ts';
 import type { AssetPreviewRenderer, AssetPreviewStory } from '../../../public/contracts/asset-preview/src/index.ts';
-import { ShellDemoActions, ShellDemoTable } from './shell-page.ts';
+import { DEMO_CSS, DemoPage, demoNavSections } from './demo-page.ts';
 import { previewDocumentHtml } from '../model/preview-document.ts';
 
 const { ConsoleShell } = createConsoleShellBinding(React);
-
-const DEMO_CSS = `
-html, body { height: 100%; margin: 0; }
-body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-font-family-text); color: var(--kw-s-color-label-primary); }
-.demo-stack { display: flex; flex-direction: column; gap: var(--kw-s-space-field); }
-.demo-title { font-size: var(--kw-s-font-heading-2); font-weight: var(--kw-s-weight-heading); }
-.demo-sub { margin: var(--kw-s-space-inline) 0 var(--kw-s-space-field); color: var(--kw-s-color-label-secondary); }
-.demo-actions { display: flex; gap: var(--kw-s-space-inline); flex-wrap: wrap; }
-`;
-
-/** 示例内容区：表面用公共表面原语 .kw-card，按钮与表格由组件 React 绑定产出，容器类只用 .demo-*。 */
-function demoPage(caseValues?: Readonly<Record<string, string>>): React.ReactElement {
-  return React.createElement('div', { className: 'demo-stack' },
-    React.createElement('section', { className: 'kw-card' },
-      React.createElement('div', { className: 'demo-title', 'data-kw-slot': 'page-header' }, caseValues?.title ?? '概览'),
-      React.createElement(ShellDemoActions, { actions: [
-        { icon: 'plus', label: '新建' },
-        { icon: 'download', label: '导出', variant: 'plain' },
-        { icon: 'filter', label: '筛选', variant: 'text' },
-        { icon: 'trash-2', label: '删除', variant: 'plain', tone: 'danger' },
-      ] })),
-    React.createElement('div', { 'data-kw-slot': 'main' },
-      React.createElement(ShellDemoTable, { rows: [
-        { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
-        { name: '客户交付门户', state: '正常', updated: '今天 08:46' },
-        { name: '官网视觉改版', state: '进行中', updated: '昨天 18:20' },
-        { name: '供应链价格台账', state: '正常', updated: '昨天 16:05' },
-        { name: '移动端工作台', state: '正常', updated: '12 月 28 日' },
-      ] })));
-}
 
 const SHELL_ICON_IDS: readonly string[] = [
   'package', 'layout-grid', 'ellipsis', 'trash-2', 'panel-left', 'panel-left-open', 'panel-left-close',
   'menu', 'sun', 'moon', 'x', 'user', 'circle-help', 'chevron-down', 'plus', 'download', 'filter', 'save', 'refresh-cw',
 ];
 
-function navSectionsFor(variant: string): ConsoleNavSection[] {
-  const stateVariant = variant === 'states';
-  const workItems: ConsoleNavButton[] = [
-    { id: 'overview', routeId: 'workbench.home', label: '概览', iconId: 'home', ...(stateVariant ? {} : { active: true }) },
-    { id: 'projects', routeId: 'projects.list', label: '项目', iconId: 'folder', badge: '6', subtitle: '本地工作区' },
-    {
-      id: 'assets-group', routeId: 'assets.catalog', label: '资产', iconId: 'layers', expanded: true,
-      children: [
-        { id: 'assets-layouts', routeId: 'assets.catalog?kind=layouts', label: '布局', iconId: 'layout-grid', ...(stateVariant ? { active: true } : {}) },
-        { id: 'assets-components', routeId: 'assets.catalog?kind=components', label: '组件', iconId: 'package' },
-      ],
-    },
-    { id: 'analytics', routeId: 'workbench.analytics', label: '数据分析', iconId: 'chart-column', state: 'planned', badge: '规划中' },
-    { id: 'archived', routeId: 'projects.archived', label: '已归档', iconId: 'file-text', state: 'disabled' },
-  ];
-  const insightItems: ConsoleNavButton[] = [
-    { id: 'tables', routeId: 'workspace.tables', label: '数据表', iconId: 'table' },
-    { id: 'media', routeId: 'workspace.media', label: '视觉素材', iconId: 'image' },
-    { id: 'members', routeId: 'workspace.members', label: '成员', iconId: 'users' },
-  ];
-  const systemItems: ConsoleNavButton[] = [
-    { id: 'settings', routeId: 'settings.general', label: '设置', iconId: 'settings' },
-    { id: 'help', routeId: 'help.overview', label: '帮助', iconId: 'circle-help' },
-  ];
-  return [
-    { id: 'workspace', label: '工作', items: workItems },
-    { id: 'insight', label: '洞察', items: insightItems },
-    { id: 'system', label: '系统', system: true, items: systemItems },
-  ];
-}
-
 function shellModel(story: AssetPreviewStory, frontendDir: string): { model: Omit<ConsoleShellReactModel, 'page' | 'overlay' | 'icon'>; spriteIds: string[] } {
   const variant = String(story.props?.variant ?? 'overview');
-  const navSections = navSectionsFor(variant);
+  const navSections = demoNavSections(variant);
   const topActions: ConsoleTopAction[] = [
     { id: 'refresh', label: '刷新', iconId: 'refresh-cw' },
     { id: 'export', label: '导出', iconId: 'download' },
@@ -173,7 +112,7 @@ export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewR
       ...stateProps,
       topActions,
       theme,
-      page: demoPage(options.caseValues),
+      page: DemoPage({ caseValues: options.caseValues }),
       overlay,
       icon,
     }));
@@ -195,7 +134,7 @@ export function createConsolePreviewRenderer(frontendDir: string): AssetPreviewR
         topActions,
         iconNames,
         // 预览载荷是 JSON：页面内容以标记形式传，客户端把它包成节点交给外壳。
-        pageMarkup: renderToStaticMarkup(demoPage(options.caseValues)),
+        pageMarkup: renderToStaticMarkup(DemoPage({ caseValues: options.caseValues })),
         overlayMarkup: renderToStaticMarkup(overlay),
       },
     });

@@ -3,7 +3,7 @@
  * 结构与 console / topnav 的绑定同形，DOM 契约（格子 + `data-kw-region` / `data-kw-slot` 锚点）保持一致。
  */
 
-import type { PartitionShellModel } from '../assembly.ts';
+import type { PartitionCell, PartitionShellModel, PartitionSlotEntry } from '../assembly.ts';
 import { createPartitionModel } from '../assembly.ts';
 import type { PartitionLayout } from '../declaration.ts';
 import type { ShellBreakpoint } from '../../../../../../public/contracts/shell-slots/src/index.ts';
@@ -13,39 +13,97 @@ export interface PartitionReactApi {
   readonly Fragment: unknown;
 }
 
+/** 槽位注入上下文：槽位自己 + 它落的区域（区域身份决定内容长相，例如导航落侧区是导航树、落顶区是一个按钮）。 */
+export interface PartitionSlotContext {
+  readonly slot: PartitionSlotEntry;
+  readonly regionId: string;
+  readonly role: PartitionCell['role'];
+  /** 区域密度：icon 档只能放图标，compact 档放短控件，regular 档放完整控件。 */
+  readonly density: PartitionCell['density'];
+}
+
 export interface PartitionShellProps {
   readonly layout: PartitionLayout;
   readonly breakpoint?: ShellBreakpoint;
+  /**
+   * 槽位内容注入。给了就渲染真内容，不给则渲染呈现形态标签（骨架态）。
+   * 注入内容由外层包一层带 `data-kw-slot` 锚点的容器，锚点契约不变。
+   */
+  readonly renderSlot?: (context: PartitionSlotContext) => unknown;
+  /** 区域级外壳样式注入（例如给侧区加底色、给顶区加分隔线）；返回 undefined 用外壳默认。 */
+  readonly regionClassName?: (cell: PartitionCell) => string | undefined;
+  /**
+   * 区域内一个槽位都没有时的填充（例如窄图标条只放一级分区图标）。
+   * 区域内容由外壳实现决定，不新增槽位、也不把区域身份写死成某个槽位。
+   */
+  readonly renderRegionFill?: (cell: PartitionCell) => unknown;
+}
+
+/**
+ * 几何产物是一段 CSS 声明文本（静态导出与字符串模板直接可用）；
+ * React 的 `style` 只吃对象，所以在这里做一次解析，不另存一份几何。
+ */
+function styleObjectOf(css: string): Record<string, string> {
+  const style: Record<string, string> = {};
+  for (const declaration of css.split(';')) {
+    const split = declaration.indexOf(':');
+    if (split < 0) continue;
+    const property = declaration.slice(0, split).trim();
+    if (property === '') continue;
+    const camel = property.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+    style[camel] = declaration.slice(split + 1).trim();
+  }
+  return style;
 }
 
 export function createPartitionShellBinding(React: PartitionReactApi) {
   return function PartitionShell(props: PartitionShellProps) {
     const model: PartitionShellModel = createPartitionModel(props.layout, props.breakpoint ?? 'desktop');
+    const filled = props.renderSlot !== undefined;
+    const slotNode = (slot: PartitionSlotEntry, cell: PartitionCell, key: string) => {
+      const injected = props.renderSlot?.({ slot, regionId: cell.regionId, role: cell.role, density: cell.density });
+      return React.createElement(
+        injected === undefined ? 'span' : 'div',
+        {
+          key,
+          className: injected === undefined ? 'kw-pt-slot' : 'kw-pt-slot kw-pt-fill',
+          'data-kw-slot': slot.id,
+          'data-kw-presentation': slot.presentation,
+        },
+        injected === undefined ? slot.presentation : injected,
+      );
+    };
+    /**
+     * 空区域的填充：只有实现真的给了内容才包一层容器，返回空就当这个区确实是空的（例如页内面板暂时无内容）。
+     */
+    const regionFillOf = (cell: PartitionCell) => {
+      if (!filled || cell.slots.length > 0 || props.renderRegionFill === undefined) return [];
+      const content = props.renderRegionFill(cell);
+      if (content === undefined || content === null) return [];
+      return [React.createElement('div', { key: `${cell.regionId}-fill`, className: 'kw-pt-region-fill' }, content)];
+    };
     return React.createElement(
       'div',
       {
         className: 'kw-pt',
         'data-kw-partition': model.layoutId,
         'data-kw-breakpoint': model.breakpoint,
-        style: model.style,
+        style: styleObjectOf(model.style),
       },
       ...model.cells.map((cell) =>
         React.createElement(
           'section',
           {
             key: cell.regionId,
-            className: `kw-pt-region ${cell.className}`,
+            className: `kw-pt-region ${cell.className}${filled ? ' kw-pt-filled' : ''}${props.regionClassName?.(cell) ? ` ${props.regionClassName(cell)}` : ''}`,
+            // 区域名就是 grid-template-areas 里的名字，靠它落格；不靠 DOM 顺序自动流。
+            style: { gridArea: cell.regionId },
             'data-kw-region': cell.regionId,
             'data-kw-region-role': cell.role,
           },
-          React.createElement('span', { className: 'kw-pt-region-label' }, cell.label),
-          ...cell.slots.map((slot) =>
-            React.createElement(
-              'span',
-              { key: slot.id, className: 'kw-pt-slot', 'data-kw-slot': slot.id },
-              slot.presentation,
-            ),
-          ),
+          ...(filled ? [] : [React.createElement('span', { key: `${cell.regionId}-label`, className: 'kw-pt-region-label' }, cell.label)]),
+          ...cell.slots.map((slot) => slotNode(slot, cell, slot.id)),
+          ...regionFillOf(cell),
         ),
       ),
       ...(model.floating.length > 0
@@ -53,13 +111,7 @@ export function createPartitionShellBinding(React: PartitionReactApi) {
           React.createElement(
             'div',
             { key: '__floating', className: 'kw-pt-floating', 'data-kw-floating': '' },
-            ...model.floating.map((slot) =>
-              React.createElement(
-                'span',
-                { key: slot.id, className: 'kw-pt-slot', 'data-kw-slot': slot.id },
-                slot.presentation,
-              ),
-            ),
+            ...model.floating.map((slot) => slotNode(slot, { regionId: 'overlay', label: '浮层', role: 'overlay', density: 'regular', className: '', slots: [] }, slot.id)),
           ),
         ]
         : []),

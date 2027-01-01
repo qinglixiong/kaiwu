@@ -1,15 +1,17 @@
 /**
- * 13 种外壳级布局的声明表（`kaiwu.shell.partition-layout/1`）。
+ * 分区外壳的声明类型，以及「形态声明文件 → 布局」的唯一解析入口（`kaiwu.shell-slots/1`）。
  *
- * 一条声明只说两件事：有哪几个区、每个区占 grid 的哪块格子。
- * 槽位落区与呈现形态不在这里重复写——由 `binding-rules.ts` 按区域集合推导，
- * 所以新增一种布局只要补 regions 与 grid，12 条槽位绑定不会漏写也不会互相矛盾。
+ * 唯一事实源是 `shells/forms/<id>.json`：一份声明只说两件事——有哪几个区、每个区占 grid 的哪块格子。
+ * 槽位落区与呈现形态不在这里重复写，由 `binding-rules.ts` 按区域集合推导，
+ * 所以新增一种形态只要补 regions 与 grid，12 条槽位绑定不会漏写也不会互相矛盾。
  *
  * 布局口径：主区唯一，副区按方位与层数挂载；页内右检查器、页内底部面板、
  * 右侧浮层、手机抽屉都不计入常驻副区（前者属页面布局，后者属断点形态）。
  */
 
-import type { ShellRegionRole } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellRegionRole, ShellSlotCapability, ShellSlotPlacement } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellRegionDensity } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_REGION_DENSITIES, SHELL_REGION_ROLES, SHELL_SLOT_IDS } from '../../../../../public/contracts/shell-slots/src/index.ts';
 
 /** grid 分区：与 CSS `grid-template-*` 同形，areas 每行的 token 数必须等于 columns 数。 */
 export interface PartitionGrid {
@@ -21,6 +23,8 @@ export interface PartitionGrid {
 export interface PartitionRegionSpec {
   readonly id: string;
   readonly label: string;
+  /** 缺省 regular，封闭枚举来自外壳契约，不在这里另立一份。 */
+  readonly density: ShellRegionDensity;
   /** 区域角色，取自外壳契约的封闭枚举；同一角色可出现多次（三层上带、双列侧栏）。 */
   readonly role: ShellRegionRole;
   readonly description: string;
@@ -37,175 +41,144 @@ export interface PartitionLayout {
   readonly mobile?: PartitionGrid;
   /** 窄屏从 grid 移除、改由抽屉承载的区域。 */
   readonly drawerRegions?: readonly string[];
+  /**
+   * 形态自己声明的槽位落区（`declaration.slots`）。声明优先，推导兜底：
+   * 写了就以这里为准，没写的槽位由 `binding-rules.ts` 按区域集合推出来。
+   */
+  readonly slots?: Readonly<Partial<Record<string, ShellSlotCapability>>>;
 }
 
-const REGION = {
-  side: (id = 'side', label = '侧区'): PartitionRegionSpec => ({
-    id, label, role: 'side', description: '通高侧区，垂直方向承载导航与分区树',
-  }),
-  rail: (): PartitionRegionSpec => ({
-    id: 'rail', label: '图标条', role: 'side', description: '窄图标条，只放一级分区的图标入口',
-  }),
-  panel: (id = 'panel', label = '二级面板'): PartitionRegionSpec => ({
-    id, label, role: 'side', description: '图标条旁的二级面板，展示当前分区的导航',
-  }),
-  header: (id = 'header', label = '顶栏带'): PartitionRegionSpec => ({
-    id, label, role: 'header', description: '横向顶带，承载品牌、账号、动作与全局入口',
-  }),
-  tabs: (): PartitionRegionSpec => ({
-    id: 'tabs', label: '页签带', role: 'tabs', description: '横向页签带，承载多视图并行',
-  }),
-  content: (): PartitionRegionSpec => ({
-    id: 'content', label: '主内容区', role: 'content', description: '主内容区，业务页面唯一落点',
-  }),
-  footer: (id = 'footer', label = '底栏带'): PartitionRegionSpec => ({
-    id, label, role: 'footer', description: '横向底带，承载状态、进度或移动端主导航',
-  }),
-} as const;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
-const FULL = ['1fr'] as const;
-const FULL_ROW = ['1fr'] as const;
+function text(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value.trim() === '') throw new Error(`形态声明缺少 ${field}`);
+  return value;
+}
+
+function strings(value: unknown, field: string): readonly string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.some((item) => typeof item !== 'string')) {
+    throw new Error(`形态声明的 ${field} 必须是非空字符串数组`);
+  }
+  return value as readonly string[];
+}
+
+function gridOf(value: unknown, field: string): PartitionGrid {
+  if (!isRecord(value)) throw new Error(`形态声明缺少 ${field}`);
+  const grid = {
+    areas: strings(value.areas, `${field}.areas`),
+    columns: strings(value.columns, `${field}.columns`),
+    rows: strings(value.rows, `${field}.rows`),
+  };
+  for (const [index, area] of grid.areas.entries()) {
+    const tokens = area.trim().split(/\s+/);
+    if (tokens.length !== grid.columns.length) {
+      throw new Error(`${field}.areas 第 ${index + 1} 行有 ${tokens.length} 格，columns 有 ${grid.columns.length} 列`);
+    }
+  }
+  if (grid.areas.length !== grid.rows.length) {
+    throw new Error(`${field}.areas 有 ${grid.areas.length} 行，rows 有 ${grid.rows.length} 行`);
+  }
+  return Object.freeze(grid);
+}
+
+function regionsOf(value: unknown): readonly PartitionRegionSpec[] {
+  if (!Array.isArray(value) || value.length === 0) throw new Error('形态声明缺少 regions');
+  const seen = new Set<string>();
+  return Object.freeze(value.map((item): PartitionRegionSpec => {
+    if (!isRecord(item)) throw new Error('regions 的每一项必须是对象');
+    const id = text(item.id, 'regions[].id');
+    if (seen.has(id)) throw new Error(`region id 重复：${id}`);
+    seen.add(id);
+    const role = text(item.role, `regions[${id}].role`);
+    if (!(SHELL_REGION_ROLES as readonly string[]).includes(role)) {
+      throw new Error(`region ${id} 的角色 ${role} 不在外壳契约的封闭枚举里：${SHELL_REGION_ROLES.join(' / ')}`);
+    }
+    const density = item.density === undefined ? 'regular' : text(item.density, `regions[${id}].density`);
+    if (!(SHELL_REGION_DENSITIES as readonly string[]).includes(density)) {
+      throw new Error(`region ${id} 的 density ${density} 不在外壳契约的封闭枚举里：${SHELL_REGION_DENSITIES.join(' / ')}`);
+    }
+    return Object.freeze({
+      id,
+      label: text(item.label, `regions[${id}].label`),
+      density: density as ShellRegionDensity,
+      role: role as ShellRegionRole,
+      description: typeof item.description === 'string' ? item.description : '',
+    });
+  }));
+}
+
+function placementOf(value: unknown, slot: string, regionIds: ReadonlySet<string>): ShellSlotPlacement {
+  if (!isRecord(value)) throw new Error(`槽位 ${slot} 的 binding.default 必须是对象`);
+  const region = text(value.region, `slots.${slot}.binding.default.region`);
+  if (!regionIds.has(region)) throw new Error(`槽位 ${slot} 落在不存在的区域：${region}`);
+  return Object.freeze({
+    region,
+    presentation: text(value.presentation, `slots.${slot}.binding.default.presentation`),
+    ...(typeof value.order === 'number' ? { order: value.order } : {}),
+    ...(typeof value.anchor === 'string' ? { anchor: value.anchor } : {}),
+  });
+}
+
+/** `declaration.slots` → 槽位能力表；键必须是契约里封闭的槽位 id，落区必须指向本形态真实的区域。 */
+function slotsOf(value: unknown, regionIds: ReadonlySet<string>): Readonly<Partial<Record<string, ShellSlotCapability>>> {
+  if (!isRecord(value)) throw new Error('形态声明缺少 slots');
+  const slots: Partial<Record<string, ShellSlotCapability>> = {};
+  for (const [slot, raw] of Object.entries(value)) {
+    if (!(SHELL_SLOT_IDS as readonly string[]).includes(slot)) {
+      throw new Error(`槽位 ${slot} 不在外壳契约的封闭枚举里：${SHELL_SLOT_IDS.join(' / ')}`);
+    }
+    if (!isRecord(raw)) throw new Error(`槽位 ${slot} 必须是对象`);
+    const state = text(raw.state, `slots.${slot}.state`);
+    const binding = isRecord(raw.binding) ? raw.binding : undefined;
+    const degradation = isRecord(raw.degradation) ? raw.degradation : undefined;
+    if (state === 'provided' && binding === undefined) throw new Error(`槽位 ${slot} 声明 provided 但没有 binding`);
+    if (state === 'degraded' && degradation === undefined) throw new Error(`槽位 ${slot} 声明 degraded 但没有降级目标`);
+    if (state !== 'degraded' && degradation !== undefined) throw new Error(`槽位 ${slot} 只有 degraded 状态允许带降级目标`);
+    slots[slot] = Object.freeze({
+      state: state as ShellSlotCapability['state'],
+      ...(binding === undefined ? {} : {
+        binding: Object.freeze({
+          default: placementOf(binding.default, slot, regionIds),
+          ...(binding.desktop === undefined ? {} : { desktop: placementOf(binding.desktop, slot, regionIds) }),
+          ...(binding.tablet === undefined ? {} : { tablet: placementOf(binding.tablet, slot, regionIds) }),
+          ...(binding.mobile === undefined ? {} : { mobile: placementOf(binding.mobile, slot, regionIds) }),
+        }),
+      }),
+      ...(degradation === undefined ? {} : {
+        degradation: Object.freeze({
+          target: text(degradation.target, `slots.${slot}.degradation.target`),
+          mode: degradation.mode === 'inline' ? 'inline' as const : 'replace' as const,
+        }),
+      }),
+    });
+  }
+  return Object.freeze(slots);
+}
 
 /**
- * 13 种布局，编号即资产 id。id 里的 `-full-` 表示该带横跨全宽（左上角归带不归侧区）。
+ * 形态声明文件（`shells/forms/<id>.json`）→ 布局。
+ *
+ * 字段名沿用契约：文件里是 `declaration.layout / title / description / regions / slots`，
+ * 落到运行时是 `id / title / summary / regions / slots`。未知或有缺的字段当场报错，不静默回退。
  */
-export const PARTITION_LAYOUTS: readonly PartitionLayout[] = Object.freeze([
-  {
-    id: 'full-canvas',
-    title: '全画布',
-    summary: '只有主内容区，无任何常驻副区。',
-    regions: [REGION.content()],
-    grid: { areas: ['content'], columns: FULL, rows: FULL_ROW },
-  },
-  {
-    id: 'header-content',
-    title: '顶栏 + 内容',
-    summary: '一条通宽顶带压在主内容区之上，左上角归顶带。',
-    regions: [REGION.header(), REGION.content()],
-    grid: { areas: ['header', 'content'], columns: FULL, rows: ['48px', '1fr'] },
-  },
-  {
-    id: 'sidebar-content',
-    title: '侧栏 + 内容',
-    summary: '左侧通高侧区，右侧主内容区，无顶带。',
-    regions: [REGION.side(), REGION.content()],
-    grid: { areas: ['side content'], columns: ['232px', '1fr'], rows: FULL_ROW },
-    drawerRegions: ['side'],
-  },
-  {
-    id: 'rail-content',
-    title: '图标条 + 内容',
-    summary: '窄图标条代替完整侧栏，只放一级分区图标。',
-    regions: [REGION.rail(), REGION.content()],
-    grid: { areas: ['rail content'], columns: ['64px', '1fr'], rows: FULL_ROW },
-    drawerRegions: ['rail'],
-  },
-  {
-    id: 'rail-panel-content',
-    title: '图标条 + 二级面板 + 内容',
-    summary: '双列侧区：图标条放一级分区，面板放当前分区的导航。',
-    regions: [REGION.rail(), REGION.panel(), REGION.content()],
-    grid: { areas: ['rail panel content'], columns: ['64px', '240px', '1fr'], rows: FULL_ROW },
-    drawerRegions: ['rail', 'panel'],
-  },
-  {
-    id: 'header-sidebar-content',
-    title: '顶栏 + 侧栏 + 内容（侧栏通高）',
-    summary: '侧区通高占左上角，顶带只横在右侧内容列之上。',
-    regions: [REGION.side(), REGION.header(), REGION.content()],
-    grid: {
-      areas: ['side header', 'side content'],
-      columns: ['232px', '1fr'],
-      rows: ['48px', '1fr'],
-    },
-    drawerRegions: ['side'],
-  },
-  {
-    id: 'header-full-sidebar-content',
-    title: '顶栏通宽 + 侧栏 + 内容',
-    summary: '顶带横跨全宽占左上角，侧区从顶带之下开始。',
-    regions: [REGION.header(), REGION.side(), REGION.content()],
-    grid: {
-      areas: ['header header', 'side content'],
-      columns: ['232px', '1fr'],
-      rows: ['48px', '1fr'],
-    },
-    drawerRegions: ['side'],
-  },
-  {
-    id: 'header-sidebar-content-footer',
-    title: '顶栏 + 侧栏 + 内容 + 底栏',
-    summary: '在侧栏通高的基础上补一条底带，底带只横在内容列下。',
-    regions: [REGION.side(), REGION.header(), REGION.content(), REGION.footer()],
-    grid: {
-      areas: ['side header', 'side content', 'side footer'],
-      columns: ['232px', '1fr'],
-      rows: ['48px', '1fr', '28px'],
-    },
-    drawerRegions: ['side'],
-  },
-  {
-    id: 'header-tabs-content',
-    title: '顶栏 + 页签 + 内容',
-    summary: '无侧区；顶带下加一条页签带，导航横排在顶带里。',
-    regions: [REGION.header(), REGION.tabs(), REGION.content()],
-    grid: { areas: ['header', 'tabs', 'content'], columns: FULL, rows: ['48px', '36px', '1fr'] },
-  },
-  {
-    id: 'header-tabs-sidebar-content-footer',
-    title: '顶栏 + 页签 + 侧栏 + 内容 + 底栏',
-    summary: '五区完整形态：侧区通高，右侧自上而下顶带、页签带、内容、底带。',
-    regions: [REGION.side(), REGION.header(), REGION.tabs(), REGION.content(), REGION.footer()],
-    grid: {
-      areas: ['side header', 'side tabs', 'side content', 'side footer'],
-      columns: ['232px', '1fr'],
-      rows: ['48px', '36px', '1fr', '28px'],
-    },
-    drawerRegions: ['side'],
-  },
-  {
-    id: 'header-content-bottomnav',
-    title: '顶栏 + 内容 + 底部导航',
-    summary: '主导航落到通宽底带，只放 3–5 个图标入口，窄屏与桌面同一形态。',
-    regions: [REGION.header(), REGION.content(), REGION.footer('footer', '底部导航')],
-    grid: { areas: ['header', 'content', 'footer'], columns: FULL, rows: ['48px', '1fr', '56px'] },
-  },
-  {
-    id: 'sidebar-content-panel-footer',
-    title: '侧栏 + 内容 + 底部面板 + 状态栏',
-    summary: '内容区下方挂一条可收面板（终端、详情），最底下是通宽状态栏。',
-    regions: [REGION.side(), REGION.content(), REGION.footer('panel', '底部面板'), REGION.footer()],
-    grid: {
-      areas: ['side content', 'side panel', 'footer footer'],
-      columns: ['232px', '1fr'],
-      rows: ['1fr', '240px', '28px'],
-    },
-    drawerRegions: ['side'],
-  },
-  {
-    id: 'header3-sidebar-content-footer',
-    title: '三层上带 + 侧栏 + 内容 + 底栏',
-    summary: '桌面工具形态：菜单栏、选项栏、页签带三层上带，侧区从第三层之下起。',
-    regions: [
-      REGION.header('menu', '菜单栏'),
-      REGION.header('toolbar', '选项栏'),
-      REGION.tabs(),
-      REGION.side(),
-      REGION.content(),
-      REGION.footer(),
-    ],
-    grid: {
-      areas: ['menu menu', 'toolbar toolbar', 'tabs tabs', 'side content', 'side footer'],
-      columns: ['232px', '1fr'],
-      rows: ['32px', '44px', '36px', '1fr', '28px'],
-    },
-    // 手机上三层上带压成两层：菜单栏与选项栏合并进一条，页签带与底栏照旧。
-    mobile: { areas: ['menu', 'tabs', 'content', 'footer'], columns: FULL, rows: ['40px', '36px', '1fr', '28px'] },
-    drawerRegions: ['side'],
-  },
-]);
-
-/** 按 id 取布局声明；未知 id 返回 undefined，由调用方决定报错还是回退。 */
-export function partitionLayoutById(id: string): PartitionLayout | undefined {
-  return PARTITION_LAYOUTS.find((item) => item.id === id);
+export function partitionLayoutOf(record: unknown): PartitionLayout {
+  if (!isRecord(record)) throw new Error('形态声明文件必须是对象');
+  const declaration = record.declaration;
+  if (!isRecord(declaration)) throw new Error('形态声明文件缺少 declaration');
+  const regions = regionsOf(declaration.regions);
+  const regionIds: ReadonlySet<string> = new Set(regions.map((region) => region.id));
+  const drawerRegions = record.drawerRegions === undefined ? undefined : strings(record.drawerRegions, 'drawerRegions');
+  return Object.freeze({
+    id: text(declaration.layout, 'declaration.layout'),
+    title: text(declaration.title, 'declaration.title'),
+    summary: typeof declaration.description === 'string' ? declaration.description : '',
+    regions,
+    slots: slotsOf(declaration.slots, regionIds),
+    grid: gridOf(record.grid, 'grid'),
+    ...(record.tablet === undefined ? {} : { tablet: gridOf(record.tablet, 'tablet') }),
+    ...(record.mobile === undefined ? {} : { mobile: gridOf(record.mobile, 'mobile') }),
+    ...(drawerRegions === undefined ? {} : { drawerRegions }),
+  });
 }

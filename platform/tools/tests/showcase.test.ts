@@ -178,9 +178,20 @@ test('统一应用 HTTP：应用内工作台、多端预览路由、错误处理
       assert.ok(new RegExp('data-(?:group|nav)="assets\\.cat\\.' + category + '"').test(page.navigation.primaryHtml), '局部导航缺少分类：' + category);
     }
     assert.equal(/data-(?:group|nav)="assets\.cat\.app-shell"/.test(page.navigation.primaryHtml), false, '「应用外壳」不再作为与「布局」并行的分类存在');
-    assert.ok(/data-(?:group|nav)="assets\.form\.header-tabs-sidebar-content-footer"/.test(page.navigation.primaryHtml), '有活样例的形态挂在一级「布局」下并可展开');
-    assert.ok(/data-nav="assets\.form\.full-canvas"/.test(page.navigation.primaryHtml), '没有活样例的形态同样挂在一级「布局」下');
-    for (const key of ['console::overview', 'console::navigation-states', 'console::mobile-drawer', 'topnav::overview', 'topnav::navigation-menu', 'topnav::mobile-drawer']) {
+    // 13 种形态全部挂在一级「布局」下；有活样例的是可展开分组，没有样例的退成单页节点。
+    for (const form of [
+      'full-canvas', 'header-content', 'sidebar-content', 'rail-content', 'rail-panel-content',
+      'header-sidebar-content', 'header-full-sidebar-content', 'header-sidebar-content-footer',
+      'header-tabs-content', 'header-tabs-sidebar-content-footer', 'header-content-bottomnav',
+      'sidebar-content-panel-footer', 'header3-sidebar-content-footer',
+    ]) {
+      assert.ok(
+        new RegExp('data-(?:group|nav)="assets\\.form\\.' + form + '"').test(page.navigation.primaryHtml),
+        '形态没有挂在一级「布局」下：' + form,
+      );
+    }
+    // 现网驾驶舱实现承载默认形态，它的三个样例挂在那个形态下；顶栏实现已转为保留位，样例不进主导航。
+    for (const key of ['console::overview', 'console::navigation-states', 'console::mobile-drawer']) {
       const [asset, story] = key.split('::');
       assert.ok(page.navigation.primaryHtml.includes('data-nav="assets.story.' + asset + '.' + story + '"'), '局部导航缺少故事：' + key);
     }

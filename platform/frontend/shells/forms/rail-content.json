@@ -11,7 +11,8 @@
         "id": "rail",
         "label": "图标条",
         "role": "side",
-        "description": "窄图标条，只放一级分区的图标入口"
+        "description": "窄图标条，只放一级分区的图标入口",
+        "density": "icon"
       },
       {
         "id": "content",
@@ -27,7 +28,7 @@
           "default": {
             "region": "content",
             "presentation": "main-content",
-            "order": 10,
+            "order": 30,
             "anchor": "main"
           }
         }
@@ -38,7 +39,7 @@
           "default": {
             "region": "content",
             "presentation": "page-header",
-            "order": 20,
+            "order": 10,
             "anchor": "page-header"
           }
         }
@@ -67,7 +68,7 @@
           "default": {
             "region": "rail",
             "presentation": "account-menu",
-            "order": 40,
+            "order": 60,
             "anchor": "user-menu"
           }
         }
@@ -91,8 +92,8 @@
         "binding": {
           "default": {
             "region": "rail",
-            "presentation": "side-nav-tree",
-            "order": 60,
+            "presentation": "bottom-nav-icons",
+            "order": 20,
             "anchor": "primary-nav"
           }
         }
@@ -103,7 +104,7 @@
           "default": {
             "region": "rail",
             "presentation": "project-switcher",
-            "order": 70,
+            "order": 5,
             "anchor": "project-switcher"
           }
         }

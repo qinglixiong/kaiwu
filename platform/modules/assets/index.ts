@@ -126,6 +126,10 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
     .filter((shell) => shell.form)
     .map((shell, shellIndex) => {
       const delivered = ctx.showcase.find((catalog) => catalog.asset === shell.implementation);
+      // 一个实现可能同时承载多种形态：只把「点名这个形态」的样例挂到它下面，不把实现的所有样例重复挂一遍。
+      const ownStories = delivered === undefined
+        ? []
+        : delivered.stories.filter((story) => story.props?.form === undefined || story.props.form === shell.id);
       const base = {
         id: `assets.form.${slugId(shell.id)}`,
         kind: 'page' as const,
@@ -135,10 +139,10 @@ export function assetNavigation(ctx: AppContext): readonly NavigationSectionDef[
         subtitle: delivered ? delivered.title : '声明形态',
         target: { routeId: 'assets.catalog', params: { facet: 'layout', shell: shell.id } },
       };
-      if (!delivered || delivered.stories.length === 0) return base;
+      if (ownStories.length === 0) return base;
       return {
         ...base,
-        children: delivered.stories.map((story, storyIndex) => ({
+        children: ownStories.map((story, storyIndex) => ({
           id: `assets.story.${slugId(shell.implementation)}.${slugId(story.id)}`,
           kind: 'page' as const,
           labelKey: story.title,

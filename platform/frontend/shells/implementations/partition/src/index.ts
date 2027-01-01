@@ -6,8 +6,7 @@
  */
 
 export {
-  PARTITION_LAYOUTS,
-  partitionLayoutById,
+  partitionLayoutOf,
   type PartitionGrid,
   type PartitionLayout,
   type PartitionRegionSpec,
@@ -35,4 +34,5 @@ export {
   createPartitionShellBinding,
   type PartitionReactApi,
   type PartitionShellProps,
+  type PartitionSlotContext,
 } from './bindings/react.ts';

@@ -114,6 +114,13 @@ export const SHELL_REGION_ROLE_PLACEMENT: Readonly<Record<ShellRegionRole, Shell
   custom: { layer: 'inline', axis: 'row', edge: 'start' },
 } as Record<ShellRegionRole, ShellRegionRolePlacement>);
 
+/**
+ * 区域密度档位：同一块空间能装多少信息，由布局声明，不由槽位决定。
+ * 槽位落进 icon 档区域时退成图标形态（导航成图标条、账号成头像），落进 regular 档才出完整控件。
+ */
+export const SHELL_REGION_DENSITIES = ['regular', 'compact', 'icon'] as const;
+export type ShellRegionDensity = (typeof SHELL_REGION_DENSITIES)[number];
+
 export const SHELL_ADAPTER_KINDS = ['native', 'web-component', 'iframe'] as const;
 export type ShellAdapterKind = (typeof SHELL_ADAPTER_KINDS)[number];
 
@@ -121,6 +128,8 @@ export interface ShellRegionDefinition {
   id: string;
   label: string;
   role: ShellRegionRole;
+  /** 缺省 regular。只描述空间宽窄，不含语义。 */
+  density?: ShellRegionDensity;
   description?: string;
 }
 
@@ -326,7 +335,7 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
       const at = `regions[${index}]`;
       if (!isRecord(region)) { errors.push(`${at} 必须是对象`); return; }
       for (const key of Object.keys(region)) {
-        if (key !== 'id' && key !== 'label' && key !== 'role' && key !== 'description') errors.push(`${at}.${key} 不是允许的字段`);
+        if (key !== 'id' && key !== 'label' && key !== 'role' && key !== 'density' && key !== 'description') errors.push(`${at}.${key} 不是允许的字段`);
       }
       if (typeof region.id !== 'string' || !SLUG.test(region.id)) errors.push(`${at}.id 必须是 kebab-case 标识`);
       else if (regionIds.has(region.id)) errors.push(`${at}.id 重复：${region.id}`);
@@ -334,6 +343,10 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
       if (typeof region.label !== 'string' || !region.label.trim()) errors.push(`${at}.label 不能为空`);
       if (typeof region.role !== 'string' || !(SHELL_REGION_ROLES as readonly string[]).includes(region.role)) {
         errors.push(`${at}.role 必须是 ${SHELL_REGION_ROLES.join('/')}`);
+      }
+      if (region.density !== undefined
+        && (typeof region.density !== 'string' || !(SHELL_REGION_DENSITIES as readonly string[]).includes(region.density))) {
+        errors.push(`${at}.density 必须是 ${SHELL_REGION_DENSITIES.join('/')}`);
       }
       if (region.description !== undefined && typeof region.description !== 'string') errors.push(`${at}.description 必须是字符串`);
     });

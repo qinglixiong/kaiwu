@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 
 import {
   auditShellRegistry,
+  implementationStatusOf,
   shellFormsDir,
   shellImplementationsDir,
   type ShellRegistryEntry,
@@ -25,12 +26,12 @@ const FRONTEND_DIR = path.resolve(import.meta.dirname, '..', '..');
 describe('外壳登记表的不变量', () => {
   it('形态没写实现 → unclaimed', () => {
     const issues = auditShellRegistry([{ form: 'a', implementation: '' }], ['console']);
-    assert.deepEqual(issues.map((item) => item.reason), ['unclaimed', 'idle-implementation:console']);
+    assert.deepEqual(issues.map((item) => item.reason), ['unclaimed']);
   });
 
   it('认领了不存在的实现 → unknown-implementation', () => {
     const issues = auditShellRegistry([{ form: 'a', implementation: 'ghost' }], ['console']);
-    assert.deepEqual(issues.map((item) => item.reason), ['unknown-implementation:ghost', 'idle-implementation:console']);
+    assert.deepEqual(issues.map((item) => item.reason), ['unknown-implementation:ghost']);
   });
 
   it('同一个形态声明两次 → duplicate', () => {
@@ -41,9 +42,12 @@ describe('外壳登记表的不变量', () => {
     assert.deepEqual(auditShellRegistry(forms, ['console']).map((item) => item.reason), ['duplicate']);
   });
 
-  it('实现闲置 → idle-implementation', () => {
-    const issues = auditShellRegistry([{ form: 'a', implementation: 'console' }], ['console', 'topnav']);
-    assert.deepEqual(issues.map((item) => item.reason), ['idle-implementation:topnav']);
+  it('没被占用的实现是保留位，不算错', () => {
+    assert.deepEqual(auditShellRegistry([{ form: 'a', implementation: 'console' }], ['console', 'topnav']), []);
+    assert.deepEqual(implementationStatusOf([{ form: 'a', implementation: 'console' }], ['console', 'topnav']), [
+      { implementation: 'console', status: 'occupied', forms: ['a'] },
+      { implementation: 'topnav', status: 'reserved', forms: [] },
+    ]);
   });
 
   it('自洽时返回空', () => {
@@ -52,7 +56,7 @@ describe('外壳登记表的不变量', () => {
 });
 
 describe('仓库里的真实登记表', () => {
-  it('13 份形态声明全部认领到真实实现，没有闲置实现', () => {
+  it('13 份形态声明全部认领到真实实现，实现位占用与保留位有明确状态', () => {
     const forms: ShellRegistryEntry[] = readdirSync(shellFormsDir(FRONTEND_DIR))
       .filter((name) => name.endsWith('.json'))
       .sort()
@@ -71,8 +75,14 @@ describe('仓库里的真实登记表', () => {
     assert.equal(forms.length, 13);
     assert.deepEqual(implementations, ['console', 'partition', 'topnav']);
     assert.deepEqual(auditShellRegistry(forms, implementations), []);
-    assert.equal(forms.filter((item) => item.implementation === 'partition').length, 11);
-    assert.equal(forms.filter((item) => item.implementation === 'console').length, 1);
-    assert.equal(forms.filter((item) => item.implementation === 'topnav').length, 1);
+    const status = implementationStatusOf(forms, implementations);
+    assert.deepEqual(status.map((item) => [item.implementation, item.status]), [
+      ['console', 'occupied'],
+      ['partition', 'occupied'],
+      ['topnav', 'reserved'],
+    ]);
+    // 现网驾驶舱形态仍由既有 console 实现承载；其余 12 种统一走声明驱动的分区实现。
+    assert.deepEqual(status.find((item) => item.implementation === 'console')?.forms, ['header-tabs-sidebar-content-footer']);
+    assert.equal(status.find((item) => item.implementation === 'partition')?.forms.length, 12);
   });
 });

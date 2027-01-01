@@ -20,6 +20,7 @@ export interface PartitionCell {
   readonly regionId: string;
   readonly label: string;
   readonly role: PartitionRegionSpec['role'];
+  readonly density: PartitionRegionSpec['density'];
   readonly className: string;
   readonly slots: readonly PartitionSlotEntry[];
 }
@@ -42,6 +43,7 @@ function cellOf(region: PartitionRegionSpec, byRegion: ReadonlyMap<string, reado
     regionId: region.id,
     label: region.label,
     role: region.role,
+    density: region.density,
     className: regionCssClass(region.id),
     slots,
   };

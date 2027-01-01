@@ -114,6 +114,13 @@ export function bindingsFor(layout: PartitionLayout): Readonly<Record<ShellSlotI
   if (missing.length > 0) {
     throw new Error(`布局 ${layout.id} 无法为槽位 ${missing.join('、')} 推出落点：缺少内容区声明`);
   }
+  // 声明优先、推导兜底：形态自己写了槽位就用它（落区、呈现形态、区内顺序都以声明为准），
+  // 没写的槽位才沿用上面的推导，所以同一件事不会在两处各写一份而互相矛盾。
+  const declared = layout.slots ?? {};
+  for (const slot of SHELL_SLOT_IDS) {
+    const override = declared[slot];
+    if (override !== undefined) slots[slot] = override;
+  }
   return slots as Record<ShellSlotId, ShellSlotCapability>;
 }
 
