@@ -313,3 +313,146 @@
 .kw-pt[data-kw-breakpoint="mobile"] .kw-pt-drawer-open { display: grid; }
 /* 抽屉开着时入口让位，避免压在抽屉标题上。 */
 .kw-pt-drawer-toggle:checked ~ .kw-pt-drawer-open { display: none; }
+
+/* 槽位呈现形态：同一条槽位在不同区、不同宽度下长成什么样，全部在这里定义一次。
+   形态名由契约枚举（SHELL_SLOT_PRESENTATIONS）约束，算法按收拢链选档，组件只按形态出标记。 */
+
+/* 主导航：图标条（侧区 48px 轨道档） */
+.kw-pt-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kw-space-1, 4px);
+  padding-block: var(--kw-space-1, 4px);
+}
+.kw-pt-rail .kw-btn { inline-size: 40px; justify-content: center; padding-inline: 0; }
+
+/* 主导航：顶区横排（一级项平铺，放不下由算法收成菜单） */
+.kw-pt-nav-inline { display: flex; flex-wrap: wrap; gap: var(--kw-space-1, 4px); align-items: center; min-width: 0; }
+
+/* 导航项：图标 + 标签的紧凑组合，标签在窄容器里省略不换行 */
+.kw-pt-nav-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.kw-pt-nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 主导航：完整树 / 紧凑树 */
+.kw-pt-tree.is-compact { font-size: 12px; }
+.kw-pt-tree.is-compact :where(ul, li) { margin-block: 1px; }
+
+/* 主导航：底区图标（移动端底栏，横向均分，最多 5 项 + 更多） */
+.kw-pt-bottomnav {
+  display: flex;
+  align-items: stretch;
+  inline-size: 100%;
+  gap: 2px;
+}
+.kw-pt-bottomnav > .kw-btn, .kw-pt-bottomnav > details { flex: 1 1 0; min-width: 0; }
+.kw-pt-bottomnav .kw-btn { flex-direction: column; gap: 2px; font-size: 11px; padding-block: 4px; }
+
+/* 收拢容器：原生 details 当浮层，点开即用、零额外状态 */
+.kw-pt-navmenu { position: relative; display: inline-flex; }
+.kw-pt-navmenu > summary { list-style: none; cursor: pointer; }
+.kw-pt-navmenu > summary::-webkit-details-marker { display: none; }
+.kw-pt-nav-summary { display: inline-flex; align-items: center; gap: 6px; }
+.kw-pt-navmenu-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  min-inline-size: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--kw-space-2, 8px);
+  border-radius: var(--kw-radius-md, 8px);
+  background: var(--kw-s-color-bg-layer-2, #1b1d21);
+  border: 1px solid var(--kw-s-color-border-subtle, #333);
+  box-shadow: var(--kw-shadow-popover, 0 8px 24px rgb(0 0 0 / 32%));
+}
+.kw-pt-navmenu.is-up .kw-pt-navmenu-panel { inset-block-start: auto; inset-block-end: calc(100% + 6px); }
+.kw-pt-navmenu-panel .kw-btn { justify-content: flex-start; }
+.kw-pt-float-nav { position: absolute; inset-block-end: 16px; inset-inline-start: 16px; }
+
+/* 搜索：输入框 / 图标拨出输入 */
+.kw-pt-search-pop { position: relative; display: inline-flex; }
+.kw-pt-search-pop > summary { list-style: none; cursor: pointer; }
+.kw-pt-search-pop > summary::-webkit-details-marker { display: none; }
+.kw-pt-search-pop-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  padding: var(--kw-space-2, 8px);
+  border-radius: var(--kw-radius-md, 8px);
+  background: var(--kw-s-color-bg-layer-2, #1b1d21);
+  border: 1px solid var(--kw-s-color-border-subtle, #333);
+}
+
+/* 账号：头像 / 头像+名字 */
+.kw-pt-account { display: inline-flex; align-items: center; gap: 8px; }
+.kw-pt-avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 999px;
+  background: var(--kw-s-color-bg-layer-3, #2a2d33);
+  font-size: 12px;
+  font-weight: 600;
+}
+.kw-pt-account-pop { position: relative; display: inline-flex; }
+.kw-pt-account-pop > summary { list-style: none; cursor: pointer; }
+.kw-pt-account-pop > summary::-webkit-details-marker { display: none; }
+.kw-pt-account-pop-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  min-inline-size: 160px;
+  padding: var(--kw-space-2, 8px);
+  border-radius: var(--kw-radius-md, 8px);
+  background: var(--kw-s-color-bg-layer-2, #1b1d21);
+  border: 1px solid var(--kw-s-color-border-subtle, #333);
+}
+
+/* 页签：横排 / 收成下拉 */
+.kw-pt-tabs-pop { position: relative; display: inline-flex; }
+.kw-pt-tabs-pop > summary { list-style: none; cursor: pointer; }
+.kw-pt-tabs-pop > summary::-webkit-details-marker { display: none; }
+.kw-pt-tabs-pop-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 40;
+  padding: var(--kw-space-2, 8px);
+  border-radius: var(--kw-radius-md, 8px);
+  background: var(--kw-s-color-bg-layer-2, #1b1d21);
+  border: 1px solid var(--kw-s-color-border-subtle, #333);
+}
+
+/* 二级导航：面板内 / 抽屉内的窄列表 */
+.kw-pt-subnav.is-panel, .kw-pt-subnav.is-drawer { font-size: 12px; }
+.kw-pt-subnav.is-panel :where(a, button), .kw-pt-subnav.is-drawer :where(a, button) { inline-size: 100%; justify-content: flex-start; }
+
+/* 页头紧凑档 */
+.kw-pt-pagehead.is-compact { display: flex; align-items: center; min-width: 0; }
+.kw-pt-pagehead.is-compact strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 项目切换器 */
+.kw-pt-switcher { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.kw-pt-switcher strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kw-pt-switcher-count { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--kw-s-color-bg-layer-3, #2a2d33); }
+
+/* 区内三段：区首/区尾按内容高度，主体段吃掉剩余空间并独占滚动。
+   一个区里塞多个槽位时靠这条分层，形状不用给每个槽位写 margin。 */
+.kw-pt-region { display: flex; flex-direction: column; min-block-size: 0; }
+.kw-pt-section { display: flex; flex-direction: column; min-block-size: 0; }
+.kw-pt-section.is-leading, .kw-pt-section.is-trailing { flex: 0 0 auto; }
+.kw-pt-section.is-body { flex: 1 1 auto; min-block-size: 0; }
+/* 横向排布的区（顶栏、底栏）里三段并排：区首靠左、主体居中伸展、区尾靠右。 */
+.kw-pt-region[data-kw-region-role='header'], .kw-pt-region[data-kw-region-role='footer'] { flex-direction: row; align-items: center; gap: var(--kw-space-2, 8px); }
+.kw-pt-region[data-kw-region-role='header'] .kw-pt-section, .kw-pt-region[data-kw-region-role='footer'] .kw-pt-section { flex-direction: row; align-items: center; gap: var(--kw-space-1, 4px); }
+.kw-pt-region[data-kw-region-role='header'] .kw-pt-section.is-body, .kw-pt-region[data-kw-region-role='footer'] .kw-pt-section.is-body { flex: 1 1 auto; min-inline-size: 0; }
+/* 段内统一间距与流式约束：段内元素按顺序占位，主体段最后一个元素撑满。 */
+.kw-pt-section { gap: var(--kw-s-space-inline, 8px); }
+.kw-pt-section > * { flex: 0 0 auto; min-inline-size: 0; }
+.kw-pt-region[data-kw-region-role='content'] > .kw-pt-section.is-body > *:last-child { flex: 1 1 auto; min-block-size: 0; }

@@ -21,10 +21,14 @@ export const vueAppRenderer: AppRenderer = {
     return vueFragment([view]);
   },
   icon: vueShellIcon,
-  layout(layoutId) {
+  layout(layoutId, source) {
     const binding = VUE_SHELL_BINDINGS[layoutId];
-    if (!binding) throw new Error(`布局 ${layoutId} 缺少 vue 框架绑定`);
-    return binding;
+    if (binding) return binding;
+    throw new Error(
+      source === undefined
+        ? `布局 ${layoutId} 缺少 vue 框架绑定`
+        : `形态 ${layoutId} 的 vue 绑定尚未实现：形态资产当前由 react 渲染器承接分区摆放`,
+    );
   },
   clientEntry: 'platform/app/clients/vue/index.ts',
 };

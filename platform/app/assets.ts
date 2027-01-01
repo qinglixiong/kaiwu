@@ -81,8 +81,18 @@ export const LAYOUT_STYLESHEETS: Readonly<Record<string, readonly string[]>> = O
   partition: PARTITION_ASSET_STYLESHEETS,
 });
 
-export function layoutStylesheets(layoutId: string): readonly string[] {
-  return LAYOUT_STYLESHEETS[layoutId] ?? ASSET_STYLESHEETS;
+/**
+ * 形态资产（`shells/forms/<id>`）的样式栈：placement 由 partition 提供，
+ * 槽位里的部件是 console 的实现，两套皮肤都要。
+ */
+export const FORM_LAYOUT_STYLESHEETS: readonly string[] = Object.freeze([
+  ...new Set([...scoped('partition'), ...scoped('console')]),
+]);
+
+export function layoutStylesheets(layoutId: string, frontendDir?: string): readonly string[] {
+  const registered = LAYOUT_STYLESHEETS[layoutId];
+  if (registered) return registered;
+  return frontendDir === undefined ? ASSET_STYLESHEETS : FORM_LAYOUT_STYLESHEETS;
 }
 
 /** URL → 资产文件；服务器与静态导出共用同一份派生结果。 */

@@ -115,7 +115,7 @@
         "binding": {
           "default": {
             "region": "header",
-            "presentation": "header-nav-button",
+            "presentation": "header-nav-menu",
             "anchor": "primary-nav"
           }
         }

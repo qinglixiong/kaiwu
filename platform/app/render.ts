@@ -8,7 +8,7 @@ import { PAGE_LAYOUT_IDS, layoutTracks } from '../public/contracts/page-layout/s
 import { pageLayoutById } from './page-layouts.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
-import { assertShellReady, loadNavigationCapabilities, regionSlots } from './shell.ts';
+import { assertShellReady, loadNavigationCapabilities, loadShellLayout, regionSlots } from './shell.ts';
 import { appHref } from './links.ts';
 import { preflightNavigation, type NavigationResolution, type NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 import { RENDER_MODES } from './render-modes/index.ts';
@@ -643,7 +643,8 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
   const layoutId = options.layoutId ?? 'console';
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
-  const binding = renderer.layout(layoutId);
+  const layoutSource = loadShellLayout(layoutId, frontendDir).source;
+  const binding = renderer.layout(layoutId, layoutSource ?? { declaration: shellLayout, record: { declaration: shellLayout } });
   binding.assertPrimaryNavPlacement?.({
     side: regionSlots(shellLayout, 'side', 'desktop'),
     header: regionSlots(shellLayout, 'header', 'desktop'),
@@ -722,7 +723,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
     appName: brand.fullName,
     theme: 'cockpit',
     documentTitle: `${brand.internationalName} · ${pageTitle}`,
-    stylesheets: layoutStylesheets(layoutId),
+    stylesheets: layoutStylesheets(layoutId, frontendDir),
     inlineCss: appCss(),
     bodyPrefix: spriteHtml,
     rootHtml: withClient ? `<div id="kaiwu-root">${bodyMarkup}</div>` : bodyMarkup,

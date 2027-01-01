@@ -11,6 +11,7 @@ import { contentTracksModel, pageLayoutOf } from '../../content-tracks.ts';
 import type { ClientOverlayEntry, ClientViewEntry, KaiwuAppPayload } from '../shell-controller.ts';
 import type { ShellLayoutBinding } from '../../types.ts';
 import { REACT_SHELL_BINDINGS } from '../../renderers/react/shell-bindings.ts';
+import { createPartitionLayoutBinding } from '../../renderers/react/partition-binding.ts';
 
 export type { KaiwuAppPayload } from '../shell-controller.ts';
 export { applyTheme, splitSpec, tabIdFor, specFromUrl, specFromHref } from '../shell-controller.ts';
@@ -76,7 +77,16 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
   const icon = React.useMemo(() => iconRenderer(payload.iconNames), [payload.iconNames]);
   // 内容区轨道由客户端按同一份页面数据重算：载荷只带结构，不带服务端造好的 detail 元素。
   // 用框架绑定表取布局身份（layoutId / 是否消费多区），与首屏渲染是同一份登记。
-  const binding = REACT_SHELL_BINDINGS[payload.layout] ?? (REACT_SHELL_BINDINGS['console'] as ShellLayoutBinding);
+  const registeredBinding = REACT_SHELL_BINDINGS[payload.layout];
+  const layoutRecord = (payload.model as Record<string, unknown>).layoutRecord;
+  // 形态资产：客户端按随载荷下发的形态记录现场装配同一份绑定；既非登记实现也非形态才退回 console。
+  const binding = registeredBinding
+    ?? (layoutRecord === undefined
+      ? (REACT_SHELL_BINDINGS['console'] as ShellLayoutBinding)
+      : createPartitionLayoutBinding(
+        { declaration: (layoutRecord as { declaration: never }).declaration, record: layoutRecord },
+        payload.layout,
+      ));
   const trackInsertions = dataEntry?.insertionsOf?.(pageData as never) ?? dataEntry?.insertions;
   const trackContents = dataEntry?.insertionContent?.(pageData as never);
   const tracks = dataReady && dataEntry !== undefined
@@ -86,10 +96,9 @@ function App({ payload, initialDark }: { payload: KaiwuAppPayload; initialDark: 
       })
     : undefined;
   const model = controller.buildModel(pageNode, overlayNode(snap.state.overlay), icon, tracks);
-  const Shell = payload.layout === 'topnav'
-    ? topnavShellBinding.TopnavShell
-    : consoleShellBinding.ConsoleShell;
-  return React.createElement(Shell as unknown as React.FC<Record<string, unknown>>, model) as React.ReactElement;
+  // 外壳由绑定的 `shell()` 出，不再在这里按 layoutId 二选一硬分派：
+  // 登记实现与形态资产走同一条出口，客户端与首屏共用一份绑定，换布局不需要改这里。
+  return binding.shell(model) as React.ReactElement;
 }
 
 export function mountKaiwuApp(options: ClientAppRuntime): void {
