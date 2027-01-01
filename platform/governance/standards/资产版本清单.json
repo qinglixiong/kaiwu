@@ -379,36 +379,6 @@
       "removable": true
     },
     {
-      "asset": "single",
-      "version": "0.1.0",
-      "date": "2027-01-01",
-      "source": "platform/frontend/page-layouts/single",
-      "side": "frontend",
-      "contractSurface": true,
-      "removable": true,
-      "semver": "0.1.0"
-    },
-    {
-      "asset": "split-detail",
-      "version": "0.1.0",
-      "date": "2027-01-01",
-      "source": "platform/frontend/page-layouts/split-detail",
-      "side": "frontend",
-      "contractSurface": true,
-      "removable": true,
-      "semver": "0.1.0"
-    },
-    {
-      "asset": "two-column",
-      "version": "0.1.0",
-      "date": "2027-01-01",
-      "source": "platform/frontend/page-layouts/two-column",
-      "side": "frontend",
-      "contractSurface": true,
-      "removable": true,
-      "semver": "0.1.0"
-    },
-    {
       "asset": "esbuild",
       "version": "0.2.0",
       "date": "2026-12-30",

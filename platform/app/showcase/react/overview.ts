@@ -706,10 +706,15 @@ export function renderOverview(
    * 「应用」一级的维度条：五个封闭维度各是一组候选，当前值即该应用已应用的那一项。
    * 候选只从平台声明派生（外壳投影 / 页面形态投影 / 分区契约 / 主题族 / 主题自带明暗），实例不能扩充维度。
    */
+  // 选中哪套布局：点名的必须在当前外壳下存在，否则回到这套壳的默认档。
+  const algorithm = params.algorithm !== undefined && shell.layouts.some((item) => item.id === params.algorithm)
+    ? params.algorithm
+    : (shell.defaultLayout ?? shell.layouts[0]?.id ?? '');
   const appDimensions: readonly AppDimension[] = [
-    // 外壳名只说「是哪一种壳」，几个容器是算出来的事实：14 套里 1 区到 6 区都有，
-    // 名字后面缀上区数，一眼看出这套壳要占几个容器，不用去数声明里的 regions。
-    { key: 'ov-dim-shell', ariaLabel: '布局', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: `${item.title} · ${item.regions.length} 区` })), value: shell.id },
+    // 外壳名自己就带容器数（「1 区」…「6 区」），不再往后缀一遍，免得出现「5 区 · 5 区」。
+    { key: 'ov-dim-shell', ariaLabel: '外壳', items: projection.shells.filter((item) => item.form).map((item) => ({ id: item.id, label: item.title.includes('区') ? item.title : `${item.title} · ${item.regions.length} 区` })), value: shell.id },
+    // 布局挂在外壳下面：换壳则候选整组换掉，当前值回到那套壳的默认档。
+    ...(shell.layouts.length === 0 ? [] : [{ key: 'ov-dim-layout', ariaLabel: '布局', items: shell.layouts.map((item) => ({ id: item.id, label: item.title })), value: algorithm }]),
     { key: 'ov-dim-theme', ariaLabel: '主题族', items: projection.themes.map((item) => ({ id: item.id, label: item.title })), value: themeFamily },
     { key: 'ov-dim-mode', ariaLabel: '明暗', items: themeItems, value: theme },
   ];
@@ -778,6 +783,8 @@ export function renderOverview(
   const frameParams = [
     ...(themeFamily !== projection.themes[0]?.id ? [`themeFamily=${encodeURIComponent(themeFamily)}`] : []),
     ...(params.case ? [`case=${encodeURIComponent(params.case)}`] : []),
+    // 布局是画布的一部分：选了哪套就画哪套，全屏试玩也照同一套。
+    ...(algorithm === '' ? [] : [`algorithm=${encodeURIComponent(algorithm)}`]),
   ];
   const frameSrc = baseFrameSrc === '' || frameParams.length === 0
     ? baseFrameSrc

@@ -74,6 +74,11 @@ export interface AssetPreviewRenderOptions {
   themeFamily?: string;
   /** 案例内容变量覆盖；只改文案与数据，不改结构坐标。 */
   caseValues?: Readonly<Record<string, string>>;
+  /**
+   * 形态资产选哪套布局。外壳声明「有哪几个容器位」，布局声明「这次用哪几个、多宽」，
+   * 所以预览要能点名一套布局；缺省回到该外壳的默认布局。
+   */
+  algorithm?: string;
 }
 
 /** 返回完整独立 HTML 文档（不含应用壳），由通用预览宿主通过隔离 iframe/整页路由提供。 */

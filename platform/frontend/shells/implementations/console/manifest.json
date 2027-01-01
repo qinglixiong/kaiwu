@@ -38,8 +38,5 @@
       }
     ],
     "scope": "console"
-  },
-  "preview": {
-    "views": "views/console-shell.json"
   }
 }

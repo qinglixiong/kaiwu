@@ -49,19 +49,19 @@ test('宿主入口：命中出文档、缺尾斜杠 301、未命中 404、布局
 test('算法档：默认档、指定档、不存在的档三种请求各走各的', async () => {
   await withTemp(async (dir) => {
     const ctx = await loadAppContext({ workspace: path.join(dir, 'no-workspace'), cwd: dir });
-    const host = createAppDocumentHost(ctx, { layouts: { console: ['standard', 'compact'] } });
+    const host = createAppDocumentHost(ctx, { layouts: { 'region-5': ['standard', 'compact'] } });
 
-    const standard = await host.resolve(new URL('http://localhost/?layout=console'));
+    const standard = await host.resolve(new URL('http://localhost/?layout=region-5'));
     assert.equal(standard.kind === 'document' && standard.status, 200);
     const standardHtml = standard.kind === 'document' ? standard.html : '';
     assert.ok(standardHtml.includes('232px'), '默认档用外壳声明的 standard：侧栏 232');
 
-    const compact = await host.resolve(new URL('http://localhost/?layout=console&algorithm=compact'));
+    const compact = await host.resolve(new URL('http://localhost/?layout=region-5&algorithm=compact'));
     assert.equal(compact.kind === 'document' && compact.status, 200);
     const compactHtml = compact.kind === 'document' ? compact.html : '';
     assert.ok(compactHtml.includes('192px'), '指定 compact 档必须真的按 192 排，不能悄悄落回默认档');
 
-    const unknown = await host.resolve(new URL('http://localhost/?layout=console&algorithm=nope'));
+    const unknown = await host.resolve(new URL('http://localhost/?layout=region-5&algorithm=nope'));
     assert.equal(unknown.kind === 'document' && unknown.status, 400, '没登记的算法档必须 400，不静默回默认');
     assert.ok(unknown.kind === 'document' && unknown.html.includes('可用算法'));
   });

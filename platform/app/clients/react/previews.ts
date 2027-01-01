@@ -422,7 +422,12 @@ export function AssetOverviewHost(): React.ReactElement | null {
         return;
       }
       if (key === 'ov-dim-shell') {
-        patchRouteParams({ view: 'overview', facet: 'app', shell: value, item: '', region: '' });
+        // 换壳等于换一组布局候选：布局参数清空，让服务端落到那套壳的默认档。
+        patchRouteParams({ view: 'overview', facet: 'app', shell: value, algorithm: '', item: '', region: '' });
+        return;
+      }
+      if (key === 'ov-dim-layout') {
+        patchRouteParams({ view: 'overview', facet: 'app', algorithm: value, region: '' });
         return;
       }
       if (key === 'ov-dim-page') {
@@ -449,7 +454,7 @@ export function AssetOverviewHost(): React.ReactElement | null {
     const onTabsChange = (event: Event): void => {
       const detail = (event as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (detail.key === undefined || detail.value === undefined) return;
-      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case', 'ov-dim-shell', 'ov-dim-page', 'ov-dim-template', 'ov-dim-theme', 'ov-dim-mode'].includes(detail.key)) return;
+      if (!['ov-top', 'ov-shell', 'ov-item', 'ov-theme', 'ov-theme-family', 'ov-end', 'ov-insp', 'ov-instance', 'ov-case', 'ov-dim-shell', 'ov-dim-layout', 'ov-dim-page', 'ov-dim-template', 'ov-dim-theme', 'ov-dim-mode'].includes(detail.key)) return;
       navigateOverview(detail.key, detail.value);
     };
 

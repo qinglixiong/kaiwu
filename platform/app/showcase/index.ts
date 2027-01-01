@@ -15,6 +15,7 @@ import {
 } from '../../public/contracts/asset-preview/src/index.ts';
 import { memoized, trackReadDir, trackReadText } from '../fs-track.ts';
 import { loadAssetProjection } from './model/projection.ts';
+import { shellFormsDir } from '../../frontend/shells/registry.ts';
 import { dimensionsOf, loadTemplateInstances } from '../template-catalog/index.ts';
 import { previewFactoriesFor, DEFAULT_PREVIEW_FRAMEWORK } from './preview-renderers.ts';
 import type { RendererFactory } from './react/factories.ts';
@@ -256,7 +257,7 @@ function resolveCaseValues(caseId: string, frontendDir: string): Readonly<Record
 /** 通用预览宿主：按 asset + view + theme + end 调用平台渲染适配器，返回独立整页 HTML（不包应用壳）。 */
 export function renderShowcasePreview(
   assetId: string,
-  query: { view?: string | null; theme?: string | null; end?: string | null; themeFamily?: string | null; case?: string | null },
+  query: { view?: string | null; theme?: string | null; end?: string | null; themeFamily?: string | null; case?: string | null; algorithm?: string | null },
   frontendDir: string = DEFAULT_FRONTEND_DIR,
   framework: string = DEFAULT_PREVIEW_FRAMEWORK,
 ): ShowcasePreviewResult {
@@ -287,6 +288,14 @@ export function renderShowcasePreview(
   if (!themeFamilies.some((item) => item.id === themeFamily)) {
     return { ...previewError('预览主题族不支持', `没有登记主题族：${themeFamily}`), status: 400 };
   }
+  // 点名的布局必须真的挂在这套外壳下：写错的档名直接报错，不静默回到默认档。
+  const algorithm = typeof query.algorithm === 'string' && query.algorithm !== '' ? query.algorithm : undefined;
+  if (algorithm !== undefined) {
+    const algorithmFile = path.join(shellFormsDir(frontendDir), assetId, 'layouts', `${algorithm}.json`);
+    if (fs.existsSync(path.join(shellFormsDir(frontendDir), assetId)) && !fs.existsSync(algorithmFile)) {
+      return { ...previewError('布局不存在', `外壳 ${assetId} 下没有布局：${algorithm}`), status: 400 };
+    }
+  }
   const factory = previewFactoriesFor(framework)[loaded.renderer];
   if (!factory) return previewError('预览不可用', `缺少渲染适配器 ${loaded.renderer}`);
   const caseValues = query.case === null || query.case === undefined
@@ -297,6 +306,7 @@ export function renderShowcasePreview(
     html: factory(frontendDir)(view, {
       theme, end, themeFamily, asset: assetId,
       ...(caseValues === undefined ? {} : { caseValues }),
+      ...(algorithm === undefined ? {} : { algorithm }),
     }),
   };
 }
