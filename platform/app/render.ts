@@ -243,11 +243,13 @@ html,body,#kaiwu-root{height:100%}
 .aw-ov-viewport{position:relative;overflow:hidden;border:var(--kw-s-border-hairline) solid var(--kw-s-color-border-l1);border-radius:var(--kw-s-radius-control);background:var(--kw-s-color-surface-canvas);box-shadow:var(--kw-s-shadow-1);flex:none}
 .aw-ov-viewport iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;background:transparent;display:block}
 .aw-ov-overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
-.aw-ov-region-hot{position:absolute;pointer-events:auto;display:block;padding:0;border:var(--kw-s-border-focus) solid var(--ov-tone);border-radius:var(--kw-s-radius-small);background:color-mix(in srgb,var(--ov-tone) 5%,transparent);cursor:pointer;box-sizing:border-box;transition:background .14s ease,opacity .14s ease}
-.aw-ov-region-hot:hover{background:color-mix(in srgb,var(--ov-tone) 11%,transparent)}
-.aw-ov-region-hot[aria-pressed="true"],.aw-ov-region-hot.is-region-focus{border-width:2px;background:color-mix(in srgb,var(--ov-tone) 15%,transparent);z-index:1}
+/* 分区标注默认淡出：不指过来就只剩一条极淡的界线，画布上看到的是真实外壳而不是调试层。 */
+.aw-ov-region-hot{position:absolute;pointer-events:auto;display:block;padding:0;border:var(--kw-s-border-hairline) solid color-mix(in srgb,var(--ov-tone) 18%,transparent);border-radius:var(--kw-s-radius-small);background:transparent;cursor:pointer;box-sizing:border-box;transition:border-color .14s ease,background .14s ease,box-shadow .14s ease}
+.aw-ov-region-hot:hover{border:var(--kw-s-border-focus) solid var(--ov-tone);background:color-mix(in srgb,var(--ov-tone) 7%,transparent)}
+.aw-ov-region-hot[aria-pressed="true"],.aw-ov-region-hot.is-region-focus{border:var(--kw-s-border-focus) solid var(--ov-tone);border-width:2px;background:color-mix(in srgb,var(--ov-tone) 15%,transparent);z-index:1}
 .aw-ov-region-hot:focus-visible{outline:none;box-shadow:var(--kw-s-color-focus-ring)}
-.aw-ov-region-tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-inline);background:color-mix(in srgb,var(--kw-p-color-neutral-0) 78%,transparent);color:var(--kw-p-color-neutral-500);border-radius:var(--kw-s-radius-control);font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);letter-spacing:.02em;line-height:1.4;white-space:nowrap;pointer-events:none}
+.aw-ov-region-tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:var(--kw-s-space-half);padding:1px var(--kw-s-space-inline);background:color-mix(in srgb,var(--kw-p-color-neutral-0) 78%,transparent);color:var(--kw-p-color-neutral-500);border-radius:var(--kw-s-radius-control);font-size:var(--kw-s-font-caption);font-weight:var(--kw-s-weight-heading);letter-spacing:.02em;line-height:1.4;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .14s ease}
+.aw-ov-region-hot:hover .aw-ov-region-tag,.aw-ov-region-hot:focus-visible .aw-ov-region-tag,.aw-ov-region-hot[aria-pressed="true"] .aw-ov-region-tag,.aw-ov-region-hot.is-region-focus .aw-ov-region-tag{opacity:1}
 .aw-ov-region-tag b{color:var(--ov-tone)}
 .aw-ov-region-tag em{font-style:normal;color:inherit;font-weight:var(--kw-s-weight-emphasis);font-variant-numeric:tabular-nums}
 .aw-ov-region-hot[aria-pressed="true"] .aw-ov-region-tag,.aw-ov-region-hot.is-region-focus .aw-ov-region-tag{background:color-mix(in srgb,var(--kw-p-color-neutral-0) 90%,transparent);color:var(--kw-p-color-neutral-600)}
