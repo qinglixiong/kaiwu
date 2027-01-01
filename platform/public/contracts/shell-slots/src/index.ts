@@ -362,9 +362,17 @@ export type ShellSlotSection = typeof SHELL_SLOT_SECTIONS[number];
 const LEADING_SLOTS: ReadonlySet<string> = new Set(['brand', 'project-switcher', 'primary-nav', 'tabs', 'search', 'page-header']);
 const TRAILING_SLOTS: ReadonlySet<string> = new Set(['topbar', 'notifications', 'help', 'settings', 'user-menu', 'footer', 'overlay']);
 
-/** 某槽位落在区的哪一段：竖条恒为主体段，横带按槽位自身归属分前/中/后。 */
+/** 竖排区的区首/区尾：只有标识类与辅助类上浮下沉，导航与内容留在主体段里滚动。 */
+const COLUMN_LEADING_SLOTS: ReadonlySet<string> = new Set(['brand', 'project-switcher', 'search', 'page-header', 'tabs']);
+const COLUMN_TRAILING_SLOTS: ReadonlySet<string> = new Set(['topbar', 'notifications', 'help', 'settings', 'user-menu', 'footer']);
+
+/** 某槽位落在区的哪一段：横带按槽位自身归属分前/中/后；竖条只有标识上浮、辅助下沉，其余进主体段。 */
 export function slotSectionOf(slot: ShellSlotId | string, regionAxis: ShellRegionAxis): ShellSlotSection {
-  if (regionAxis === 'column') return 'body';
+  if (regionAxis === 'column') {
+    if (COLUMN_LEADING_SLOTS.has(slot)) return 'leading';
+    if (COLUMN_TRAILING_SLOTS.has(slot)) return 'trailing';
+    return 'body';
+  }
   if (LEADING_SLOTS.has(slot)) return 'leading';
   if (TRAILING_SLOTS.has(slot)) return 'trailing';
   return 'body';

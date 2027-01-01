@@ -443,11 +443,21 @@
 .kw-pt-section { display: flex; flex-direction: column; min-block-size: 0; }
 .kw-pt-section.is-leading, .kw-pt-section.is-trailing { flex: 0 0 auto; }
 .kw-pt-section.is-body { flex: 1 1 auto; min-block-size: 0; }
-/* 横向排布的区（顶栏、底栏）里三段并排：区首靠左、主体居中伸展、区尾靠右。 */
-.kw-pt-region[data-kw-region-role='header'], .kw-pt-region[data-kw-region-role='footer'] { flex-direction: row; align-items: center; gap: var(--kw-space-2, 8px); }
-.kw-pt-region[data-kw-region-role='header'] .kw-pt-section, .kw-pt-region[data-kw-region-role='footer'] .kw-pt-section { flex-direction: row; align-items: center; gap: var(--kw-space-1, 4px); }
-.kw-pt-region[data-kw-region-role='header'] .kw-pt-section.is-body, .kw-pt-region[data-kw-region-role='footer'] .kw-pt-section.is-body { flex: 1 1 auto; min-inline-size: 0; }
+/* 横向排布的区（顶栏、底栏）里三段并排：区首靠左、主体居中伸展、区尾靠右。
+   判据是区自己声明的走向（data-kw-region-axis），不是角色名——角色这一层已经取消。 */
+.kw-pt-region[data-kw-region-axis='row'] { flex-direction: row; align-items: center; gap: var(--kw-space-2, 8px); }
+.kw-pt-region[data-kw-region-axis='row'] .kw-pt-section { flex-direction: row; align-items: center; gap: var(--kw-space-1, 4px); }
+.kw-pt-region[data-kw-region-axis='row'] .kw-pt-section.is-body { flex: 1 1 auto; min-inline-size: 0; }
+/* 纵排区的区首段（品牌、项目切换这类标识）自带内边距与分隔线：它是区头，不是普通内容。 */
+.kw-pt-region[data-kw-region-axis='column'] > .kw-pt-section.is-leading:not(:empty) {
+  padding: var(--kw-space-3, 12px) var(--kw-space-3, 12px) var(--kw-space-2, 8px);
+  border-block-end: 1px solid var(--kw-s-color-line-subtle, rgba(0, 0, 0, 0.06));
+}
+.kw-pt-region[data-kw-region-axis='column'] > .kw-pt-section.is-trailing:not(:empty) {
+  padding: var(--kw-space-2, 8px) var(--kw-space-3, 12px);
+  border-block-start: 1px solid var(--kw-s-color-line-subtle, rgba(0, 0, 0, 0.06));
+}
 /* 段内统一间距与流式约束：段内元素按顺序占位，主体段最后一个元素撑满。 */
 .kw-pt-section { gap: var(--kw-s-space-inline, 8px); }
 .kw-pt-section > * { flex: 0 0 auto; min-inline-size: 0; }
-.kw-pt-region[data-kw-region-role='content'] > .kw-pt-section.is-body > *:last-child { flex: 1 1 auto; min-block-size: 0; }
+.kw-pt-region[data-kw-region-main] > .kw-pt-section.is-body > *:last-child { flex: 1 1 auto; min-block-size: 0; }
