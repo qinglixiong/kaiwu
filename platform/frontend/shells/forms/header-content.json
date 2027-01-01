@@ -204,11 +204,21 @@
       "content"
     ],
     "columns": [
-      "1fr"
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
     ],
     "rows": [
-      "48px",
-      "1fr"
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
     ]
   },
   "implementation": "partition"

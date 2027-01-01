@@ -182,10 +182,17 @@
       "content"
     ],
     "columns": [
-      "1fr"
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
     ],
     "rows": [
-      "1fr"
+      {
+        "kind": "flex",
+        "weight": 1
+      }
     ]
   },
   "implementation": "partition"

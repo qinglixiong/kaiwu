@@ -211,12 +211,25 @@
       "footer"
     ],
     "columns": [
-      "1fr"
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
     ],
     "rows": [
-      "48px",
-      "1fr",
-      "56px"
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 56
+      }
     ]
   },
   "implementation": "partition"

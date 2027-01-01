@@ -19,6 +19,7 @@ import {
   featuresFor,
   partitionLayoutOf,
   resolvePartitionGrid,
+  resolvePartitionRegions,
   type PartitionLayout,
 } from '../src/index.ts';
 import { SHELL_SLOT_IDS, validateShellLayout } from '../../../../../public/contracts/shell-slots/src/index.ts';
@@ -150,8 +151,48 @@ describe('几何与断点', () => {
     const layout = byId('header3-sidebar-content-footer');
     const grid = resolvePartitionGrid(layout, 'desktop');
     assert.match(grid.style, /grid-template-areas:"menu menu"/);
-    assert.match(grid.style, /grid-template-columns:232px 1fr/);
+    assert.match(grid.style, /grid-template-columns:232px minmax\(320px, 1fr\)/);
     assert.match(grid.style, /grid-template-rows:32px 44px 36px 1fr 28px/);
     assert.deepEqual([...grid.visibleRegions].sort(), [...layout.regions.map((region) => region.id)].sort());
+  });
+
+  it('轨道是结构化策略，不是手写像素串：固定与弹性各归各位', () => {
+    const layout = byId('header-sidebar-content-footer');
+    assert.deepEqual(
+      layout.grid.columns.map((track) => track.kind),
+      ['fixed', 'flex'],
+    );
+    assert.deepEqual(
+      layout.grid.rows.map((track) => track.kind),
+      ['fixed', 'flex', 'fixed'],
+    );
+    const content = layout.grid.columns[1]!;
+    assert.equal(content.kind, 'flex');
+    assert.equal(content.kind === 'flex' ? content.min : undefined, 320);
+  });
+
+  it('像素几何与 CSS 出自同一份求解：侧区通高、主内容区吃满剩余', () => {
+    const layout = byId('header-sidebar-content-footer');
+    const regions = resolvePartitionRegions(layout, 'desktop', { width: 1440, height: 900 });
+    const side = regions.find((region) => region.id === 'side')!;
+    const content = regions.find((region) => region.id === 'content')!;
+    assert.deepEqual(
+      { x: side.x, y: side.y, width: side.width, height: side.height, rowSpan: side.rowSpan },
+      { x: 0, y: 0, width: 232, height: 900, rowSpan: 3 },
+    );
+    assert.equal(content.x, 232);
+    assert.equal(content.width, 1440 - 232);
+    assert.equal(content.height, 900 - 48 - 28);
+    // CSS 里的 232px 与像素解里的 232 必须是同一个数
+    assert.ok(resolvePartitionGrid(layout, 'desktop').style.includes(`232px`));
+  });
+
+  it('窗口收窄时内容区不被压到中档宽度以下，溢出由固定侧栏先撑住', () => {
+    const layout = byId('header-sidebar-content-footer');
+    const narrow = resolvePartitionRegions(layout, 'desktop', { width: 500, height: 700 });
+    const content = narrow.find((region) => region.id === 'content')!;
+    const side = narrow.find((region) => region.id === 'side')!;
+    assert.equal(side.width, 232);
+    assert.ok(content.width >= 320, `内容区被压到 ${content.width}，低于中档 ${320}`);
   });
 });

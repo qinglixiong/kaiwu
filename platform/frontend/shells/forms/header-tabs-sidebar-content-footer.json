@@ -237,14 +237,33 @@
       "side footer"
     ],
     "columns": [
-      "232px",
-      "1fr"
+      {
+        "kind": "fixed",
+        "px": 232
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
     ],
     "rows": [
-      "48px",
-      "36px",
-      "1fr",
-      "28px"
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
+      }
     ]
   },
   "drawerRegions": [

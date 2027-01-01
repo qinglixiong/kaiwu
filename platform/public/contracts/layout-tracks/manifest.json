@@ -1,0 +1,20 @@
+{
+  "schema": "kaiwu.capability-manifest/1",
+  "capability": "layout-tracks",
+  "bucket": "public",
+  "kind": "contracts",
+  "side": "public",
+  "version": "0.1.0",
+  "contractSurface": "contract.d.ts",
+  "publicSurface": [
+    "kaiwu.layout-tracks/1",
+    "LAYOUT_TRACK_KINDS / LayoutTrack / LayoutTrackKind",
+    "LAYOUT_WIDTH_STEPS / LAYOUT_WIDTH_STEP_PX / LayoutWidthStep",
+    "LAYOUT_BREAKPOINTS / LAYOUT_BREAKPOINT_MIN_WIDTH / LayoutBreakpoint / LAYOUT_GAP_PX",
+    "validateLayoutTracks / layoutTrackCss / layoutTracksCss / layoutTrackIsFlexible",
+    "resolveLayoutTracks / resolveLayoutRegions / LayoutRegionRect / LayoutGridSize",
+    "layoutBreakpointOf / layoutWidthStepPx"
+  ],
+  "dependencies": [],
+  "thirdPartyDependencies": []
+}
