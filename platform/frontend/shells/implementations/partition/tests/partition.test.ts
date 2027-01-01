@@ -367,6 +367,16 @@ describe('槽位形态按算法的轨道预算定档', () => {
     assert.equal(slots['detail-panel'].state, 'unsupported');
   });
 
+  it('竖排区里标识上浮、导航进主体段，不挤在同一段', () => {
+    const model = createPartitionModel(byId('region-5'), 'desktop', 'standard');
+    const side = model.cells.find((cell) => cell.regionId === 'side');
+    assert.ok(side, 'region-5/standard 没有侧区');
+    const sectionOf = (id: string) => side.slots.find((slot) => slot.id === id)?.section;
+    assert.equal(sectionOf('project-switcher'), 'leading', '项目切换器该在区首段');
+    assert.equal(sectionOf('primary-nav'), 'body', '主导航该在主体段滚动');
+    assert.equal(sectionOf('user-menu'), 'trailing', '账户该在区尾段');
+  });
+
   it('能力声明跟着区域走：有侧区才可收放、有底带才有状态栏', () => {
     assert.equal(featuresFor(byId('region-2'))['rail-collapse'].state, 'provided');
     assert.equal(featuresFor(byId('region-1'))['rail-collapse'].state, 'unsupported');
