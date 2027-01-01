@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "atlassian",
   "title": "Atlassian",
   "source": {
@@ -31,5 +31,79 @@
         "weight": 1
       }
     ]
+  },
+  "primary": "content",
+  "containers": {
+    "header": [
+      {
+        "slot": "project-switcher",
+        "section": "leading",
+        "anchor": "project-switcher"
+      },
+      {
+        "slot": "primary-nav",
+        "section": "leading",
+        "anchor": "primary-nav"
+      },
+      {
+        "slot": "topbar",
+        "section": "trailing",
+        "anchor": "topbar"
+      },
+      {
+        "slot": "search",
+        "section": "leading",
+        "anchor": "search"
+      },
+      {
+        "slot": "notifications",
+        "section": "trailing",
+        "anchor": "notifications"
+      },
+      {
+        "slot": "user-menu",
+        "section": "trailing",
+        "anchor": "user-menu"
+      },
+      {
+        "slot": "overlay",
+        "section": "trailing",
+        "anchor": "overlay"
+      }
+    ],
+    "content": [
+      {
+        "slot": "page-header",
+        "section": "leading",
+        "anchor": "page-header"
+      },
+      {
+        "slot": "main",
+        "section": "body",
+        "anchor": "main"
+      }
+    ]
+  },
+  "degraded": {
+    "brand": {
+      "target": "project-switcher",
+      "mode": "replace"
+    },
+    "help": {
+      "target": "user-menu",
+      "mode": "replace"
+    },
+    "settings": {
+      "target": "user-menu",
+      "mode": "replace"
+    },
+    "secondary-nav": {
+      "target": "primary-nav",
+      "mode": "replace"
+    },
+    "tabs": {
+      "target": "main",
+      "mode": "replace"
+    }
   }
 }

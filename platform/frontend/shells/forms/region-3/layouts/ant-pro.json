@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "ant-pro",
   "title": "Ant Design Pro",
   "source": {
@@ -35,5 +35,83 @@
         "weight": 1
       }
     ]
+  },
+  "primary": "content",
+  "containers": {
+    "header": [
+      {
+        "slot": "topbar",
+        "section": "trailing",
+        "anchor": "topbar"
+      },
+      {
+        "slot": "search",
+        "section": "leading",
+        "anchor": "search"
+      },
+      {
+        "slot": "notifications",
+        "section": "trailing",
+        "anchor": "notifications"
+      },
+      {
+        "slot": "help",
+        "section": "trailing",
+        "anchor": "help"
+      },
+      {
+        "slot": "settings",
+        "section": "trailing",
+        "anchor": "settings"
+      },
+      {
+        "slot": "user-menu",
+        "section": "trailing",
+        "anchor": "user-menu"
+      },
+      {
+        "slot": "overlay",
+        "section": "trailing",
+        "anchor": "overlay"
+      }
+    ],
+    "side": [
+      {
+        "slot": "project-switcher",
+        "section": "leading",
+        "anchor": "project-switcher"
+      },
+      {
+        "slot": "primary-nav",
+        "section": "body",
+        "anchor": "primary-nav"
+      }
+    ],
+    "content": [
+      {
+        "slot": "page-header",
+        "section": "leading",
+        "anchor": "page-header"
+      },
+      {
+        "slot": "main",
+        "section": "body",
+        "anchor": "main"
+      }
+    ]
+  },
+  "degraded": {
+    "brand": {
+      "target": "project-switcher",
+      "mode": "replace"
+    },
+    "secondary-nav": {
+      "target": "primary-nav",
+      "mode": "replace"
+    },
+    "tabs": {
+      "target": "main",
+      "mode": "replace"
+    }
   }
 }

@@ -647,8 +647,8 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
   const binding = shellBindingFor(renderer, layoutId, frontendDir);
   binding.assertPrimaryNavPlacement?.({
-    side: regionSlots(shellLayout, 'side', 'desktop'),
-    header: regionSlots(shellLayout, 'header', 'desktop'),
+    side: regionSlots(shellLayout, 'side'),
+    header: regionSlots(shellLayout, 'header'),
   });
   const requested = options.routeId;
   const routeId = requested && registry.routes.has(requested) ? requested : defaultRouteId();

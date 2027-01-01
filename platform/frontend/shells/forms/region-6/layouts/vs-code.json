@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "vs-code",
   "title": "VS Code",
   "source": {
@@ -49,5 +49,94 @@
         "px": 22
       }
     ]
+  },
+  "primary": "content",
+  "containers": {
+    "menu": [
+      {
+        "slot": "search",
+        "section": "leading",
+        "anchor": "search"
+      },
+      {
+        "slot": "notifications",
+        "section": "trailing",
+        "anchor": "notifications"
+      },
+      {
+        "slot": "user-menu",
+        "section": "trailing",
+        "anchor": "user-menu"
+      },
+      {
+        "slot": "overlay",
+        "section": "trailing",
+        "anchor": "overlay"
+      }
+    ],
+    "rail": [
+      {
+        "slot": "project-switcher",
+        "section": "leading",
+        "anchor": "project-switcher"
+      },
+      {
+        "slot": "primary-nav",
+        "section": "body",
+        "anchor": "primary-nav"
+      }
+    ],
+    "side": [
+      {
+        "slot": "secondary-nav",
+        "section": "body",
+        "anchor": "secondary-nav"
+      }
+    ],
+    "content": [
+      {
+        "slot": "page-header",
+        "section": "leading",
+        "anchor": "page-header"
+      },
+      {
+        "slot": "main",
+        "section": "body",
+        "anchor": "main"
+      }
+    ],
+    "dock": [
+      {
+        "slot": "topbar",
+        "section": "trailing",
+        "anchor": "topbar"
+      },
+      {
+        "slot": "detail-panel",
+        "section": "body",
+        "anchor": "detail-panel"
+      }
+    ],
+    "bottom": [
+      {
+        "slot": "footer",
+        "section": "trailing",
+        "anchor": "footer"
+      }
+    ]
+  },
+  "degraded": {
+    "brand": {
+      "target": "project-switcher",
+      "mode": "replace"
+    },
+    "help": {
+      "target": "user-menu",
+      "mode": "replace"
+    },
+    "settings": {
+      "target": "user-menu",
+      "mode": "replace"
+    }
   }
 }

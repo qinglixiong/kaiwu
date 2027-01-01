@@ -1,6 +1,6 @@
 {
   "declaration": {
-    "schema": "kaiwu.shell-slots/4",
+    "schema": "kaiwu.shell-slots/5",
     "layout": "region-4",
     "version": "0.1.0",
     "title": "4 区",
@@ -72,138 +72,52 @@
     ],
     "slots": {
       "project-switcher": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "side",
-            "anchor": "project-switcher"
-          }
-        }
+        "state": "provided"
       },
       "brand": {
-        "state": "degraded",
-        "degradation": {
-          "target": "project-switcher",
-          "mode": "replace"
-        }
+        "state": "provided"
       },
       "search": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "search"
-          }
-        }
+        "state": "provided"
       },
       "notifications": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "notifications"
-          }
-        }
+        "state": "provided"
       },
       "help": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "help"
-          }
-        }
+        "state": "provided"
       },
       "settings": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "settings"
-          }
-        }
+        "state": "provided"
       },
       "user-menu": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "user-menu"
-          }
-        }
+        "state": "provided"
       },
       "overlay": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "overlay"
-          }
-        }
+        "state": "provided"
       },
       "primary-nav": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "side",
-            "anchor": "primary-nav"
-          }
-        }
+        "state": "provided"
       },
       "secondary-nav": {
-        "state": "degraded",
-        "degradation": {
-          "target": "primary-nav",
-          "mode": "replace"
-        }
+        "state": "provided"
       },
       "topbar": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "header",
-            "anchor": "topbar"
-          }
-        }
+        "state": "provided"
       },
       "tabs": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "tabstrip",
-            "anchor": "tabs"
-          }
-        }
+        "state": "provided"
       },
       "page-header": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "page-header"
-          }
-        }
+        "state": "provided"
       },
       "main": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "content",
-            "anchor": "main"
-          }
-        }
+        "state": "provided"
       },
       "detail-panel": {
-        "state": "unsupported"
+        "state": "provided"
       },
       "footer": {
-        "state": "provided",
-        "binding": {
-          "default": {
-            "region": "footer",
-            "anchor": "footer"
-          }
-        }
+        "state": "provided"
       }
     },
     "features": {
@@ -256,122 +170,6 @@
       "github",
       "vs-code"
     ],
-    "defaultLayout": "ant-pro",
-    "layoutSlots": {
-      "ant-pro": {
-        "footer": {
-          "state": "unsupported"
-        }
-      },
-      "atlassian": {
-        "detail-panel": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "panel",
-              "anchor": "detail-panel"
-            }
-          }
-        },
-        "footer": {
-          "state": "unsupported"
-        }
-      },
-      "jira": {
-        "footer": {
-          "state": "unsupported"
-        }
-      },
-      "vs-code": {
-        "detail-panel": {
-          "state": "unsupported"
-        },
-        "footer": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "bottom",
-              "anchor": "footer"
-            }
-          }
-        },
-        "help": {
-          "state": "degraded",
-          "degradation": {
-            "target": "user-menu",
-            "mode": "replace"
-          }
-        },
-        "notifications": {
-          "state": "degraded",
-          "degradation": {
-            "target": "user-menu",
-            "mode": "replace"
-          }
-        },
-        "primary-nav": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "rail",
-              "anchor": "primary-nav"
-            }
-          }
-        },
-        "project-switcher": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "rail",
-              "anchor": "project-switcher"
-            }
-          }
-        },
-        "search": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "side",
-              "anchor": "search"
-            }
-          }
-        },
-        "secondary-nav": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "side",
-              "anchor": "secondary-nav"
-            }
-          }
-        },
-        "settings": {
-          "state": "degraded",
-          "degradation": {
-            "target": "user-menu",
-            "mode": "replace"
-          }
-        },
-        "tabs": {
-          "state": "unsupported"
-        },
-        "topbar": {
-          "state": "degraded",
-          "degradation": {
-            "target": "user-menu",
-            "mode": "replace"
-          }
-        },
-        "user-menu": {
-          "state": "provided",
-          "binding": {
-            "default": {
-              "region": "rail",
-              "anchor": "user-menu"
-            }
-          }
-        }
-      }
-    }
+    "defaultLayout": "ant-pro"
   }
 }

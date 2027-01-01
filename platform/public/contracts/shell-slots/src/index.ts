@@ -2,7 +2,7 @@
  * 标准语义槽位契约（kaiwu.shell-slots/2）的纯字典、布局声明校验、区域绑定解析与切壳预检。
  * 语义槽位跨项目/布局固定；物理区域与呈现形态由布局声明，绑定进区域，不进入槽位名称。
  */
-export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/4' as const;
+export const SHELL_SLOTS_SCHEMA_ID = 'kaiwu.shell-slots/5' as const;
 
 export const SHELL_SLOT_GROUPS = ['global', 'navigation', 'content'] as const;
 export type ShellSlotGroup = (typeof SHELL_SLOT_GROUPS)[number];
@@ -742,7 +742,10 @@ export function regionDensityOf(widthPx: number): ShellRegionDensity {
  */
 export interface ShellSlotPlacement {
   region: string;
+  /** 区内第几个：由布局档 `containers` 数组的位置给出，不再另写一份序号。 */
   order?: number;
+  /** 落在区的哪一段：区首 / 主体 / 区尾。写在布局档里，因为同一槽位进不同容器钉哪端不一样。 */
+  section?: ShellSlotSection;
   /** 活样例 DOM 里的语义槽位标记值（kebab-case，默认等于槽位 id）；provided 槽位必填。 */
   anchor?: string;
   /**
@@ -752,11 +755,9 @@ export interface ShellSlotPlacement {
   presentation?: string;
 }
 
+/** 落区只有一份：断点不改落区，所以没有 desktop/tablet/mobile 覆盖。 */
 export interface ShellSlotBinding {
   default: ShellSlotPlacement;
-  desktop?: ShellSlotPlacement;
-  tablet?: ShellSlotPlacement;
-  mobile?: ShellSlotPlacement;
 }
 
 export type ShellDegradationMode = 'inline' | 'replace';
@@ -785,7 +786,7 @@ export interface ShellFeatureCapability {
  * 可以原地改一套算法的参数，也可以再挂一套新的，两种都不碰这份文件。
  */
 export interface ShellLayoutDeclaration {
-  schema: 'kaiwu.shell-slots/4';
+  schema: 'kaiwu.shell-slots/5';
   layout: string;
   version: string;
   title: string;
@@ -800,12 +801,99 @@ export interface ShellLayoutDeclaration {
   defaultLayout: string;
   /** 承载位：窄档把哪些区收进抽屉 / 浮层。不占常驻面积，不算容器。 */
   surfaces?: Readonly<Partial<Record<ShellSurface, readonly string[]>>>;
-  /**
-   * 按布局档覆盖槽位落区。同一族的不同档，容器身份本来就不同：5 区驾驶舱是「侧栏 232」，
-   * 5 区 VS Code 档是「图标条 48 + 侧栏 300」，导航树该进侧栏还是图标条，一族一份 `slots` 表达不了。
-   * 这里只写差异（键是 `layouts/<id>` 的 id），没写的槽位继续用族级 `slots`，再没有就按区推导。
-   */
-  layoutSlots?: Readonly<Record<string, Readonly<Partial<Record<ShellSlotId, ShellSlotCapability>>>>>;
+}
+
+/**
+ * 磁盘上的外壳声明（`shells/forms/<id>/form.json`）：只说自己有哪几个容器、能力上允许哪些槽位。
+ *
+ * 与 `ShellLayoutDeclaration` 的差别只有一处：这里没有落区，因为落区在每套布局档里。
+ * 读取时按默认档合并成 `ShellLayoutDeclaration` 再交给校验，两个形状不混用。
+ */
+export interface ShellFormDeclaration extends Omit<ShellLayoutDeclaration, 'slots'> {
+  slots: Readonly<Partial<Record<ShellSlotId, { state: ShellCapabilityState }>>>;
+}
+
+/** 一套布局档里跟落区有关的那部分（结构上等同 `ShellLayoutAlgorithm` 的 `containers`/`degraded`）。 */
+export interface ShellPlacementSource {
+  readonly containers?: Readonly<Record<string, readonly {
+    readonly slot: string;
+    readonly anchor?: string;
+    readonly presentation?: string;
+    readonly section?: ShellSlotSection;
+  }[]>>;
+  readonly degraded?: Readonly<Record<string, { readonly target: string; readonly mode?: ShellDegradationMode }>>;
+}
+
+/**
+ * 把一套布局档的落区并进外壳声明，得到「这一档的完整声明」。
+ *
+ * 这是唯一一份合并实现：应用加载、资产投影、逐档求值都调它。各写一份就会出现三个答案，
+ * 而「这一档到底把槽位放在哪」只能有一个答案。
+ */
+export function placementsFrom(source: ShellPlacementSource): Readonly<Record<ShellSlotId, ShellSlotCapability>> {
+  const placed: Record<string, ShellSlotCapability> = {};
+  for (const [region, entries] of Object.entries(source.containers ?? {})) {
+    entries.forEach((entry, index) => {
+      const { slot } = entry;
+      if (!(SHELL_SLOT_IDS as readonly string[]).includes(slot)) return;
+      if (placed[slot] !== undefined) return;
+      placed[slot] = {
+        state: 'provided',
+        binding: {
+          default: {
+            region,
+            order: index + 1,
+            anchor: entry.anchor ?? slot,
+            ...(entry.section === undefined ? {} : { section: entry.section }),
+            ...(entry.presentation === undefined ? {} : { presentation: entry.presentation }),
+          },
+        },
+      };
+    });
+  }
+  for (const [slot, raw] of Object.entries(source.degraded ?? {})) {
+    if (!(SHELL_SLOT_IDS as readonly string[]).includes(slot)) continue;
+    if (placed[slot] !== undefined) continue;
+    placed[slot] = { state: 'degraded', degradation: { target: raw.target, mode: raw.mode ?? 'replace' } };
+  }
+  // 这一档没列出的槽位就是没有：合并视图只描述这一档有什么，不回落族级。
+  return Object.freeze(Object.fromEntries(SHELL_SLOT_IDS.map((slot) => [slot, placed[slot] ?? { state: 'unsupported' }])) as Record<ShellSlotId, ShellSlotCapability>);
+}
+
+export function withLayoutPlacements(declaration: ShellFormDeclaration, source: ShellPlacementSource): ShellLayoutDeclaration {
+  return { ...declaration, slots: placementsFrom(source) };
+}
+
+/** 磁盘形状的轻校验：容器、能力状态、登记关系；落区的合法性要等合并后由 `validateShellLayout` 判。 */
+export function validateShellForm(value: unknown): ShellContractValidationResult {
+  const errors: string[] = [];
+  if (!isRecord(value)) return { ok: false, errors: ['外壳声明必须是对象'] };
+  if (value.schema !== SHELL_SLOTS_SCHEMA_ID) errors.push(`schema 必须是 ${SHELL_SLOTS_SCHEMA_ID}`);
+  for (const key of ['layout', 'version', 'title']) {
+    if (typeof value[key] !== 'string' || (value[key] as string) === '') errors.push(`${key} 必填`);
+  }
+  if (!Array.isArray(value.regions) || value.regions.length === 0) errors.push('regions 至少一个容器');
+  if (isRecord(value.slots)) {
+    for (const [slot, capability] of Object.entries(value.slots)) {
+      if (!(SHELL_SLOT_IDS as readonly string[]).includes(slot)) errors.push(`slots.${slot} 不是标准槽位`);
+      if (!isRecord(capability)) { errors.push(`slots.${slot} 必须是对象`); continue; }
+      for (const key of Object.keys(capability)) {
+        if (key !== 'state') errors.push(`slots.${slot}.${key} 不是允许的字段（落区与降级写在布局档里）`);
+      }
+      if (!(['provided', 'degraded', 'unsupported'] as readonly string[]).includes(String(capability.state))) {
+        errors.push(`slots.${slot}.state 只能是 provided / degraded / unsupported`);
+      }
+    }
+  } else errors.push('slots 必填');
+  if (!isRecord(value.features)) errors.push('features 必填');
+  if (value.layouts !== undefined) {
+    if (!Array.isArray(value.layouts)) errors.push('layouts 必须是数组');
+    if (typeof value.defaultLayout !== 'string') errors.push('写了 layouts 就必须写 defaultLayout');
+    else if (Array.isArray(value.layouts) && !(value.layouts as unknown[]).includes(value.defaultLayout)) {
+      errors.push('defaultLayout 必须是 layouts 之一');
+    }
+  }
+  return { ok: errors.length === 0, errors };
 }
 
 export interface ShellContractValidationResult {
@@ -950,10 +1038,12 @@ function validatePlacement(value: unknown, at: string, regionIds: ReadonlySet<st
     return;
   }
   for (const key of Object.keys(value)) {
-    if (key !== 'region' && key !== 'order' && key !== 'anchor') errors.push(`${at}.${key} 不是允许的字段`);
+    if (key !== 'region' && key !== 'order' && key !== 'anchor' && key !== 'section' && key !== 'presentation') errors.push(`${at}.${key} 不是允许的字段`);
   }
   if (typeof value.region !== 'string' || !regionIds.has(value.region)) errors.push(`${at}.region 必须是已声明的物理区域`);
   if (value.order !== undefined && !isPositiveInteger(value.order)) errors.push(`${at}.order 必须是正整数`);
+  if (value.section !== undefined && !(SHELL_SLOT_SECTIONS as readonly string[]).includes(value.section as string)) errors.push(`${at}.section 只能是 ${SHELL_SLOT_SECTIONS.join(' / ')}`);
+  if (value.presentation !== undefined && !(typeof value.presentation === 'string' && SLUG.test(value.presentation))) errors.push(`${at}.presentation 必须是 kebab-case 形态 id`);
   if (value.anchor !== undefined && (typeof value.anchor !== 'string' || !SLUG.test(value.anchor))) errors.push(`${at}.anchor 必须是 kebab-case 标识`);
 }
 
@@ -962,14 +1052,12 @@ function validateBinding(value: unknown, at: string, regionIds: ReadonlySet<stri
     errors.push(`${at} 必须是对象`);
     return;
   }
+  // 落区只有一份：断点不改落区，写 `desktop/tablet/mobile` 是旧模型的字段，直接拒。
   for (const key of Object.keys(value)) {
-    if (key !== 'default' && !(SHELL_BREAKPOINTS as readonly string[]).includes(key)) errors.push(`${at}.${key} 不是允许的断点字段`);
+    if (key !== 'default') errors.push(`${at}.${key} 不是允许的字段（断点不改落区，要换区就换布局档）`);
   }
   if (value.default === undefined) errors.push(`${at}.default 必填`);
   else validatePlacement(value.default, `${at}.default`, regionIds, errors, slotId);
-  for (const breakpoint of SHELL_BREAKPOINTS) {
-    if (value[breakpoint] !== undefined) validatePlacement(value[breakpoint], `${at}.${breakpoint}`, regionIds, errors, slotId);
-  }
 }
 
 function validateCapabilityShape(value: unknown, at: string, errors: string[]): value is ShellSlotCapability {
@@ -1100,54 +1188,6 @@ export function validateShellLayout(value: unknown): ShellContractValidationResu
     }
   }
 
-  const layoutSlots = value.layoutSlots;
-  if (layoutSlots !== undefined) {
-    if (!isRecord(layoutSlots)) errors.push('layoutSlots 必须是对象（键是布局档 id）');
-    else {
-      const knownLayouts = new Set(Array.isArray(value.layouts) ? value.layouts.filter((id: unknown): id is string => typeof id === 'string') : []);
-      for (const [algorithmId, override] of Object.entries(layoutSlots)) {
-        const at = `layoutSlots.${algorithmId}`;
-        if (!knownLayouts.has(algorithmId)) {
-          errors.push(`${at} 不是这套外壳登记过的布局档：${[...knownLayouts].join(' / ') || '（未声明 layouts）'}`);
-          continue;
-        }
-        if (!isRecord(override)) { errors.push(`${at} 必须是对象`); continue; }
-        for (const [slotId, raw] of Object.entries(override)) {
-          const slotAt = `${at}.${slotId}`;
-          if (!isSlotId(slotId)) { errors.push(`${slotAt} 不是标准槽位`); continue; }
-          if (!validateCapabilityShape(raw, slotAt, errors)) continue;
-          if (raw.state === 'provided') {
-            if (raw.degradation !== undefined) errors.push(`${slotAt} state=provided 不得声明 degradation`);
-            validateBinding(raw.binding, `${slotAt}.binding`, regionIds, errors, slotId);
-            const placement = isRecord(raw.binding) ? raw.binding.default : undefined;
-            if (isRecord(placement) && (typeof placement.anchor !== 'string' || !SLUG.test(placement.anchor))) {
-              errors.push(`${slotAt} state=provided 的 binding.default.anchor 必填`);
-            }
-          } else if (raw.state === 'degraded') {
-            if (raw.degradation === undefined) errors.push(`${slotAt} state=degraded 必须声明 degradation`);
-            else validateDegradation(raw.degradation, `${slotAt}.degradation`, errors);
-            if (raw.binding !== undefined) errors.push(`${slotAt} state=degraded 不得自行声明 binding`);
-          } else {
-            if (raw.degradation !== undefined) errors.push(`${slotAt} state=unsupported 不得声明 degradation`);
-            if (raw.binding !== undefined) errors.push(`${slotAt} state=unsupported 不得声明 binding`);
-          }
-        }
-      }
-      // 档级把 main 挪到另一个区是合法的（不同档的主内容容器可以不同），但挪过去的区仍要是主内容区。
-      for (const [algorithmId, override] of Object.entries(layoutSlots)) {
-        const raw = isRecord(override) ? override.main : undefined;
-        if (!isRecord(raw) || raw.state !== 'provided' || !isRecord(raw.binding)) continue;
-        const placements = Object.values(raw.binding).filter(isRecord).map((item) => item.region).filter((region): region is string => typeof region === 'string');
-        for (const regionId of new Set(placements)) {
-          const region = regionById.get(regionId);
-          if (region === undefined) { errors.push(`layoutSlots.${algorithmId}.main 落的区 ${regionId} 不在 regions 里`); continue; }
-          if (region.scroll !== 'region') errors.push(`layoutSlots.${algorithmId}.main 落的区 ${regionId} 必须声明 scroll=region`);
-          if (region.sticky !== undefined) errors.push(`layoutSlots.${algorithmId}.main 落的区 ${regionId} 不得声明 sticky`);
-        }
-      }
-    }
-  }
-
   // 主内容区：应用只认这一个位置。所以它的三件事必须全平台一致，不给各套外壳自由发挥——
   // 否则换一套外壳，应用就要跟着改，所谓「放哪个内容区都对」就不成立。
   const mainCapability = slots?.main;
@@ -1253,13 +1293,17 @@ export function resolveShellSlot(layout: ShellLayoutDeclaration, slot: ShellSlot
   return resolveShellSlotIn(layout, slot);
 }
 
-/** 取某断点下槽位的生效位置：先解析降级链，再按断点覆盖回退 default。 */
-export function placementFor(layout: ShellLayoutDeclaration, slot: ShellSlotId, breakpoint: ShellBreakpoint = 'desktop'): ShellSlotPlacement | null {
+/**
+ * 取槽位的生效位置：先解析降级链。
+ *
+ * 不看断点——断点只改尺寸与形态，不改落区。要换落区就换一套布局档，别指望在同一个档里按屏宽挪。
+ */
+export function placementFor(layout: ShellLayoutDeclaration, slot: ShellSlotId): ShellSlotPlacement | null {
   const resolved = resolveShellSlotIn(layout, slot);
   if (resolved.resolvedSlot === null) return null;
   const binding = layout.slots[resolved.resolvedSlot]?.binding;
   if (!binding) return null;
-  const placement = binding[breakpoint] ?? binding.default;
+  const placement = binding.default;
   return { ...placement, order: placement.order ?? SHELL_SLOT_PRECEDENCE[resolved.resolvedSlot] };
 }
 
@@ -1270,14 +1314,14 @@ export interface ShellRegionSlotEntry {
   order: number;
 }
 
-/** 物理区域在某断点下实际承接的槽位清单（按 order / 词典顺序排序），供布局适配器装配。 */
-export function slotsInRegion(layout: ShellLayoutDeclaration, regionId: string, breakpoint: ShellBreakpoint = 'desktop'): ShellRegionSlotEntry[] {
+/** 物理区域实际承接的槽位清单（按 order / 词典顺序排序），供布局适配器装配。 */
+export function slotsInRegion(layout: ShellLayoutDeclaration, regionId: string): ShellRegionSlotEntry[] {
   const entries: Array<ShellRegionSlotEntry & { rank: number }> = [];
   SHELL_SLOT_DEFINITIONS.forEach((definition, index) => {
     const resolved = resolveShellSlotIn(layout, definition.id);
     // 显式降级槽位复用目标槽位的绑定，不重复占一个渲染位。
     if (resolved.resolvedSlot !== definition.id) return;
-    const placement = placementFor(layout, definition.id, breakpoint);
+    const placement = placementFor(layout, definition.id);
     if (!placement || placement.region !== regionId) return;
     entries.push({
       slot: definition.id,

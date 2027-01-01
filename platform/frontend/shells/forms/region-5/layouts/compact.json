@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "compact",
   "title": "驾驶舱紧凑",
   "source": {
@@ -44,5 +44,88 @@
         "px": 24
       }
     ]
+  },
+  "primary": "content",
+  "containers": {
+    "header": [
+      {
+        "slot": "topbar",
+        "section": "trailing",
+        "anchor": "topbar"
+      },
+      {
+        "slot": "search",
+        "section": "leading",
+        "anchor": "search"
+      },
+      {
+        "slot": "help",
+        "section": "trailing",
+        "anchor": "help"
+      },
+      {
+        "slot": "settings",
+        "section": "trailing",
+        "anchor": "settings"
+      }
+    ],
+    "tabstrip": [
+      {
+        "slot": "tabs",
+        "section": "leading",
+        "anchor": "tabs"
+      }
+    ],
+    "side": [
+      {
+        "slot": "project-switcher",
+        "section": "leading",
+        "anchor": "project-switcher"
+      },
+      {
+        "slot": "primary-nav",
+        "section": "body",
+        "anchor": "primary-nav"
+      },
+      {
+        "slot": "user-menu",
+        "section": "trailing",
+        "anchor": "user-menu"
+      }
+    ],
+    "content": [
+      {
+        "slot": "page-header",
+        "section": "leading",
+        "anchor": "page-header"
+      },
+      {
+        "slot": "main",
+        "section": "body",
+        "anchor": "main"
+      },
+      {
+        "slot": "overlay",
+        "section": "body",
+        "anchor": "overlay"
+      }
+    ],
+    "bottom": [
+      {
+        "slot": "footer",
+        "section": "trailing",
+        "anchor": "footer"
+      }
+    ]
+  },
+  "degraded": {
+    "brand": {
+      "target": "project-switcher",
+      "mode": "replace"
+    },
+    "secondary-nav": {
+      "target": "primary-nav",
+      "mode": "replace"
+    }
   }
 }

@@ -73,6 +73,8 @@ function withAlgorithm(layout: PartitionLayout, id: string, columns: readonly un
   return {
     ...layout,
     layouts: [...layout.layouts, { ...base, id, title: `测试算法 ${id}`, grid: { ...base.grid, columns: columns as never } }],
+    // 落区跟着档走：新档只换宽度，落区照抄它继承的那一档（`extends` 的来源，没写就是默认档）。
+    layoutSlots: { ...layout.layoutSlots, [id]: layout.layoutSlots[layout.defaultLayout] ?? {} },
     defaultLayout: id,
   };
 }
@@ -168,12 +170,14 @@ describe('外壳承担的形态', () => {
   it('业务内容落点是纵向流：页面从上到下排，不被横排挤爆', () => {
     // 主内容区装的是业务页面：一串纵向排列的块。若声明成 row，区内的 .kw-pt-fill 会跟着横排，
     // 多个块在同一行里抢宽度、溢出重叠——页面看着就是一堆压在一起的卡片。
+    // 主内容区由每套布局档自己声明（`primary`），不再从槽位绑定间接推：逐档逐族核对。
     for (const layout of SHELLS) {
-      const binding = layout.slots.main?.binding?.default;
-      assert.ok(binding, `${layout.id} 没有 main 槽位落点`);
-      const region = layout.regions.find((item) => item.id === binding.region);
-      assert.ok(region, `${layout.id} 的 main 落在不存在的区 ${binding.region}`);
-      assert.equal(region.axis, 'column', `${layout.id} 的主内容区 ${region.id} 必须是 column（纵向流）`);
+      for (const algorithm of layout.layouts) {
+        const region = layout.regions.find((item) => item.id === algorithm.primary);
+        assert.ok(region, `${layout.id}@${algorithm.id} 的主内容区 ${algorithm.primary} 不在自己的容器里`);
+        assert.equal(region.axis, 'column', `${layout.id}@${algorithm.id} 的主内容区 ${region.id} 必须是 column（纵向流）`);
+        assert.equal(layout.layoutSlots[algorithm.id]?.main?.binding?.default?.region, algorithm.primary, `${layout.id}@${algorithm.id} 的 main 必须落在主内容区`);
+      }
     }
   });
 

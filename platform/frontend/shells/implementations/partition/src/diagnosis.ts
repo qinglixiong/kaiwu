@@ -202,12 +202,12 @@ export function probeRun(
   const scoped = scopedLayoutFor(layout, algorithm.id, breakpoint);
   const capabilities = bindingsFor(scoped, algorithm.id);
   const regionById = new Map(scoped.regions.map((region) => [region.id, region]));
-  const mainRegion = placementAt(capabilities.main, breakpoint)?.region;
+  const mainRegion = placementAt(capabilities.main)?.region;
   // 中间态先攒着：共享组要按「全部槽位落定后」的占位集合一次性算，逐槽边算边定会漏。
   const drafts: SlotEvaluationDraft[] = [];
   const failures: { readonly slot: string; readonly region: string; readonly message: string }[] = [];
   for (const [slot, capability] of Object.entries(capabilities)) {
-    const placement = placementAt(capability, breakpoint);
+    const placement = placementAt(capability);
     if (placement === undefined) continue;
     const region = regionById.get(placement.region);
     if (region === undefined || !used.has(region.id)) continue;
@@ -497,12 +497,11 @@ export function diagnoseRun(
   const regionIds = grid.visibleRegions;
   // 替代落区的候选范围：本档真正出现的容器（常驻 + 收进承载位），以及主内容区归属。
   const alternateRegions = [...new Set([...grid.visibleRegions, ...grid.drawerRegions])];
-  const runMainRegion = placementAt(bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main, breakpoint)?.region;
+  const runMainRegion = placementAt(bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main)?.region;
   for (const evaluation of baseline) {
-    // 归因要读本档真正生效的声明：断点覆盖存在时，读 default 会把「这一档换了落区」记成漂移。
+    // 归因读的就是本档那一份声明：落区只有一个来源，读别的地方迟早会跟求值对不上。
     const placement = placementAt(
       layout.layoutSlots?.[algorithmId]?.[evaluation.slot] ?? layout.slots?.[evaluation.slot],
-      breakpoint,
     );
     const budget = regionTrackBudget(layout, algorithm, evaluation.region, breakpoint);
 
@@ -543,7 +542,7 @@ export function diagnoseRun(
       const classification = classifyShortfall(evaluation, facts);
       const authorized = evaluation.granted !== undefined && evaluation.granted.length > 0;
       // 只有一种降级是「确实被授权的」：应用写了放弃授权且求值带回了 granted。
-      // 其余都只是装不下——声明里写了降级链不等于这条链在本档接上了（那是 binding-mismatch 的事）。
+      // 其余都只是装不下——声明里写了降级链不等于这条链在本档接上了（那是 evaluation-differs-from-declaration 的事）。
       const verdict: ShellForcedVerdict | undefined = authorized ? 'authorized-degradation' : undefined;
       const code: ShellDiagnosisCode = authorized
         ? 'authorized-degradation'
@@ -584,63 +583,60 @@ export function diagnoseRun(
     }
   }
 
-  // 落区声明与求值结论的四种关系：必须看收窄前的原始声明（档级优先、族级兜底）与 placementSource。
-  const declaredSlots = new Set<string>([
-    ...Object.keys(layout.slots).filter((slot) => layout.slots[slot]?.binding !== undefined),
-    ...Object.keys(layout.layoutSlots?.[algorithmId] ?? {}).filter((slot) => layout.layoutSlots?.[algorithmId]?.[slot]?.binding !== undefined),
-  ]);
+  // 落区只有一个来源：这一档的 `containers`。族级不再有落区，所以没有「族级兜底」这回事。
+  const declaredSlots = Object.keys(layout.layoutSlots?.[algorithmId] ?? {})
+    .filter((slot) => layout.layoutSlots?.[algorithmId]?.[slot]?.binding !== undefined);
   const byslot = new Map(baseline.map((item) => [item.slot, item]));
   for (const slot of declaredSlots) {
-    const layoutDecl = placementAt(layout.layoutSlots?.[algorithmId]?.[slot], breakpoint);
-    const familyDecl = placementAt(layout.slots?.[slot], breakpoint);
-    const declaredRegion = (layoutDecl?.region ?? familyDecl?.region) as string | undefined;
+    const declaredRegion = placementAt(layout.layoutSlots?.[algorithmId]?.[slot])?.region;
     if (declaredRegion === undefined) continue;
-    const placementSource: ShellPlacementSource = layoutDecl !== undefined ? 'layout' : 'family';
     const result = byslot.get(slot);
-    const evidenceBase = { declaredRegion, familyRegion: familyDecl?.region, layoutRegion: layoutDecl?.region };
+    const evidenceBase = { declaredRegion };
     if (result === undefined) {
-      const missingFromLayout = !regionDrawnAnywhere(layout, algorithm, declaredRegion);
+      const drawnAnywhere = regionDrawnAnywhere(layout, algorithm, declaredRegion);
       const collapsed = grid.drawerRegions.includes(declaredRegion);
+      // 三种「没落位」要分开说，因为修法完全不同：改声明、补承载位、还是这套布局档压根没画这个容器。
+      const reason = !drawnAnywhere
+        ? 'region-not-in-layout'
+        : collapsed ? 'collapsed-to-drawer' : 'region-absent-at-breakpoint';
       items.push({
         ...base,
         code: 'absent-in-layout',
-        severity: missingFromLayout ? 'info' : collapsed ? 'info' : 'warn',
+        severity: reason === 'region-absent-at-breakpoint' ? 'warn' : 'info',
         slot,
         region: declaredRegion,
-        placementSource,
+        placementSource: 'layout',
         declaredRegion,
-        declaredRegionSource: layoutDecl !== undefined ? 'layout' : 'family',
+        declaredRegionSource: 'layout',
         repairOwner: 'asset',
         evidence: {
           ...evidenceBase,
-          reason: missingFromLayout ? 'region-absent-from-algorithm' : collapsed ? 'collapsed-to-drawer' : 'binding-mismatch',
+          reason,
           visibleRegions: grid.visibleRegions,
           drawerRegions: grid.drawerRegions,
         },
-        message: missingFromLayout
-          ? `${layout.id}/${algorithmId}/${breakpoint} 的 ${slot} 指向这套布局从不使用的容器 ${declaredRegion}`
-          : collapsed
+        message: reason === 'region-not-in-layout'
+          ? `${layout.id}/${algorithmId} 的 ${slot} 指向这套布局从不使用的容器 ${declaredRegion}`
+          : reason === 'collapsed-to-drawer'
             ? `${layout.id}/${algorithmId}/${breakpoint} 的 ${slot} 由承载位 ${declaredRegion} 收纳`
-            : `${layout.id}/${algorithmId}/${breakpoint} 的 ${slot} 声明在 ${declaredRegion}，但这一档画不出这个容器`,
+            : `${layout.id}/${algorithmId}/${breakpoint} 的 ${slot} 声明在 ${declaredRegion}，这个断点的派生几何里没有这个容器——要么给这一族补窄屏形态，要么把它收进承载位`,
       });
       continue;
     }
     if (result.region !== declaredRegion) {
-      const reason = result.placementSource === 'layout'
-        ? 'layout-region-mismatch'
-        : result.placementSource === 'family' ? 'family-inherited' : 'derived-fallback';
+      // 求值与声明不一致是求值层的 bug，不是资产问题：落区只有一个来源，读两遍必须读到同一个区。
       items.push({
         ...base,
         code: 'absent-in-layout',
-        severity: reason === 'derived-fallback' || reason === 'layout-region-mismatch' ? 'warn' : 'info',
+        severity: 'error',
         slot,
         region: result.region,
         placementSource: result.placementSource,
         declaredRegion,
-        declaredRegionSource: layoutDecl !== undefined ? 'layout' : 'family',
-        repairOwner: 'asset',
-        evidence: { ...evidenceBase, reason, from: declaredRegion, to: result.region },
-        message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${slot} 原声明在 ${declaredRegion}，最终落在 ${result.region}（${result.placementSource}）`,
+        declaredRegionSource: 'layout',
+        repairOwner: 'evaluation-geometry',
+        evidence: { ...evidenceBase, reason: 'evaluation-differs-from-declaration', from: declaredRegion, to: result.region },
+        message: `${layout.id}/${algorithmId}/${breakpoint} 的 ${slot} 声明在 ${declaredRegion}，求值却落在 ${result.region}：落区只有一个来源，读到两个就是 bug`,
       });
     }
   }
@@ -772,10 +768,9 @@ export function alternativesOf(
   const grid = resolvePartitionGrid(layout, algorithm, breakpoint);
   const placement = placementAt(
     layout.layoutSlots?.[algorithmId]?.[slot] ?? layout.slots?.[slot],
-    breakpoint,
   );
   if (placement === undefined) return [];
-  const mainRegion = placementAt(bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main, breakpoint)?.region;
+  const mainRegion = placementAt(bindingsFor(scopedLayoutFor(layout, algorithmId, breakpoint), algorithmId).main)?.region;
   return alternativesFor(
     layout, algorithm, breakpoint, slot, placement,
     [...new Set([...grid.visibleRegions, ...grid.drawerRegions])], mainRegion, options,

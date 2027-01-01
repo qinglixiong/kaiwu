@@ -4,10 +4,12 @@ import { resolveShellAlgorithm, type ShellLayoutAlgorithm } from '../../public/c
 
 function algorithm(id: string, extra: Partial<ShellLayoutAlgorithm> = {}): ShellLayoutAlgorithm {
   return {
-    schema: 'kaiwu.shell-layout/1',
+    schema: 'kaiwu.shell-layout/2',
     id,
     title: id,
     source: { product: 'Kaiwu', kind: 'chosen', basis: '测试夹具：只验合并逻辑，不指向任何产品' },
+    primary: 'content',
+    containers: { content: [{ slot: 'main', section: 'body' }] },
     grid: {
       areas: ['side header', 'side content'],
       columns: [{ kind: 'fixed', px: 232 }, { kind: 'flex', weight: 1, min: 320 }],
@@ -38,7 +40,7 @@ test('参数档只写要变的轴：rows 覆盖，columns 仍继承基线', () =
 test('参数档只写 rows 一段文字时，其余轴照旧继承（不要求整份栅格抄一遍）', () => {
   const base = algorithm('standard');
   const onlyRows = {
-    schema: 'kaiwu.shell-layout/1',
+    schema: 'kaiwu.shell-layout/2',
     id: 'tall',
     title: '高行',
     extends: 'standard',

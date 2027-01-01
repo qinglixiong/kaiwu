@@ -1,7 +1,14 @@
 /**
- * 布局算法契约（`kaiwu.shell-layout/1`）：一个外壳下面可以挂的 N 套独立算法。
+ * 布局算法契约（`kaiwu.shell-layout/2`）：一个外壳下面可以挂的 N 套独立算法。
  *
- * 外壳回答「有哪几个常驻容器」，这个契约回答「这些容器怎么摆、每个轨道给多少」。
+ * 外壳回答「有哪几个常驻容器」，这个契约回答三件事：
+ *  1. 这些容器怎么摆、每个轨道给多少；
+ *  2. **哪一个容器是主内容区**（`primary`）；
+ *  3. **每个容器收哪些槽位、按什么顺序、落在区的哪一段**（`containers`），以及这一档里谁顶替谁（`degraded`）。
+ *
+ * 槽位落区放在这里、不放在外壳也不放在槽位定义里，是因为「能放哪」只有在壳和这一档的几何都确定之后才存在：
+ * 同一个搜索槽位，在 VS Code 档落菜单栏、在工作台档落工具栏，槽位定义一个字都不该改。
+ *
  * 两者分开的直接后果：
  *  - 侧栏从 232 改成 200，只需要改这里的一个数字，外壳契约一个字都不动；
  *  - 顶栏通宽还是被侧栏切断，是同一壳下两套算法，不是两个外壳；
@@ -15,7 +22,7 @@
 import type { LayoutTrack } from '../../layout-tracks/src/index.ts';
 import { validateLayoutTracks } from '../../layout-tracks/src/index.ts';
 
-export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/1' as const;
+export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/2' as const;
 
 /**
  * 栅格：`areas` 沿用 CSS `grid-template-areas`（跨行跨列天然表达），
@@ -26,6 +33,30 @@ export interface ShellGrid {
   readonly areas: readonly string[];
   readonly columns: readonly LayoutTrack[];
   readonly rows: readonly LayoutTrack[];
+}
+
+/** 区里的三段：区首、主体、区尾。主体吃剩余空间，区首尾按内容高度钉住。 */
+export const SHELL_LAYOUT_SECTIONS = ['leading', 'body', 'trailing'] as const;
+export type ShellLayoutSection = (typeof SHELL_LAYOUT_SECTIONS)[number];
+
+/**
+ * 一个容器收哪些槽位里的**一条**：顺序即位置（数组第 1 个就是这一段的第 1 个）。
+ *
+ * 不写数字序号：序号是「同一段里有几个」的冗余，数组顺序已经表达了它，两处可写就会互相矛盾。
+ * `section` 缺省 `body`；`anchor` 是活样例 DOM 上的 `data-kw-slot` 标记，缺省等于槽位 id。
+ */
+export interface ShellLayoutSlotEntry {
+  readonly slot: string;
+  readonly section?: ShellLayoutSection;
+  readonly anchor?: string;
+  /** 钉住的形态 id；写了就只许用这一种，和槽位定义里的形态清单对齐。 */
+  readonly presentation?: string;
+}
+
+/** 这一档里谁顶替谁：没位置放原槽位时，用 `target` 顶上。 */
+export interface ShellLayoutDegradation {
+  readonly target: string;
+  readonly mode?: 'inline' | 'replace';
 }
 
 /** 动效能作用的部件类型：常驻区、承载位。 */
@@ -64,7 +95,7 @@ export interface ShellLayoutAlgorithm {
   readonly title: string;
   readonly source: ShellLayoutSource;
   /**
-   * 参数档：继承同一外壳内另一套算法，只写要变的轴（grid / tablet / mobile / motion 任一给出即整体覆盖那一轴）。
+   * 参数档：继承同一外壳内另一套算法，只写要变的轴（grid / tablet / mobile / motion / primary / regions / degraded 任一给出即整体覆盖那一轴）。
    * 调宽度、调行高就是加一个参数档，不复制整份栅格声明。
    */
   readonly extends?: string;
@@ -75,6 +106,12 @@ export interface ShellLayoutAlgorithm {
   readonly tablet?: ShellGrid;
   /** 手机档；缺省按单列 + 承载位推导。 */
   readonly mobile?: ShellGrid;
+  /** 这一档的主内容区：必须是本档栅格里出现的容器，一档只能有一个。 */
+  readonly primary: string;
+  /** 每个容器收哪些槽位、按什么顺序、落在哪一段。没列出的容器这一档不收槽位。 */
+  readonly containers: Readonly<Record<string, readonly ShellLayoutSlotEntry[]>>;
+  /** 这一档里谁顶替谁；没写的槽位不会被顶替。 */
+  readonly degraded?: Readonly<Record<string, ShellLayoutDegradation>>;
   /** 这个算法要哪些动效；空数组表示不做过渡。 */
   readonly motion?: readonly ShellMotionDeclaration[];
 }
@@ -112,7 +149,66 @@ function gridErrors(value: unknown, at: string): string[] {
   return errors;
 }
 
-/** 一套布局算法的完整校验；未知字段、缺字段、行列对不齐都当场报错，不静默回退。 */
+/**
+ * 落区声明的校验：容器键、槽位键、段位、重复、与主内容区的一致性，全部当场报错。
+ *
+ * 这里不校验「这个槽位能不能放得下」——那是求值器按尺寸算的事，声明层只管它写没写对。
+ */
+function regionEntriesErrors(value: unknown, at: string, tokens: ReadonlySet<string>): string[] {
+  if (!isRecord(value)) return [`${at} 必须是对象（键是容器 id，值是该容器按顺序收的槽位）`];
+  const errors: string[] = [];
+  const seen = new Map<string, string>();
+  for (const [region, entries] of Object.entries(value)) {
+    if (!SLUG.test(region)) { errors.push(`${at} 的键 ${region} 必须是 kebab-case 容器 id`); continue; }
+    if (!Array.isArray(entries)) { errors.push(`${at}.${region} 必须是数组`); continue; }
+    if (tokens.size > 0 && !tokens.has(region)) {
+      errors.push(`${at}.${region} 不是本档栅格里出现的容器：${[...tokens].join(' / ')}`);
+    }
+    entries.forEach((entry: unknown, index: number) => {
+      const slotAt = `${at}.${region}[${index}]`;
+      if (!isRecord(entry)) { errors.push(`${slotAt} 必须是对象`); return; }
+      for (const key of Object.keys(entry)) {
+        if (!['slot', 'section', 'anchor', 'presentation'].includes(key)) errors.push(`${slotAt} 不认识字段 ${key}`);
+      }
+      if (typeof entry.slot !== 'string' || !SLUG.test(entry.slot)) { errors.push(`${slotAt}.slot 必须是 kebab-case 槽位 id`); return; }
+      const previous = seen.get(entry.slot);
+      if (previous !== undefined) errors.push(`${slotAt}.slot 重复：${entry.slot} 已经出现在 ${previous}，一个槽位在同一档只能落一个位置`);
+      else seen.set(entry.slot, region);
+      if (entry.section !== undefined && !(SHELL_LAYOUT_SECTIONS as readonly string[]).includes(entry.section as string)) {
+        errors.push(`${slotAt}.section 必须是 ${SHELL_LAYOUT_SECTIONS.join('/')}`);
+      }
+      for (const key of ['anchor', 'presentation'] as const) {
+        const raw = entry[key];
+        if (raw !== undefined && (typeof raw !== 'string' || !SLUG.test(raw))) errors.push(`${slotAt}.${key} 必须是 kebab-case 标识`);
+      }
+    });
+  }
+  return errors;
+}
+
+function degradedErrors(value: unknown, at: string, placed: ReadonlySet<string>): string[] {
+  if (!isRecord(value)) return [`${at} 必须是对象（键是被顶替的槽位，值是顶替者）`];
+  const errors: string[] = [];
+  for (const [slot, raw] of Object.entries(value)) {
+    const slotAt = `${at}.${slot}`;
+    if (!SLUG.test(slot)) { errors.push(`${slotAt} 的键必须是 kebab-case 槽位 id`); continue; }
+    if (placed.has(slot)) errors.push(`${slotAt} 已经在 regions 里落了位置，不能再声明被顶替`);
+    if (!isRecord(raw)) { errors.push(`${slotAt} 必须是对象`); continue; }
+    for (const key of Object.keys(raw)) if (!['target', 'mode'].includes(key)) errors.push(`${slotAt} 不认识字段 ${key}`);
+    if (typeof raw.target !== 'string' || !SLUG.test(raw.target)) errors.push(`${slotAt}.target 必须是 kebab-case 槽位 id`);
+    if (raw.target === slot) errors.push(`${slotAt}.target 不能是自己`);
+    if (raw.mode !== undefined && raw.mode !== 'inline' && raw.mode !== 'replace') errors.push(`${slotAt}.mode 必须是 inline/replace`);
+  }
+  return errors;
+}
+
+function tokensOf(grid: ShellGrid): ReadonlySet<string> {
+  const tokens = new Set<string>();
+  for (const row of grid.areas) for (const token of row.trim().split(/\s+/)) if (token.length > 0) tokens.add(token);
+  return tokens;
+}
+
+/** 一套布局算法的完整校验；未知字段、缺字段、行列对不齐、落区写错都当场报错，不静默回退。 */
 export function validateShellLayoutAlgorithm(value: unknown): ShellLayoutAlgorithmValidation {
   const errors: string[] = [];
   if (!isRecord(value)) return { ok: false, errors: ['布局算法必须是对象'] };
@@ -151,6 +247,25 @@ export function validateShellLayoutAlgorithm(value: unknown): ShellLayoutAlgorit
         if (typeof item.token !== 'string' || !item.token.trim()) errors.push(`${at}.token 必须是主题 token 名`);
       });
     }
+  }
+  const gridOk = gridErrors(value.grid, 'grid').length === 0;
+  const tokens = gridOk ? tokensOf(value.grid as ShellGrid) : new Set<string>();
+  if (typeof value.primary !== 'string' || !SLUG.test(value.primary)) {
+    errors.push('primary 必填：这一档哪个容器是主内容区，由布局自己指定，不在运行时猜');
+  } else if (gridOk && !tokens.has(value.primary)) {
+    errors.push(`primary「${value.primary}」不在本档栅格里：可选 ${[...tokens].join(' / ')}`);
+  }
+  errors.push(...regionEntriesErrors(value.containers, 'containers', tokens));
+  if (value.containers === undefined) errors.push('containers 必填：这一档每个容器收哪些槽位，由布局自己声明');
+  if (value.degraded !== undefined) {
+    const placed = new Set<string>();
+    if (isRecord(value.containers)) {
+      for (const entries of Object.values(value.containers)) {
+        if (!Array.isArray(entries)) continue;
+        for (const entry of entries) if (isRecord(entry) && typeof entry.slot === 'string') placed.add(entry.slot);
+      }
+    }
+    errors.push(...degradedErrors(value.degraded, 'degraded', placed));
   }
   return { ok: errors.length === 0, errors };
 }
@@ -196,6 +311,9 @@ export function resolveShellAlgorithm(id: string, all: readonly ShellLayoutAlgor
       ...(own.grid === undefined ? {} : { grid: { ...merged.grid, ...own.grid } }),
       ...(own.tablet === undefined ? {} : { tablet: own.tablet }),
       ...(own.mobile === undefined ? {} : { mobile: own.mobile }),
+      ...(own.primary === undefined ? {} : { primary: own.primary }),
+      ...(own.containers === undefined ? {} : { containers: own.containers }),
+      ...(own.degraded === undefined ? {} : { degraded: own.degraded }),
       ...(own.motion === undefined ? {} : { motion: own.motion }),
     });
   }

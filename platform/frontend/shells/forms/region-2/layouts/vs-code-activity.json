@@ -1,5 +1,5 @@
 {
-  "schema": "kaiwu.shell-layout/1",
+  "schema": "kaiwu.shell-layout/2",
   "id": "vs-code-activity",
   "title": "VS Code 活动栏",
   "source": {
@@ -30,5 +30,76 @@
         "weight": 1
       }
     ]
+  },
+  "primary": "content",
+  "containers": {
+    "rail": [
+      {
+        "slot": "project-switcher",
+        "section": "leading",
+        "anchor": "project-switcher"
+      },
+      {
+        "slot": "primary-nav",
+        "section": "body",
+        "anchor": "primary-nav"
+      },
+      {
+        "slot": "user-menu",
+        "section": "trailing",
+        "anchor": "user-menu"
+      },
+      {
+        "slot": "overlay",
+        "section": "body",
+        "anchor": "overlay"
+      }
+    ],
+    "content": [
+      {
+        "slot": "page-header",
+        "section": "leading",
+        "anchor": "page-header"
+      },
+      {
+        "slot": "main",
+        "section": "body",
+        "anchor": "main"
+      }
+    ]
+  },
+  "degraded": {
+    "brand": {
+      "target": "project-switcher",
+      "mode": "replace"
+    },
+    "search": {
+      "target": "primary-nav",
+      "mode": "inline"
+    },
+    "notifications": {
+      "target": "user-menu",
+      "mode": "replace"
+    },
+    "help": {
+      "target": "user-menu",
+      "mode": "inline"
+    },
+    "settings": {
+      "target": "user-menu",
+      "mode": "inline"
+    },
+    "secondary-nav": {
+      "target": "primary-nav",
+      "mode": "replace"
+    },
+    "topbar": {
+      "target": "page-header",
+      "mode": "inline"
+    },
+    "tabs": {
+      "target": "main",
+      "mode": "replace"
+    }
   }
 }

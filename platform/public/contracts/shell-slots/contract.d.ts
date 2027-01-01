@@ -1,4 +1,4 @@
-export declare const SHELL_SLOTS_SCHEMA_ID: 'kaiwu.shell-slots/2';
+export declare const SHELL_SLOTS_SCHEMA_ID: 'kaiwu.shell-slots/5';
 
 export declare const SHELL_SLOT_GROUPS: readonly ['global', 'navigation', 'content'];
 export type ShellSlotGroup = 'global' | 'navigation' | 'content';
