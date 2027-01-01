@@ -46,7 +46,9 @@ function indexRegions(layout: PartitionLayout): RegionIndex {
     (declaredMainRegion === undefined ? undefined : layout.regions.find((region) => region.id === declaredMainRegion))
     ?? plainBand();
   return {
-    sideBar: () => layout.regions.find((region) => region.axis === 'column'),
+    // 竖条区只算「副区」。主内容区现在是纵向流（业务页面从上往下排），它同样是 column，
+    // 但它是业务落点，不是可以收放的侧栏——把它算成侧栏会让单区外壳凭空多出「导航可收放」能力。
+    sideBar: () => layout.regions.find((region) => region.axis === 'column' && region.id !== content()?.id),
     topBands: () => topBands,
     topBand: () => topBands[0],
     bottomBand: () => rows.find((region) => region.sticky === 'bottom'),
@@ -75,12 +77,13 @@ function unsupportedTo(): ShellSlotCapability {
  * 落到哪里只决定它贴在壳的哪一面，具体长成树、图标轨还是入口按钮由那一面的宽高算。
  */
 function primaryNavRegion(index: RegionIndex): string | undefined {
-  return (index.sideBar() ?? index.bottomBand() ?? index.topBand() ?? index.plainBand())?.id;
+  // 一个副区都没有的单区外壳，只能把导航放进主内容区里的承载位（入口按钮 + 浮层）。
+  return (index.sideBar() ?? index.bottomBand() ?? index.topBand() ?? index.plainBand() ?? index.content())?.id;
 }
 
 /** 品牌与账号优先顶带；没有顶带时落侧区；连侧区都没有就浮在内容区。 */
 function anchorRegion(index: RegionIndex): string | undefined {
-  return (index.topBand() ?? index.sideBar() ?? index.plainBand())?.id;
+  return (index.topBand() ?? index.sideBar() ?? index.plainBand() ?? index.content())?.id;
 }
 
 /** 按区域集合推导 16 个语义槽位的完整落区；`undefined` 表示该外壳连内容区都没有（声明非法）。 */

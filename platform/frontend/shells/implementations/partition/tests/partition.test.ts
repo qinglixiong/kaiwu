@@ -78,6 +78,18 @@ function withAlgorithm(layout: PartitionLayout, id: string, columns: readonly un
 }
 
 describe('外壳承担的形态', () => {
+  it('业务内容落点是纵向流：页面从上到下排，不被横排挤爆', () => {
+    // 主内容区装的是业务页面：一串纵向排列的块。若声明成 row，区内的 .kw-pt-fill 会跟着横排，
+    // 多个块在同一行里抢宽度、溢出重叠——页面看着就是一堆压在一起的卡片。
+    for (const layout of SHELLS) {
+      const binding = layout.slots.main?.binding?.default;
+      assert.ok(binding, `${layout.id} 没有 main 槽位落点`);
+      const region = layout.regions.find((item) => item.id === binding.region);
+      assert.ok(region, `${layout.id} 的 main 落在不存在的区 ${binding.region}`);
+      assert.equal(region.axis, 'column', `${layout.id} 的主内容区 ${region.id} 必须是 column（纵向流）`);
+    }
+  });
+
   it('每套外壳各一份声明，id 唯一且与目录名一致', () => {
     // 14 套：每套外壳按「有哪几个容器」只留一份。同容器集合的两种摆法归成同一套外壳的多套算法
     // （原 header-full-sidebar-content 已并进 header-sidebar-content 的 flush 档），不另立外壳。
