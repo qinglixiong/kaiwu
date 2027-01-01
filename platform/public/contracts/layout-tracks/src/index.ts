@@ -215,6 +215,16 @@ function canShrink(track: LayoutTrack): boolean {
  * - 剩余空间优先给 `flex`，按权重分，单轨不低于自身下限；分不干净的余量再滚一轮（最多 4 轮）。
  * - 空间不足时只收缩可缩轨（`auto` / `bounded` / `flex`），缩到各自下限为止，`fixed` 不动。
  */
+/**
+ * 一组轨道「刚好放下」时的最小占用（不含间距）：各轨道基础尺寸之和。
+ *
+ * 和 `resolveLayoutTracks` 共用同一份 `baseOf`，所以「某个布局最少需要多宽」只有这一个口径——
+ * 断点判定不该另写一套加法。
+ */
+export function minTracksSize(tracks: readonly LayoutTrack[], contentSizes: readonly number[] = []): number {
+  return tracks.reduce((sum, track, index) => sum + baseOf(track, contentSizes[index] ?? 0), 0);
+}
+
 export function resolveLayoutTracks(
   tracks: readonly LayoutTrack[],
   available: number,

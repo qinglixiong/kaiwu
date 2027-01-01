@@ -4,6 +4,7 @@
  * 路由口径（resolveRoutePath / tabIdFor / initialTabs）与历史 React 客户端完全同源。
  */
 import { resolveRoutePath, specHref } from '../links.ts';
+import type { ShellBreakpoint } from '../../public/contracts/shell-slots/src/index.ts';
 
 export { specHref } from '../links.ts';
 
@@ -42,9 +43,19 @@ export interface AppState {
   overlay: { kind: string; title: string; data: unknown } | null;
 }
 
+/**
+ * 宿主尺寸这一档：`width` 是宿主 content box 的实测宽，`breakpoint` 由它按每套布局自己的
+ * 最小可用宽解析出来。两者同时为 `null` 才是「还没测到」——不许把未测量伪装成 desktop。
+ */
+export interface ShellViewport {
+  readonly width: number | null;
+  readonly breakpoint: ShellBreakpoint | null;
+}
+
 export interface ShellClientSnapshot {
   readonly state: AppState;
   readonly dark: boolean;
+  readonly viewport: ShellViewport;
 }
 
 export interface KaiwuAppPayload {
@@ -139,6 +150,18 @@ export interface ShellClientControllerOptions {
   readonly runtime: ShellClientRuntime;
   readonly initialDark: boolean;
   readonly fetchImpl?: typeof fetch;
+  /** 首帧同步量到的宿主宽；给不出就留空，由 ResizeObserver 第一次回调补上。 */
+  readonly initialWidth?: number | null | undefined;
+  /**
+   * 宽 → 档 的换算。外层布局（console/topnav）没有断点概念时可以不传，此时 `breakpoint` 恒为 null。
+   * 换算本身无状态：当前档由控制器按实例持有，所以迟滞不会跨实例串味。
+   */
+  readonly resolveBreakpoint?: ((width: number, current: ShellBreakpoint | null) => ShellBreakpoint) | undefined;
+}
+
+/** 宽 0 或非法值都算「没测到」：隐藏的宿主不该被当成窄屏。 */
+function measuredWidthOf(value: number | null | undefined): number | null {
+  return value === null || value === undefined || !Number.isFinite(value) || value <= 0 ? null : value;
 }
 
 export class ShellClientController {
@@ -146,6 +169,7 @@ export class ShellClientController {
   private readonly runtime: ShellClientRuntime;
   private readonly doFetch: typeof fetch;
   private snapshot: ShellClientSnapshot;
+  private readonly resolveBreakpoint: ((width: number, current: ShellBreakpoint | null) => ShellBreakpoint) | undefined;
   private readonly listeners = new Set<() => void>();
   private cleanupFns: (() => void)[] = [];
 
@@ -153,9 +177,15 @@ export class ShellClientController {
     this.payload = options.payload;
     this.runtime = options.runtime;
     this.doFetch = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+    this.resolveBreakpoint = options.resolveBreakpoint;
     const { payload, initialDark } = options;
+    const initialWidth = measuredWidthOf(options.initialWidth);
     this.snapshot = {
       dark: initialDark,
+      viewport: {
+        width: initialWidth,
+        breakpoint: initialWidth === null ? null : this.breakpointAt(initialWidth, null),
+      },
       state: {
         spec: payload.route,
         page: payload.page === undefined
@@ -176,9 +206,44 @@ export class ShellClientController {
     return () => { this.listeners.delete(listener); };
   };
 
-  private emit(next: ShellClientSnapshot): void {
-    this.snapshot = next;
+  private emit(patch: { dark?: boolean; state?: AppState; viewport?: ShellViewport }): void {
+    this.snapshot = {
+      dark: patch.dark ?? this.snapshot.dark,
+      state: patch.state ?? this.snapshot.state,
+      viewport: patch.viewport ?? this.snapshot.viewport,
+    };
     for (const listener of this.listeners) listener();
+  }
+
+  /** 换算一次档位；没配换算器时不给档位，也不编一个 desktop 出来。 */
+  private breakpointAt(width: number, current: ShellBreakpoint | null): ShellBreakpoint | null {
+    return this.resolveBreakpoint === undefined ? null : this.resolveBreakpoint(width, current);
+  }
+
+  /**
+   * 写入一次实测宽。
+   *
+   * 宽没变就什么都不做；宽变 0（宿主被隐藏/移出文档）退回未测量态，重新出现时按新宽度重新判档、
+   * 不继承隐藏前的迟滞——这是「隐藏后重新显示要重新测量」的实现口径。
+   */
+  setViewportWidth(width: number | null): void {
+    const next = measuredWidthOf(width);
+    const prev = this.snapshot.viewport;
+    if (prev.width === next) return;
+    this.emit({ viewport: { width: next, breakpoint: next === null ? null : this.breakpointAt(next, prev.breakpoint) } });
+  }
+
+  /** 观察宿主尺寸；每个控制器各管一个观察器，卸载时随 `dispose()` 一并断开。 */
+  observeViewport(host: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry === undefined) return;
+      // content box：与轨道分配、形态判定用的是同一个口径（不含 padding / border / 滚动条）。
+      this.setViewportWidth(entry.contentRect.width);
+    });
+    observer.observe(host);
+    this.cleanupFns.push(() => { observer.disconnect(); });
   }
 
   private patchState(updater: (prev: AppState) => AppState): void {
@@ -402,6 +467,8 @@ export class ShellClientController {
     const { state, dark } = this.snapshot;
     return {
       ...this.payload.model,
+      viewportWidth: this.snapshot.viewport.width,
+      breakpoint: this.snapshot.viewport.breakpoint,
       ...(contentTracks === undefined ? {} : { contentTracks }),
       tabs: state.tabs.map((tab) => ({ ...tab, href: specHref(tab.viewId) })),
       ...(state.nav === null ? {} : { navSections: state.nav.sections, navContext: state.nav.context }),

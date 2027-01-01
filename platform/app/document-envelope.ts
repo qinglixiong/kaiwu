@@ -50,6 +50,14 @@ export function inlineModuleScript(code: string): string {
   return code.replace(/<\/script/gi, '<\\/script');
 }
 
+/**
+ * 首屏防闪：服务端渲染出来的外壳只是骨架，手里没有实测宽，所以它不宣称自己处在哪个档位。
+ * 这里在首帧之前量一次宿主宽：窄到装不下外壳的最小可用宽，就先把它藏起来（占位仍在，不塌高度），
+ * 由客户端按实测宽接管；宽够就保留——那种情况下服务端与客户端结果一致，不需要藏。
+ * 页面上没有这个标记时什么也不做。
+ */
+const BOOT_GUARD = '(()=>{var r=document.getElementById("kaiwu-root");if(!r)return;var b=r.querySelector("[data-kw-boot=\\"pending\\"]");if(!b)return;var m=Number(b.getAttribute("data-kw-min-width")||0);var w=r.getBoundingClientRect().width;if(m>0&&w>0&&w<m)b.style.visibility="hidden";})();';
+
 export function renderDocumentEnvelope(input: DocumentEnvelopeInput): string {
   const themeAttr = input.theme === undefined ? '' : ` data-theme="${esc(input.theme)}"`;
   const head: string[] = [
@@ -66,6 +74,7 @@ export function renderDocumentEnvelope(input: DocumentEnvelopeInput): string {
   head.push('</head>', '<body>');
   if (input.bodyPrefix !== undefined) head.push(input.bodyPrefix);
   head.push(input.rootHtml);
+  head.push(`<script>${BOOT_GUARD}</script>`);
   for (const payload of input.payloads ?? []) {
     head.push(payload.spaced === false
       ? `<script>${payload.globalName}=${inlineJson(payload.value)};</script>`

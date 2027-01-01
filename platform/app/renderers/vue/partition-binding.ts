@@ -10,7 +10,8 @@ import type { ShellLayoutBinding, ShellLayoutSource, ShellModelInput, ShellNavig
 import { createConsoleShellVueBinding } from '../../../frontend/shells/implementations/console/src/bindings/vue.ts';
 import { buildConsoleShellModel, consoleNavigationModel } from '../../../frontend/shells/implementations/console/src/model.ts';
 import { createPartitionShellVueBinding, type PartitionSlotContext } from '../../../frontend/shells/implementations/partition/src/bindings/vue.ts';
-import { partitionLayoutOf, type PartitionLayout } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
+import { algorithmOfLayout, partitionLayoutOf, type PartitionLayout } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
+import { minWidthAt } from '../../../frontend/shells/implementations/partition/src/breakpoint.ts';
 
 const consoleVue = createConsoleShellVueBinding();
 const PartitionShell = createPartitionShellVueBinding();
@@ -21,6 +22,12 @@ type ShellFacts = Record<string, unknown> & { readonly icon: ShellIconNode };
 
 const el = (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): unknown =>
   h(type as never, (props ?? {}) as never, (children.filter((child) => child !== null && child !== undefined && child !== false) as never[]));
+
+/** 档位由客户端实测宽算出（`ShellClientController`），绑定只翻译，不再写死桌面档。 */
+function breakpointOfModel(model: Record<string, unknown>): 'desktop' | 'tablet' | 'mobile' | undefined {
+  const value = model.breakpoint;
+  return value === 'desktop' || value === 'tablet' || value === 'mobile' ? value : undefined;
+}
 
 const asArray = <T,>(value: unknown): readonly T[] => (Array.isArray(value) ? (value as readonly T[]) : []);
 
@@ -182,10 +189,13 @@ export function createPartitionLayoutBinding(source: ShellLayoutSource, layoutId
     shell: (model: Record<string, unknown>) => {
       const shellLayout = (model.layout as PartitionLayout | undefined) ?? layout;
       const facts: ShellFacts = { ...model, icon: model.icon as ShellIconNode };
+      const algorithm = algorithmOfLayout(shellLayout, typeof model.algorithm === 'string' ? model.algorithm : undefined);
       return el(PartitionShell as never, {
         layout: shellLayout,
         algorithm: model.algorithm as string | undefined,
-        breakpoint: 'desktop',
+        breakpoint: breakpointOfModel(model),
+        bootPending: breakpointOfModel(model) === undefined,
+        minWidth: minWidthAt(shellLayout, algorithm, 'desktop'),
         renderSlot: (context: PartitionSlotContext) => slotContent(context, facts),
       }) as VNode;
     },
