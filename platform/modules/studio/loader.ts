@@ -4,7 +4,7 @@
  * 这里可以接触文件系统；视图在 `page.ts`，客户端只引用视图。
  */
 import { appHref } from '../../app/links.ts';
-import { draftPath, readStudioDraft, studioMilestoneProgress } from '../../studio/core.ts';
+import { draftPath, readStudioDraft, studioMilestoneProgress } from '../../studio-core/core.ts';
 import type { TemplateResourceSource } from '../../tools/create-product.ts';
 import type { AppContext } from '../../app/types.ts';
 import type { StudioData, StudioEntryFacts } from './page.ts';

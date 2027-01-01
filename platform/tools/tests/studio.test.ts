@@ -24,7 +24,7 @@ import {
   writeStudioContext,
   writeStudioDraft,
   type StudioPlan,
-} from '../../studio/core.ts';
+} from '../../studio-core/core.ts';
 import { installPlatformPorts } from '../../../tooling/workspace/manager/adapters/platform.ts';
 import { initializeWorkspace } from '../../../tooling/workspace/manager/workspace.ts';
 

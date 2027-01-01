@@ -6,7 +6,7 @@ import type { ManagerPorts } from '../../ports/index.ts';
 
 /**
  * 发布包适配器（bundled）：业务实现与开发入口完全同一份，只替换资源与宿主身份。
- * - 资源来自包内只读目录 `resources/`，布局镜像仓库相对路径（`templates/`、`platform/profiles/`）；
+ * - 资源来自包内只读目录 `resources/`，布局镜像仓库相对路径（`templates/`、`platform/scaffold-profiles/`）；
  * - 宿主身份返回 undefined：安装目录不是平台仓库，不冒充仓库身份（ADR-20261228 CLI 独立分发）。
  */
 export function createBundledPorts(resourcesRoot: string): ManagerPorts {

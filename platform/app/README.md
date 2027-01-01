@@ -78,7 +78,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 | 模块 | 路由 | 页面 | Overlay |
 |---|---|---|---|
 | workbench 工作台 | `workbench.home` | 真实工作区概览、最近项目、下一步 | — |
-| studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio` 内核） | — |
+| studio 创建应用 | `studio.start` | 需求 → 技术规划草稿（产品范围、模块/目录、验证、分步推演）→ 用户显式批准产品决策 → 按规划创建独立项目（复用 `platform/studio-core` 内核） | — |
 | workspace 工作空间 | `workspace.overview` | 工作区标识、成员表、诊断 | — |
 | projects 我的项目 | `projects.list` | 项目列表（真实数据） | `inspector`：项目详情 |
 | assets 资产中心 | `assets.catalog` | 资产体验中心声明投影工作台：通过 `navigationFor` 声明主导航子树（主题令牌 → 槽位目录 → 应用外壳 → 页面模板 → 业务区块 → 基础组件 → 契约与绑定），每类资产由 `showcase/react/blocks.ts` 的区块清单装配（声明 → 事实槽 → 区块三层），页面模板已建类型（列表页）挂活样例、其余类型与业务区块标待建；外壳内保留多端故事预览与能力资产目录 | — |
@@ -87,7 +87,7 @@ node kaiwu.ts export [--workspace <工作区目录>] [--out dist/static] [--layo
 
 - 只有 Local 模式；Hosted/Hybrid、账号与权限、Remote Runtime Node 未接入（Bottom 如实显示 Runtime 离线）。
 - Studio 规划草稿由基线规划生成器给出结构化技术规划；AI 技术主控可替换为定制规划，但尚无内嵌模型对话与可视化手工编辑计划界面。
-- 分步推演视图按里程碑顺序展示切片、验收条件与 `task-<id>` / `acc-<id>` 状态（投影由 `platform/studio/core.ts` 的 `studioMilestoneProgress` 统一给出，统一应用 Studio 模块使用同一份）；契约目前只要求 `slice` / `acceptance` 非空，验收是否可机器判定尚未定义，页面只展示原文与状态、不自行判定通过。
+- 分步推演视图按里程碑顺序展示切片、验收条件与 `task-<id>` / `acc-<id>` 状态（投影由 `platform/studio-core/core.ts` 的 `studioMilestoneProgress` 统一给出，统一应用 Studio 模块使用同一份）；契约目前只要求 `slice` / `acceptance` 非空，验收是否可机器判定尚未定义，页面只展示原文与状态、不自行判定通过。
 - 任务/AI 协作/部署运营/组织设置模块尚未建设；底部状态中的任务与健康为真实空值。
 - 项目级布局偏好持久化 UI 尚未建立；当前由 URL `?layout=console|topnav` 选择布局，布局值复用组合根预检与装配路径。
 

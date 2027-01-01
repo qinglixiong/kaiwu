@@ -122,7 +122,7 @@ test('CLI 包：编译闭包 + 资源清单 + 打包白名单', async () => {
     assert.equal(manifest.schema, 'kaiwu.cli-resources/1');
     const paths = manifest.files.map((file) => file.path);
     assert.ok(paths.some((entry) => entry.startsWith('templates/standalone/')), '模板必须随包');
-    assert.ok(paths.some((entry) => entry === 'platform/profiles/node-service/profile.json'), 'Profile 必须随包');
+    assert.ok(paths.some((entry) => entry === 'platform/scaffold-profiles/node-service/profile.json'), 'Profile 必须随包');
     assert.equal(await recomputeDigest(path.join(outDir, 'resources'), manifest.files), manifest.digest, '资源摘要必须可重算');
     for (const file of manifest.files) {
       const data = await readFile(path.join(outDir, 'resources', file.path));

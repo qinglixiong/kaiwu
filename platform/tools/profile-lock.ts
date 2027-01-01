@@ -2,7 +2,7 @@
 /**
  * Profile Lock：Scaffold Profile 语义快照与版本升级门禁。
  *
- * 解决的问题：`platform/profiles/<id>/profile.json` 的语义（模板选择、kinds、gate 注入、projectKind、身份）
+ * 解决的问题：`platform/scaffold-profiles/<id>/profile.json` 的语义（模板选择、kinds、gate 注入、projectKind、身份）
  * 一旦被真实产物依赖，就不能在版本号不变的情况下悄悄改变。`profile.lock.json` 是上一版已发布的语义快照，
  * 本工具提供两道门：
  *
@@ -59,7 +59,7 @@ export class ProfileLockError extends Error {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = path.resolve(here, '../..');
-export const DEFAULT_LOCK_PATH = path.join(defaultRepoRoot, 'platform', 'profiles', PROFILE_LOCK_FILE);
+export const DEFAULT_LOCK_PATH = path.join(defaultRepoRoot, 'platform', 'scaffold-profiles', PROFILE_LOCK_FILE);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -256,7 +256,7 @@ function usage(): void {
       '  node platform/tools/profile-lock.ts --update   校验版本语义后写入新 lock（语义变化必须先升 version）',
       '  node platform/tools/profile-lock.ts --prune <id...>  显式移除已不存在的 Profile 条目',
       '',
-      '公共选项：--root <dir>  以 <dir> 作为仓库根（读取 <dir>/platform/profiles，默认当前仓库；供测试与隔离环境使用）',
+      '公共选项：--root <dir>  以 <dir> 作为仓库根（读取 <dir>/platform/scaffold-profiles，默认当前仓库；供测试与隔离环境使用）',
     ].join('\n'),
   );
 }
@@ -295,8 +295,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       usage();
     } else {
       const { command, ids, root } = parseCliArgs(argv);
-      const source = root === undefined ? {} : { repoRoot: root, profilesRoot: path.join(root, 'platform', 'profiles') };
-      const lockPath = root === undefined ? DEFAULT_LOCK_PATH : path.join(root, 'platform', 'profiles', PROFILE_LOCK_FILE);
+      const source = root === undefined ? {} : { repoRoot: root, profilesRoot: path.join(root, 'platform', 'scaffold-profiles') };
+      const lockPath = root === undefined ? DEFAULT_LOCK_PATH : path.join(root, 'platform', 'scaffold-profiles', PROFILE_LOCK_FILE);
       if (command === '--prune') {
         if (ids.length === 0) throw new ProfileLockError('--prune 需要至少一个 Profile id');
         const { lock, removed } = pruneProfileLock(loadProfileDefinitions(source), readProfileLock(lockPath), ids);

@@ -2,7 +2,7 @@
  * Profile Lock 测试沙箱：临时仓库、最小模板骨架、CLI 进程调用与文件摘要。
  *
  * 只给 `profile-lock-cli.test.ts` / `profile-lock-edge-cases.test.ts` 使用；
- * 所有路径都在系统临时目录下，绝不触碰真实 `platform/profiles/profile.lock.json`。
+ * 所有路径都在系统临时目录下，绝不触碰真实 `platform/scaffold-profiles/profile.lock.json`。
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -54,10 +54,10 @@ export function removeProfile(sandbox: Sandbox, id: string): void {
   rmSync(path.join(sandbox.profilesRoot, id), { recursive: true, force: true });
 }
 
-/** 建一个最小可加载的仓库：<root>/platform/profiles + <root>/templates/demo。 */
+/** 建一个最小可加载的仓库：<root>/platform/scaffold-profiles + <root>/templates/demo。 */
 export function createSandbox(documents: Record<string, Record<string, unknown>>): Sandbox {
   const root = mkdtempSync(path.join(tmpdir(), 'kaiwu-profile-lock-cli-'));
-  const profilesRoot = path.join(root, 'platform', 'profiles');
+  const profilesRoot = path.join(root, 'platform', 'scaffold-profiles');
   const lockPath = path.join(profilesRoot, 'profile.lock.json');
   mkdirSync(path.join(root, TEMPLATE_ROOT), { recursive: true });
   writeFileSync(path.join(root, TEMPLATE_ROOT, 'kaiwu.project.json.tpl'), '{}\n', 'utf8');

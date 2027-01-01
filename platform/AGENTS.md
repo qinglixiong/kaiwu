@@ -6,13 +6,10 @@
 
 ## 平台边界
 
-- `platform/governance/`：当前架构、标准、ADR、AI 工作方式和按需 Skills。
-- `platform/frontend/`、`platform/backend/`、`platform/public/`：可被产品按需消费的能力资产。
-- `platform/tools/`：产品创建、能力复制/升级和平台工程工具。
-- `platform/model/`：平台目标态统一领域模型与 `ModelGraph` 关系图（纯 TS 模型 + 纯函数投影/校验引擎，无框架依赖；目录与领域规划见 `model/README.md`）。
-- `templates/`：独立产品起始模板。
-- `tooling/`：仓库级开发与协作工具，不是产品运行时依赖。
-- 独立产品仓库位于平台仓库之外；原平台内 7 个参考/演示项目与 2 个迁移样板已拆为九个独立 Git 仓库。`tooling/workspace/` 只协调本地 checkout，不拥有产品源码或运行时。
+- GitHub 上的目录职责地图唯一维护在[仓库目录与模块职责](governance/architecture/仓库目录与模块职责.md)。
+- 平台仓库提供可移植能力、公开契约、独立产品模板、生成工具和 Kaiwu 自身应用；它不是用户产品的生产运行时。
+- 用户创建的正式产品位于仓库外，拥有自己的源码、数据、配置、部署和生命周期。
+- 产品只消费所需能力；平台不得通过私有源码路径成为产品运行时依赖。
 
 ## 设计约束
 

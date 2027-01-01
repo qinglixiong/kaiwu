@@ -1,5 +1,5 @@
 /**
- * Profile 数据完整性门禁：Profile 的唯一事实源是 platform/profiles/<id>/profile.json。
+ * Profile 数据完整性门禁：Profile 的唯一事实源是 platform/scaffold-profiles/<id>/profile.json。
  * 这里只验证"加载器能正确读、能明确拒绝坏数据"，内容基线由生成产物回归测试负责。
  */
 import test from 'node:test';
@@ -182,7 +182,7 @@ test('生成器源码不得回流内联 Profile 定义（唯一事实源是 JSON
 
 test('模板 package.json 的 start 脚本必须指向真实存在的文件', async () => {
   const repoRoot = path.resolve(here, '../../..');
-  const profilesRoot = path.join(repoRoot, 'platform/profiles');
+  const profilesRoot = path.join(repoRoot, 'platform/scaffold-profiles');
   const problems: string[] = [];
   for (const entry of await readdir(profilesRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;

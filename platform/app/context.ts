@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, getWorkspaceStatus } from '../../tooling/workspace/manager/workspace.ts';
 import { memoized, memoizedAsync, trackPath, trackReadDir, trackReadText } from './fs-track.ts';
 import { listProductProfiles, type TemplateResourceSource } from '../tools/create-product.ts';
-import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio/core.ts';
+import { listStudioDrafts, loadStudioProjects, planFromManifest } from '../studio-core/core.ts';
 import { showcaseCatalogViews } from './showcase/index.ts';
 import { loadAssetProjection } from './showcase/model/projection.ts';
 import { dimensionsOf, loadTemplateInstances } from './template-catalog/index.ts';
@@ -119,7 +119,7 @@ function readCatalogFile(file: string): AppCatalogEntry[] {
 }
 
 function readProfiles(resourcesRoot?: string): AppProfile[] {
-  const profilesRoot = resourcesRoot === undefined ? path.resolve(HERE, '../profiles') : path.join(resourcesRoot, 'platform', 'profiles');
+  const profilesRoot = resourcesRoot === undefined ? path.resolve(HERE, '../scaffold-profiles') : path.join(resourcesRoot, 'platform', 'scaffold-profiles');
   // listProductProfiles 内部用普通 fs 读盘且默认路径有进程级缓存；这里显式登记目录与每个 profile.json 签名，
   // 使 profiles 数组引用稳定（下游摘要 WeakMap 可命中）且文件改动经 fs-track 立即使上层上下文失效。
   return memoized(`app-profiles:${profilesRoot}`, () => {

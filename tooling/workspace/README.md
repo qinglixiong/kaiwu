@@ -27,7 +27,7 @@ node tooling/workspace/manager/publish/build.ts --out /tmp/kaiwu-cli-pkg   # 构
 cd /tmp/kaiwu-cli-pkg && npm pack                                          # 打包
 ```
 
-- 产物：`lib/`（编译闭包 + 随包 JSON 资源）、`resources/`（`templates/`、`platform/profiles/` 按仓库相对路径镜像，`manifest.json` 逐文件 sha256）、`package.json`（`files` 白名单、`bin: kaiwu`）。
+- 产物：`lib/`（编译闭包 + 随包 JSON 资源）、`resources/`（`templates/`、`platform/scaffold-profiles/` 按仓库相对路径镜像，`manifest.json` 逐文件 sha256）、`package.json`（`files` 白名单、`bin: kaiwu`）。
 - 构建期门禁：相对导入必须闭合在包内、产物不含构建机绝对路径、开发态适配器不进包、资源摘要可重算。
 - 发布包不读 cwd、不猜仓库根、不读环境变量；宿主身份为 undefined（安装目录不冒充平台仓库）。
 - 验收：`node --test tooling/workspace/tests/cli-package.test.ts`（含仓库外 `npm install` 后 init/create/status 冒烟）。npm 实际发布与包名所有权属单独授权。

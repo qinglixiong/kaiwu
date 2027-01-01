@@ -31,7 +31,7 @@ export function loadCompositionRealizationFragment(repoRoot: string): ModelFragm
   const nodes: ModelNode[] = [];
   const edges: ModelEdge[] = [];
 
-  const profRoot = path.join(repoRoot, 'platform/profiles');
+  const profRoot = path.join(repoRoot, 'platform/scaffold-profiles');
   if (fs.existsSync(profRoot)) {
     for (const id of fs.readdirSync(profRoot).sort()) {
       const profilePath = path.join(profRoot, id, 'profile.json');
@@ -42,7 +42,7 @@ export function loadCompositionRealizationFragment(repoRoot: string): ModelFragm
       const templateDir = String(j['templateRoot'] ?? `templates/profiles/${id}`);
       const tplExists = fs.existsSync(path.join(repoRoot, templateDir)) && fs.statSync(path.join(repoRoot, templateDir)).isDirectory();
       const status: ModelStatus = tplExists ? 'available' : 'reserved';
-      const relProfile = `platform/profiles/${id}/profile.json`;
+      const relProfile = `platform/scaffold-profiles/${id}/profile.json`;
       const model: ProfileRealization = {
         profileId, version: String(j['version'] ?? ''), archetypeId, templateDir, status,
       };
