@@ -150,7 +150,8 @@ function renderModelVue(props: PartitionShellProps | PartitionShellModelProps, m
         class: 'kw-pt-drawer',
         'data-kw-drawer': '',
         role: 'dialog',
-        'aria-modal': 'false',
+        // 开着才是模态：关着时抽屉是 inert + aria-hidden，声明模态没有意义。
+        'aria-modal': open ? 'true' : undefined,
         'aria-label': '导航侧栏',
         'aria-hidden': controlled === undefined ? undefined : (open ? undefined : 'true'),
       }, ...model.drawers.map((cell) => regionNode(cell, false))),
