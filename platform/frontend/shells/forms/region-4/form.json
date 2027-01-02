@@ -160,7 +160,9 @@
     },
     "surfaces": {
       "drawer": [
-        "side"
+        "rail",
+        "side",
+        "panel"
       ]
     },
     "layouts": [

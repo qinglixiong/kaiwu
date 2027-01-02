@@ -161,6 +161,13 @@ test('统一应用 HTTP：一级「App Shell」下六族可切换、每族内多
     assert.match(preview.headers.get('content-type') ?? '', /text\/html/);
     assert.match(await preview.text(), /data-theme="cockpit-dark"/);
 
+    // 预览默认只有这套界面本身：调试结论不进默认路径，要看得显式点名，且是浮层（不改外壳几何）。
+    const plain = await (await fetch(base + '/assets/preview/region-5?view=default&end=desktop&algorithm=standard')).text();
+    assert.equal(plain.includes('<section class="kw-pt-trail"'), false, '默认不叠调试表');
+    const withTrail = await (await fetch(base + '/assets/preview/region-5?view=default&end=desktop&algorithm=standard&trail=1')).text();
+    assert.ok(withTrail.includes('<section class="kw-pt-trail"'), 'trail=1 时才叠');
+    assert.match(withTrail, /\.kw-pt-trail \{\s*position: fixed/, '调试表是浮层，不能挤占外壳几何');
+
     const unsupportedEnd = await fetch(base + '/assets/preview/region-1?theme=light&end=watch');
     assert.equal(unsupportedEnd.status, 400);
     assert.ok((await unsupportedEnd.text()).includes('不支持端'));

@@ -257,7 +257,8 @@ function resolveCaseValues(caseId: string, frontendDir: string): Readonly<Record
 /** 通用预览宿主：按 asset + view + theme + end 调用平台渲染适配器，返回独立整页 HTML（不包应用壳）。 */
 export function renderShowcasePreview(
   assetId: string,
-  query: { view?: string | null; theme?: string | null; end?: string | null; themeFamily?: string | null; case?: string | null; algorithm?: string | null },
+  query: { view?: string | null; theme?: string | null; end?: string | null; themeFamily?: string | null; case?: string | null; algorithm?: string | null; trail?: boolean },
+
   frontendDir: string = DEFAULT_FRONTEND_DIR,
   framework: string = DEFAULT_PREVIEW_FRAMEWORK,
 ): ShowcasePreviewResult {
@@ -307,6 +308,7 @@ export function renderShowcasePreview(
       theme, end, themeFamily, asset: assetId,
       ...(caseValues === undefined ? {} : { caseValues }),
       ...(algorithm === undefined ? {} : { algorithm }),
+      ...(query.trail === true ? { trail: true } : {}),
     }),
   };
 }

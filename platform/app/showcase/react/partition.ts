@@ -50,10 +50,22 @@ ${DEMO_CSS}
 .kw-pt-detail strong { font-size: var(--kw-s-font-body); color: var(--kw-s-color-label-primary); }
 /* 字段组按内容成组排，不横跨整条横带：详情是「一批字段」，不是一段铺满的正文。 */
 .kw-pt-detail-row { display: flex; justify-content: space-between; gap: var(--kw-s-space-field); max-inline-size: 420px; font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); }
-/* 预览栈：外壳占满第一屏，求值结论排在它下面，滚动才看到——不挤占「这套长什么样」的判断空间。 */
-#preview-root { display: flex; flex-direction: column; overflow: auto; }
-.kw-preview-shell { flex: 1 1 auto; min-height: 0; }
-.kw-pt-trail { flex: 0 0 auto; border-top: 1px solid var(--kw-s-color-line); background: var(--kw-s-color-surface-sunken); padding: var(--kw-s-space-field); }
+/* 预览就是这套界面本身：外壳占满视口，不加任何会挤占几何的调试栏。
+   求值结论只在 ?trail=1 时出现，并且是浮层——外壳的宽高不因为打开调试而变。 */
+#preview-root { height: 100%; }
+.kw-preview-shell { height: 100%; }
+.kw-pt-trail {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 9999;
+  max-block-size: 45vh;
+  overflow: auto;
+  border-top: 1px solid var(--kw-s-color-line);
+  background: var(--kw-s-color-surface-sunken);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
+  padding: var(--kw-s-space-field);
+}
 .kw-pt-trail-title { margin: 0 0 var(--kw-s-space-inline); font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); font-weight: 500; }
 .kw-pt-trail table { inline-size: 100%; border-collapse: collapse; font-size: var(--kw-s-font-caption); }
 .kw-pt-trail th, .kw-pt-trail td { text-align: start; padding: 2px var(--kw-s-space-inline); border-bottom: 1px solid var(--kw-s-color-line); white-space: nowrap; }
@@ -334,7 +346,8 @@ export function createPartitionPreviewRenderer(frontendDir: string): AssetPrevie
       renderRegionFill: (cell: PartitionCell) => (cell.density === 'icon' ? railIcons(icon) : null),
     }));
     const breakpoint: ShellBreakpoint = options.end;
-    const trail = trailHtml(layout, options.algorithm ?? layout.defaultLayout, breakpoint);
+    // 调试结论默认不出现：预览要能当作真界面看。
+    const trail = options.trail === true ? trailHtml(layout, options.algorithm ?? layout.defaultLayout, breakpoint) : '';
     const spriteHtml = renderIconSprite(ICON_IDS, frontendDir);
     const iconNames: Record<string, string> = {};
     for (const id of ICON_IDS) iconNames[id] = resolveAppIconName(id, frontendDir);

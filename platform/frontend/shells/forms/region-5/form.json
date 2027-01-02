@@ -160,6 +160,7 @@
     },
     "surfaces": {
       "drawer": [
+        "rail",
         "side"
       ]
     },

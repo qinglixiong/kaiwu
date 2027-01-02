@@ -4,8 +4,9 @@
  * 五组断言：
  *  ① 87 组合逐槽诊断与求值器零漂移（诊断器不另算一套）；
  *  ② 10 处 forced 逐条锁定归因、原始声明与缺口，不只锁数量；
- *  ③ 抽屉承载位的预算未知如实标记，不当成「空间够大」；
+ *  ③ 抽屉承载位按抽屉盒子评估预算，既不标未知也不当无限；
  *  ④ 落区声明与求值结论的四种关系各自锁定代表案例，不合并成一句 absent；
+ *  ⑥ 拿掉抽屉声明这类构造输入下，窄屏缺席仍要被点名（真实资产全族都已声明抽屉）；
  *  ⑤ 静态声明错误与「定不出形态」用构造输入证明能定位到槽位，不用真实资产充数。
  */
 
@@ -27,7 +28,8 @@ registerHooks({
 
 const { partitionLayoutOf, evaluateSlots, diagnoseShell, diagnoseRun, staticChecks, probeRun, assertNoDrift, alternativesOf } = await import('../src/index.ts');
 const { regionTrackBudget } = await import('../src/geometry.ts');
-const { SHELL_SLOT_PRESENTATIONS } = await import('../../../../../public/contracts/shell-slots/src/index.ts');
+const { SHELL_SLOT_PRESENTATIONS, SHELL_DRAWER_BOX, SHELL_SURFACES } = await import('../../../../../public/contracts/shell-slots/src/index.ts');
+const { LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT } = await import('../../../../../public/contracts/layout-tracks/src/index.ts');
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 const BREAKPOINTS = ['desktop', 'tablet', 'mobile'] as const;
@@ -90,8 +92,17 @@ describe('诊断器与求值器同源', () => {
 
   it('诊断覆盖到每个求值结论：浮层与被迫承载都不漏', () => {
     const items = diagnoseAll();
-    const drawer = items.filter((item) => item.code === 'drawer-budget-unknown');
-    assert.ok(drawer.length > 0, '抽屉承载位应被诊断到');
+    // 抽屉盒子已由契约声明：预算不再有「未知」这一态，这一组只允许为空。
+    const drawerUnknown = items.filter((item) => item.code === 'drawer-budget-unknown');
+    assert.deepEqual(drawerUnknown, [], '抽屉盒子已声明，预算不该再报未知');
+    // 但抽屉里的槽位仍必须真的进求值：不是靠不报错把问题藏起来。
+    const carried = families().flatMap((family) => {
+      const layout = load(family);
+      return layout.layouts.flatMap((algorithm) => evaluateSlots(layout, 'mobile', algorithm.id)
+        .filter((item) => SHELL_SURFACES.some((surface) => (layout.surfaces?.[surface] ?? []).includes(item.region)))
+        .map((item) => `${family}/${algorithm.id}/${item.slot}`));
+    });
+    assert.ok(carried.length >= 60, `抽屉承载位里的槽位必须逐条进求值，实际 ${carried.length}`);
     // 浮层（重叠层）不走形态挑选，但仍在求值结论里；这里用「该槽位没有 no-viable 也没被漏掉」间接锁住。
     const floatings = families().flatMap((family) => {
       const layout = load(family);
@@ -138,17 +149,15 @@ describe('forced 逐条归因', () => {
     }
   });
 
-  it('region-4 user-menu：断点不再把它挪进 22 高底带，窄屏直接没有容器', () => {
+  it('region-4 user-menu：rail 在窄屏进抽屉，所以既不缺席也不算空间不足', () => {
     // 旧模型在窄屏把它推导/覆盖到底带，于是撞 22px 高度、记成入口不足。
-    // 现在落区只由档决定：rail 在窄屏单列里不存在，它就不落位——这不是「空间不足」，是「这一族还没有窄屏形态」。
-    const absent = diagnoseAll().find((item) => item.code === 'absent-in-layout' && item.layout === 'region-4'
+    // 现在落区只由档决定、窄屏缺位由承载位接住：账号入口跟 rail 一起进抽屉。
+    const hits = diagnoseAll().filter((item) => item.layout === 'region-4'
       && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
-    assert.ok(absent, '窄屏没有容器的槽位必须被点名，不许静默消失');
-    assert.equal(absent.evidence.reason, 'region-absent-at-breakpoint');
-    assert.equal(absent.severity, 'warn');
-    const shortfall = diagnoseAll().find((item) => SHORTFALL_CODES.includes(item.code) && item.layout === 'region-4'
-      && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
-    assert.equal(shortfall, undefined, '没有容器就不是空间不足，两件事不能混算');
+    assert.deepEqual(hits, [], '抽屉接住了它：不该再有缺席、也不该再有装不下');
+    const evaluation = evaluateSlots(load('region-4'), 'mobile', 'vs-code').find((item) => item.slot === 'user-menu');
+    assert.equal(evaluation?.region, 'rail');
+    assert.equal(evaluation?.outcome.kind, 'chosen');
   });
 
   it('region-5/6 topbar：没有属于这个容器的形态（无入口、只超高度上限）→ unhostable', () => {
@@ -172,21 +181,45 @@ describe('forced 逐条归因', () => {
   });
 });
 
-describe('抽屉承载位：未知预算不是够大', () => {
-  it('36 条抽屉槽位全部标未知预算，且多数选了比兜底更丰富的形态', () => {
-    const drawer = diagnoseAll().filter((item) => item.code === 'drawer-budget-unknown');
-    assert.equal(drawer.length, 36, '当前基线快照；第四批修预算逻辑后此数应自然下降');
-    for (const item of drawer) {
-      assert.equal(item.evidence.budgetKnown, false);
-      assert.equal(item.evidence.budgetSentinel, 'unknown');
-      assert.equal(item.repairOwner, 'evaluation-geometry');
-    }
-    assert.equal(drawer.filter((item) => item.evidence.overOptimistic === true).length, 32);
+describe('抽屉承载位：盒子已声明，预算可验证', () => {
+  const viewport = LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT.mobile;
+  const drawerBox = {
+    width: Math.min(SHELL_DRAWER_BOX.maxWidthPx, Math.floor(viewport.width * SHELL_DRAWER_BOX.maxWidthRatio)),
+    height: viewport.height - SHELL_DRAWER_BOX.paddingBlockPx * 2,
+  };
+
+  it('窄屏抽屉区的预算就是抽屉盒子，不是轨道、也不是无限', () => {
+    const layout = load('region-5');
+    const algorithm = layout.layouts.find((item) => item.id === 'vs-code');
+    assert.ok(algorithm);
+    assert.deepEqual(regionTrackBudget(layout, algorithm!, 'rail', 'mobile'), drawerBox);
+    assert.deepEqual(regionTrackBudget(layout, algorithm!, 'side', 'mobile'), drawerBox);
+    // 桌面照旧读轨道：抽屉盒子不许漏到别的断点上。
+    assert.notDeepEqual(regionTrackBudget(layout, algorithm!, 'rail', 'desktop'), drawerBox);
+  });
+
+  it('抽屉宽 280 让导航长成完整树，而不是图标条', () => {
+    const layout = load('region-5');
+    const nav = evaluateSlots(layout, 'mobile', 'vs-code').find((item) => item.slot === 'primary-nav');
+    assert.equal(nav?.outcome.kind, 'chosen');
+    assert.equal(nav?.outcome.kind === 'chosen' ? nav.outcome.presentation : undefined, 'nav-tree');
+    const onDesktop = evaluateSlots(layout, 'mobile', 'standard').find((item) => item.slot === 'primary-nav');
+    assert.equal(onDesktop?.outcome.kind, 'chosen');
+  });
+
+  it('所有窄屏抽屉槽位都在 280 宽里成立，没有一条被迫承载', () => {
+    const carried = families().flatMap((family) => {
+      const layout = load(family);
+      return layout.layouts.flatMap((algorithm) => evaluateSlots(layout, 'mobile', algorithm.id)
+        .filter((item) => SHELL_SURFACES.some((surface) => (layout.surfaces?.[surface] ?? []).includes(item.region))));
+    });
+    assert.ok(carried.length >= 60);
+    assert.deepEqual(carried.filter((item) => item.outcome.kind !== 'chosen').map((item) => `${item.slot}@${item.region}`), []);
   });
 });
 
 describe('落区声明与求值结论的四种关系', () => {
-  const counts = { 'region-not-in-layout': 0, 'collapsed-to-drawer': 0, 'region-absent-at-breakpoint': 36, 'evaluation-differs-from-declaration': 0 };
+  const counts = { 'region-not-in-layout': 0, 'collapsed-to-drawer': 0, 'region-absent-at-breakpoint': 0, 'evaluation-differs-from-declaration': 0 };
 
   it('四类分开计数，各有代表案例', () => {
     const absent = diagnoseAll().filter((item) => item.code === 'absent-in-layout');
@@ -200,12 +233,16 @@ describe('落区声明与求值结论的四种关系', () => {
       reasons[reason] = (reasons[reason] ?? 0) + 1;
     }
     assert.deepEqual(reasons, counts);
-    assert.equal(absent.length, 36);
+    assert.equal(absent.length, 0, '全族都声明了抽屉承载位，窄屏不再有缺席的槽位');
+  });
 
-    // 只核对代表案例：窄屏单列把 rail/side 塌掉时，声明在那里的槽位必须被点名。
-    const atBreakpoint = absent.find((item) => item.evidence.reason === 'region-absent-at-breakpoint'
-      && item.layout === 'region-2' && item.algorithm === 'ant-pro' && item.breakpoint === 'mobile' && item.slot === 'project-switcher');
+  it('构造输入：拿掉抽屉声明，窄屏缺席必须被点名而不是静默消失', () => {
+    const layout = load('region-2');
+    // 只改这一处：把承载位声明摘掉，其余档与落区原样保留。
+    const run = diagnoseRun({ ...layout, surfaces: {} }, 'ant-pro', 'mobile');
+    const atBreakpoint = run.items.find((item) => item.code === 'absent-in-layout' && item.slot === 'project-switcher');
     assert.ok(atBreakpoint, '窄屏派生几何里没有容器要能点名');
+    assert.equal(atBreakpoint.evidence.reason, 'region-absent-at-breakpoint');
     assert.equal(atBreakpoint.declaredRegion, 'side');
     assert.equal(atBreakpoint.placementSource, 'layout', '落区只有档这一份来源');
     assert.equal(atBreakpoint.severity, 'warn');

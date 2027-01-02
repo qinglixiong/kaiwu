@@ -257,6 +257,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           themeFamily: url.searchParams.get('themeFamily'),
           case: url.searchParams.get('case'),
           algorithm: url.searchParams.get('algorithm'),
+          trail: url.searchParams.get('trail') === '1',
         }, frontendDir);
         sendHtml(res, result.status, result.html);
         return;

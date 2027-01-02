@@ -1116,7 +1116,7 @@
     },
     {
       "asset": "shell-slots",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "source": "platform/public/contracts/shell-slots",
       "sourceExists": true,
       "legacySource": false,
@@ -1132,6 +1132,7 @@
         "kaiwu.shell-slots/5",
         "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
         "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_SLOT_SECTIONS",
+        "SHELL_DRAWER_BOX / surfaceBudgetOf",
         "ShellFormDeclaration / ShellLayoutDeclaration / validateShellForm / validateShellLayout",
         "placementsFrom / withLayoutPlacements / resolveShellSlot / placementFor / slotsInRegion",
         "ShellProjectProfile / preflightShellSwitch"

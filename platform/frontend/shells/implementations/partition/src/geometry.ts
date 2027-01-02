@@ -11,8 +11,8 @@
  * 它和 CSS 用的是同一份轨道求解，不会一个说 232、一个说 240。
  */
 
-import type { ShellBreakpoint, ShellContainerPosition, ShellSlotBudget } from '../../../../../public/contracts/shell-slots/src/index.ts';
-import { SHELL_BREAKPOINTS, regionDensityOf } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import type { ShellBreakpoint, ShellContainerPosition, ShellSlotBudget, ShellSurface } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { SHELL_BREAKPOINTS, SHELL_SURFACES, regionDensityOf, surfaceBudgetOf } from '../../../../../public/contracts/shell-slots/src/index.ts';
 import type { LayoutRegionRect, LayoutTrack } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import { LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT, layoutTracksCss, resolveLayoutRegions } from '../../../../../public/contracts/layout-tracks/src/index.ts';
 import type { ShellGrid, ShellLayoutAlgorithm } from '../../../../../public/contracts/shell-layout/src/index.ts';
@@ -71,6 +71,32 @@ function cellTokens(matrix: readonly (readonly string[])[]): readonly string[] {
 }
 
 const FLUID: LayoutTrack = Object.freeze({ kind: 'flex', weight: 1 });
+
+/**
+ * 这个档被收进抽屉的区。
+ *
+ * 抽屉只发生在窄屏，而且只针对「这套布局真正摆出来的区」：桌面没出现的容器是这套布局没用它，
+ * 不是被收进了抽屉。按 `surfaces.drawer` 去猜会把没用到的容器也算成抽屉，装配时视角收不窄。
+ * 装配、诊断、预算三处读同一份结论，不各自再推一遍。
+ */
+export function drawerRegionsOf(
+  layout: PartitionLayout,
+  algorithm: ShellLayoutAlgorithm,
+  breakpoint: ShellBreakpoint,
+): readonly string[] {
+  if (breakpoint !== 'mobile') return [];
+  const desktopTokens = cellTokens(matrixOf(algorithm.grid.areas));
+  const declared = layout.surfaces ?? {};
+  return layout.regions
+    .map((region) => region.id)
+    .filter((id) => SHELL_SURFACES.some((surface) => (declared[surface] ?? []).includes(id)) && desktopTokens.includes(id));
+}
+
+/** 某个区声明成了哪个承载位；没声明返回 undefined。 */
+function surfaceOf(layout: PartitionLayout, regionId: string): ShellSurface | undefined {
+  const declared = layout.surfaces ?? {};
+  return SHELL_SURFACES.find((surface) => (declared[surface] ?? []).includes(regionId));
+}
 
 /**
  * 手机档收敛：把走承载位的区整列摘掉，剩下的层按原顺序排成一列。
@@ -133,15 +159,7 @@ export function resolvePartitionGrid(
   const visibleRegions = layout.regions
     .map((region) => region.id)
     .filter((id) => tokens.includes(id) && declared.has(id));
-  // 抽屉只发生在窄屏，而且只针对「这套布局真正摆出来的区」：桌面没出现的容器是这套布局没用它，
-  // 不是被收进了抽屉。按 surfaces.drawer 去猜会把没用到的容器也算成抽屉，装配时视角收不窄。
-  const desktopTokens = cellTokens(matrixOf(algorithm.grid.areas));
-  const drawerRegions = breakpoint === 'mobile'
-    ? layout.regions
-      .map((region) => region.id)
-      .filter((id) => (layout.surfaces?.drawer ?? []).includes(id) && desktopTokens.includes(id))
-    : [];
-  return { ...grid, visibleRegions, drawerRegions, style: styleOf(grid) };
+  return { ...grid, visibleRegions, drawerRegions: drawerRegionsOf(layout, algorithm, breakpoint), style: styleOf(grid) };
 }
 
 /** 某个断点 + 给定视口尺寸下，每个区的像素矩形。与 CSS 同一份轨道求解。 */
@@ -171,8 +189,15 @@ export function regionTrackBudget(
   const grid = gridAt(layout, algorithm, breakpoint);
   const size = LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT[breakpoint];
   const rect = resolveLayoutRegions(grid.areas, grid.columns, grid.rows, size).find((item) => item.id === regionId);
-  if (rect === undefined) return { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER };
-  return { width: rect.width, height: rect.height };
+  if (rect !== undefined) return { width: rect.width, height: rect.height };
+  // 走承载位的区不在栅格里，没有轨道——但它的盒子由承载位本身确定，按盒子给预算。
+  // 拿不到盒子才是「未知」，那时才回哨兵，调用方不许把哨兵当成够大。
+  if (drawerRegionsOf(layout, algorithm, breakpoint).includes(regionId)) {
+    const surface = surfaceOf(layout, regionId);
+    const box = surface === undefined ? undefined : surfaceBudgetOf(surface, size);
+    if (box !== undefined) return box;
+  }
+  return { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER };
 }
 
 /**

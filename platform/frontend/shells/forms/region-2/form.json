@@ -122,6 +122,12 @@
         "state": "provided"
       }
     },
+    "surfaces": {
+      "drawer": [
+        "side",
+        "rail"
+      ]
+    },
     "layouts": [
       "ant-pro",
       "mui-drawer",

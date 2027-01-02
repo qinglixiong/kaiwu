@@ -301,6 +301,35 @@ export const SHELL_SURFACES = ['drawer', 'popover', 'sheet', 'dialog'] as const;
 export type ShellSurface = (typeof SHELL_SURFACES)[number];
 
 /**
+ * 抽屉承载位的真实盒子：与 `appearance/shell.css` 的 `.kw-pt-drawer` 是同一份尺寸。
+ *
+ * 抽屉不在栅格里，拿不到轨道；但它的盒子是确定的一档，所以承载位里的槽位不该按「未知」放行、
+ * 也不该按无限空间乐观放行。三分尺寸的老规矩不变：这里给的是**承载位内容**能拿到的盒子，
+ * 入口自己占多大仍由入口形态的 `minWidth` / `minHeight` 表达。
+ *
+ * 280 / 84% / 上下各 4px 取自仓库既有抽屉样式实测，不引用外部设计体系的档位。
+ * 两边任何一处单独改，`partition/tests/mobile-carrying.test.ts` 会当场报不一致。
+ */
+export const SHELL_DRAWER_BOX = Object.freeze({ maxWidthPx: 280, maxWidthRatio: 0.84, paddingBlockPx: 4 });
+
+/**
+ * 某个承载位在给定视口里的可用盒子。
+ *
+ * 没有几何声明的承载位返回 `undefined`——那是「未知」，调用方不许当成「够大」。
+ */
+export function surfaceBudgetOf(
+  surface: ShellSurface,
+  viewport: { readonly width: number; readonly height: number },
+): ShellSlotBudget | undefined {
+  if (surface !== 'drawer') return undefined;
+  const { maxWidthPx, maxWidthRatio, paddingBlockPx } = SHELL_DRAWER_BOX;
+  return Object.freeze({
+    width: Math.min(maxWidthPx, Math.floor(viewport.width * maxWidthRatio)),
+    height: Math.max(0, viewport.height - paddingBlockPx * 2),
+  });
+}
+
+/**
  * 承载位里「完整内容」的最低可用尺寸。入口自己占多大仍由 `minWidth` / `minHeight` 表达。
  *
  * 两件事不能混：入口可以很小（0×32 的图标入口），完整内容可能需要 280×420。

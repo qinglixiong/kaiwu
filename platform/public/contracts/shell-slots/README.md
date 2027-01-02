@@ -136,7 +136,7 @@ node platform/tools/check-shell-assets.ts --json     # 机读
 | `space-short-unclassified` | 放不下，但成因不归上面两类（今天为零，不许拿来冒充） | 求值 + 几何 |
 | `authorized-degradation` | 应用写了放弃授权，求值确实带着 `granted` 退到了授权目标 | 应用声明 + 求值 |
 | `absent-in-layout` | 判到落区了却没落位，或落位与声明不一致 | 原始声明 + 收窄结果 |
-| `drawer-budget-unknown` | 落在抽屉区，而抽屉预算未知 | 几何 |
+| `drawer-budget-unknown` | 落在承载位，而该承载位算不出盒子（今天为零：抽屉盒子已由 `SHELL_DRAWER_BOX` 声明） | 几何 |
 | `capability-uncovered` | 能力要求没有声明方，或声明降级未在求值时兑现 | 应用声明 + 接线 |
 | `surface-unverified` | 入口形态声明了承载位，却没声明承载位里完整内容的最低可用尺寸 | 声明完整性 |
 
@@ -155,7 +155,9 @@ node platform/tools/check-shell-assets.ts --json     # 机读
 
 **替代落区证据**（判「这里放不了、别处放得下」的依据）三条边界：主内容区只接受触发形态（与求值同一口径）、预算未知的区不算装得下、只问本档真正出现的容器。它只作证据附在条目里，不参与主分类。
 
-**抽屉预算**：`MAX_SAFE_INTEGER` 是「预算未知」的哨兵，不是真实尺寸。落在这种区里的形态一律标 `budgetKnown=false`；若它比兜底形态更丰富，再加 `overOptimistic`——表示未经真实空间验证，不是验证通过。
+**抽屉预算**：抽屉不在栅格里，没有轨道可读，所以它的预算来自承载位自己的盒子——`SHELL_DRAWER_BOX`（宽 `min(280, 84%)`、高满壳减上下各 4px），`surfaceBudgetOf()` 按参考视口算出 `{ width, height }`。数字取自 `appearance/shell.css` 的 `.kw-pt-drawer` 实测值，两边由 `partition/tests/mobile-carrying.test.ts` 双向锁住，任何一处单独改都会红。
+
+`MAX_SAFE_INTEGER` 仍是「预算未知」的哨兵，不是真实尺寸，只在承载位拿不出盒子时出现（今天为零）。落在这种区里的形态标 `budgetKnown=false`；若它比兜底形态更丰富，再加 `overOptimistic`——表示未经真实空间验证，不是验证通过。**不许为了让报告难看就给它填一个好看的数**：盒子拿不到就是拿不到。
 
 **能力三计数**：`declaredRequirements`、`runtimeWired`、`declaredDegraded` / `runtimeGranted` 分开记。`declaredDegraded` 按**每套算法的有效声明**统计（只读本档 `degraded`，不回落族级），同一族会在多套算法里各算一次，所以另给 `declaredDegradedDistinctSlots` 与 `declaredDegradedByAlgorithm`。`runtimeGranted` 为 `null` 表示有档求值失败、这个数不可得，不补 0。
 
