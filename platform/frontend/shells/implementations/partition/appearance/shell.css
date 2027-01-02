@@ -163,9 +163,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--kw-space-1, 4px);
-  /* 高度跟契约对得上：账号菜单声明的是 32（`account-menu` 的 minHeight），
-     用 md(40) 渲染就会比声明高 8px，那一格必然被裁掉一截。 */
-  block-size: var(--kw-s-size-control-sm);
+  /* 外壳控件的盒子由外壳几何给，不走各外观档的 control 令牌：
+     `--kw-s-size-control-md` 在 material 档是 40、ant-design 档是 32，同一份声明换档就换高，
+     而槽位声明的是固定 28/32——那会变成「声明一套、画一套」，格子按 32 分、控件画 40。 */
+  block-size: var(--kw-c-shell-control-height);
   padding-inline: var(--kw-s-space-field);
   border-radius: var(--kw-s-radius-control);
   /* 内边距算在 100% 里面：content-box 下 max-inline-size:100% 会把两侧内边距挤到框外。 */
@@ -178,8 +179,8 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  inline-size: var(--kw-s-size-control-xs);
-  block-size: var(--kw-s-size-control-xs);
+  inline-size: var(--kw-c-shell-control-height);
+  block-size: var(--kw-c-shell-control-height);
   border-radius: var(--kw-s-radius-pill);
   background: var(--kw-s-color-bg-brand-soft);
   color: var(--kw-s-color-label-brand);
@@ -689,4 +690,10 @@
 [data-kw-slot] .kw-project-switch,
 [data-kw-slot] .kw-account-bar {
   justify-content: flex-start;
+}
+
+/* 图标密度的横带里，纵向也没有余量：32 的带减掉上下各 4 的内边距只剩 24，
+   而头像与图标是 28 的方点按目标——那 4px 会把方点按目标削掉一条边。 */
+[data-kw-region-axis='row'][data-kw-region-density='icon'] > .kw-pt-section:not(:empty) {
+  padding-block: 0;
 }

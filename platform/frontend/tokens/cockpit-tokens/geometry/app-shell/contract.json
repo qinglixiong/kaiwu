@@ -226,6 +226,18 @@
     {
       "layer": "components",
       "group": "shell",
+      "token": "shell-control-height",
+      "value": 28
+    },
+    {
+      "layer": "components",
+      "group": "shell",
+      "token": "shell-control-height-compact",
+      "value": 24
+    },
+    {
+      "layer": "components",
+      "group": "shell",
       "token": "shell-view-toggle-height",
       "value": 28
     },
