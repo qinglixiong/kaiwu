@@ -283,12 +283,14 @@
 .kw-pt-drawer-open {
   position: absolute;
   z-index: var(--kw-s-z-topbar);
-  top: var(--kw-s-space-inline);
-  inset-inline-start: var(--kw-s-space-inline);
+  /* 触发器是浮层，尺寸与贴边都由外壳几何给：下方的「给触发器让位」要用同一组数，
+     两处各写一个字面量就会走散。 */
+  top: var(--kw-s-space-field);
+  inset-inline-start: var(--kw-s-space-field);
   display: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--kw-c-shell-touch-target);
+  height: var(--kw-c-shell-touch-target);
   border-radius: var(--kw-s-radius-sm);
   background: var(--kw-s-color-bg-layer-1);
   border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
@@ -526,7 +528,9 @@
    上限而不是死宽——区里的内边距与间距是令牌给的（各外观档不同），CSS 还得能再让一点；
    但绝不允许超过分到的那一份，否则「求值说 140、画面长出 278」这类不一致会直接变成溢出。 */
 [data-kw-region-axis='row'] > .kw-pt-section > [data-kw-slot] {
-  flex: 0 1 auto;
+  /* 能长大的那一份：带里只有一枚槽位时，它就是要占满整条（上限仍是求值给的 share），
+     否则底栏会缩在左半边。槽位多的带没有余量，这一条不产生位移。 */
+  flex: 1 1 auto;
   max-inline-size: var(--kw-pt-slot-width, 100%);
   min-inline-size: 0;
 }
@@ -696,4 +700,66 @@
    而头像与图标是 28 的方点按目标——那 4px 会把方点按目标削掉一条边。 */
 [data-kw-region-axis='row'][data-kw-region-density='icon'] > .kw-pt-section:not(:empty) {
   padding-block: 0;
+}
+
+/* 手机端抽屉触发器是浮在页面左上角的层：最上面那个区的首段必须给它让位，
+   否则标题/品牌/面包屑会从触发器底下钻出来（8 贴边 ×2 + 32 点按目标）。
+   只在真的有触发器时让位——顶部导航族（github）手机端没有抽屉，白扣一段左边距就是凭空留空。 */
+.kw-pt[data-kw-breakpoint='mobile']:has(> .kw-pt-drawer-open) > .kw-pt-region:first-of-type > .kw-pt-section.is-leading:not(:empty) {
+  padding-inline-start: calc(var(--kw-s-space-field) * 2 + var(--kw-c-shell-touch-target));
+}
+
+/* 手机端表格收成两列：三列在 390 里只能靠横滚看全，滚到中间时右列被切一半，
+   看起来像坏了。真产品在窄屏是收列，不是让用户横着找内容。 */
+.kw-pt[data-kw-breakpoint='mobile'] .table__head-cell:nth-child(3),
+.kw-pt[data-kw-breakpoint='mobile'] .table__cell:nth-child(3) {
+  display: none;
+}
+
+/* 底部导航整条占满、各项均分：`.kw-pt-bottomnav` 原先是内容宽度（4×66+间距=288），
+   右侧 100px 空着，看起来像没排完。 */
+.kw-pt-bottomnav {
+  inline-size: 100%;
+  justify-content: space-around;
+}
+.kw-pt-bottomnav .kw-btn {
+  flex: 1 1 0;
+  justify-content: center;
+  /* 均分不等于让一枚按钮长到 350 宽：桌面端要的是 4 枚点按目标铺开，
+     不是一条横贯全宽的选中胶囊。上限三个点按目标宽（≈96），手机上本来就比这窄。 */
+  max-inline-size: calc(var(--kw-c-shell-touch-target) * 3);
+}
+
+/* 页签条在窄端是横滚的（标签多、每个都得认得出，不收也不换行）：末尾给一段渐隐，
+   滚不完的那一侧就不会看起来像「卡片被切了一半」。能不能滚由 scrollWidth 决定，
+   这里只做提示，不改可滚性。 */
+.kw-pt[data-kw-breakpoint='mobile'] [data-kw-slot='tabs'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+
+/* 紧凑页头 = 「标题占满 + 图标动作贴尾」一行：标题自己省略，动作不折行。 */
+.kw-pt .demo-title.is-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--kw-s-space-field);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.demo-title.is-compact > .demo-title-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.demo-title.is-compact > .demo-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+/* 横带里没有主体段时（底栏、纯工具条），区首就是唯一内容，让它吃掉剩余空间：
+   否则一条 390 宽的底栏会缩到内容宽 288，右侧凭空空一条。
+   有主体段的带照旧——主体段才是伸展的那一段。 */
+.kw-pt-region[data-kw-region-axis='row']:not(:has(> .kw-pt-section.is-body)) > .kw-pt-section.is-leading:not(:empty) {
+  flex: 1 1 auto;
 }

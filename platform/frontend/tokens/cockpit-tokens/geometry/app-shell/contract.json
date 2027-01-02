@@ -238,6 +238,12 @@
     {
       "layer": "components",
       "group": "shell",
+      "token": "shell-touch-target",
+      "value": 32
+    },
+    {
+      "layer": "components",
+      "group": "shell",
       "token": "shell-view-toggle-height",
       "value": 28
     },

@@ -17,6 +17,13 @@ body { background: var(--kw-s-color-surface-canvas); font-family: var(--kw-s-fon
 .demo-actions { display: flex; gap: var(--kw-s-space-inline); flex-wrap: wrap; }
 `;
 
+const DEMO_ACTIONS = [
+  { icon: 'plus', label: '新建' },
+  { icon: 'download', label: '导出', variant: 'plain' as const },
+  { icon: 'filter', label: '筛选', variant: 'text' as const },
+  { icon: 'trash-2', label: '删除', variant: 'plain' as const, tone: 'danger' as const },
+];
+
 const DEMO_ROWS: ReadonlyArray<Record<string, string>> = [
   { name: '产品迭代看板', state: '正常', updated: '今天 09:12' },
   { name: '客户交付门户', state: '正常', updated: '今天 08:46' },
@@ -31,21 +38,17 @@ const DEMO_ROWS: ReadonlyArray<Record<string, string>> = [
  * 否则由外壳的槽位容器提供锚点（分区外壳用）。
  */
 export function DemoPageHeader({ title, anchor = false, compact = false }: { title?: string | undefined; anchor?: boolean | undefined; compact?: boolean | undefined }): React.ReactElement {
-  // 紧凑形（`page-head-compact`）就是一行标题：契约给它的高度是 32，
-  // 再塞卡片外框与动作行就会顶出这条带，被区边界裁掉半截。
+  // 紧凑形（`page-head-compact`）是「标题 + 图标动作」一行：契约给它的高度是 32，
+  // 塞卡片外框与带文案的动作行就会顶出这条带。但动作不能整排消失——主操作在窄端
+  // 没有别的入口，所以换成图标按钮（文案进 aria-label / title）。
   if (compact) {
-    return React.createElement('div', { className: 'demo-title', ...(anchor ? { 'data-kw-slot': 'page-header' } : {}) }, title ?? '概览');
+    return React.createElement('div', { className: 'demo-title is-compact', ...(anchor ? { 'data-kw-slot': 'page-header' } : {}) },
+      React.createElement('span', { className: 'demo-title-text' }, title ?? '概览'),
+      React.createElement(ShellDemoActions, { iconOnly: true, actions: DEMO_ACTIONS }));
   }
   return React.createElement('section', { className: 'kw-card' },
     React.createElement('div', { className: 'demo-title', ...(anchor ? { 'data-kw-slot': 'page-header' } : {}) }, title ?? '概览'),
-    React.createElement(ShellDemoActions, {
-      actions: [
-        { icon: 'plus', label: '新建' },
-        { icon: 'download', label: '导出', variant: 'plain' },
-        { icon: 'filter', label: '筛选', variant: 'text' },
-        { icon: 'trash-2', label: '删除', variant: 'plain', tone: 'danger' },
-      ],
-    }));
+    React.createElement(ShellDemoActions, { actions: DEMO_ACTIONS }));
 }
 
 /**

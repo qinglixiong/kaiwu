@@ -9,6 +9,12 @@
   height: var(--kw-s-icon-md);
   stroke-width: var(--kw-s-icon-stroke);
   color: currentColor;
+  /* 描边图标的外观只在这里定义：路径本身不带 fill/stroke，谁自建 <svg> 不带 .kw-icon
+     就会被浏览器按默认黑填充画出来——线稿路径没有面积，看上去就是一个空方块。 */
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .kw-icon[data-size='xs'] { width: var(--kw-s-icon-xs); height: var(--kw-s-icon-xs); }
