@@ -1,0 +1,67 @@
+{
+  "schema": "kaiwu.platform-foundation.layer-map/1",
+  "note": "平台基础建设域与前端资产层 → 资产/机制的唯一天机器读映射。只写归属与引用，不复制版本、日期与成熟度：成熟度事实在 platform/governance/standards/资产版本清单.json 的 maturity 列，本文件只按 asset 名引用；层状态由 check:docs 按这些引用现算。unregistered 列出文档已引用但尚未进登记表的资产或契约（缺口，不许在文档里假装已登记）。",
+  "domains": [
+    { "id": "frontend-assets", "dir": "frontend-assets", "owner": "platform/frontend + platform/public/contracts" },
+    { "id": "frontend-runtime", "dir": "frontend-runtime", "owner": "platform/app" },
+    { "id": "adapters", "dir": "adapters", "owner": "platform/backend/adapters + platform/public/deploy-adapters + platform/public/contracts/host-capability + platform/app/shell-adapters" },
+    { "id": "backend", "dir": "backend", "owner": "platform/backend" },
+    { "id": "application-runtime", "dir": "application-runtime", "owner": "platform/app" },
+    { "id": "build-release", "dir": "build-release", "owner": "platform/public/build-presets + platform/tools" },
+    { "id": "deployment-infrastructure", "dir": "deployment-infrastructure", "owner": "platform/public/deploy-adapters + tooling" },
+    { "id": "platform-governance", "dir": "platform-governance", "owner": "platform/governance" }
+  ],
+  "layers": [
+    {
+      "id": "01-slot-capability",
+      "title": "Slot & Capability",
+      "assets": ["shell-slots"],
+      "unregistered": ["capability-contract"],
+      "basis": "16 槽封闭字典与承载能力要求；capability-contract 包已存在且有 tests/，但未进登记表。"
+    },
+    {
+      "id": "02-shell",
+      "title": "Shell",
+      "assets": ["partition", "console", "topnav"],
+      "unregistered": ["shell-layout"],
+      "basis": "partition 是现役外壳实现；console / topnav 是旧形态保留位（maturity=research，不进层状态派生）。shell-layout 是层 owner 契约，未进登记表且缺 tests/。"
+    },
+    {
+      "id": "03-layout",
+      "title": "Layout",
+      "assets": ["layout-tracks"],
+      "unregistered": ["shell-layout"],
+      "basis": "几何求值在 partition/src/evaluation.ts（partition 资产），轨道模型在 layout-tracks；shell-layout 契约未登记。"
+    },
+    {
+      "id": "04-theme-tokens",
+      "title": "Theme & Token",
+      "assets": ["cockpit-tokens", "cockpit-theme"],
+      "unregistered": ["indigo-theme", "paper-theme"],
+      "basis": "三套主题资产只有 cockpit 系列进了登记表；indigo / paper 是资产目录但无 manifest/version，theme 契约本身尚未建立。"
+    },
+    {
+      "id": "05-components",
+      "title": "Component",
+      "assets": ["button", "cascade-dropdown", "cascade-nav", "checkbox", "dialog", "input", "select", "switch", "table", "tabs", "toast", "base-primitives"],
+      "unregistered": [],
+      "basis": "components/ 下 11 个组件包（另有共享 tests/ 目录）+ primitives/base-primitives。"
+    },
+    {
+      "id": "06-interaction",
+      "title": "Interaction & Behavior",
+      "assets": [],
+      "derivesFrom": ["partition", "view-runtime", "view-bindings"],
+      "unregistered": [],
+      "basis": "横切机制：没有独立资产目录，事实分布在 partition/bindings/{react,vue}.ts、partition 的 shell.css、app/clients。状态按承载资产派生。"
+    },
+    {
+      "id": "07-responsive-accessibility",
+      "title": "Responsive & Accessibility",
+      "assets": [],
+      "derivesFrom": ["partition", "layout-tracks", "base-primitives"],
+      "unregistered": [],
+      "basis": "横切机制：断点参考视口与 mobile-carrying 在 partition，触控/语义基线在原语与各组件 tests/。无独立资产树。"
+    }
+  ]
+}

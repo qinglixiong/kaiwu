@@ -52,7 +52,7 @@ Kaiwu 让不懂代码的用户用自然语言与 AI 创建、开发、部署、�
 
 ## 文档
 
-只写三种：入口规则（本文件 ≤60 行 + 每目录 `AGENTS.md` ≤40 行）、不可逆决策（`platform/governance/decisions/adr/`，一篇一主题，只记架构、契约、安全、发布）、机读契约（JSON Schema，不写散文）。判断该不该存在只问一句：**能被机器判吗？** 能 → 写成检查；不能 → 是不可逆决策吗？是 → ADR；不是 → 删。不新建任务卡、交付报告、台账、阶段证据、审计快照、重复索引。被取代的文档直接删，Git 就是历史。每主题只有一个 owner，其他入口只链接。
+只写四种：入口规则（本文件 ≤60 行 + 每目录 `AGENTS.md` ≤40 行）、层导航与层目标（`platform/governance/architecture/platform-foundation/`，按建设域与资产层组织，行数上限、状态派生与验收格式由该树 `frontend-assets/QUALITY-STANDARDS.md` 定并被 `npm run check:docs` 机检）、不可逆决策（`platform/governance/decisions/adr/`，一篇一主题，只记架构、契约、安全、发布）、机读契约（JSON Schema，不写散文）。判断该不该存在只问一句：**能被机器判吗？** 能 → 写成检查；不能 → 是不可逆决策吗？是 → ADR；不是 → 是层目标还是现状差距？是 → 层文档；都不是 → 删。不新建任务卡、交付报告、台账、阶段证据、审计快照、重复索引。被取代的文档直接删，Git 就是历史。每主题只有一个 owner，其他入口只链接。
 
 ## 提交
 

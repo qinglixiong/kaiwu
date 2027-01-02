@@ -27,6 +27,7 @@
 - 生成器/模板/CI：沿“源定义 → 生成器 → 生成结果 → 消费者 → CI”核对完整链路。
 - 架构变更：读取目标架构、直接相关 accepted ADR、标准和受影响代码；不加载全部 ADR。
 - 产品任务：进入产品自己的上下文，不默认加载平台全部治理资料。
+- 建设域与资产层任务：先读[平台基础建设域](governance/architecture/platform-foundation/README.md)找到所属领域与层，再读该层的 `TARGET` / `ARCHITECTURE` / `CONTRACTS` / `IMPLEMENTATION` / `ACCEPTANCE`；层目标、现状差距与跨层机制归属只写在那里（第四种长期文档，规则与机检见该树 `frontend-assets/QUALITY-STANDARDS.md`），不另建规划或层目标文档。
 
 ## 验证与交付
 

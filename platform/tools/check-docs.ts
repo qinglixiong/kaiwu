@@ -38,6 +38,18 @@ const INLINE_PATH_SKIP_PREFIXES = ['platform/governance/decisions/adr/', 'platfo
 const LOCAL_ONLY_PATHS = new Set(['tooling/workspace/workspace.config.json']);
 const ADR_DIR = 'platform/governance/decisions/adr';
 const ADR_INDEX = 'platform/governance/decisions/README.md';
+const FOUNDATION_REL = 'platform/governance/architecture/platform-foundation';
+const FOUNDATION_LAYERS = [
+  '01-slot-capability', '02-shell', '03-layout', '04-theme-tokens', '05-components', '06-interaction', '07-responsive-accessibility',
+];
+const FOUNDATION_LAYER_FILES = ['README.md', 'TARGET.md', 'ARCHITECTURE.md', 'CONTRACTS.md', 'IMPLEMENTATION.md', 'ACCEPTANCE.md'];
+const FOUNDATION_LINE_LIMITS: Record<string, number> = { 'README.md': 40, 'TARGET.md': 40, 'ARCHITECTURE.md': 120 };
+const FOUNDATION_DEFAULT_LIMIT = 80;
+const MATURITY_WORDS = ['research', 'in-progress', 'production-ready'];
+const MATURITY_RANK: Record<string, number> = { research: 0, 'in-progress': 1, 'production-ready': 2 };
+const REGISTRY_REL = 'platform/governance/standards/资产版本清单.json';
+const LAYER_MAP_REL = FOUNDATION_REL + '/frontend-assets/layer-map.json';
+const DUPLICATE_MIN_LENGTH = 40;
 
 export interface DocCheckResult {
   errors: string[];
@@ -156,6 +168,168 @@ function extractLinkDestinations(text: string): string[] {
   return out;
 }
 
+interface RegistryEntry { asset: string; version?: string; semver?: string; maturity?: string }
+interface LayerMapLayer { id: string; assets?: string[]; derivesFrom?: string[]; status?: string }
+interface LayerMapFile { layers?: LayerMapLayer[] }
+
+const readJsonOrNull = <T>(file: string): T | null => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+  } catch {
+    return null;
+  }
+};
+
+const statusWordOf = (text: string): string | null => {
+  const match = /^>\s*状态：([^\s·|（(]+)/m.exec(text);
+  return match ? match[1]! : null;
+};
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** 平台基础建设文档树：文件齐全、行数上限、状态派生一致、数据不进散文、验收可判、正文不重复。 */
+function checkFoundationTree(repoRoot: string): string[] {
+  const errors: string[] = [];
+  const root = path.join(repoRoot, FOUNDATION_REL);
+  if (!fs.existsSync(root)) return errors;
+
+  const registry = readJsonOrNull<{ entries?: RegistryEntry[] }>(path.join(repoRoot, REGISTRY_REL));
+  const layerMap = readJsonOrNull<LayerMapFile>(path.join(repoRoot, LAYER_MAP_REL));
+  if (!layerMap?.layers?.length) return [`${LAYER_MAP_REL} 缺失或没有 layers，无法派生层状态`];
+
+  const maturityOf = new Map<string, string>();
+  for (const entry of registry?.entries ?? []) {
+    if (entry.asset) maturityOf.set(entry.asset, entry.maturity ?? '');
+  }
+
+  const derived = new Map<string, string>();
+  for (const layer of layerMap.layers) {
+    const refs = [...(layer.assets ?? []), ...(layer.derivesFrom ?? [])];
+    const ranks: number[] = [];
+    for (const asset of refs) {
+      const maturity = maturityOf.get(asset);
+      if (!maturity) {
+        errors.push(`layer-map 引用了登记表里没有的资产：${layer.id} → ${asset}（先登记或移入 unregistered）`);
+        continue;
+      }
+      const rank = MATURITY_RANK[maturity];
+      if (rank === undefined) errors.push(`登记表 maturity 取值非法：${asset} = ${maturity}`);
+      else if (rank >= 1) ranks.push(rank);
+    }
+    if (ranks.length) {
+      const weakest = Math.min(...ranks);
+      derived.set(layer.id, MATURITY_WORDS.find((word) => MATURITY_RANK[word] === weakest) ?? '');
+    } else if (layer.status && MATURITY_RANK[layer.status] !== undefined) {
+      derived.set(layer.id, layer.status);
+    } else {
+      errors.push(`layer-map 无法派生 ${layer.id} 的状态：没有 maturity ≥ in-progress 的承载资产，也未写 status`);
+    }
+  }
+
+  const expectStatus = (rel: string, expected: string, label: string): void => {
+    const file = path.join(repoRoot, rel);
+    if (!fs.existsSync(file)) return;
+    const word = statusWordOf(fs.readFileSync(file, 'utf8'));
+    if (!word) {
+      errors.push(`${rel} 缺少状态行：第二行必须是「> 状态：${expected}」（${label}状态由 ${LAYER_MAP_REL} + 登记表现算）`);
+      return;
+    }
+    if (!MATURITY_WORDS.includes(word)) errors.push(`${rel} 状态词非法：${word}（只能是 ${MATURITY_WORDS.join(' / ')}）`);
+    else if (word !== expected) errors.push(`${rel} 状态与登记表不一致：写了 ${word}，按登记表现算应为 ${expected}（人改不算）`);
+  };
+
+  for (const layerId of FOUNDATION_LAYERS) {
+    const dirRel = `${FOUNDATION_REL}/frontend-assets/${layerId}`;
+    const dir = path.join(repoRoot, dirRel);
+    if (!fs.existsSync(dir)) {
+      errors.push(`缺少层目录：${dirRel}`);
+      continue;
+    }
+    for (const name of FOUNDATION_LAYER_FILES) {
+      const file = path.join(dir, name);
+      if (!fs.existsSync(file)) {
+        errors.push(`缺少层文档：${dirRel}/${name}`);
+        continue;
+      }
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+      const limit = FOUNDATION_LINE_LIMITS[name] ?? FOUNDATION_DEFAULT_LIMIT;
+      const used = lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
+      if (used > limit) errors.push(`${dirRel}/${name} 超行数上限：${used} > ${limit}`);
+    }
+    const expected = derived.get(layerId);
+    if (expected) expectStatus(`${dirRel}/README.md`, expected, '层');
+  }
+
+  if (derived.size) {
+    const weakest = Math.min(...[...derived.values()].map((word) => MATURITY_RANK[word] ?? 0));
+    expectStatus(`${FOUNDATION_REL}/frontend-assets/README.md`, MATURITY_WORDS.find((word) => MATURITY_RANK[word] === weakest) ?? '', '层集合');
+  }
+
+  const versions = new Set<string>();
+  for (const entry of registry?.entries ?? []) {
+    for (const value of [entry.version, entry.semver]) {
+      if (value && /^\d+\.\d+\.\d+/.test(value)) versions.add(value);
+    }
+  }
+  if (versions.size) {
+    const pattern = new RegExp(`(?<![-\\w.])(?:${[...versions].map(escapeRegExp).join('|')})(?![-\\w.])`);
+    for (const file of collectMarkdownUnder(root)) {
+      const rel = path.relative(repoRoot, file);
+      const { masked } = maskFencedCode(fs.readFileSync(file, 'utf8'));
+      const hit = pattern.exec(masked);
+      if (hit) errors.push(`${rel} 出现登记表版本字面量 ${hit[0]}：版本事实归 ${REGISTRY_REL}，文档只链接不抄`);
+    }
+  }
+
+  const seenLines = new Map<string, string>();
+  for (const file of collectMarkdownUnder(root)) {
+    const rel = path.relative(repoRoot, file);
+    const text = fs.readFileSync(file, 'utf8');
+    const { isCodeLine } = maskFencedCode(text);
+    const lines = text.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx++) {
+      if (isCodeLine[idx]) continue;
+      const line = lines[idx]!.trim();
+      if (line.length < DUPLICATE_MIN_LENGTH) continue;
+      if (/^[#|]/.test(line)) continue;
+      const previous = seenLines.get(line);
+      if (previous && previous !== rel) {
+        errors.push(`同一段正文出现在两份文件：${previous} 与 ${rel}（同一事实只写一份，其余只链接）`);
+      } else if (!previous) {
+        seenLines.set(line, rel);
+      }
+    }
+    if (rel.endsWith('/ACCEPTANCE.md')) {
+      let judgeable = 0;
+      for (const raw of lines) {
+        if (!raw.trimStart().startsWith('- [ ]')) continue;
+        const hasArrow = raw.includes('→');
+        const hasCommand = /`[^`]+`/.test(raw);
+        if (!hasArrow || !hasCommand) {
+          errors.push(`${rel} 验收条不是「动作 → 可观察结果 + 反引号命令/路径」：${raw.trim().slice(0, 60)}`);
+        } else judgeable++;
+      }
+      if (!judgeable) errors.push(`${rel} 没有一条可判验收（- [ ] 动作 → 可观察结果）`);
+    }
+  }
+
+  return errors;
+}
+
+function collectMarkdownUnder(root: string): string[] {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (item.name === 'node_modules' || item.name === '.git') continue;
+      const abs = path.join(dir, item.name);
+      if (item.isDirectory()) walk(abs);
+      else if (item.name.endsWith('.md')) out.push(abs);
+    }
+  };
+  walk(root);
+  return out.sort();
+}
+
 export function checkDocs(repoRoot: string = REPO_ROOT): DocCheckResult {
   const errors: string[] = [];
 
@@ -181,6 +355,8 @@ export function checkDocs(repoRoot: string = REPO_ROOT): DocCheckResult {
       if (!linked.has(file)) errors.push(`ADR 索引漏收：${ADR_INDEX} 未链接 ./adr/${file}（在索引表补一条链接）`);
     }
   }
+
+  errors.push(...checkFoundationTree(repoRoot));
 
   const files = collectMarkdown(repoRoot).sort();
   const inlineCodeRe = /`([^`\n]+)`/g;

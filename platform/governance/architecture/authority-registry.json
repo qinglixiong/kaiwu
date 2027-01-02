@@ -1,6 +1,6 @@
 {
   "schema": "kaiwu.authority-registry/1",
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2027-01-02",
   "baseline": "4e3d63253249afa695f1e64cfbe9815811c33b6f",
   "purpose": "Kaiwu 架构主题的唯一现行权威登记表（机读唯一源）。索引、AI 入口与任务上下文都从本表派生；node kaiwu.ts control-plane 校验架构目录顶层文档全部登记、状态一致与唯一 owner，冲突时拦截；npm run check:docs 只检查入口文档、相对链接、现行文档内联仓库路径与 ADR 索引覆盖，不校验本表。",
   "statusMeaning": {
@@ -14,7 +14,19 @@
       "title": "Kaiwu 目标、系统边界与架构原则",
       "status": "accepted",
       "owner": "platform/governance/architecture/Kaiwu目标架构.md",
-      "keywords": ["目标", "边界", "原则", "角色", "权责", "自治", "平台与产品", "架构原则", "headless", "hexagonal", "runtime"],
+      "keywords": [
+        "目标",
+        "边界",
+        "原则",
+        "角色",
+        "权责",
+        "自治",
+        "平台与产品",
+        "架构原则",
+        "headless",
+        "hexagonal",
+        "runtime"
+      ],
       "note": "稳定架构总纲；不随单个专项改写。专项与计划类内容不进入本目录。"
     },
     {
@@ -22,7 +34,15 @@
       "title": "仓库目录地图与依赖方向",
       "status": "accepted",
       "owner": "platform/governance/architecture/仓库目录与模块职责.md",
-      "keywords": ["目录", "结构", "模块职责", "依赖方向", "能力桶", "platform", "templates"],
+      "keywords": [
+        "目录",
+        "结构",
+        "模块职责",
+        "依赖方向",
+        "能力桶",
+        "platform",
+        "templates"
+      ],
       "note": "导航性质，真实职责以 manifest、契约与测试为准。"
     },
     {
@@ -30,7 +50,14 @@
       "title": "产品定位与可见验收锚",
       "status": "accepted",
       "owner": "platform/governance/architecture/产品一页纸.md",
-      "keywords": ["产品", "定位", "用户", "验收", "价值", "一页纸"],
+      "keywords": [
+        "产品",
+        "定位",
+        "用户",
+        "验收",
+        "价值",
+        "一页纸"
+      ],
       "note": "产品决策与体验锚，不定义实现方式。"
     },
     {
@@ -38,8 +65,45 @@
       "title": "平台能力需求规格（PR 编号与验收现象）",
       "status": "accepted",
       "owner": "platform/governance/architecture/需求规格.md",
-      "keywords": ["需求", "规格", "PR", "能力", "验收现象", "清单"],
+      "keywords": [
+        "需求",
+        "规格",
+        "PR",
+        "能力",
+        "验收现象",
+        "清单"
+      ],
       "note": "能力需求只在此登记；实现状态以源码、契约与测试为准。"
+    },
+    {
+      "id": "platform-foundation",
+      "title": "平台基础建设域与前端资产层",
+      "status": "accepted",
+      "owner": "platform/governance/architecture/platform-foundation/README.md",
+      "keywords": [
+        "建设域",
+        "资产层",
+        "前端资产",
+        "槽位",
+        "能力",
+        "外壳",
+        "布局",
+        "主题",
+        "令牌",
+        "组件",
+        "交互",
+        "响应式",
+        "无障碍",
+        "运行时",
+        "适配器",
+        "后端",
+        "应用运行时",
+        "构建",
+        "发布",
+        "部署",
+        "治理"
+      ],
+      "note": "八个建设领域的入口；层目标、现状、契约面与验收归各层六份文件，格式与机检由该树 frontend-assets/QUALITY-STANDARDS.md 唯一规定。"
     }
   ],
   "nonAuthoritative": [
