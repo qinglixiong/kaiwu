@@ -27,6 +27,7 @@ registerHooks({
 });
 
 const { partitionLayoutOf, evaluateSlots, diagnoseShell, diagnoseRun, staticChecks, probeRun, assertNoDrift, alternativesOf } = await import('../src/index.ts');
+const { tooShortBand, tooTallBand } = await import('./synthetic-bands.ts');
 const { regionTrackBudget } = await import('../src/geometry.ts');
 const { SHELL_SLOT_PRESENTATIONS, SHELL_DRAWER_BOX, SHELL_SURFACES } = await import('../../../../../public/contracts/shell-slots/src/index.ts');
 const { LAYOUT_BREAKPOINT_REFERENCE_VIEWPORT } = await import('../../../../../public/contracts/layout-tracks/src/index.ts');
@@ -120,64 +121,35 @@ describe('诊断器与求值器同源', () => {
 });
 
 describe('forced 逐条归因', () => {
-  const expected = [
-    // 族 / 算法 / 断点 / 槽位 / 容器 / 分类 / 原始声明 / 来源
-    // 分类只看「非尺寸过滤后还剩谁」：入口还在就只能是 entry-shortfall，一个都不剩才是 unhostable。
-    ['region-5', 'vs-code', 'desktop', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
-    ['region-5', 'vs-code', 'tablet', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
-    ['region-5', 'vs-code', 'mobile', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
-    ['region-6', 'vs-code', 'desktop', 'search', 'menu', 'entry-shortfall', 'menu', 'layout'],
-    ['region-6', 'vs-code', 'desktop', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
-    ['region-6', 'vs-code', 'tablet', 'search', 'menu', 'entry-shortfall', 'menu', 'layout'],
-    ['region-6', 'vs-code', 'tablet', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
-    ['region-6', 'vs-code', 'mobile', 'search', 'menu', 'entry-shortfall', 'menu', 'layout'],
-    ['region-6', 'vs-code', 'mobile', 'topbar', 'dock', 'unhostable', 'dock', 'layout'],
-  ] as const;
-
-  it('恰好 9 条，逐条对得上分类、原始声明与来源', () => {
+  it('真实资产里一条都没有：九处旧缺口已按产品几何修掉', () => {
+    // 旧账：region-5/6 的 vs-code 档里，topbar 被放在 240/192 高的停靠面板（横排动作带上限 88），
+    // region-6 的菜单带 30/28 高塞不下 32 高的搜索入口——共九处。修法不是放宽判定，是改回产品真实几何：
+    // topbar 拿到自己的 32 顶带、菜单带抬到 32、停靠面板只留 detail-panel。
     const forced = diagnoseAll().filter((item) => SHORTFALL_CODES.includes(item.code));
-    assert.equal(forced.length, expected.length);
-    for (const [family, algorithm, breakpoint, slot, region, verdict, declaredRegion, placementSource] of expected) {
-      const hit = forced.find((item) => item.layout === family && item.algorithm === algorithm
-        && item.breakpoint === breakpoint && item.slot === slot);
-      assert.ok(hit, `缺少 ${family}/${algorithm}/${breakpoint}/${slot}`);
-      assert.equal(hit.code, verdict, `${family}/${algorithm}/${breakpoint}/${slot} 分类`);
-      assert.equal(hit.region, region);
-      assert.equal(hit.declaredRegion, declaredRegion, `${family}/${algorithm}/${breakpoint}/${slot} 原始声明`);
-      assert.equal(hit.placementSource, placementSource);
-      assert.ok(hit.evidence.gapPx !== undefined, '必须带缺口证据');
+    assert.deepEqual(forced.map((item) => `${item.layout}/${item.algorithm}/${item.breakpoint} ${item.slot} ${item.code}`), []);
+  });
+
+  it('分类器本身还在：带太矮记入口不足，带太高记没有形态（构造输入）', () => {
+    // 真实资产已经干净，所以用改过一条带高的同族声明来压这两条判定——判定不能跟着缺陷一起消失。
+    const short = diagnoseShell(tooShortBand(), { runtimeWiring: { requirementsWired: false, declaredRequirements: 0 } })
+      .filter((item) => SHORTFALL_CODES.includes(item.code));
+    assert.equal(short.length > 0, true, '24 高的菜单带里放 32 高的搜索入口，必须被点名');
+    for (const hit of short) {
+      assert.equal(hit.code, 'entry-shortfall', '入口形态还在，只是入口本身放不下');
+      assert.equal(hit.slot, 'search');
+      assert.ok((hit.evidence.eligibleTrigger as readonly string[]).length > 0, '入口形态必须仍在候选里');
+      assert.ok((hit.evidence.gapPx as { height: number }).height > 0, '必须给出差多少像素');
     }
-  });
 
-  it('region-4 user-menu：rail 在窄屏进抽屉，所以既不缺席也不算空间不足', () => {
-    // 旧模型在窄屏把它推导/覆盖到底带，于是撞 22px 高度、记成入口不足。
-    // 现在落区只由档决定、窄屏缺位由承载位接住：账号入口跟 rail 一起进抽屉。
-    const hits = diagnoseAll().filter((item) => item.layout === 'region-4'
-      && item.algorithm === 'vs-code' && item.breakpoint === 'mobile' && item.slot === 'user-menu');
-    assert.deepEqual(hits, [], '抽屉接住了它：不该再有缺席、也不该再有装不下');
-    const evaluation = evaluateSlots(load('region-4'), 'mobile', 'vs-code').find((item) => item.slot === 'user-menu');
-    assert.equal(evaluation?.region, 'rail');
-    assert.equal(evaluation?.outcome.kind, 'chosen');
-  });
-
-  it('region-5/6 topbar：没有属于这个容器的形态（无入口、只超高度上限）→ unhostable', () => {
-    const hits = diagnoseAll().filter((item) => item.code === 'unhostable' && item.slot === 'topbar');
-    assert.equal(hits.length, 6);
-    for (const hit of hits) {
-      assert.deepEqual(hit.evidence.eligibleTrigger, [], 'topbar 形态表里没有入口形态，不能算入口不足');
-      assert.equal(hit.evidence.outcome, 'infeasible', '只用 maxHeight 违约，结论是不可承载而不是硬塞');
-      assert.equal((hit.evidence.alternatives as readonly unknown[]).length, 0);
+    const tall = diagnoseShell(tooTallBand(), { runtimeWiring: { requirementsWired: false, declaredRequirements: 0 } })
+      .filter((item) => SHORTFALL_CODES.includes(item.code));
+    assert.equal(tall.length > 0, true, '240 高的顶带里放顶栏，必须被点名');
+    for (const hit of tall) {
+      assert.equal(hit.code, 'unhostable', '没有属于这个容器的形态，只能是不可承载');
+      assert.equal(hit.slot, 'topbar');
+      assert.deepEqual(hit.evidence.eligibleTrigger, [], '顶栏形态表里没有入口形态');
       assert.ok((hit.evidence.heightExceedPx as number) > 0, '必须给出超出上限多少像素');
     }
-  });
-
-  it('region-6 search：菜单条差 2px，入口形态还在，所以是入口不足', () => {
-    const hit = diagnoseAll().find((item) => item.code === 'entry-shortfall' && item.layout === 'region-6'
-      && item.breakpoint === 'desktop' && item.slot === 'search');
-    assert.ok(hit);
-    assert.deepEqual(hit.evidence.gapPx, { width: 0, height: 2 });
-    assert.ok((hit.evidence.eligibleTrigger as readonly string[]).length > 0);
-    assert.ok((hit.evidence.alternatives as readonly unknown[]).length > 0, '侧栏装得下，错位事实仍要留在证据里');
   });
 });
 

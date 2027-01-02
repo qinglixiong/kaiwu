@@ -1,14 +1,19 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "github",
   "title": "GitHub",
   "source": {
     "product": "GitHub Primer",
     "kind": "measured",
     "basis": "Primer PageLayout 的 header/pane/content/footer 四区；footer 24 为平台取值",
-    "url": "https://primer.style/product/components/page-layout/"
+    "url": "https://primer.style/product/components/page-layout/",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/primer/react/blob/main/LICENSE"
   },
-  "description": "顶栏 64、左栏 300、内容、底栏。",
+  "appearance": {
+    "profile": "github"
+  },
+  "description": "桌面顶栏 64、左栏 300、内容与底部 24 通栏；平板左栏收窄到 240，手机保留顶栏、内容与底部 32 信息栏。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -39,6 +44,65 @@
       {
         "kind": "fixed",
         "px": 24
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "header header",
+      "side content",
+      "footer footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 32
       }
     ]
   },
@@ -121,5 +185,22 @@
       "target": "primary-nav",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

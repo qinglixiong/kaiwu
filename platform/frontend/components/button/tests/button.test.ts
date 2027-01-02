@@ -38,6 +38,17 @@ describe('button 契约测试', () => {
     assert.throws(() => Button({ tone: 'purple' }, '保存'), /不在标准取值内/);
     assert.throws(() => Button({ icon: '' }, '保存'), /非空图标名/);
   });
+  it('图标走图标资产的规格层：<svg> 带 .kw-icon，不自写尺寸', () => {
+    const v = Button({ icon: 'plus' }, '新建');
+    const iconWrap = v.children?.[0] as VNode;
+    assert.equal(iconWrap.props.class, 'button__icon');
+    const svg = iconWrap.children?.[0] as VNode;
+    // 不带 .kw-icon 的 svg 拿不到 fill:none / stroke:currentColor，线稿路径会被
+    // 浏览器按黑填充画出来——看上去就是一个空方块，图标等于没渲染。
+    assert.equal(svg.props.class, 'kw-icon');
+    assert.equal(svg.props.width, undefined);
+    assert.equal(svg.props.height, undefined);
+  });
   it('无头控制器：Enter 激活、Space 按下抬起激活、加载中阻止', () => {
     const calls: Array<string | undefined> = [];
     const ctrl = createButtonController({ onClick: (e: { source?: string }) => calls.push(e.source) });

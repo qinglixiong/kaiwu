@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "vs-code-activity",
   "title": "VS Code 活动栏",
   "source": {
     "product": "VS Code",
     "kind": "spec",
     "basis": "Activity Bar 默认宽 48（24px 图标；紧凑档 36）",
-    "url": "https://github.com/Microsoft/vscode/issues/297002"
+    "url": "https://github.com/Microsoft/vscode/issues/297002",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt"
   },
-  "description": "只露图标条 48，内容紧随。",
+  "appearance": {
+    "profile": "vs-code",
+    "density": "standard"
+  },
+  "description": "桌面图标条 48，内容紧随；平板图标条保持 48；手机图标条进抽屉，单列内容。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -23,6 +29,45 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "rail content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -101,5 +146,22 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "rail",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

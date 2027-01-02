@@ -1,14 +1,19 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "mui-bottom-nav",
   "title": "Material 底栏导航",
   "source": {
     "product": "MUI",
     "kind": "spec",
     "basis": "AppBar 桌面高度 64；Bottom Navigation 高度 56",
-    "url": "https://mui.com/material-ui/react-drawer/"
+    "url": "https://mui.com/material-ui/react-drawer/",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/mui/material-ui/blob/master/LICENSE"
   },
-  "description": "顶栏 64、内容、底栏导航 56。",
+  "appearance": {
+    "profile": "material"
+  },
+  "description": "桌面顶栏 64、内容与底部导航 56 三行通栏；平板保持同构，手机保留顶栏、内容与底部导航。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -27,6 +32,61 @@
       {
         "kind": "fixed",
         "px": 64
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 56
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "header",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 56
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
       },
       {
         "kind": "flex",
@@ -112,5 +172,12 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

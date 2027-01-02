@@ -32,6 +32,7 @@ import { algorithmOfLayout, type PartitionLayout, type PartitionRegionSpec } fro
 import {
   choiceContextFor,
   finalizeEvaluations,
+  refineSharedBudgets,
   presentedOf,
   resolveChoice,
   scopedLayoutFor,
@@ -369,6 +370,7 @@ export function probeRun(
       drafts.push({
         slot, region: region.id, placementSource, outcome: { kind: 'chosen', presentation: 'floating-layer' },
         section, order, floating: true, rejected: [],
+        share: regionTrackBudget(layout, algorithm, region.id, breakpoint),
       });
       continue;
     }
@@ -384,6 +386,7 @@ export function probeRun(
         slot,
         region: region.id,
         placementSource,
+        share: regionTrackBudget(layout, algorithm, region.id, breakpoint),
         // 与正式求值同一条判定：契约给出违约就没有可挂载结论。
         outcome: choice.infeasible || choice.violations.length > 0
           ? { kind: 'infeasible', nearest: [selected], violations: choice.violations }
@@ -398,8 +401,13 @@ export function probeRun(
       failures.push({ slot, region: region.id, message: (error as Error).message });
     }
   }
+  // 同段共享预算这一轮也走求值器同一个函数：诊断器不许自己算第二遍。
+  const refined = refineSharedBudgets(layout, algorithm, breakpoint, drafts, {
+    ...(mainRegion === undefined ? {} : { mainRegion }),
+    ...(options.requirements === undefined ? {} : { requirements: options.requirements }),
+  });
   // 收口只做一次，且与求值器同一个函数：诊断器与求值器拿到的是同一份空间证据强度。
-  const byslot = new Map(finalizeEvaluations(drafts).map((item) => [item.slot, item]));
+  const byslot = new Map(finalizeEvaluations(refined).map((item) => [item.slot, item]));
   const out: PerSlotProbe[] = [...byslot.values()].map((evaluation) => ({ evaluation }));
   return [...out, ...failures.map((failure) => ({ failure }))];
 }

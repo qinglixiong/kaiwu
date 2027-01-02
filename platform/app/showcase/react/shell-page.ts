@@ -19,14 +19,19 @@ const SHELL_DEMO_COLUMNS = [
   { field: 'updated', headerName: '更新时间' },
 ];
 
-/** 示例操作区：按钮由 button React 绑定产出，不手写 button / svg 结构。 */
-export function ShellDemoActions({ actions }: { actions: readonly ShellDemoAction[] }): React.ReactElement {
+/**
+ * 示例操作区：按钮由 button React 绑定产出，不手写 button / svg 结构。
+ * `iconOnly` 时不出可见文案，只留 `aria-label` / `title`——窄端页头带只有一行高度，
+ * 主操作不能因为放不下文字就整排消失。
+ */
+export function ShellDemoActions({ actions, iconOnly = false }: { actions: readonly ShellDemoAction[]; iconOnly?: boolean | undefined }): React.ReactElement {
   return React.createElement('div', { className: 'demo-actions' }, actions.map((action, index) => React.createElement(ReactButton, {
     key: index,
     icon: action.icon,
+    ...(iconOnly ? { size: 'sm', 'aria-label': action.label, title: action.label } : {}),
     ...(action.variant === undefined ? {} : { variant: action.variant }),
     ...(action.tone === undefined ? {} : { tone: action.tone }),
-  }, action.label)));
+  }, iconOnly ? undefined : action.label)));
 }
 
 /** 示例表格：由 table React 绑定产出，不手写 table / th / td 结构，也不给单元格写内联样式。 */

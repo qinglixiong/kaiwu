@@ -79,7 +79,9 @@ function buildButtonChildren(props: Record<string, unknown>, iconPosition: strin
     ? h(
         'span',
         { class: 'button__icon', 'aria-hidden': 'true' },
-        h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, h('use', { href: `#icon-${props.icon}` })),
+        // 图标规格只归 icons 资产的 .kw-icon：这里写死 width/height 会让按钮图标
+        // 成了唯一一套不走规格层的图标（也就拿不到 fill:none / stroke:currentColor）。
+        h('svg', { class: 'kw-icon', 'data-size': 'md', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, h('use', { href: `#icon-${props.icon}` })),
       )
     : null;
   const loading = Boolean(props.loading);

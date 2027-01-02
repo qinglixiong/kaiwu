@@ -219,7 +219,15 @@ export function requireShellLayout(layoutId: string, frontendDir: string): Shell
 }
 
 /** 从已挂载模块的页面与语义槽位需求生成项目 Profile；应用全局外壳作为一项显式页面需求参与预检。 */
-export function buildShellProfile(modules: readonly Pick<KaiwuModule, 'registration'>[], layout = 'console', id = 'kaiwu-app'): ShellProjectProfile {
+/**
+ * 应用默认外壳。
+ *
+ * `console` / `topnav` 已下沉为「保留实现」，不再有 `forms/<id>/form.json`；默认值继续指向它们就会在
+ * 渲染第一步抛「声明不可用」。默认指向 region-2——「副区 + 主内容」这一套，9 套布局都在它下面。
+ */
+export const DEFAULT_SHELL_LAYOUT = 'region-2';
+
+export function buildShellProfile(modules: readonly Pick<KaiwuModule, 'registration'>[], layout = DEFAULT_SHELL_LAYOUT, id = 'kaiwu-app'): ShellProjectProfile {
   const pages = [
     { id: 'app-shell', title: '应用全局外壳', requires: BASELINE_SLOTS, requiresFeatures: BASELINE_FEATURES },
     ...modules.flatMap((mod) => mod.registration.routes.map((route) => ({

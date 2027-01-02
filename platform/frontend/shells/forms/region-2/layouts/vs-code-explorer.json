@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "vs-code-explorer",
   "title": "VS Code 资源管理器",
   "source": {
     "product": "VS Code",
     "kind": "measured",
     "basis": "Primary Side Bar 默认宽约 300（官方无固定值，settings 里可拖）",
-    "url": "https://code.visualstudio.com/docs/configure/custom-layout"
+    "url": "https://code.visualstudio.com/docs/configure/custom-layout",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt"
   },
-  "description": "左侧资源管理器 300，右侧编辑器。",
+  "appearance": {
+    "profile": "vs-code",
+    "density": "standard"
+  },
+  "description": "桌面左侧资源管理器 300，右侧编辑器；平板侧栏收窄为 240；手机侧栏进抽屉，单列内容。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -23,6 +29,45 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -101,5 +146,22 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

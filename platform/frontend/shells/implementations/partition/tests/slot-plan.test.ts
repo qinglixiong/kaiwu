@@ -175,8 +175,9 @@ describe('容器分工：每个区装什么，行业口径说了算', () => {
         }
       }
     });
-    // 今天放不了的正好这三处：240 高的停靠区放不下动作带，30 高的菜单条放不下 32 高的搜索入口。
-    // 清单钉死：多一处、少一处都要重新判断，不许无声扩散。
-    assert.deepEqual([...new Set(unhostable)].sort(), ['region-5/vs-code topbar', 'region-6/vs-code search', 'region-6/vs-code topbar']);
+    // 曾经放不下的是这三处：240/192 高的停靠面板放不下横排动作带、30/28 高的菜单带放不下 32 高的搜索入口。
+    // 已按产品真实几何修掉（topbar 有自己的 32 顶带、菜单带抬到 32、停靠面板只留 detail-panel），所以这里是空。
+    // 再出现任何一处就是新回归：这条判定链（没形态 ⇒ 不可承载 ⇒ 不许带挂载方式）本身一直生效。
+    assert.deepEqual([...new Set(unhostable)].sort(), []);
   });
 });

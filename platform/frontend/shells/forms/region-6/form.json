@@ -176,7 +176,8 @@
     "surfaces": {
       "drawer": [
         "rail",
-        "side"
+        "side",
+        "dock"
       ]
     },
     "layouts": [

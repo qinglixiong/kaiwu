@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "vs-code",
   "title": "VS Code",
   "source": {
     "product": "VS Code",
     "kind": "measured",
     "basis": "标题栏约 30 / Activity Bar 48 / Side Bar 约 300 / Status Bar 22（本平台取 24 以满足 24px 插入单元）；面板 240 与菜单 30 为平台取值",
-    "url": "https://code.visualstudio.com/docs/configure/custom-layout"
+    "url": "https://code.visualstudio.com/docs/configure/custom-layout",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt"
   },
-  "description": "菜单 30、图标条 48、侧栏 300、编辑器、面板、状态栏 24（VS Code 原值 22，不足一个 24px 插入单元，本平台抬到 24）。",
+  "appearance": {
+    "profile": "vs-code",
+    "density": "standard"
+  },
+  "description": "桌面菜单带 32、图标条 48、侧栏 300、编辑器、面板 240、状态栏 24；平板侧栏收窄到 240、面板降到 192，图标条与菜单带不变；手机保留 32 菜单带、内容与 24 状态栏，图标条、侧栏与面板进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -28,14 +34,13 @@
       },
       {
         "kind": "flex",
-        "weight": 1,
-        "min": 320
+        "weight": 1
       }
     ],
     "rows": [
       {
         "kind": "fixed",
-        "px": 30
+        "px": 32
       },
       {
         "kind": "flex",
@@ -51,8 +56,80 @@
       }
     ]
   },
+  "tablet": {
+    "areas": [
+      "menu menu menu",
+      "rail side content",
+      "rail side dock",
+      "bottom bottom bottom"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 192
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "menu",
+      "content",
+      "bottom"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
   "containers": {
     "menu": [
+      {
+        "slot": "topbar",
+        "section": "leading",
+        "anchor": "topbar"
+      },
       {
         "slot": "search",
         "section": "leading",
@@ -107,11 +184,6 @@
     ],
     "dock": [
       {
-        "slot": "topbar",
-        "section": "trailing",
-        "anchor": "topbar"
-      },
-      {
         "slot": "detail-panel",
         "section": "body",
         "anchor": "detail-panel"
@@ -138,5 +210,37 @@
       "target": "user-menu",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "rail",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "dock",
+      "kind": "region-resize",
+      "token": "--kw-s-motion-duration-slow"
+    },
+    {
+      "target": "bottom",
+      "kind": "region-resize",
+      "token": "--kw-s-motion-duration-slow"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

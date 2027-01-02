@@ -1,0 +1,34 @@
+/**
+ * 外观档：Linear 式的自有驾驶舱语汇（凯悟基线）。
+ *
+ * 出处：自有设计（`proprietary`）。这里的数值就是 `cockpit-tokens/appearance/tokens.css` 的基线，
+ * 写出来是为了让这一档和其他档一样「可对照」——外观档是一份可以被比较的声明，
+ * 而不是「什么都不覆盖所以看起来就是默认值」。
+ */
+
+.kw-pt[data-kw-profile='kaiwu'] {
+  --kw-s-radius-sm: 8px;
+  --kw-s-radius-md: 10px;
+  --kw-s-size-control-md: 32px;
+  --kw-s-border-hairline: 1px;
+  --kw-s-space-field: 8px;
+  --kw-s-space-inline: 8px;
+  --kw-s-shadow-1: 0 1px 2px rgb(16 18 22 / 8%);
+  --kw-s-shadow-2: 0 8px 24px rgb(16 18 22 / 12%);
+}
+
+/* 激活项：整块药丸底 + 主色文字，不画左侧竖条（竖条是 Jira/Carbon 的语汇）。 */
+.kw-pt[data-kw-profile='kaiwu'] .kw-pt-subnav-item.is-active {
+  background: var(--kw-s-color-bg-brand-soft, var(--kw-s-color-bg-layer-1));
+  color: var(--kw-s-color-label-brand, var(--kw-s-color-label-primary));
+  font-weight: 600;
+}
+
+/* 抽屉：圆角卡片浮起，贴边不画描边。 */
+.kw-pt[data-kw-profile='kaiwu'] .kw-pt-drawer {
+  width: min(280px, 84%);
+  margin: var(--kw-s-space-inline);
+  border-radius: var(--kw-s-radius-md);
+  box-shadow: var(--kw-s-shadow-2);
+  transform: translateX(calc(-101% - var(--kw-s-space-inline)));
+}

@@ -94,7 +94,7 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
     assert.equal(reasons.get('nav-bar'), 'axis', '横排形态在竖条里应记「走向」被排除');
   });
 
-  it('全档 × 三个断点：有落区的槽位都算得出；放不了的正好是已知那九处，一处不多', () => {
+  it('全档 × 三个断点：有落区的槽位都算得出，且一处都装得下', () => {
     const empty: string[] = [];
     const unhostable: string[] = [];
     for (const family of families()) {
@@ -113,19 +113,9 @@ describe('槽位求值：结论可解释，且与装配一致', () => {
       }
     }
     assert.deepEqual(empty, [], `有槽位算不出落区：${empty.slice(0, 5).join('；')}`);
-    // 今天放不了的正好这九处，全部在 vs-code 档：30 高的菜单条装不下 32 高的搜索入口、
-    // 240 高的停靠区高过动作带 88 的上限。
-    // 清单钉死而不是「只许出现在 vs-code」：多一处、少一处都要重新判断，不许无声扩散。
-    assert.deepEqual(unhostable.sort(), [
-      'region-5/vs-code/desktop topbar',
-      'region-5/vs-code/mobile topbar',
-      'region-5/vs-code/tablet topbar',
-      'region-6/vs-code/desktop search',
-      'region-6/vs-code/desktop topbar',
-      'region-6/vs-code/mobile search',
-      'region-6/vs-code/mobile topbar',
-      'region-6/vs-code/tablet search',
-      'region-6/vs-code/tablet topbar',
-    ].sort());
+    // 曾经有九处装不下：30/28 高的菜单带塞不下 32 高的搜索入口，240 高的停靠面板高过横排动作带 88 的上限。
+    // 两处根因都已按产品真实几何修掉（topbar 拿到自己的 32 顶带、菜单带抬到 32、停靠面板只留 detail-panel），
+    // 所以这里是 0。再出现任何一条，就是新的真回归，必须重新判断而不是改这个数组。
+    assert.deepEqual(unhostable.sort(), [], `这些槽位在新几何下装不下：${unhostable.join('；')}`);
   });
 });

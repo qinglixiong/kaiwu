@@ -19,8 +19,8 @@
 | Design tokens / Theme | [tokens/](./tokens/)、[themes/](./themes/) | `cockpit-tokens`、`cockpit-theme` |
 | Components | [components/](./components/) | `button`、`input`、`select`、`checkbox`、`switch`、`table`、`tabs`、`dialog`、`toast`、`cascade-nav`、`cascade-dropdown` |
 | Icons | [icons/](./icons/) | `svg-icons` |
-| Shells | [shells/](./shells/) | 形态资产 [forms/](./shells/forms/)（13 种外壳级布局，一种形态一个资产目录）；实现在 [implementations/](./shells/implementations/)（`console`、`topnav`、`partition`，只做渲染不出资产）；归属由 [registry.ts](./shells/registry.ts) 审计 |
-| Page Layouts | [page-layouts/](./page-layouts/) | `single`、`split-detail`、`two-column` |
+| Shells | [shells/](./shells/) | 形态资产 [forms/](./shells/forms/)（6 个外壳族 × 29 套布局，一族一个资产目录、一套布局一份 `layouts/*.json`）；实现在 [implementations/](./shells/implementations/)（`console`、`topnav`、`partition`，只做渲染不出资产）；归属由 [registry.ts](./shells/registry.ts) 审计 |
+| 行程与槽位 | [../public/contracts/](../public/contracts/) | 布局轨道 [`layout-tracks`](../public/contracts/layout-tracks/)、布局算法 [`shell-layout`](../public/contracts/shell-layout/)（`kaiwu.shell-layout/3`）、16 个语义槽位 [`shell-slots`](../public/contracts/shell-slots/)；页面布局不再单独成层，区域切分由外壳布局的 `grid`/`containers` 声明 |
 | Page Template | [templates/](./templates/) | `list`（[`platform/frontend/templates/list`](./templates/list/)） |
 | Runtime / Binding | [runtime/](./runtime/)、[bindings/](./bindings/) | `view-runtime`、`view-bindings`（框架适配在 [bindings/adapters/](./bindings/adapters/)） |
 | Contracts | [public/contracts/](../public/contracts/) | 前端相关公开契约为 [`shell-slots`](../public/contracts/shell-slots/)、[`navigation`](../public/contracts/navigation/)、[`asset-preview`](../public/contracts/asset-preview/) |
@@ -36,7 +36,7 @@
 ## 当前边界
 
 - **渲染与宿主**：按[无头核心与真实框架绑定架构](../governance/decisions/adr/ADR-20261230-无头核心与真实框架绑定架构.md)，正式消费形态为“无头核心 + React/Vue 真实框架薄绑定”。11 个组件、两套布局与列表页模板具备 React 19 薄绑定；`select` 另具备 Vue 3 薄绑定，其余组件当前不承诺 Vue 绑定。`view-runtime` 只定义结构节点协议，`view-bindings` 是组件与布局共享的框架绑定翻译层；不向消费侧暴露 HTML 字符串协议。
-- **外壳**：当前有 `console` 与 `topnav` 两套，同一项目 Profile 对两套均可预检，统一应用通过 `?layout=console|topnav` 选择；项目级外壳偏好持久化 UI 尚未建立。页面布局另有三套（`single`、`split-detail`、`two-column`），按页声明，不与外壳绑死。
+- **外壳**：6 个外壳族（region-1…6）共 29 套布局，每套三端（桌面 / 平板 / 手机）各自独立栅格、外观档与来源许可证；同一项目 Profile 对所有档均可预检：预览按 `/assets/preview/<族>?algorithm=<布局档>&end=<desktop|tablet|mobile>` 打开某一档的某一端，`/assets/diagnose/<族>` 看它的三端几何与槽位落位审计。`console`、`topnav` 仍是独立实现，`partition` 承担声明式外壳的通用渲染。
 - **页面模板与业务区块**：页面模板已建列表页 1 类；概览、详情、表单/编辑、设置 4 类与业务区块/组合模式、产品蓝图目录尚未建立。
 - **证据边界**：视觉回归基线比对（逐像素 diff）、真实业务页面级组合验收与性能预算实测尚未建立；资产清单尚未表达体验兼容矩阵与性能预算。在这几类证据补齐前，不得把资产宣传为“已认证的生产级完整设计系统”。
 

@@ -154,6 +154,44 @@
 .kw-pt-region-fill:has(> .kw-pt-railicons) { width: 100%; }
 .kw-project-switch.is-icon,
 .kw-account-bar.is-icon { display: flex; justify-content: center; padding: 0; }
+
+/* 账号与项目切换：头像/标识 + 名字 + 箭头，三件排一行。
+   名字是唯一可缩的那件（省略号），头像与箭头固定占位——
+   不然一个 74px 的菜单格子里，"名字 + 箭头" 会按内联文本排布，直接把格子顶出去。 */
+.kw-account-bar { display: flex; align-items: center; min-inline-size: 0; max-inline-size: 100%; }
+.kw-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kw-space-1, 4px);
+  /* 外壳控件的盒子由外壳几何给，不走各外观档的 control 令牌：
+     `--kw-s-size-control-md` 在 material 档是 40、ant-design 档是 32，同一份声明换档就换高，
+     而槽位声明的是固定 28/32——那会变成「声明一套、画一套」，格子按 32 分、控件画 40。 */
+  block-size: var(--kw-c-shell-control-height);
+  padding-inline: var(--kw-s-space-field);
+  border-radius: var(--kw-s-radius-control);
+  /* 内边距算在 100% 里面：content-box 下 max-inline-size:100% 会把两侧内边距挤到框外。 */
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.kw-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: var(--kw-c-shell-control-height);
+  block-size: var(--kw-c-shell-control-height);
+  border-radius: var(--kw-s-radius-pill);
+  background: var(--kw-s-color-bg-brand-soft);
+  color: var(--kw-s-color-label-brand);
+  font-size: var(--kw-s-font-caption);
+}
+.kw-account-trigger .kw-nav-label { flex: 0 1 auto; }
+.kw-account-chevron { display: inline-flex; flex: 0 0 auto; align-items: center; }
+.kw-project-switch { display: inline-flex; align-items: center; gap: var(--kw-space-1, 4px); min-inline-size: 0; max-inline-size: 100%; }
+.kw-project-switch .kw-nav-label { flex: 0 1 auto; }
+.kw-project-chevron { display: inline-flex; flex: 0 0 auto; align-items: center; }
+.kw-project-mark { display: inline-flex; flex: 0 0 auto; align-items: center; }
 .kw-project-switch.is-icon .kw-nav-label,
 .kw-project-switch.is-icon .kw-project-chevron,
 .kw-account-bar.is-icon .kw-nav-label,
@@ -245,12 +283,14 @@
 .kw-pt-drawer-open {
   position: absolute;
   z-index: var(--kw-s-z-topbar);
-  top: var(--kw-s-space-inline);
-  inset-inline-start: var(--kw-s-space-inline);
+  /* 触发器是浮层，尺寸与贴边都由外壳几何给：下方的「给触发器让位」要用同一组数，
+     两处各写一个字面量就会走散。 */
+  top: var(--kw-s-space-field);
+  inset-inline-start: var(--kw-s-space-field);
   display: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--kw-c-shell-touch-target);
+  height: var(--kw-c-shell-touch-target);
   border-radius: var(--kw-s-radius-sm);
   background: var(--kw-s-color-bg-layer-1);
   border: var(--kw-s-border-hairline) solid var(--kw-s-color-border-l2);
@@ -277,7 +317,6 @@
   background: var(--kw-s-color-bg-layer-2);
   box-shadow: 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-l2);
   transform: translateX(-101%);
-  transition: transform .18s ease;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -308,11 +347,22 @@
   z-index: calc(var(--kw-s-z-drawer) - 1);
   inset: 0;
   display: none;
+  padding: 0;
+  border: 0;
   background: var(--kw-s-color-bg-mask-soft);
 }
 
 .kw-pt-drawer-toggle:checked ~ .kw-pt-drawer { transform: none; }
 .kw-pt-drawer-toggle:checked ~ .kw-pt-drawer-scrim { display: block; }
+
+/* 受控模式（客户端接管 / 真实应用页）：开合由状态决定，不由 :checked 决定。
+   同一个视觉结果，两种承担方式——按钮选的是按钮语义，复选框选的是免状态首屏。 */
+.kw-pt[data-kw-drawer-state='open'] .kw-pt-drawer { transform: none; }
+.kw-pt[data-kw-drawer-state='open'] .kw-pt-drawer-scrim { display: block; }
+.kw-pt[data-kw-drawer-state='open'] .kw-pt-drawer-open { display: none; }
+/* 关着时抽屉不在可达顺序里：inert 由 attachDrawerA11y 加，这里补一条兜底。 */
+.kw-pt[data-kw-drawer-state='closed'] .kw-pt-drawer { visibility: hidden; }
+.kw-pt[data-kw-drawer-state='open'] .kw-pt-drawer { visibility: visible; }
 
 .kw-pt[data-kw-breakpoint="mobile"] .kw-pt-drawer-open { display: grid; }
 /* 抽屉开着时入口让位，避免压在抽屉标题上。 */
@@ -331,8 +381,17 @@
 }
 .kw-pt-rail .kw-btn { inline-size: 40px; justify-content: center; padding-inline: 0; }
 
-/* 主导航：顶区横排（一级项平铺，放不下由算法收成菜单） */
-.kw-pt-nav-inline { display: flex; flex-wrap: wrap; gap: var(--kw-space-1, 4px); align-items: center; min-width: 0; }
+/* 主导航：顶区横排（明面留到契约的可点上限，其余进「更多」；窄带上整条滚，不溢出带外） */
+.kw-pt-nav-inline {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--kw-space-1, 4px);
+  align-items: center;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
 
 /* 导航项：图标 + 标签的紧凑组合，标签在窄容器里省略不换行 */
 .kw-pt-nav-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
@@ -391,8 +450,9 @@
   border: 1px solid var(--kw-s-color-border-subtle, #333);
 }
 
-/* 账号：头像 / 头像+名字 */
-.kw-pt-account { display: inline-flex; align-items: center; gap: 8px; }
+/* 账号：头像 / 头像+名字。名字长度是数据给的，带子宽度是声明给的——名字省略，带子不被顶破。 */
+.kw-pt-account { display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.kw-pt-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
 .kw-pt-avatar {
   display: inline-grid;
   place-items: center;
@@ -456,7 +516,48 @@
    判据是区自己声明的走向（data-kw-region-axis），不是角色名——角色这一层已经取消。 */
 .kw-pt-region[data-kw-region-axis='row'] { flex-direction: row; align-items: center; gap: var(--kw-space-2, 8px); }
 .kw-pt-region[data-kw-region-axis='row'] .kw-pt-section { flex-direction: row; align-items: center; gap: var(--kw-space-1, 4px); }
+/* 横带里的区首/区尾要能被压缩：带子宽度是声明给的，段按内容长到多宽都不许顶出带外，
+   内容超出时由段内槽位自己让位（省略/滚动/收进承载位）。 */
+.kw-pt-region[data-kw-region-axis='row'] > .kw-pt-section.is-leading,
+.kw-pt-region[data-kw-region-axis='row'] > .kw-pt-section.is-trailing { flex: 0 1 auto; min-inline-size: 0; }
 .kw-pt-region[data-kw-region-axis='row'] .kw-pt-section.is-body { flex: 1 1 auto; min-inline-size: 0; }
+/* 槽位里的文字一律可缩：分到的是一格，文字长了就省略，不许把格子顶大。
+   顶栏/菜单里账号名是最常见的超长来源（"产品组 · 陈曦"在 74px 的格子里），
+   破折号与箭头保住，名字走省略号——这是所有成熟外壳在窄带里的共同做法。 */
+/* 格子的宽高上限来自求值器（`--kw-pt-slot-width/height`，绑定写在行内）：
+   上限而不是死宽——区里的内边距与间距是令牌给的（各外观档不同），CSS 还得能再让一点；
+   但绝不允许超过分到的那一份，否则「求值说 140、画面长出 278」这类不一致会直接变成溢出。 */
+[data-kw-region-axis='row'] > .kw-pt-section > [data-kw-slot] {
+  /* 能长大的那一份：带里只有一枚槽位时，它就是要占满整条（上限仍是求值给的 share），
+     否则底栏会缩在左半边。槽位多的带没有余量，这一条不产生位移。 */
+  flex: 1 1 auto;
+  max-inline-size: var(--kw-pt-slot-width, 100%);
+  min-inline-size: 0;
+}
+[data-kw-region-axis='column'] > .kw-pt-section > [data-kw-slot] {
+  flex: 0 1 auto;
+  /* 竖条里的宽度不由求值分配（整条都是它的），但绝不能宽过区本身。 */
+  max-inline-size: 100%;
+  max-block-size: var(--kw-pt-slot-height, none);
+  min-block-size: 0;
+}
+/* 主内容区吃满剩下的空间：它是容器，不是一枚控件。 */
+[data-kw-region-axis='row'] > .kw-pt-section > [data-kw-slot='main'],
+[data-kw-region-axis='column'] > .kw-pt-section > [data-kw-slot='main'] { flex: 1 1 auto; max-inline-size: none; max-block-size: none; }
+
+[data-kw-slot] .kw-nav-label,
+[data-kw-slot] .kw-pt-search-label,
+[data-kw-slot] .kw-pt-account-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kw-slot] .kw-account-bar,
+[data-kw-slot] .kw-account-trigger,
+[data-kw-slot] .kw-project-switch { min-inline-size: 0; max-inline-size: 100%; }
+[data-kw-slot] .kw-account-trigger .kw-account-chevron,
+[data-kw-slot] .kw-project-switch .kw-project-chevron { flex: 0 0 auto; }
 /* 纵排区的区首段（品牌、项目切换这类标识）自带内边距与分隔线：它是区头，不是普通内容。 */
 .kw-pt-region[data-kw-region-axis='column'] > .kw-pt-section.is-leading:not(:empty) {
   padding: var(--kw-space-3, 12px) var(--kw-space-3, 12px) var(--kw-space-2, 8px);
@@ -469,4 +570,196 @@
 /* 段内统一间距与流式约束：段内元素按顺序占位，主体段最后一个元素撑满。 */
 .kw-pt-section { gap: var(--kw-s-space-inline, 8px); }
 .kw-pt-section > * { flex: 0 0 auto; min-inline-size: 0; }
+/* 客户端接管的槽位外壳：不参与布局，子节点就是槽位里的项（与首屏同一棵盒子树）。 */
+.kw-pt-slot-body { display: contents; }
+
+/* 横带里的槽位默认不撑破带子：内容多了按真实产品的三档做法让位——省略、滚动、收进「更多」。
+   槽位在横带里一律横排：槽位内部的项是「一条带上的一排东西」，不能各自成块往下堆。 */
+.kw-pt-region[data-kw-region-axis='row'] [data-kw-slot] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--kw-space-1, 4px);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.kw-pt-region[data-kw-region-axis='row'] :is([data-kw-slot='tabs'], [data-kw-slot='topbar']) {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
 .kw-pt-region[data-kw-region-main] > .kw-pt-section.is-body > *:last-child { flex: 1 1 auto; min-block-size: 0; }
+
+/*
+ * 动效：由布局声明（`motion: [{target, kind, token}]`）驱动，不写死在这份结构样式里。
+ * 渲染层把声明过的种类写进 `data-kw-motion`，所以「这套档要不要动画」是资产的决定，
+ * 不是全局开关；令牌给出时长与缓动，换主题就换时长。
+ *
+ * 四类各管一件事，不互相顶替：
+ * - drawer-slide：抽屉整体位移（唯一真正被 tween 的几何——它是浮层，不是栅格轨道）
+ * - overlay-fade：遮罩与展开面板的透明度和缩放（`<details>` 展开的那类浮层）
+ * - rail-expand：图标条收展时，标签与控件宽度的退让（栅格轨道本身是重新求值的，不做补间）
+ * - region-resize：底栏、停靠面板这类可收展横带的高度变化
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .kw-pt[data-kw-motion~='drawer-slide'] .kw-pt-drawer {
+    transition: transform var(--kw-s-motion-duration-normal) var(--kw-s-motion-ease-out);
+  }
+
+  .kw-pt[data-kw-motion~='overlay-fade'] .kw-pt-drawer-scrim {
+    transition: opacity var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out);
+  }
+
+  .kw-pt[data-kw-motion~='overlay-fade'] :is(.kw-pt-navmenu-panel, .kw-pt-account-pop-panel, .kw-pt-search-pop-panel, .kw-pt-tabs-pop-panel, .kw-pt-floating) {
+    transition:
+      opacity var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
+      transform var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out);
+  }
+
+  .kw-pt[data-kw-motion~='rail-expand'] :is(.kw-pt-nav-label, .kw-pt-account-chevron, .kw-project-chevron, .kw-pt-search-label) {
+    transition: opacity var(--kw-s-motion-duration-normal) var(--kw-s-motion-ease-out);
+  }
+
+  .kw-pt[data-kw-motion~='rail-expand'] .kw-pt-rail .kw-btn {
+    transition: inline-size var(--kw-s-motion-duration-normal) var(--kw-s-motion-ease-out);
+  }
+
+  .kw-pt[data-kw-motion~='region-resize'] .kw-pt-region[data-kw-region='dock'],
+  .kw-pt[data-kw-motion~='region-resize'] .kw-pt-region[data-kw-region='bottom'],
+  .kw-pt[data-kw-motion~='region-resize'] .kw-pt-region[data-kw-region='panel'] {
+    transition: block-size var(--kw-s-motion-duration-slow) var(--kw-s-motion-ease-out);
+  }
+
+  /* 鼠标悬停与状态得失永远有过渡，与「这套档声明了哪几类动作」无关：它是控件自身的反馈。 */
+  .kw-pt :is(.kw-btn, .kw-pt-subnav-item, .kw-pt-search, .kw-pt-nav-inline > li > a, .kw-pt-nav-inline > li > button) {
+    transition:
+      background-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
+      color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out),
+      border-color var(--kw-s-motion-duration-fast) var(--kw-s-motion-ease-out);
+  }
+}
+
+/* 用户要求减少动态效果时，一律不做过渡：这不是可选项，是可访问性要求。 */
+@media (prefers-reduced-motion: reduce) {
+  .kw-pt,
+  .kw-pt *,
+  .kw-pt *::before,
+  .kw-pt *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 图标轨（density: icon）里没有横向余量：48px 的轨减去 24px 的两侧内边距，正好只够一枚 24 的图标。
+   这种轨上再给区首/区尾加内边距，就把图标自己和边界一起顶出去——真实产品也是这么做的（VS Code 活动条、Material rail）。 */
+[data-kw-region-axis='column'][data-kw-region-density='icon'] > .kw-pt-section.is-leading:not(:empty),
+[data-kw-region-axis='column'][data-kw-region-density='icon'] > .kw-pt-section.is-trailing:not(:empty) {
+  padding-inline: 0;
+}
+
+
+/* 页头落在带里就是**一条**：标题与动作同一行，高度由求值给的格子说了算。
+   有序约定：这类结构覆盖必须留在文件末尾——同权重规则按源码顺序生效，
+   写在中间的版本会被后面的 `.kw-pt-*` 规则按顺序盖掉（本文件此前踩过一次）。 */
+/* 客户端接管给槽位包了一层 `display:contents` 的块（`.kw-pt-slot-body`），
+   所以这里用后代选择器，不能要求直接子元素。 */
+[data-kw-slot='page-header'] .kw-pt-page,
+[data-kw-slot='page-header'] .kw-pt-page > .kw-card {
+  display: flex;
+  align-items: center;
+  gap: var(--kw-s-space-inline);
+  block-size: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+[data-kw-slot='page-header'] .demo-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kw-slot='page-header'] .demo-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+/* 槽位里的控件一律贴起始边：一格可能被分到很宽（单列外壳的整行 1400+），
+   控件默认居中会把一枚图标漂到整行中间，看起来像一个找不到归属的浮标。 */
+[data-kw-slot] .kw-btn,
+[data-kw-slot] .kw-project-switch,
+[data-kw-slot] .kw-account-bar {
+  justify-content: flex-start;
+}
+
+/* 图标密度的横带里，纵向也没有余量：32 的带减掉上下各 4 的内边距只剩 24，
+   而头像与图标是 28 的方点按目标——那 4px 会把方点按目标削掉一条边。 */
+[data-kw-region-axis='row'][data-kw-region-density='icon'] > .kw-pt-section:not(:empty) {
+  padding-block: 0;
+}
+
+/* 手机端抽屉触发器是浮在页面左上角的层：最上面那个区的首段必须给它让位，
+   否则标题/品牌/面包屑会从触发器底下钻出来（8 贴边 ×2 + 32 点按目标）。
+   只在真的有触发器时让位——顶部导航族（github）手机端没有抽屉，白扣一段左边距就是凭空留空。 */
+.kw-pt[data-kw-breakpoint='mobile']:has(> .kw-pt-drawer-open) > .kw-pt-region:first-of-type > .kw-pt-section.is-leading:not(:empty) {
+  padding-inline-start: calc(var(--kw-s-space-field) * 2 + var(--kw-c-shell-touch-target));
+}
+
+/* 手机端表格收成两列：三列在 390 里只能靠横滚看全，滚到中间时右列被切一半，
+   看起来像坏了。真产品在窄屏是收列，不是让用户横着找内容。 */
+.kw-pt[data-kw-breakpoint='mobile'] .table__head-cell:nth-child(3),
+.kw-pt[data-kw-breakpoint='mobile'] .table__cell:nth-child(3) {
+  display: none;
+}
+
+/* 底部导航整条占满、各项均分：`.kw-pt-bottomnav` 原先是内容宽度（4×66+间距=288），
+   右侧 100px 空着，看起来像没排完。 */
+.kw-pt-bottomnav {
+  inline-size: 100%;
+  justify-content: space-around;
+}
+.kw-pt-bottomnav .kw-btn {
+  flex: 1 1 0;
+  justify-content: center;
+  /* 均分不等于让一枚按钮长到 350 宽：桌面端要的是 4 枚点按目标铺开，
+     不是一条横贯全宽的选中胶囊。上限三个点按目标宽（≈96），手机上本来就比这窄。 */
+  max-inline-size: calc(var(--kw-c-shell-touch-target) * 3);
+}
+
+/* 页签条在窄端是横滚的（标签多、每个都得认得出，不收也不换行）：末尾给一段渐隐，
+   滚不完的那一侧就不会看起来像「卡片被切了一半」。能不能滚由 scrollWidth 决定，
+   这里只做提示，不改可滚性。 */
+.kw-pt[data-kw-breakpoint='mobile'] [data-kw-slot='tabs'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+
+/* 紧凑页头 = 「标题占满 + 图标动作贴尾」一行：标题自己省略，动作不折行。 */
+.kw-pt .demo-title.is-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--kw-s-space-field);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.demo-title.is-compact > .demo-title-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.demo-title.is-compact > .demo-actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+/* 横带里没有主体段时（底栏、纯工具条），区首就是唯一内容，让它吃掉剩余空间：
+   否则一条 390 宽的底栏会缩到内容宽 288，右侧凭空空一条。
+   有主体段的带照旧——主体段才是伸展的那一段。 */
+.kw-pt-region[data-kw-region-axis='row']:not(:has(> .kw-pt-section.is-body)) > .kw-pt-section.is-leading:not(:empty) {
+  flex: 1 1 auto;
+}

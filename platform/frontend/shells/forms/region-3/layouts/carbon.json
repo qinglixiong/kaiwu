@@ -1,14 +1,19 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "carbon",
   "title": "Carbon",
   "source": {
     "product": "Carbon",
     "kind": "spec",
     "basis": "UI shell header 48；side nav 256",
-    "url": "https://v10.carbondesignsystem.com/components/UI-shell-header/style/"
+    "url": "https://v10.carbondesignsystem.com/components/UI-shell-header/style/",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://github.com/carbon-design-system/carbon/blob/main/LICENSE"
   },
-  "description": "顶栏 48 通宽，侧栏 256，内容。",
+  "appearance": {
+    "profile": "carbon"
+  },
+  "description": "桌面顶栏 48 通宽、侧栏 256 与内容分列；平板侧栏收起为 48 图标条，手机仅留顶栏与内容、侧栏进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -24,6 +29,55 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "header header",
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -113,5 +167,22 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

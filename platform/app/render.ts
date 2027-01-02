@@ -6,7 +6,7 @@ import { memoizedAsync } from './fs-track.ts';
 import { layoutStylesheets } from './assets.ts';
 import { DEFAULT_FRONTEND_DIR, renderIconSprite, resolveAppIconName } from './icons.ts';
 import { appNavigation, appRegistry, appShellProfile, bottomStatus, defaultRouteId, renderRouteTitle, renderRouteWithData } from './registry.ts';
-import { assertShellReady, loadNavigationCapabilities, loadShellLayout, readShellAlgorithms, regionSlots } from './shell.ts';
+import { DEFAULT_SHELL_LAYOUT, assertShellReady, loadNavigationCapabilities, loadShellLayout, readShellAlgorithms, regionSlots } from './shell.ts';
 import { appHref } from './links.ts';
 import { preflightNavigation, type NavigationResolution, type NavigationTarget } from '../public/contracts/navigation/src/index.ts';
 import { RENDER_MODES } from './render-modes/index.ts';
@@ -643,7 +643,7 @@ export async function renderShellDocument(ctx: AppContext, options: RenderShellO
   const renderer = rendererOf(ctx);
   const registry = appRegistry();
   const frontendDir = options.frontendDir ?? DEFAULT_FRONTEND_DIR;
-  const layoutId = options.layoutId ?? 'console';
+  const layoutId = options.layoutId ?? DEFAULT_SHELL_LAYOUT;
   const shellLayout = assertShellReady(appShellProfile(layoutId), frontendDir, layoutId);
   const binding = shellBindingFor(renderer, layoutId, frontendDir);
   binding.assertPrimaryNavPlacement?.({
@@ -771,7 +771,7 @@ function digestOf(value: unknown): string {
 /** 文档渲染结果的内容寻址键；参数按名排序，同一组参数不因书写顺序换键。 */
 export function documentRenderKey(ctx: AppContext, options: RenderShellOptions = {}): string {
   const params = options.params === undefined ? '' : JSON.stringify(Object.entries(options.params).sort());
-  return `document:${contextFingerprint(ctx)}:${rendererOf(ctx).framework}:${options.layoutId ?? 'console'}:${options.algorithm ?? ''}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
+  return `document:${contextFingerprint(ctx)}:${rendererOf(ctx).framework}:${options.layoutId ?? DEFAULT_SHELL_LAYOUT}:${options.algorithm ?? ''}:${options.routeId ?? ''}:${params}:${options.frontendDir ?? ''}:${options.clientScript === false ? 'off' : 'on'}`;
 }
 
 /** 同一份上下文的重复文档请求复用上次标记；命中只付一次 stat 校验，不重跑 React 装配。 */

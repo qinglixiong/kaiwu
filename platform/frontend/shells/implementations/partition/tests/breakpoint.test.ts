@@ -4,7 +4,8 @@
  * 这里钉四件事：
  * 1. 派生值取到完整几何输入（与 `minTracksSize` 同一口径，不是另写一套加法）；
  * 2. 已知三套的最小宽与手算一致（atlassian 960、vs-code 668、jira 640）；
- * 3. 硬判定边界：等于宽算装得下，差一点就降档；
+ * 3. 硬判定边界：等于宽算装得下，差一点就降**一级**（三端各有独立轨道后是 desktop → tablet → mobile，
+ *    不再存在「平板等于桌面、装不下就直落单列」的跳级）；
  * 4. 非对称迟滞：缩小零延迟，放大要越过目标档最小宽 + 迟滞带。
  */
 
@@ -92,13 +93,30 @@ describe('最小可用宽：从轨道派生，取到完整输入', () => {
 describe('硬判定：装得下就宽档，差一点就降档', () => {
   it('等于最小宽算装得下', () => {
     const { layout, algorithm } = algorithmOf('region-4', 'atlassian');
+    assert.equal(minWidthAt(layout, algorithm, 'desktop'), 960);
+    assert.equal(minWidthAt(layout, algorithm, 'tablet'), 840);
     assert.equal(resolveBreakpointForWidth(layout, algorithm, 960), 'desktop');
-    assert.equal(resolveBreakpointForWidth(layout, algorithm, 959.99), 'mobile', '平板档没有独立轨道时与桌面同宽，装不下就直接落到单列');
+    assert.equal(resolveBreakpointForWidth(layout, algorithm, 959.99), 'tablet', '差一点就降一级：平板有自己的窄轨道（840），不该直落单列');
+    assert.equal(resolveBreakpointForWidth(layout, algorithm, 839.99), 'mobile', '连平板都装不下才落到单列');
   });
 
   it('浮点宽不因误差被判成装不下', () => {
     const { layout, algorithm } = algorithmOf('region-4', 'atlassian');
     assert.equal(resolveBreakpointForWidth(layout, algorithm, 959.999), 'desktop');
+    assert.equal(resolveBreakpointForWidth(layout, algorithm, 840.001), 'tablet');
+  });
+
+  it('三端逐级：最小宽必须单调递减，不许出现平板比桌面还宽', () => {
+    for (const family of families()) {
+      const layout = layoutOf(family);
+      for (const algorithm of layout.layouts) {
+        const desktop = minWidthAt(layout, algorithm, 'desktop');
+        const tablet = minWidthAt(layout, algorithm, 'tablet');
+        const mobile = minWidthAt(layout, algorithm, 'mobile');
+        assert.ok(tablet <= desktop, `${family}/${algorithm.id}：平板最小宽 ${tablet} 大于桌面 ${desktop}`);
+        assert.ok(mobile <= tablet, `${family}/${algorithm.id}：手机最小宽 ${mobile} 大于平板 ${tablet}`);
+      }
+    }
   });
 
   it('宽 0 不崩：兜底落到单列', () => {
@@ -123,15 +141,19 @@ describe('迟滞：缩立即、放延迟', () => {
     assert.equal(nextBreakpoint(layout, algorithm, 1200, null), 'desktop');
   });
 
-  it('缩小时零延迟：跨过最小宽那一像素就降档', () => {
+  it('缩小时零延迟：跨过最小宽那一像素就降一级', () => {
     assert.equal(nextBreakpoint(layout, algorithm, 960, 'desktop'), 'desktop');
-    assert.equal(nextBreakpoint(layout, algorithm, 959, 'desktop'), 'mobile');
+    assert.equal(nextBreakpoint(layout, algorithm, 959, 'desktop'), 'tablet', '桌面装不下立刻退到平板，不等迟滞');
+    assert.equal(nextBreakpoint(layout, algorithm, 840, 'tablet'), 'tablet');
+    assert.equal(nextBreakpoint(layout, algorithm, 839, 'tablet'), 'mobile', '平板装不下立刻退到单列');
   });
 
   it('放大要越过 最小宽 + 迟滞带 才恢复', () => {
-    assert.equal(nextBreakpoint(layout, algorithm, 970, 'mobile'), 'mobile', `970 还在 ${960 + H} 以内，应保持单列`);
-    assert.equal(nextBreakpoint(layout, algorithm, 979, 'mobile'), 'mobile');
-    assert.equal(nextBreakpoint(layout, algorithm, 980, 'mobile'), 'desktop');
+    assert.equal(nextBreakpoint(layout, algorithm, 850, 'mobile'), 'mobile', `850 还在 ${840 + H} 以内，应保持单列`);
+    assert.equal(nextBreakpoint(layout, algorithm, 859, 'mobile'), 'mobile');
+    assert.equal(nextBreakpoint(layout, algorithm, 860, 'mobile'), 'tablet', `越过 ${840 + H} 才回到平板`);
+    assert.equal(nextBreakpoint(layout, algorithm, 970, 'tablet'), 'tablet', `970 还在 ${960 + H} 以内，应保持平板`);
+    assert.equal(nextBreakpoint(layout, algorithm, 980, 'tablet'), 'desktop');
   });
 
   it('在边界来回抖不会反复切档', () => {
@@ -143,7 +165,7 @@ describe('迟滞：缩立即、放延迟', () => {
       if (next !== current) visits.push(`${width}->${next}`);
       current = next;
     }
-    assert.deepEqual(visits, ['958->mobile'], '第一次跌破就降档，之后在迟滞带里涨跌都不该再切');
+    assert.deepEqual(visits, ['958->tablet'], '第一次跌破就降一级，之后在迟滞带里涨跌都不该再切');
   });
 });
 

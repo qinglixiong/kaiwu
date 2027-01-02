@@ -1,6 +1,6 @@
 import type { LayoutTrack } from '../layout-tracks/contract.d.ts';
 
-export declare const SHELL_LAYOUT_SCHEMA_ID: 'kaiwu.shell-layout/2';
+export declare const SHELL_LAYOUT_SCHEMA_ID: 'kaiwu.shell-layout/3';
 
 /** 标准插入单元：容器里摆一个通用入口的最小行高/行宽（见 src 里的实测依据）。 */
 export declare const SHELL_INSERT_UNIT_PX: 24;
@@ -23,11 +23,31 @@ export interface ShellMotionDeclaration {
 export declare const SHELL_LAYOUT_SOURCE_KINDS: readonly ['spec', 'measured', 'chosen'];
 export type ShellLayoutSourceKind = 'spec' | 'measured' | 'chosen';
 
+/** 对标许可证白名单：只列可商业闭源使用的（Apache-2.0 另需保留 NOTICE）；`proprietary` 表示自有无对标。 */
+export declare const SHELL_LAYOUT_LICENSES: readonly ['MIT', 'Apache-2.0', 'BSD-3-Clause', 'proprietary'];
+export type ShellLayoutLicense = 'MIT' | 'Apache-2.0' | 'BSD-3-Clause' | 'proprietary';
+
 export interface ShellLayoutSource {
   readonly product: string;
   readonly kind: ShellLayoutSourceKind;
   readonly basis: string;
   readonly url?: string;
+  /** 必填；自有无对标写 `proprietary`。缺失即校验失败，避免来源不明的档进层。 */
+  readonly license: ShellLayoutLicense;
+  /** 除 `proprietary` 外必填，保证许可证可复核。 */
+  readonly licenseUrl?: string;
+}
+
+export declare const SHELL_APPEARANCE_PROFILES: readonly ['ant-design', 'github', 'atlassian', 'carbon', 'vs-code', 'material', 'kaiwu'];
+export type ShellAppearanceProfile = 'ant-design' | 'github' | 'atlassian' | 'carbon' | 'vs-code' | 'material' | 'kaiwu';
+
+export declare const SHELL_APPEARANCE_DENSITIES: readonly ['comfortable', 'standard', 'compact'];
+export type ShellAppearanceDensity = 'comfortable' | 'standard' | 'compact';
+
+/** 外观档：令牌覆盖 + 少量结构差异；几何仍由 grid 决定。 */
+export interface ShellLayoutAppearance {
+  readonly profile: ShellAppearanceProfile;
+  readonly density?: ShellAppearanceDensity;
 }
 
 export declare const SHELL_LAYOUT_SECTIONS: readonly ['leading', 'body', 'trailing'];
@@ -48,18 +68,22 @@ export interface ShellLayoutDegradation {
 }
 
 export interface ShellLayoutAlgorithm {
-  readonly schema: 'kaiwu.shell-layout/2';
+  readonly schema: 'kaiwu.shell-layout/3';
   readonly id: string;
   readonly title: string;
   /** 主内容区容器 id：由布局显式声明，不由运行时按面积猜。 */
   readonly mainContainer: string;
   readonly source: ShellLayoutSource;
+  /** 这套布局的外观语汇与密度；必填。 */
+  readonly appearance: ShellLayoutAppearance;
   /** 参数档：继承同一外壳内另一套算法，只写要变的轴。 */
   readonly extends?: string;
   readonly description?: string;
   readonly grid: ShellGrid;
-  readonly tablet?: ShellGrid;
-  readonly mobile?: ShellGrid;
+  /** 平板档：必填，不接受「沿用桌面」缺省。 */
+  readonly tablet: ShellGrid;
+  /** 手机档：必填。 */
+  readonly mobile: ShellGrid;
   /** 每个容器收哪些槽位、按什么顺序、落在哪一段。没列出的容器这一档不收槽位。 */
   readonly containers: Readonly<Record<string, readonly ShellLayoutSlotEntry[]>>;
   /** 这一档里谁顶替谁；没写的槽位不会被顶替。 */

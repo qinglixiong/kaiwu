@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "ant-pro",
   "title": "Ant Design Pro",
   "source": {
     "product": "Ant Design Pro",
     "kind": "spec",
-    "basis": "ProLayout BasicLayout.defaultProps.siderWidth = 208",
-    "url": "https://github.com/ant-design/ant-design-pro-layout/blob/master/src/BasicLayout.tsx"
+    "basis": "ProLayout BasicLayout.defaultProps.siderWidth = 208；窄档 64 图标栏取自 antd Layout.Sider collapsedWidth 默认值",
+    "url": "https://github.com/ant-design/ant-design-pro-layout/blob/master/src/BasicLayout.tsx",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/ant-design/ant-design/blob/master/LICENSE"
   },
-  "description": "左侧菜单 208，右侧内容占满。",
+  "appearance": {
+    "profile": "ant-design",
+    "density": "standard"
+  },
+  "description": "左侧菜单 208，右侧内容占满；平板收成 64 图标栏，手机顶栏 + 抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -23,6 +29,45 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -101,5 +146,22 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

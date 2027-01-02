@@ -1,0 +1,51 @@
+/**
+ * 密度档：同一外观语汇下的三档松紧。
+ *
+ * 密度是**布局声明**（`appearance.density`），不是运行时按宽度猜出来的东西——宽度派生的是
+ * 「区该呈现成图标还是列表」（`data-kw-region-density`），两件事不能混：
+ * 一个 208 的侧栏在 comfortable 外观下也是列表形态，只是行更高。
+ *
+ * 这里只覆盖松紧类令牌；圆角、阴影、激活态形状属于外观档，写在 `profiles/<id>.css` 里。
+ */
+
+/* 宽松：面板类产品（阅读、看板、设置页）用得上的呼吸感。 */
+.kw-pt[data-kw-density='comfortable'] {
+  --kw-s-space-field: 12px;
+  --kw-s-space-inline: 10px;
+  --kw-s-space-page: 24px;
+  --kw-s-space-stack: 14px;
+  --kw-s-size-control-xs: 24px;
+  --kw-s-size-control-sm: 30px;
+  --kw-s-size-control-md: 36px;
+  --kw-s-size-control-lg: 44px;
+  --kw-s-font-caption: 12px;
+  --kw-s-font-label: 13px;
+  --kw-s-font-body: 15px;
+  --kw-s-leading-body: 23px;
+}
+
+/* 标准：缺省档，取令牌基线，不写覆盖——写了就等于把基线复制一份，基线一动这里就旧了。 */
+
+/* 紧凑：开发者工具、终端、密集表格这类「一屏塞更多行」的产品。 */
+.kw-pt[data-kw-density='compact'] {
+  --kw-s-space-field: 6px;
+  --kw-s-space-inline: 6px;
+  --kw-s-space-page: 12px;
+  --kw-s-space-stack: 8px;
+  --kw-s-size-control-xs: 20px;
+  --kw-s-size-control-sm: 24px;
+  --kw-s-size-control-md: 28px;
+  --kw-s-size-control-lg: 32px;
+  --kw-s-font-caption: 11px;
+  --kw-s-font-label: 12px;
+  --kw-s-font-body: 13px;
+  --kw-s-leading-body: 20px;
+  --kw-s-leading-caption: 16px;
+}
+
+/* 紧凑档下行距再收一档，否则密排名单会因为行内边距显得和标准档一样松。 */
+.kw-pt[data-kw-density='compact'] .kw-pt-subnav-item,
+.kw-pt[data-kw-density='compact'] .kw-pt-nav-inline > li > a,
+.kw-pt[data-kw-density='compact'] .kw-pt-nav-inline > li > button {
+  padding-block: 3px;
+}

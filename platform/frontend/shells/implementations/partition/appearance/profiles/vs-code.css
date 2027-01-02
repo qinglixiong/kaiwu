@@ -1,0 +1,74 @@
+/**
+ * 外观档：VS Code Workbench。
+ *
+ * 出处与许可证见资产档 `source`：MIT（microsoft/vscode）。
+ * 取值依据（Workbench 默认主题的公开数值）：
+ * - 圆角：**0**（工作台的列表、页签、状态栏全直角）
+ * - 行高：列表行 `22`（`workbench.list` 的默认行高），页签高 `35`，活动栏宽 `48`，状态栏高 `22`
+ * - 字号：编辑器与树 13（`editor.fontSize` 默认 14，树/列表 13）
+ * - 选中项：`list.activeSelectionBackground` 铺底色 + `list.activeSelectionForeground`，**无竖条**
+ * - 界线：`panel.border` / `sideBar.border` 的 1px
+ * 我们取的是这些数值，不搬它的组件实现。
+ */
+
+.kw-pt[data-kw-profile='vs-code'] {
+  --kw-s-radius-sm: 0;
+  --kw-s-radius-md: 0;
+  --kw-s-radius-card: 0;
+  --kw-s-radius-panel: 0;
+  --kw-s-radius-pill: 0;
+  --kw-s-size-control-xs: 20px;
+  --kw-s-size-control-sm: 22px;
+  --kw-s-size-control-md: 24px;
+  --kw-s-size-control-lg: 28px;
+  --kw-s-font-caption: 11px;
+  --kw-s-font-label: 13px;
+  --kw-s-font-body: 13px;
+  --kw-s-leading-caption: 16px;
+  --kw-s-leading-body: 20px;
+  --kw-s-space-field: 8px;
+  --kw-s-space-inline: 6px;
+  --kw-s-border-hairline: 1px;
+  --kw-s-shadow-1: none;
+  --kw-s-shadow-2: 0 2px 8px rgb(0 0 0 / 36%);
+  --kw-s-shadow-3: none;
+}
+
+/* 列表选中：整行铺底色，直角，不加粗——工作台靠底色而不是字重表达焦点。 */
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-subnav-item.is-active {
+  background: var(--kw-s-color-bg-layer-2);
+  color: var(--kw-s-color-label-primary);
+  font-weight: 400;
+  border-radius: 0;
+}
+
+/* 列表行高收到 22（workbench.list 默认行高），这是工作台最直接的密度特征。 */
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-subnav-item {
+  height: 22px;
+  padding-inline: var(--kw-s-space-inline);
+  border-radius: 0;
+}
+
+/* 侧区、面板、底栏都靠 1px 线分隔（`sideBar.border` / `panel.border`），无投影。 */
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-region[data-kw-region='side'],
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-region[data-kw-region='panel'],
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-region[data-kw-region='dock'],
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-region[data-kw-region='bottom'] {
+  box-shadow: inset 0 -1px 0 var(--kw-s-color-border-l2);
+}
+
+/* 搜索是方角描边控件，没有快捷键徽标以外的装饰。 */
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-search {
+  height: var(--kw-s-size-control-md);
+  border-radius: 0;
+  background: var(--kw-s-color-bg-layer-2);
+}
+
+/* 抽屉：320 宽、直角、贴边（工作台没有浮起卡片这个概念）。 */
+.kw-pt[data-kw-profile='vs-code'] .kw-pt-drawer {
+  width: min(320px, 88%);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: var(--kw-s-shadow-2);
+  transform: translateX(-101%);
+}

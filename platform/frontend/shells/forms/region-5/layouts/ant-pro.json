@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "ant-pro",
   "title": "Ant Design Pro",
   "source": {
     "product": "Ant Design Pro",
     "kind": "spec",
     "basis": "siderWidth 208 / header 56 / 页签 40；footer 24 为平台取值",
-    "url": "https://procomponents.ant.design/components/layout/"
+    "url": "https://procomponents.ant.design/components/layout/",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/ant-design/ant-design/blob/master/LICENSE"
   },
-  "description": "顶栏和页签都通宽，侧栏 208 在页签之下，底部页脚。",
+  "appearance": {
+    "profile": "ant-design",
+    "density": "standard"
+  },
+  "description": "桌面顶栏 56、页签 40 通宽，侧栏 208 通高，底部页脚 24；平板侧栏收成 64 图标栏，其余轨道不变；手机顶栏 48、页签 40、内容与 24 页脚单列，侧栏进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -32,6 +38,75 @@
       {
         "kind": "fixed",
         "px": 56
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "header header",
+      "side tabstrip",
+      "side content",
+      "footer footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 64
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "tabstrip",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
       },
       {
         "kind": "fixed",
@@ -128,5 +203,22 @@
       "target": "primary-nav",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

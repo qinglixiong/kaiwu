@@ -38,6 +38,8 @@ export interface PartitionSlotEntry {
   readonly surface?: ShellSurface;
   /** 区内段位：区首 / 主体 / 区尾，由契约的段位表决定，不由形状自己摆。 */
   readonly section: ShellSlotSection;
+  /** 这一格分到的尺寸（像素），来自求值器的共享预算。 */
+  readonly share: { readonly width: number; readonly height: number };
   /** 没被选中的形态与原因：预览页回答「为什么不是另一种样子」直接读这里。 */
   readonly rejected: readonly { readonly id: string; readonly reason: string }[];
   /** 静态空间证据强度：共享预算时是 shared-unknown，预览不许声称「已证明放得下」。 */
@@ -68,6 +70,12 @@ export interface PartitionShellModel {
   readonly algorithmId: string;
   readonly title: string;
   readonly breakpoint: ShellBreakpoint;
+  /** 外观档：这套布局用哪套外观语汇（令牌覆盖 + 结构差异由 `appearance/profiles/<id>.css` 提供）。 */
+  readonly profile: string;
+  /** 密度档：同一外观语汇下的松紧，由布局声明，不由运行时按宽度猜。 */
+  readonly appearanceDensity: string;
+  /** 这套布局声明的动效种类（去重）：渲染层写进 `data-kw-motion`，CSS 只对声明过的部件做过渡。 */
+  readonly motion: readonly string[];
   readonly style: string;
   readonly cells: readonly PartitionCell[];
   /** 窄屏被摘出栅格、改由承载位承接的区域。 */
@@ -120,6 +128,7 @@ export function createPartitionModel(
       ...(presented === undefined ? {} : { mount: presented.mount }),
       ...(presented?.surface === undefined ? {} : { surface: presented.surface }),
       section: evaluation.section,
+      share: evaluation.share,
       rejected: evaluation.rejected,
       spaceCertainty: evaluation.spaceCertainty,
       feasibility: evaluation.feasibility,
@@ -143,6 +152,9 @@ export function createPartitionModel(
     algorithmId: algorithm.id,
     title: layout.title,
     breakpoint,
+    profile: algorithm.appearance.profile,
+    appearanceDensity: algorithm.appearance.density ?? 'standard',
+    motion: [...new Set((algorithm.motion ?? []).map((item) => item.kind))].sort(),
     style: resolved.style,
     cells: resolved.visibleRegions.map(pick).filter((cell): cell is PartitionCell => cell !== undefined),
     drawers: resolved.drawerRegions.map(pick).filter((cell): cell is PartitionCell => cell !== undefined),
