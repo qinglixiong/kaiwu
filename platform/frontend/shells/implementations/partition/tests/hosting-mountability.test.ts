@@ -83,22 +83,30 @@ const CASES = [
 ] as const;
 
 /**
- * 没有容器就没有挂载：这条不是「装不下」，是这一档压根没给这个槽位位置。
+ * 窄屏缺位由承载位接住，不是靠推导补假落区。
  *
- * 旧模型会在窄屏把它推导/覆盖进底带再判装不下；现在落区只由档决定，窄屏单列把 rail 塌掉之后，
- * 账号入口就没有位置了。它必须被诊断点名（`region-absent-at-breakpoint`）而不是静默消失，
- * 修法是给这一族补窄屏形态或收进承载位——那是资产业务，不是在这里补一个假落区。
+ * 旧模型会在窄屏把它推导/覆盖进底带再判装不下；现在落区只由档决定，rail 在窄屏单列里不存在，
+ * 但 rail 声明了抽屉承载位——账号入口跟着 rail 进抽屉，渲染层必须真的给出抽屉与开合入口。
+ * 反向事实仍要能说出口：把抽屉声明拿掉，它就回到「这一档没有容器」并被点名，两种结论不许互相掩盖。
  */
-test('region-4/vs-code/mobile user-menu：窄屏没有容器，诊断必须点名而不是静默消失', () => {
+test('region-4/vs-code/mobile user-menu：rail 进抽屉后有位置，拿掉抽屉声明才缺席', () => {
   const { layout } = layoutOf('region-4');
   const evaluation = evaluateSlots(layout, 'mobile', 'vs-code').find((entry) => entry.slot === 'user-menu');
-  assert.equal(evaluation, undefined, '这一档没有给它位置，求值就不该编一个出来');
+  assert.ok(evaluation, '抽屉给了它位置，求值必须在结果里');
+  assert.equal(evaluation!.region, 'rail');
   const run = diagnoseRun(layout, 'vs-code', 'mobile');
-  const hit = run.items.find((entry) => entry.slot === 'user-menu' && entry.code === 'absent-in-layout');
-  assert.ok(hit, '没有位置必须点名');
-  assert.equal(hit.evidence.reason, 'region-absent-at-breakpoint');
+  assert.equal(run.items.find((entry) => entry.slot === 'user-menu' && entry.code === 'absent-in-layout'), undefined, '抽屉承载位不是缺席');
+  assert.equal(run.items.find((entry) => entry.slot === 'user-menu' && entry.code === 'drawer-budget-unknown'), undefined, '抽屉盒子已声明，预算不是未知');
+
   const rendered = renderOf('region-4', 'vs-code', 'mobile');
-  assert.equal(rendered.mounted.includes('user-menu'), false);
+  assert.ok(rendered.html.includes('data-kw-drawer'), '渲染层必须真的给出抽屉');
+  assert.ok(rendered.html.includes('data-kw-drawer-open'), '抽屉没有开合入口等于功能不可达');
+  assert.ok(rendered.mounted.includes('user-menu'), '进了抽屉也是被真的挂载');
+
+  const withoutDrawer = diagnoseRun({ ...layout, surfaces: {} }, 'vs-code', 'mobile');
+  const hit = withoutDrawer.items.find((entry) => entry.slot === 'user-menu' && entry.code === 'absent-in-layout');
+  assert.ok(hit, '没有承载位又没有容器，就必须点名');
+  assert.equal(hit.evidence.reason, 'region-absent-at-breakpoint');
 });
 
 for (const item of CASES) {

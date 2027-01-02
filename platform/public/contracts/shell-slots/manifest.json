@@ -4,13 +4,14 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
     "kaiwu.shell-slots/5",
     "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
     "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_SLOT_SECTIONS",
     "SHELL_CONTAINER_GEOMETRIES / SHELL_GEOMETRY_RATIO_T / SHELL_AXIS_GEOMETRY / containerGeometryOf",
+    "SHELL_DRAWER_BOX / surfaceBudgetOf",
     "ShellFormDeclaration / ShellPlacementSource / ShellLayoutDeclaration / validateShellForm / validateShellLayout",
     "placementsFrom / withLayoutPlacements / resolveShellSlot / placementFor / slotsInRegion",
     "ShellProjectProfile / preflightShellSwitch"

@@ -341,12 +341,13 @@
     },
     {
       "asset": "shell-slots",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "date": "2026-12-29",
       "source": "platform/public/contracts/shell-slots",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "semver": "0.5.0"
     },
     {
       "asset": "layout-tracks",
