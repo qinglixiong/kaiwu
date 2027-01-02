@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "carbon-side",
   "title": "Carbon 侧栏",
   "source": {
     "product": "Carbon",
     "kind": "spec",
     "basis": "side-nav__navigation width 256",
-    "url": "https://v10.carbondesignsystem.com/components/UI-shell-left-panel/style/"
+    "url": "https://v10.carbondesignsystem.com/components/UI-shell-left-panel/style/",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://github.com/carbon-design-system/carbon/blob/main/LICENSE"
   },
-  "description": "左侧导航 256，右侧内容。",
+  "appearance": {
+    "profile": "carbon",
+    "density": "standard"
+  },
+  "description": "桌面左侧导航 256，右侧内容；平板收起为 48 图标栏；手机侧栏进抽屉，单列内容。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -23,6 +29,45 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -101,5 +146,22 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

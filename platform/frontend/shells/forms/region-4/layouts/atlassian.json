@@ -1,14 +1,19 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "atlassian",
   "title": "Atlassian",
   "source": {
     "product": "Atlassian",
     "kind": "spec",
     "basis": "side nav 默认 320；右侧 aside 取同宽 320（规范未给该值）",
-    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+    "url": "https://atlassian.design/components/navigation-system/layout/examples",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://github.com/atlaskit/design-system/blob/main/LICENSE"
   },
-  "description": "侧栏 320 通高，右侧面板 320 通高。",
+  "appearance": {
+    "profile": "atlassian"
+  },
+  "description": "桌面侧栏 320、右侧面板 320 通高，顶栏只落在内容列；平板侧栏 240、面板 280，手机仅留顶栏与内容、侧栏与面板进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -34,6 +39,59 @@
       {
         "kind": "fixed",
         "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "side header panel",
+      "side content panel"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      },
+      {
+        "kind": "fixed",
+        "px": 280
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
       },
       {
         "kind": "flex",
@@ -120,5 +178,27 @@
       "target": "primary-nav",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "panel",
+      "kind": "region-resize",
+      "token": "--kw-s-motion-duration-slow"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

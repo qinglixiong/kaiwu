@@ -1,0 +1,65 @@
+/**
+ * 外观档：GitHub Primer。
+ *
+ * 出处与许可证见资产档 `source`：MIT（primer/react）。
+ * 取值依据（Primer 公开默认值）：
+ * - 圆角：`borderRadius.medium` 6px，小号 4px
+ * - 控件高度：`control.medium.size` 32px
+ * - 字号：`fontSize.00` 12 / `fontSize.01` 14
+ * - 边框：`borderWidth.default` 1px，颜色 `border.default`，**几乎没有投影**——
+ *   Primer 的层次靠 1px 描边而不是阴影，这是它和 Material 最直观的分野
+ * - 选中项：`ActionListItem` 的 `aria-current` 态 = 中性底 + 加粗，不是品牌色底
+ * 我们取的是这些可验证事实，不搬 Primer 的组件实现。
+ */
+
+.kw-pt[data-kw-profile='github'] {
+  --kw-s-radius-sm: 6px;
+  --kw-s-radius-md: 6px;
+  --kw-s-radius-pill: 100px;
+  --kw-s-size-control-md: 32px;
+  --kw-s-size-control-sm: 28px;
+  --kw-s-font-caption: 12px;
+  --kw-s-font-body: 14px;
+  --kw-s-leading-body: 21px;
+  --kw-s-space-field: 8px;
+  --kw-s-space-inline: 8px;
+  --kw-s-border-hairline: 1px;
+  --kw-s-shadow-1: none;
+  --kw-s-shadow-2: 0 3px 6px rgb(31 35 40 / 12%);
+}
+
+/* 选中项：中性底 + 加粗，颜色仍是主文字色（Primer 不用品牌色铺底）。 */
+.kw-pt[data-kw-profile='github'] .kw-pt-subnav-item.is-active {
+  background: var(--kw-s-color-bg-layer-1);
+  color: var(--kw-s-color-label-primary);
+  font-weight: 600;
+}
+
+/* 侧区与内容区之间是一条 1px 竖线，不是底色差——这是 GitHub 工作台最直观的分隔。 */
+.kw-pt[data-kw-profile='github'] .kw-pt-region[data-kw-region='side'],
+.kw-pt[data-kw-profile='github'] .kw-pt-region[data-kw-region='panel'] {
+  box-shadow: inset -1px 0 0 var(--kw-s-color-border-l2);
+}
+
+/* 深色行走 GitHub Dark 的界线色，浅色行沿用令牌，别让 1px 线在深色下消失。 */
+@media (prefers-color-scheme: dark) {
+  .kw-pt[data-kw-profile='github'] .kw-pt-region[data-kw-region='side'],
+  .kw-pt[data-kw-profile='github'] .kw-pt-region[data-kw-region='panel'] {
+    box-shadow: inset -1px 0 0 var(--kw-s-color-border-l1);
+  }
+}
+
+/* 搜索是一枚 32 高的圆角按钮，深色下描边可见，不做背景填充。 */
+.kw-pt[data-kw-profile='github'] .kw-pt-search {
+  background: transparent;
+  border-radius: var(--kw-s-radius-sm);
+}
+
+/* 抽屉：296 宽、贴边、无圆角、1px 描边（Primer 的浮层用描边表达层次）。 */
+.kw-pt[data-kw-profile='github'] .kw-pt-drawer {
+  width: min(296px, 86%);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-l2);
+  transform: translateX(-101%);
+}

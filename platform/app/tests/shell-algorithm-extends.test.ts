@@ -4,16 +4,27 @@ import { resolveShellAlgorithm, validateShellLayoutAlgorithm, type ShellLayoutAl
 
 function algorithm(id: string, extra: Partial<ShellLayoutAlgorithm> = {}): ShellLayoutAlgorithm {
   return {
-    schema: 'kaiwu.shell-layout/2',
+    schema: 'kaiwu.shell-layout/3',
     id,
     title: id,
     mainContainer: 'content',
-    source: { product: 'Kaiwu', kind: 'chosen', basis: '测试夹具：只验合并逻辑，不指向任何产品' },
+    source: { product: 'Kaiwu', kind: 'chosen', basis: '测试夹具：只验合并逻辑，不指向任何产品', license: 'proprietary' },
+    appearance: { profile: 'kaiwu', density: 'standard' },
     containers: { content: [{ slot: 'main', section: 'body' }] },
     grid: {
       areas: ['side header', 'side content'],
       columns: [{ kind: 'fixed', px: 232 }, { kind: 'flex', weight: 1, min: 320 }],
       rows: [{ kind: 'fixed', px: 48 }, { kind: 'flex', weight: 1 }],
+    },
+    tablet: {
+      areas: ['side header', 'side content'],
+      columns: [{ kind: 'fixed', px: 200 }, { kind: 'flex', weight: 1, min: 320 }],
+      rows: [{ kind: 'fixed', px: 48 }, { kind: 'flex', weight: 1 }],
+    },
+    mobile: {
+      areas: ['content'],
+      columns: [{ kind: 'flex', weight: 1 }],
+      rows: [{ kind: 'flex', weight: 1 }],
     },
     ...extra,
   };
@@ -40,7 +51,7 @@ test('参数档只写要变的轴：rows 覆盖，columns 仍继承基线', () =
 test('参数档只写 rows 一段文字时，其余轴照旧继承（不要求整份栅格抄一遍）', () => {
   const base = algorithm('standard');
   const onlyRows = {
-    schema: 'kaiwu.shell-layout/2',
+    schema: 'kaiwu.shell-layout/3',
     id: 'tall',
     title: '高行',
     extends: 'standard',
@@ -86,7 +97,14 @@ test('参数档没写主内容区时继承基线，写了就以自己为准', ()
   const base = algorithm('standard');
   const inherits = algorithm('compact', { extends: 'standard', grid: base.grid });
   assert.equal(resolveShellAlgorithm('compact', [base, inherits]).algorithm?.mainContainer, 'content');
-  const owns = algorithm('split', { extends: 'standard', mainContainer: 'side', grid: { areas: ['content side'], columns: base.grid.columns, rows: [{ kind: 'flex', weight: 1 }] } });
+  // 主内容区必须三端都真的摆出来：只看桌面、把手机写成纯 content，会让这条断言变成「桌面值得一提、手机作废」。
+  const owns = algorithm('split', {
+    extends: 'standard',
+    mainContainer: 'side',
+    grid: { areas: ['content side'], columns: base.grid.columns, rows: [{ kind: 'flex', weight: 1 }] },
+    tablet: { areas: ['content side'], columns: base.tablet.columns, rows: [{ kind: 'flex', weight: 1 }] },
+    mobile: { areas: ['side'], columns: [{ kind: 'flex', weight: 1 }], rows: [{ kind: 'flex', weight: 1 }] },
+  });
   assert.equal(resolveShellAlgorithm('split', [base, owns]).algorithm?.mainContainer, 'side');
   assert.deepEqual(resolveShellAlgorithm('split', [base, owns]).algorithm?.grid, owns.grid);
 });

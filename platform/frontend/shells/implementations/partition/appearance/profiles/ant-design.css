@@ -1,0 +1,53 @@
+/**
+ * 外观档：Ant Design（Pro 系后台）。
+ *
+ * 出处与许可证见资产档 `source`：MIT（ant-design/ant-design）。
+ * 取值依据（均为该体系的公开默认值，不是观感猜测）：
+ * - 圆角：`borderRadius` 6，小号 4（`borderRadiusSM`）
+ * - 控件高度：`controlHeight` 32，小号 24
+ * - 字号：`fontSize` 14
+ * - 选中态：`Menu` 的 `itemSelectedBg` 药丸底 + `itemSelectedColor` 主色文字
+ * - 顶栏：`Layout.Header` 64 / `ProLayout` 的 header 高度 48（紧凑头）
+ * 我们只取这些可验证的数值与激活态形状，不搬它的组件实现。
+ */
+
+.kw-pt[data-kw-profile='ant-design'] {
+  --kw-s-radius-sm: 6px;
+  --kw-s-radius-md: 8px;
+  --kw-s-radius-pill: 100px;
+  --kw-s-size-control-md: 32px;
+  --kw-s-size-control-sm: 24px;
+  --kw-s-font-caption: 12px;
+  --kw-s-font-body: 14px;
+  --kw-s-leading-body: 22px;
+  --kw-s-space-field: 8px;
+  --kw-s-space-inline: 8px;
+  --kw-s-border-hairline: 1px;
+}
+
+/* Menu 的选中项是圆角药丸底，不是左侧竖条；文字同时转主色，权重不变。 */
+.kw-pt[data-kw-profile='ant-design'] .kw-pt-subnav-item.is-active {
+  background: var(--kw-s-color-bg-brand-soft, var(--kw-s-color-bg-layer-1));
+  color: var(--kw-s-color-label-brand, var(--kw-s-color-label-primary));
+}
+
+/* 侧栏导航项行高：antd Menu 默认 40，紧凑侧栏下 32，由控件高度令牌驱动。 */
+.kw-pt[data-kw-profile='ant-design'] .kw-pt-subnav-item {
+  height: var(--kw-s-size-control-md);
+  border-radius: var(--kw-s-radius-sm);
+}
+
+/* 搜索是圆角输入样式的按钮（Input.Search 的形态），不是描边 pill。 */
+.kw-pt[data-kw-profile='ant-design'] .kw-pt-search {
+  border-radius: var(--kw-s-radius-sm);
+  background: var(--kw-s-color-bg-layer-2);
+}
+
+/* 抽屉贴边、无圆角、带一层投影（Drawer 的默认形态）。 */
+.kw-pt[data-kw-profile='ant-design'] .kw-pt-drawer {
+  width: min(378px, 88%);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: var(--kw-s-shadow-2);
+  transform: translateX(-101%);
+}

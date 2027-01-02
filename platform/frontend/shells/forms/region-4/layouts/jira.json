@@ -1,14 +1,19 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "jira",
   "title": "Jira",
   "source": {
     "product": "Atlassian",
     "kind": "measured",
     "basis": "Jira 项目页：顶栏 56、页签带 40、左侧导航 320",
-    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+    "url": "https://atlassian.design/components/navigation-system/layout/examples",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://github.com/atlaskit/design-system/blob/main/LICENSE"
   },
-  "description": "顶栏通宽，下面页签，页签下侧栏加内容。",
+  "appearance": {
+    "profile": "atlassian"
+  },
+  "description": "桌面顶栏通宽、页签带下侧栏 320 与内容；平板侧栏收窄到 240，手机仅留顶栏、页签带与内容。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -31,6 +36,65 @@
       {
         "kind": "fixed",
         "px": 56
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "header header",
+      "side tabstrip",
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "tabstrip",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
       },
       {
         "kind": "fixed",
@@ -121,5 +185,22 @@
       "target": "primary-nav",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

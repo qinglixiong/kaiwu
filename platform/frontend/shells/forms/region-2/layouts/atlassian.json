@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "atlassian",
   "title": "Atlassian",
   "source": {
     "product": "Atlassian",
     "kind": "measured",
     "basis": "Top nav 高度实测 56（Atlassian 规范未单列该值）",
-    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+    "url": "https://atlassian.design/components/navigation-system/layout/examples",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://github.com/atlaskit/design-system/blob/main/LICENSE"
   },
-  "description": "顶部 56 通栏，下面内容。",
+  "appearance": {
+    "profile": "atlassian",
+    "density": "standard"
+  },
+  "description": "桌面顶部 56 通栏，下方内容；平板沿用顶栏通栏；手机顶栏 48 + 单列内容。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -26,6 +32,51 @@
       {
         "kind": "fixed",
         "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 56
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
       },
       {
         "kind": "flex",
@@ -105,5 +156,12 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

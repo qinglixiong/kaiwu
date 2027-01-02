@@ -22,7 +22,7 @@
 import type { LayoutTrack } from '../../layout-tracks/src/index.ts';
 import { validateLayoutTracks } from '../../layout-tracks/src/index.ts';
 
-export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/2' as const;
+export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/3' as const;
 
 /**
  * 标准插入单元：容器里摆一个通用入口所占的最小行高（宽容器里是行高，竖容器里是行宽）。
@@ -34,6 +34,26 @@ export const SHELL_LAYOUT_SCHEMA_ID = 'kaiwu.shell-layout/2' as const;
  * 它是**插入单元**，不是点击热区的标准：可访问热区可以更大，但不能反过来把行高撑到超过容器。
  */
 export const SHELL_INSERT_UNIT_PX = 24 as const;
+
+/**
+ * 段内相邻槽位之间的间距，与段与段之间的间距（像素）。
+ *
+ * 带子的宽度是声明给的，槽位分到的是「带宽 - 间距」而不是整条带：
+ * 顶栏里五个图标入口之间各有 4px、三段之间还有 8px，这些间距不占声明尺寸，
+ * 但确实占画面——不扣掉，最后一个槽位就会被挤出带外 20~30px。
+ * 这两个值和 `partition/appearance/shell.css` 里横带/竖条的 `gap` 是同一组数，改一处必须改另一处。
+ */
+export const SHELL_BAND_GAP_PX = 4 as const;
+export const SHELL_SECTION_GAP_PX = 8 as const;
+
+/**
+ * 竖条里区首/区尾段自带的纵向内边距与分隔线（12 + 8 + 1px，取两者较大者）。
+ *
+ * 它是「区头」的装饰，不是槽位，但同样吃掉高度；竖条的高度是声明给的，
+ * 不扣掉这一段，最下面那一格就会在视觉上压到边界线上（2~8px 的裁切）。
+ * 与 `partition/appearance/shell.css` 里 column 段的 `padding-block` + `border-block` 同源。
+ */
+export const SHELL_SECTION_INSET_PX = 21 as const;
 
 /**
  * 栅格：`areas` 沿用 CSS `grid-template-areas`（跨行跨列天然表达），
@@ -90,6 +110,14 @@ export interface ShellMotionDeclaration {
 export const SHELL_LAYOUT_SOURCE_KINDS = ['spec', 'measured', 'chosen'] as const;
 export type ShellLayoutSourceKind = (typeof SHELL_LAYOUT_SOURCE_KINDS)[number];
 
+/**
+ * 允许的对标许可证白名单。只列已核实可用于商业闭源产品的许可证：
+ * MIT / Apache-2.0 / BSD-3-Clause 都允许闭源商用，Apache-2.0 另需保留 NOTICE。
+ * 不在白名单的许可证（GPL 系、CC-BY-NC 等）一律不许进资产层。
+ */
+export const SHELL_LAYOUT_LICENSES = ['MIT', 'Apache-2.0', 'BSD-3-Clause', 'proprietary'] as const;
+export type ShellLayoutLicense = (typeof SHELL_LAYOUT_LICENSES)[number];
+
 export interface ShellLayoutSource {
   /** 行业产品名，与 title 用同一套叫法。 */
   readonly product: string;
@@ -98,6 +126,33 @@ export interface ShellLayoutSource {
   readonly basis: string;
   /** 可核对地址（设计系统文档页）。`chosen` 档可以没有。 */
   readonly url?: string;
+  /**
+   * 对标实现的开源许可证。必填，自有没有对标的档写 `proprietary`——
+   * 留空等于「来源不明」，而那正是这次专项要杜绝的东西，所以缺失即校验失败。
+   */
+  readonly license: ShellLayoutLicense;
+  /** 许可证原文地址；除 `proprietary` 外必填，保证许可证可以被复核而不是被声称。 */
+  readonly licenseUrl?: string;
+}
+
+/**
+ * 外观档：一套经过验证的产品外观语汇，不是「换个颜色」。
+ *
+ * 每个档位对应一个真实产品的设计体系（见 profiles/<id>.css 顶部的出处注释），
+ * 落地方式是**令牌覆盖 + 少量结构差异**：几何仍由 grid 决定，外观只回答
+ * 「同样的格子，这个产品的控件密度、圆角、边界、激活态长什么样」。
+ */
+export const SHELL_APPEARANCE_PROFILES = ['ant-design', 'github', 'atlassian', 'carbon', 'vs-code', 'material', 'kaiwu'] as const;
+export type ShellAppearanceProfile = (typeof SHELL_APPEARANCE_PROFILES)[number];
+
+/** 密度档：同一外观语汇下的三档松紧，由布局自己声明，不由运行时按宽度猜。 */
+export const SHELL_APPEARANCE_DENSITIES = ['comfortable', 'standard', 'compact'] as const;
+export type ShellAppearanceDensity = (typeof SHELL_APPEARANCE_DENSITIES)[number];
+
+export interface ShellLayoutAppearance {
+  readonly profile: ShellAppearanceProfile;
+  /** 缺省 `standard`：不写就取该外观档的标准密度，不静默取最大值。 */
+  readonly density?: ShellAppearanceDensity;
 }
 
 export interface ShellLayoutAlgorithm {
@@ -113,6 +168,8 @@ export interface ShellLayoutAlgorithm {
    */
   readonly mainContainer: string;
   readonly source: ShellLayoutSource;
+  /** 这套布局用哪套外观语汇、多紧。必填：没有外观档的档位等于没有设计。 */
+  readonly appearance: ShellLayoutAppearance;
   /**
    * 参数档：继承同一外壳内另一套算法，只写要变的轴（grid / tablet / mobile / motion / mainContainer / containers / degraded 任一给出即整体覆盖那一轴）。
    * 调宽度、调行高就是加一个参数档，不复制整份栅格声明。
@@ -121,10 +178,13 @@ export interface ShellLayoutAlgorithm {
   readonly description?: string;
   /** 桌面基准栅格。 */
   readonly grid: ShellGrid;
-  /** 平板档；缺省沿用桌面轨道，只让窄档折叠规则生效。 */
-  readonly tablet?: ShellGrid;
-  /** 手机档；缺省按单列 + 承载位推导。 */
-  readonly mobile?: ShellGrid;
+  /**
+   * 平板档：必填。三端逐档声明是这一层的硬约束——「平板沿用桌面」的缺省会让
+   * 87 组合验收里的平板那一行失去意义，所以缺口不许由运行时兜底，必须由声明补齐。
+   */
+  readonly tablet: ShellGrid;
+  /** 手机档：必填，理由同 `tablet`。窄端要真实产品的移动形态，不是把桌面压成一列。 */
+  readonly mobile: ShellGrid;
   /** 每个容器收哪些槽位、按什么顺序、落在哪一段。没列出的容器这一档不收槽位。 */
   readonly containers: Readonly<Record<string, readonly ShellLayoutSlotEntry[]>>;
   /** 这一档里谁顶替谁；没写的槽位不会被顶替。 */
@@ -247,13 +307,42 @@ export function validateShellLayoutAlgorithm(value: unknown): ShellLayoutAlgorit
     if (source.url !== undefined && (typeof source.url !== 'string' || !/^https?:\/\/.+/.test(source.url))) {
       errors.push('source.url 若给出必须是 http(s) 地址');
     }
+    if (typeof source.license !== 'string' || !(SHELL_LAYOUT_LICENSES as readonly string[]).includes(source.license)) {
+      errors.push(`source.license 必填且必须是 ${SHELL_LAYOUT_LICENSES.join('/')}：来源不明的档不许进资产层`);
+    } else if (source.license !== 'proprietary') {
+      if (typeof source.licenseUrl !== 'string' || !/^https?:\/\/.+/.test(source.licenseUrl)) {
+        errors.push(`source.licenseUrl 必填（${String(source.license)} 需要可复核的许可证原文地址）`);
+      }
+    } else if (source.licenseUrl !== undefined && (typeof source.licenseUrl !== 'string' || !/^https?:\/\/.+/.test(source.licenseUrl))) {
+      errors.push('source.licenseUrl 若给出必须是 http(s) 地址');
+    }
+  }
+  if (value.appearance === undefined) {
+    errors.push('appearance 必填：这套布局用哪套外观语汇（profile）多紧（density），没有外观档的档位等于没有设计');
+  } else if (!isRecord(value.appearance)) {
+    errors.push('appearance 必须是对象');
+  } else {
+    const appearance = value.appearance;
+    if (typeof appearance.profile !== 'string' || !(SHELL_APPEARANCE_PROFILES as readonly string[]).includes(appearance.profile)) {
+      errors.push(`appearance.profile 必须是 ${SHELL_APPEARANCE_PROFILES.join('/')}`);
+    }
+    if (appearance.density !== undefined && (typeof appearance.density !== 'string' || !(SHELL_APPEARANCE_DENSITIES as readonly string[]).includes(appearance.density))) {
+      errors.push(`appearance.density 必须是 ${SHELL_APPEARANCE_DENSITIES.join('/')}`);
+    }
+    for (const key of Object.keys(appearance)) {
+      if (key !== 'profile' && key !== 'density') errors.push(`appearance 不认识字段 ${key}`);
+    }
   }
   if (typeof value.mainContainer !== 'string' || !SLUG.test(value.mainContainer)) {
     errors.push('mainContainer 必填：这套布局的主内容区容器 id（kebab-case）');
   }
   errors.push(...gridErrors(value.grid, 'grid'));
-  if (value.tablet !== undefined) errors.push(...gridErrors(value.tablet, 'tablet'));
-  if (value.mobile !== undefined) errors.push(...gridErrors(value.mobile, 'mobile'));
+  // 三端逐档声明：平板与手机不再允许缺省。缺一档就是 87 组合里少一行真实证据，
+  // 而「平板沿用桌面」会让那一行永远显示桌面几何——所以缺口必须在声明里补，不由运行时兜底。
+  if (value.tablet === undefined) errors.push('tablet 必填：三端逐档声明，不接受「平板沿用桌面」缺省');
+  else errors.push(...gridErrors(value.tablet, 'tablet'));
+  if (value.mobile === undefined) errors.push('mobile 必填：三端逐档声明，手机档要真实移动形态');
+  else errors.push(...gridErrors(value.mobile, 'mobile'));
   if (typeof value.mainContainer === 'string' && SLUG.test(value.mainContainer)) {
     for (const [at, grid] of [['grid', value.grid], ['tablet', value.tablet], ['mobile', value.mobile]] as const) {
       if (!isRecord(grid) || !Array.isArray(grid.areas)) continue;
@@ -334,6 +423,7 @@ export function resolveShellAlgorithm(id: string, all: readonly ShellLayoutAlgor
       // 展开后仍保留 extends，展示层才能说明它继承的是哪套基线。
       ...(own.extends === undefined ? {} : { extends: own.extends }),
       ...(own.grid === undefined ? {} : { grid: { ...merged.grid, ...own.grid } }),
+      ...(own.appearance === undefined ? {} : { appearance: own.appearance }),
       ...(own.tablet === undefined ? {} : { tablet: own.tablet }),
       ...(own.mobile === undefined ? {} : { mobile: own.mobile }),
       ...(own.containers === undefined ? {} : { containers: own.containers }),

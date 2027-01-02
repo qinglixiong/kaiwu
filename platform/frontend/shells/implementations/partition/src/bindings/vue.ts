@@ -5,7 +5,7 @@
  */
 
 import { defineComponent, h, type PropType, type VNode } from 'vue';
-import type { PartitionCell, PartitionSlotEntry } from '../assembly.ts';
+import type { PartitionCell, PartitionShellModel, PartitionSlotEntry } from '../assembly.ts';
 import { createPartitionModel } from '../assembly.ts';
 import type { PartitionLayout } from '../declaration.ts';
 import type { ShellBreakpoint } from '../../../../../../public/contracts/shell-slots/src/index.ts';
@@ -19,6 +19,17 @@ export interface PartitionSlotContext {
   readonly density: PartitionCell['density'];
 }
 
+/** 模型视图的 props：与 React 侧同名同义（已经算好的模型直接给，绑定不重算几何）。 */
+export interface PartitionShellModelProps {
+  readonly model: PartitionShellModel;
+  readonly bootPending?: boolean | undefined;
+  readonly minWidth?: number | undefined;
+  readonly renderSlot?: (context: PartitionSlotContext) => unknown;
+  readonly regionClassName?: (cell: PartitionCell) => string | undefined;
+  readonly renderRegionFill?: (cell: PartitionCell) => unknown;
+  readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => void };
+}
+
 export interface PartitionShellProps {
   readonly algorithm?: string;
   readonly layout: PartitionLayout;
@@ -29,6 +40,8 @@ export interface PartitionShellProps {
   readonly renderSlot?: (context: PartitionSlotContext) => unknown;
   readonly regionClassName?: (cell: PartitionCell) => string | undefined;
   readonly renderRegionFill?: (cell: PartitionCell) => unknown;
+  /** 受控抽屉：与 React 侧同名同义。 */
+  readonly drawer?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => void };
 }
 
 const el = (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): VNode =>
@@ -48,14 +61,15 @@ function styleObjectOf(css: string): Record<string, string> {
   return style;
 }
 
-function renderShell(props: PartitionShellProps): VNode {
-  const model = createPartitionModel(props.layout, props.breakpoint ?? 'desktop', props.algorithm ?? props.layout.defaultLayout);
+function renderModelVue(props: PartitionShellProps | PartitionShellModelProps, model: PartitionShellModel): VNode {
   const filled = props.renderSlot !== undefined;
+  const controlled = (props as PartitionShellModelProps).drawer;
 
   const slotNode = (slot: PartitionSlotEntry, cell: PartitionCell): VNode => {
-    // 与 React 绑定同一条规则：不可承载就插标记节点，不拿形态名冒充可挂载结论。
+    // 与 React 绑定同一条规则：同一份求值结果决定「多大」与「长什么样」，两边都不许自己算。
+    const shareStyle = { '--kw-pt-slot-width': `${slot.share.width}px`, '--kw-pt-slot-height': `${slot.share.height}px` };
     if (slot.presentation === undefined) {
-      return el('span', { class: 'kw-pt-slot kw-pt-slot-unhostable', 'data-kw-slot': slot.id, 'data-kw-unhostable': '', key: slot.id }) as VNode;
+      return el('span', { class: 'kw-pt-slot kw-pt-slot-unhostable', 'data-kw-slot': slot.id, 'data-kw-unhostable': '', style: shareStyle, key: slot.id }) as VNode;
     }
     const injected = props.renderSlot?.({ slot, regionId: cell.regionId, axis: cell.axis, main: cell.slots.some((item) => item.id === 'main'), density: cell.density });
     return el(
@@ -64,6 +78,7 @@ function renderShell(props: PartitionShellProps): VNode {
         class: injected === undefined ? 'kw-pt-slot' : 'kw-pt-slot kw-pt-fill',
         'data-kw-slot': slot.id,
         'data-kw-presentation': slot.presentation,
+        style: shareStyle,
         key: slot.id,
       },
       injected === undefined ? slot.presentation : injected,
@@ -103,12 +118,42 @@ function renderShell(props: PartitionShellProps): VNode {
     ...regionFillOf(cell),
   ) as VNode;
 
+  // 抽屉：与 React 绑定同一套语义（见 `bindings/react.ts` 里那段说明）——
+  // 未受控走复选框、受控走按钮 + aria-expanded，两条路给同一棵标记树。
+  const drawerId = `kw-pt-drawer-${model.layoutId}`;
+  const open = controlled?.open === true;
   const drawers = model.drawers.length > 0
     ? [
-      el('input', { key: '__drawer-toggle', type: 'checkbox', id: 'kw-pt-drawer-toggle', class: 'kw-pt-drawer-toggle', 'aria-label': '展开侧栏' }),
-      el('label', { key: '__drawer-open', for: 'kw-pt-drawer-toggle', class: 'kw-pt-drawer-open', 'data-kw-drawer-open': '' }, el('span', { class: 'kw-pt-drawer-bars', 'aria-hidden': 'true' })),
-      el('label', { key: '__drawer-scrim', for: 'kw-pt-drawer-toggle', class: 'kw-pt-drawer-scrim', 'data-kw-drawer-scrim': '', 'aria-hidden': 'true' }),
-      el('aside', { key: '__drawer', class: 'kw-pt-drawer', 'data-kw-drawer': '' }, ...model.drawers.map((cell) => regionNode(cell, false))),
+      ...(controlled === undefined
+        ? [
+          el('input', { key: '__drawer-toggle', type: 'checkbox', id: `${drawerId}-toggle`, class: 'kw-pt-drawer-toggle', 'aria-controls': drawerId, 'aria-label': '侧栏开合' }),
+          el('label', { key: '__drawer-open', for: `${drawerId}-toggle`, class: 'kw-pt-drawer-open', 'data-kw-drawer-open': '', role: 'button', tabindex: 0 }, el('span', { class: 'kw-pt-drawer-bars', 'aria-hidden': 'true' })),
+        ]
+        : [
+          el('button', {
+            key: '__drawer-open',
+            type: 'button',
+            class: 'kw-pt-drawer-open',
+            'data-kw-drawer-open': '',
+            'aria-expanded': open ? 'true' : 'false',
+            'aria-controls': drawerId,
+            'aria-label': open ? '收起侧栏' : '展开侧栏',
+            onClick: () => controlled.onOpenChange(!open),
+          }, el('span', { class: 'kw-pt-drawer-bars', 'aria-hidden': 'true' })),
+        ]),
+      ...(controlled === undefined
+        ? [el('label', { key: '__drawer-scrim', for: `${drawerId}-toggle`, class: 'kw-pt-drawer-scrim', 'data-kw-drawer-scrim': '', 'aria-hidden': 'true' })]
+        : [el('button', { key: '__drawer-scrim', type: 'button', class: 'kw-pt-drawer-scrim', 'data-kw-drawer-scrim': '', 'aria-hidden': 'true', tabindex: -1, onClick: () => controlled.onOpenChange(false) })]),
+      el('aside', {
+        key: '__drawer',
+        id: drawerId,
+        class: 'kw-pt-drawer',
+        'data-kw-drawer': '',
+        role: 'dialog',
+        'aria-modal': 'false',
+        'aria-label': '导航侧栏',
+        'aria-hidden': controlled === undefined ? undefined : (open ? undefined : 'true'),
+      }, ...model.drawers.map((cell) => regionNode(cell, false))),
     ]
     : [];
 
@@ -117,6 +162,11 @@ function renderShell(props: PartitionShellProps): VNode {
     {
       class: 'kw-pt',
       'data-kw-partition': model.layoutId,
+      // 与 React 绑定同义的三个属性：外观档、密度、已声明的动效种类。DOM 契约一字不差。
+      'data-kw-profile': model.profile,
+      'data-kw-density': model.appearanceDensity,
+      'data-kw-motion': model.motion.length === 0 ? 'none' : model.motion.join(' '),
+      'data-kw-drawer-state': controlled === undefined ? undefined : (open ? 'open' : 'closed'),
       'data-kw-breakpoint': props.bootPending === true ? undefined : model.breakpoint,
       'data-kw-boot': props.bootPending === true ? 'pending' : undefined,
       'data-kw-min-width': props.minWidth === undefined ? undefined : String(props.minWidth),
@@ -131,6 +181,11 @@ function renderShell(props: PartitionShellProps): VNode {
   ) as VNode;
 }
 
+/** 按布局档渲染：几何由 `createPartitionModel` 推导。 */
+function renderShell(props: PartitionShellProps): VNode {
+  return renderModelVue(props, createPartitionModel(props.layout, props.breakpoint ?? 'desktop', props.algorithm ?? props.layout.defaultLayout));
+}
+
 /** 与 React 侧同名的工厂：拿到的是组件，两套绑定只在“怎么建节点”上不同。 */
 export function createPartitionShellVueBinding() {
   return defineComponent({
@@ -142,9 +197,29 @@ export function createPartitionShellVueBinding() {
       renderSlot: { type: Function as PropType<PartitionShellProps['renderSlot']>, required: false, default: undefined },
       regionClassName: { type: Function as PropType<PartitionShellProps['regionClassName']>, required: false, default: undefined },
       renderRegionFill: { type: Function as PropType<PartitionShellProps['renderRegionFill']>, required: false, default: undefined },
+      drawer: { type: Object as PropType<PartitionShellProps['drawer']>, required: false, default: undefined },
     },
     setup(props) {
       return () => renderShell(props as PartitionShellProps);
+    },
+  });
+}
+
+/** 按模型渲染：客户端接管时模型已算好，这里只画不重算，与 React 侧的模型视图一一对应。 */
+export function createPartitionShellModelVueBinding() {
+  return defineComponent({
+    name: 'PartitionShellModelView',
+    props: {
+      model: { type: Object as PropType<PartitionShellModel>, required: true },
+      bootPending: { type: Boolean as PropType<boolean | undefined>, required: false, default: undefined },
+      minWidth: { type: Number as PropType<number | undefined>, required: false, default: undefined },
+      renderSlot: { type: Function as PropType<PartitionShellModelProps['renderSlot']>, required: false, default: undefined },
+      regionClassName: { type: Function as PropType<PartitionShellModelProps['regionClassName']>, required: false, default: undefined },
+      renderRegionFill: { type: Function as PropType<PartitionShellModelProps['renderRegionFill']>, required: false, default: undefined },
+      drawer: { type: Object as PropType<PartitionShellModelProps['drawer']>, required: false, default: undefined },
+    },
+    setup(props) {
+      return () => renderModelVue(props as PartitionShellModelProps, props.model as PartitionShellModel);
     },
   });
 }

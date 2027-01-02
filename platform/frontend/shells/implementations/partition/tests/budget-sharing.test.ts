@@ -24,6 +24,7 @@ function draft(
     order: 1,
     floating: false,
     rejected: [],
+    share: { width: 240, height: 600 },
     ...over,
   };
 }

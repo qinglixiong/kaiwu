@@ -3,7 +3,7 @@
  * 这里只做一次换算，不新增第二份事实源——页面要什么、叫什么，仍然由模块注册声明决定。
  */
 import { appModules } from './registry.ts';
-import { buildShellProfile } from './shell.ts';
+import { DEFAULT_SHELL_LAYOUT, buildShellProfile } from './shell.ts';
 import type { NavigationNodeDef, NavigationSectionDef } from '../public/contracts/navigation/src/index.ts';
 import type { PageRequirementView } from './showcase/model/projection.ts';
 
@@ -23,7 +23,7 @@ function routeLabels(): Map<string, string> {
   return labels;
 }
 
-export function currentPageRequirements(layout = 'console'): PageRequirementView[] {
+export function currentPageRequirements(layout = DEFAULT_SHELL_LAYOUT): PageRequirementView[] {
   const labels = routeLabels();
   return buildShellProfile(appModules(), layout).pages.map((page) => ({
     id: page.id,

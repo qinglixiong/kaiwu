@@ -4,12 +4,13 @@
   "bucket": "public",
   "kind": "contracts",
   "side": "public",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "contractSurface": "contract.d.ts",
   "publicSurface": [
-    "kaiwu.shell-layout/2",
-    "ShellLayoutAlgorithm / ShellGrid / ShellMotionDeclaration",
+    "kaiwu.shell-layout/3",
+    "ShellLayoutAlgorithm / ShellGrid / ShellMotionDeclaration / ShellLayoutAppearance",
     "SHELL_MOTION_KINDS / SHELL_LAYOUT_SCHEMA_ID / SHELL_INSERT_UNIT_PX",
+    "SHELL_LAYOUT_LICENSES / SHELL_APPEARANCE_PROFILES / SHELL_APPEARANCE_DENSITIES",
     "validateShellLayoutAlgorithm / resolveShellAlgorithm"
   ],
   "dependencies": [

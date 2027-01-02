@@ -1,14 +1,20 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "jira",
   "title": "Jira",
   "source": {
     "product": "Atlassian",
     "kind": "spec",
     "basis": "Navigation system side nav 默认宽 320（最小 240）",
-    "url": "https://atlassian.design/components/navigation-system/layout/examples"
+    "url": "https://atlassian.design/components/navigation-system/layout/examples",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://github.com/atlaskit/design-system/blob/main/LICENSE"
   },
-  "description": "左侧导航 320，右侧内容。",
+  "appearance": {
+    "profile": "atlassian",
+    "density": "standard"
+  },
+  "description": "桌面左侧导航 320，右侧内容；平板侧栏收窄为 240；手机侧栏进抽屉，单列内容。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -23,6 +29,45 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "side content"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -101,5 +146,22 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

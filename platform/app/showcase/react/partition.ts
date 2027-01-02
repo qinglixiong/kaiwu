@@ -12,7 +12,9 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ASSET_STYLESHEETS, PARTITION_ASSET_STYLESHEETS } from '../../assets.ts';
 import { renderIconSprite, resolveAppIconName } from '../../icons.ts';
+import { collectUsedIcons } from '../../../frontend/icons/svg-icons/src/sprite.ts';
 import {
+  createPartitionModel,
   createPartitionShellBinding,
   evaluateSlots,
   partitionLayoutOf,
@@ -20,7 +22,6 @@ import {
   type PartitionReactApi,
   type PartitionSlotContext,
 } from '../../../frontend/shells/implementations/partition/src/index.ts';
-import { SHELL_SLOT_DEFINITIONS, type ShellBreakpoint } from '../../../public/contracts/shell-slots/src/index.ts';
 import {
   createConsoleShellBinding,
 } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
@@ -34,6 +35,7 @@ import { shellFormsDir } from '../../../frontend/shells/registry.ts';
 import type { PartitionCell } from '../../../frontend/shells/implementations/partition/src/assembly.ts';
 import type { AssetPreviewRenderer, AssetPreviewView } from '../../../public/contracts/asset-preview/src/index.ts';
 import { DemoPageHeader, DemoMain, DEMO_CSS, demoNavSections } from './demo-page.ts';
+import { DEFAULT_FIXTURE, fixtureFor, type LayoutFixture, type LayoutFixtureNavItem } from '../model/layout-fixtures.ts';
 import { previewDocumentHtml } from '../model/preview-document.ts';
 
 const PartitionShell = createPartitionShellBinding(React as unknown as PartitionReactApi);
@@ -51,34 +53,53 @@ ${DEMO_CSS}
 /* 字段组按内容成组排，不横跨整条横带：详情是「一批字段」，不是一段铺满的正文。 */
 .kw-pt-detail-row { display: flex; justify-content: space-between; gap: var(--kw-s-space-field); max-inline-size: 420px; font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); }
 /* 预览就是这套界面本身：外壳占满视口，不加任何会挤占几何的调试栏。
-   求值结论只在 ?trail=1 时出现，并且是浮层——外壳的宽高不因为打开调试而变。 */
+   求值结论、来源与许可证属于审计信息，看它是另一张页面：/assets/diagnose/<外壳>。 */
 #preview-root { height: 100%; }
 .kw-preview-shell { height: 100%; }
-.kw-pt-trail {
-  position: fixed;
-  inset-inline: 0;
-  inset-block-end: 0;
-  z-index: 9999;
-  max-block-size: 45vh;
-  overflow: auto;
-  border-top: 1px solid var(--kw-s-color-line);
-  background: var(--kw-s-color-surface-sunken);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
-  padding: var(--kw-s-space-field);
-}
-.kw-pt-trail-title { margin: 0 0 var(--kw-s-space-inline); font-size: var(--kw-s-font-caption); color: var(--kw-s-color-label-secondary); font-weight: 500; }
-.kw-pt-trail table { inline-size: 100%; border-collapse: collapse; font-size: var(--kw-s-font-caption); }
-.kw-pt-trail th, .kw-pt-trail td { text-align: start; padding: 2px var(--kw-s-space-inline); border-bottom: 1px solid var(--kw-s-color-line); white-space: nowrap; }
-.kw-pt-trail th { font-weight: 500; color: var(--kw-s-color-label-secondary); }
-.kw-pt-trail td { color: var(--kw-s-color-label-primary); }
-.kw-pt-trail .is-note { color: var(--kw-s-color-label-secondary); }
+/* 客户端接管后多一层挂载节点：它就是预览画布，撑满且不加任何说明区。 */
+.kw-preview-partition { height: 100%; }
 `;
 
-const ICON_IDS: readonly string[] = [
-  'layout-grid', 'menu', 'search', 'bell', 'circle-help', 'settings', 'user', 'chevron-down', 'plus', 'download', 'filter', 'trash-2',
-  'home', 'folder', 'layers', 'package', 'chart-column', 'file-text', 'table', 'image', 'users', 'settings', 'circle-help',
-  'save', 'refresh-cw', 'panel-left', 'ellipsis', 'sun', 'moon', 'x', 'panel-left-open', 'panel-left-close',
-];
+/**
+ * 雪碧图不再手抄一份清单：清单一定会和演示内容走散——档位换了语汇、加了图标，
+ * 清单没跟上，页面上就出现空白格（图标名指向一个打不出来的 symbol）。
+ * 所以按最终标记里真实引用到的 `#icon-*` 收口；未收录的名字由 `resolveAppIconName` 当场报错，不静默出空图标。
+ */
+
+/** 演示内容适配：一份 fixture 同时喂导航树、页签、状态栏与页面块，四者不会互相走样。 */
+function navButtonsOf(items: readonly LayoutFixtureNavItem[], depth = 0): readonly ConsoleNavButton[] {
+  return items.map((item) => ({
+    id: item.id,
+    routeId: item.id,
+    label: item.label,
+    iconId: item.icon,
+    ...(item.active === true ? { active: true } : {}),
+    ...(item.children === undefined ? {} : { children: navButtonsOf(item.children, depth + 1) }),
+  }));
+}
+
+function navSectionsOf(fx: LayoutFixture): readonly ConsoleNavSection[] {
+  return fx.sections.map((section) => ({ id: section.id, label: section.label, items: navButtonsOf(section.items) }));
+}
+
+function tabsOf(fx: LayoutFixture): readonly ConsoleTabView[] {
+  return fx.tabs.map((tab) => ({
+    id: `local::${tab.id}`,
+    viewId: tab.id,
+    title: tab.title,
+    iconId: tab.icon,
+    active: tab.active === true,
+    ...(tab.active === true ? { pinned: true } : {}),
+  }));
+}
+
+function statusesOf(fx: LayoutFixture) {
+  return fx.status.map((item) => ({ level: 'normal' as const, iconId: item.icon, label: item.label, detail: item.detail }));
+}
+
+function rowsOf(fx: LayoutFixture): ReadonlyArray<Record<string, string>> {
+  return fx.rows.map((row) => ({ name: row.name, state: row.state, updated: row.updated }));
+}
 
 const TOP_ACTIONS: readonly ConsoleTopAction[] = [
   { id: 'refresh', label: '刷新', iconId: 'refresh-cw' },
@@ -86,16 +107,7 @@ const TOP_ACTIONS: readonly ConsoleTopAction[] = [
   { id: 'filter', label: '筛选', iconId: 'filter' },
 ];
 
-const TABS: readonly ConsoleTabView[] = [
-  { id: 'local::workbench.home', viewId: 'workbench.home', title: '概览', iconId: 'home', active: true, pinned: true },
-  { id: 'local::projects.list', viewId: 'projects.list', title: '项目', iconId: 'folder', active: false },
-  { id: 'local::assets.catalog', viewId: 'assets.catalog', title: '资产', iconId: 'package', active: false },
-];
 
-const STATUSES = [
-  { level: 'normal' as const, iconId: 'save', label: '存储：本地', detail: '已保存到工作区' },
-  { level: 'normal' as const, iconId: 'refresh-cw', label: '已同步', detail: '刚刚' },
-];
 
 /** 形态声明的读取结果按进程缓存：同一份 json 在每次预览请求里只解析一遍。 */
 const layoutCache = new Map<string, PartitionLayout>();
@@ -130,29 +142,29 @@ function iconRenderer(frontendDir: string): IconRenderer {
 }
 
 /** 分区里的项目切换：同一个槽位落侧区是带图标的切换器，落顶区只是紧凑版本。 */
-function projectSwitch(icon: IconRenderer, iconOnly = false): React.ReactElement {
+function projectSwitch(icon: IconRenderer, fx: LayoutFixture, iconOnly = false): React.ReactElement {
   if (iconOnly) {
     return React.createElement('a', {
-      className: 'kw-project-switch is-icon', href: '/workspace/overview/', title: '开物 · 演示', 'aria-label': '切换项目',
+      className: 'kw-project-switch is-icon', href: '/workspace/overview/', title: fx.product, 'aria-label': '切换项目',
     }, React.createElement('span', { className: 'kw-project-mark' }, icon('layout-grid', { size: 'sm' })));
   }
   return React.createElement('a', { className: 'kw-project-switch', href: '/workspace/overview/' },
     React.createElement('span', { className: 'kw-project-mark' }, icon('layout-grid', { size: 'sm' })),
-    React.createElement('span', { className: 'kw-nav-label' }, '开物 · 演示'),
+    React.createElement('span', { className: 'kw-nav-label' }, fx.product),
     React.createElement('span', { className: 'kw-project-chevron' }, icon('chevron-down', { size: 'xs' })));
 }
 
 /** 账号：顶带优先，落侧区时同样只有头像 + 名字 + 展开箭头。 */
-function accountBar(icon: IconRenderer, iconOnly = false): React.ReactElement {
+function accountBar(icon: IconRenderer, fx: LayoutFixture, iconOnly = false): React.ReactElement {
   if (iconOnly) {
     return React.createElement('div', { className: 'kw-account-bar is-icon' },
-      React.createElement('span', { className: 'kw-account-trigger', title: '演示用户' },
-        React.createElement('span', { className: 'kw-account-avatar' }, '演')));
+      React.createElement('span', { className: 'kw-account-trigger', title: fx.account },
+        React.createElement('span', { className: 'kw-account-avatar' }, fx.account.slice(0, 1))));
   }
   return React.createElement('div', { className: 'kw-account-bar' },
     React.createElement('span', { className: 'kw-account-trigger' },
-      React.createElement('span', { className: 'kw-account-avatar' }, '演'),
-      React.createElement('span', { className: 'kw-nav-label' }, '演示用户'),
+      React.createElement('span', { className: 'kw-account-avatar' }, fx.account.slice(0, 1)),
+      React.createElement('span', { className: 'kw-nav-label' }, fx.account),
       React.createElement('span', { className: 'kw-account-chevron' }, icon('chevron-down', { size: 'xs' }))));
 }
 
@@ -181,8 +193,8 @@ function iconEntry(icon: IconRenderer, iconId: string, label: string): React.Rea
  * 二级导航：当前分区展开后的子项。
  * 落侧区时是一段缩进列表；落顶带或底带没有纵向空间，由推导规则并进主导航，不在这里硬塞。
  */
-function secondaryNav(icon: IconRenderer, iconOnly = false): React.ReactElement {
-  const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+function secondaryNav(icon: IconRenderer, fx: LayoutFixture, iconOnly = false): React.ReactElement {
+  const sections: readonly ConsoleNavSection[] = navSectionsOf(fx);
   const group = sections.find((section) => section.items.some((item) => item.children !== undefined));
   const parent = group?.items.find((item) => item.children !== undefined);
   const children: readonly ConsoleNavButton[] = parent?.children ?? [];
@@ -203,8 +215,8 @@ function secondaryNav(icon: IconRenderer, iconOnly = false): React.ReactElement 
  * 主导航：同一个槽位在四种区域形状下长出四种形态。
  * 侧区是完整导航树（可展开），顶带放不下就收成一个按钮，底带是一排图标，内容区退化成按钮。
  */
-function primaryNav(context: PartitionSlotContext, icon: IconRenderer): React.ReactElement {
-  const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+function primaryNav(context: PartitionSlotContext, icon: IconRenderer, fx: LayoutFixture): React.ReactElement {
+  const sections: readonly ConsoleNavSection[] = navSectionsOf(fx);
   const first = sections[0]?.items ?? [];
   const links = (items: readonly ConsoleNavButton[], limit: number): React.ReactElement[] => items.slice(0, limit).map((item) => React.createElement('a', {
     key: item.id, className: `kw-btn is-ghost is-md${item.active === true ? ' is-active' : ''}`, href: '/#',
@@ -217,7 +229,7 @@ function primaryNav(context: PartitionSlotContext, icon: IconRenderer): React.Re
         icon,
       });
     case 'nav-rail':
-      return railIcons(icon);
+      return railIcons(icon, fx);
     case 'nav-bar':
       // 横排导航：宽而矮的带放得下一排完整导航项，明面上限 3 项（契约 maxItems）。
       return React.createElement('nav', { className: 'kw-pt-nav-inline', 'aria-label': '主导航' }, ...links(first, 3));
@@ -232,8 +244,8 @@ function primaryNav(context: PartitionSlotContext, icon: IconRenderer): React.Re
 }
 
 /** 窄图标条：没有槽位承载一级分区图标时，由外壳实现自己渲一排图标（不新增槽位）。 */
-function railIcons(icon: IconRenderer): React.ReactElement {
-  const sections: readonly ConsoleNavSection[] = demoNavSections('overview');
+function railIcons(icon: IconRenderer, fx: LayoutFixture = DEFAULT_FIXTURE): React.ReactElement {
+  const sections: readonly ConsoleNavSection[] = navSectionsOf(fx);
   const icons = sections.flatMap((section) => section.items).slice(0, 6);
   return React.createElement('nav', { className: 'kw-pt-railicons', 'aria-label': '一级分区' },
     ...icons.map((item, index) => React.createElement('span', {
@@ -246,11 +258,12 @@ function railIcons(icon: IconRenderer): React.ReactElement {
  * 详情面板：页面级从区，真实内容由页面自己声明，外壳只给容器。
  * 预览给一块示意，是为了能看出这个位置装什么——空着就分不出「装了」和「漏了」。
  */
-function detailPanel(): React.ReactElement {
+function detailPanel(fx: LayoutFixture): React.ReactElement {
+  const first = fx.rows[0];
   const rows: readonly { label: string; value: string }[] = [
-    { label: '选中项', value: '产品迭代看板' },
-    { label: '状态', value: '正常' },
-    { label: '更新时间', value: '今天 09:12' },
+    { label: '选中项', value: first?.name ?? '—' },
+    { label: '状态', value: first?.state ?? '—' },
+    { label: '更新时间', value: first?.updated ?? '—' },
   ];
   return React.createElement('div', { className: 'kw-pt-detail' },
     React.createElement('strong', null, '详情'),
@@ -259,22 +272,27 @@ function detailPanel(): React.ReactElement {
       React.createElement('span', null, row.value))));
 }
 
-/** 槽位 → 内容。未知槽位返回 null（占位但不出内容），不静默退回骨架标签。 */
-function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown {
-  // 区域只给得出图标宽度时，槽位不是被裁掉，而是自己退成图标形态——语义不变，呈现随空间变。
-  const iconOnly = context.density === 'icon';
+/**
+ * 槽位 → 内容。未知槽位返回 null（占位但不出内容），不静默退回骨架标签。
+ *
+ * 「长成什么样」只认契约给这个槽位选定的形态（`context.slot.presentation`），不按区宽自己判断：
+ * 形态是求值结果，预览再按宽度猜一遍就成了第二个求值器，宽窄一变两处结论就会打架。
+ */
+function slotContent(context: PartitionSlotContext, icon: IconRenderer, fx: LayoutFixture): unknown {
+  const presentation = context.slot.presentation;
   switch (context.slot.id) {
     case 'project-switcher':
     case 'brand':
-      return projectSwitch(icon, iconOnly);
+      return projectSwitch(icon, fx, presentation === 'switcher-icon');
     case 'primary-nav':
-      return iconOnly ? railIcons(icon) : primaryNav(context, icon);
+      return primaryNav(context, icon, fx);
     case 'secondary-nav':
-      return secondaryNav(icon, iconOnly);
+      // 侧栏里的二级导航是缩进列表；退成图标轨时只留图标与提示。
+      return secondaryNav(icon, fx, presentation === 'nav-rail');
     case 'detail-panel':
-      return iconOnly ? null : detailPanel();
+      return presentation === 'inspector-drawer' ? null : detailPanel(fx);
     case 'search':
-      return searchEntry(icon, iconOnly);
+      return searchEntry(icon, presentation === 'search-icon');
     case 'help':
       return iconEntry(icon, 'circle-help', '帮助');
     case 'settings':
@@ -282,47 +300,20 @@ function slotContent(context: PartitionSlotContext, icon: IconRenderer): unknown
     case 'notifications':
       return React.createElement('button', { type: 'button', className: 'kw-btn is-ghost is-md', 'aria-label': '通知' }, icon('bell', { size: 'sm' }));
     case 'user-menu':
-      return accountBar(icon, iconOnly);
+      return accountBar(icon, fx, presentation === 'account-avatar');
     case 'topbar':
       return React.createElement(ConsoleTopActions as unknown as React.FC<Record<string, unknown>>, { items: TOP_ACTIONS, icon });
     case 'tabs':
-      return React.createElement(ConsoleTabs as unknown as React.FC<Record<string, unknown>>, { tabs: TABS, icon });
+      return React.createElement(ConsoleTabs as unknown as React.FC<Record<string, unknown>>, { tabs: tabsOf(fx), icon });
     case 'page-header':
-      return React.createElement('div', { className: 'kw-pt-page' }, React.createElement(DemoPageHeader, { title: '概览' }));
+      return React.createElement('div', { className: 'kw-pt-page' }, React.createElement(DemoPageHeader, { title: fx.title, compact: presentation === 'page-head-compact' }));
     case 'main':
-      return React.createElement('div', { className: 'kw-pt-main' }, React.createElement(DemoMain));
+      return React.createElement('div', { className: 'kw-pt-main' }, React.createElement(DemoMain as unknown as React.FC<{ rows?: ReadonlyArray<Record<string, string>> }>, { rows: rowsOf(fx) }));
     case 'footer':
-      return React.createElement(ConsoleStatuses as unknown as React.FC<Record<string, unknown>>, { statuses: STATUSES, icon });
+      return React.createElement(ConsoleStatuses as unknown as React.FC<Record<string, unknown>>, { statuses: statusesOf(fx), icon });
     default:
       return null;
   }
-}
-
-/**
- * 求值结论：把这套布局在当前断点下**真实算出来的**落位、形态、排除与降级摊开给人看。
- *
- * 只读 `evaluateSlots` 的结果，不在这里重算任何一条规则——预览如果自己挑形态，
- * 它就会和真实页面给出两个答案，那份预览也就没有验收价值了。
- */
-function trailHtml(layout: PartitionLayout, algorithmId: string, breakpoint: ShellBreakpoint): string {
-  const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const labelOf = (slot: string): string => SHELL_SLOT_DEFINITIONS.find((item) => item.id === slot)?.label ?? slot;
-  const rows = evaluateSlots(layout, breakpoint, algorithmId).map((slot) => {
-    const notes: string[] = [];
-    if (slot.floating) notes.push('浮层承载');
-    if (slot.outcome.kind === 'infeasible') notes.push('空间不足，这里放不了这个槽位');
-    if (slot.outcome.kind === 'infeasible') notes.push('这个容器没有属于它的形态，不可承载');
-    if (slot.spaceCertainty === 'shared-unknown') notes.push('与同段槽位共享预算，静态不证明');
-    if (slot.feasibility === 'provisional') notes.push('空间结论仅为暂定');
-    if (slot.feasibility === 'failed') notes.push('空间结论：不成立');
-    if (slot.granted !== undefined && slot.granted.length > 0) notes.push(`授权降级：放弃 ${slot.granted.map((grant) => grant.capability).join('、')}`);
-    if (slot.rejected.length > 0) notes.push(`排除 ${slot.rejected.length} 种形态`);
-    return `<tr><th>${escape(labelOf(slot.slot))}</th><td>${escape(slot.region)}</td><td>${escape(slot.outcome.kind === 'infeasible' ? `不可承载（最近：${slot.outcome.nearest.join(' / ')}）` : slot.outcome.presentation)}</td><td class="is-note">${escape(notes.join(' · ') || '—')}</td></tr>`;
-  }).join('');
-  return `<section class="kw-pt-trail" aria-label="槽位落位">
-<p class="kw-pt-trail-title">槽位落位 · ${escape(algorithmId)} · ${escape(breakpoint)}（${evaluateSlots(layout, breakpoint, algorithmId).length} 个槽位）</p>
-<table><thead><tr><th>槽位</th><th>容器</th><th>形态</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>
-</section>`;
 }
 
 export function createPartitionPreviewRenderer(frontendDir: string): AssetPreviewRenderer {
@@ -335,30 +326,61 @@ export function createPartitionPreviewRenderer(frontendDir: string): AssetPrevie
     const family = options.themeFamily ?? 'cockpit-theme';
     const theme = `${family.replace(/-theme$/, '')}${dark ? '-dark' : ''}`;
     const icon = iconRenderer(frontendDir);
+    const algorithm = options.algorithm ?? layout.defaultLayout;
+    // 演示内容按「外壳族 + 布局档」取：换档就是换一套信息架构，不只是换个排法。
+    const fx = fixtureFor(form, algorithm);
+    // 模型算一次：首屏标记与客户端接管吃的是同一份结果，所以两张画面不可能不一致。
+    const model = createPartitionModel(layout, options.end, algorithm);
+    const slotMarkup: Record<string, string> = {};
+    const fillMarkup: Record<string, string> = {};
     const shellMarkup = renderToStaticMarkup(React.createElement(PartitionShell as unknown as React.FC<Record<string, unknown>>, {
       layout,
-      // 点名了哪套布局就画哪套；缺省由外壳自己的默认档兜底。
-      ...(options.algorithm === undefined ? {} : { algorithm: options.algorithm }),
+      algorithm,
       // 端 → 断点：不接这一步几何就永远按桌面画，手机视口里横向溢出。
       breakpoint: options.end,
-      renderSlot: (context: PartitionSlotContext) => slotContent(context, icon),
+      renderSlot: (context: PartitionSlotContext) => {
+        // 槽位内容只以标记形态跨线：客户端接管时把同一段标记塞回同一个锚点，
+        // 于是「互动的是真界面」而不是「互动的是另一份重写的界面」。
+        const node = slotContent(context, icon, fx);
+        if (node === null || node === undefined) return null;
+        slotMarkup[context.slot.id] = renderToStaticMarkup(node as React.ReactElement);
+        return node;
+      },
       // 只有图标条（density: icon）才自填充图标；其余空区保持空，等槽位补齐后落真内容。
-      renderRegionFill: (cell: PartitionCell) => (cell.density === 'icon' ? railIcons(icon) : null),
+      renderRegionFill: (cell: PartitionCell) => {
+        if (cell.density !== 'icon') return null;
+        const node = railIcons(icon, fx);
+        fillMarkup[cell.regionId] = renderToStaticMarkup(node as React.ReactElement);
+        return node;
+      },
     }));
-    const breakpoint: ShellBreakpoint = options.end;
-    // 调试结论默认不出现：预览要能当作真界面看。
-    const trail = options.trail === true ? trailHtml(layout, options.algorithm ?? layout.defaultLayout, breakpoint) : '';
-    const spriteHtml = renderIconSprite(ICON_IDS, frontendDir);
+    const usedIcons = [
+      ...new Set([
+        ...collectUsedIcons(shellMarkup),
+        ...Object.values(slotMarkup).flatMap((html) => collectUsedIcons(html)),
+        ...Object.values(fillMarkup).flatMap((html) => collectUsedIcons(html)),
+      ]),
+    ].sort();
+    const spriteHtml = renderIconSprite(usedIcons, frontendDir);
     const iconNames: Record<string, string> = {};
-    for (const id of ICON_IDS) iconNames[id] = resolveAppIconName(id, frontendDir);
+    for (const name of usedIcons) iconNames[name] = resolveAppIconName(name, frontendDir);
     return previewDocumentHtml({
       title: `Kaiwu · ${layout.title}`,
       theme,
       stylesheets: [...ASSET_STYLESHEETS, ...PARTITION_ASSET_STYLESHEETS],
       css: PREVIEW_CSS,
       spriteHtml,
-      shellMarkup: `<div class="kw-preview-shell">${shellMarkup}</div>${trail}`,
-      payload: { layout: 'partition', theme, themeFamily: family, form, iconNames },
+      shellMarkup: `<div class="kw-preview-shell">${shellMarkup}</div>`,
+      payload: {
+        layout: 'partition',
+        theme,
+        themeFamily: family,
+        form,
+        iconNames,
+        shellModel: model,
+        slotMarkup,
+        fillMarkup,
+      },
     });
   };
 }

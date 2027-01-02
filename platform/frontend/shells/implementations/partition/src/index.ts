@@ -37,10 +37,17 @@ export {
 } from './assembly.ts';
 export {
   createPartitionShellBinding,
+  createPartitionShellModelBinding,
   type PartitionReactApi,
   type PartitionShellProps,
+  type PartitionShellModelProps,
   type PartitionSlotContext,
 } from './bindings/react.ts';
+export {
+  attachDrawerA11y,
+  type DrawerA11yHandle,
+  type DrawerA11yOptions,
+} from './bindings/drawer-a11y.ts';
 
 export {
   budgetSharingOf,

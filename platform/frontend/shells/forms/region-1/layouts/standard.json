@@ -1,13 +1,18 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "standard",
   "title": "全幅",
   "source": {
     "product": "Kaiwu",
     "kind": "chosen",
-    "basis": "单列满幅：平台自定，没有外部参照；内容最小 320 与各档一致"
+    "basis": "单列满幅：平台自定，没有外部参照；内容最小 320 与各档一致",
+    "license": "proprietary"
   },
-  "description": "只有一个内容容器，满幅铺开。",
+  "appearance": {
+    "profile": "kaiwu",
+    "density": "standard"
+  },
+  "description": "桌面单列满幅；平板与桌面同构单列；手机单列满幅。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -18,6 +23,41 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -94,5 +134,12 @@
       "target": "main",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

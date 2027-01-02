@@ -446,11 +446,17 @@ export function withSurfaceMinimum(definition: ShellPresentationDefinition, surf
  * 三十个形态覆盖十六个槽位，全部与区名无关。原 46 个名字里，18 个从未被任何外壳声明或任何收拢
  * 规则到达过、16 个把区名前缀焊进了 id、多组同义并存，都在这次收敛里删掉或合一。
  */
+/**
+ * 形态清单。`minWidth` 是**这个形态至少要占的几何**，不是「理想宽度」：
+ * 单图标入口（铃铛、齿轮、头像、搜索图标……）画的是一个方形点按目标，宽度就不可能比高度小，
+ * 所以它们的 `minWidth` 等于 `minHeight`，写 0 会让求值器以为它们能在 0 宽里就地展开，
+ * 到渲染层就变成「图标被自己的容器裁掉」。
+ */
 export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly ShellPresentationDefinition[]>> = Object.freeze({
   'project-switcher': Object.freeze([
     // 项目切换要放下「图标 + 项目名 + 展开箭头」，宽度不够就该退成图标入口，而不是把文字裁掉。
     presentation('switcher', '项目切换', 'both', 160, 32),
-    presentation('switcher-icon', '项目切换图标', 'both', 0, 24, 'trigger', 'popover'),
+    presentation('switcher-icon', '项目切换图标', 'both', 24, 24, 'trigger', 'popover'),
   ]),
   brand: Object.freeze([
     presentation('brand-mark', '品牌标识', 'both', 120, 24),
@@ -460,25 +466,25 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     // 竖排容器里的搜索：侧栏顶部先框后树是行业常规（VS Code 资源管理器、Jira 过滤器栏），
     // 所以搜索不是「只能横排」，它在竖排里同样就地展开，不是收成入口。
     presentation('search-stack', '侧栏搜索', 'both', 160, 32),
-    presentation('search-icon', '搜索图标', 'row', 0, 32, 'trigger', 'popover'),
+    presentation('search-icon', '搜索图标', 'row', 32, 32, 'trigger', 'popover'),
   ]),
   notifications: Object.freeze([
-    presentation('notifications-bell', '通知铃', 'row', 0, 32),
-    presentation('notifications-dot', '通知红点', 'row', 0, 24, 'trigger', 'popover'),
+    presentation('notifications-bell', '通知铃', 'row', 32, 32),
+    presentation('notifications-dot', '通知红点', 'row', 24, 24, 'trigger', 'popover'),
   ]),
   help: Object.freeze([
     presentation('help-menu', '帮助菜单', 'row', 96, 32),
-    presentation('help-icon', '帮助图标', 'row', 0, 24, 'trigger', 'popover'),
+    presentation('help-icon', '帮助图标', 'row', 24, 24, 'trigger', 'popover'),
   ]),
   settings: Object.freeze([
     presentation('settings-entry', '设置入口', 'row', 96, 32, 'inline', undefined, undefined, ['interaction.settings.enter']),
-    presentation('settings-icon', '设置图标', 'row', 0, 24, 'trigger', 'popover', undefined, ['interaction.settings.enter']),
+    presentation('settings-icon', '设置图标', 'row', 24, 24, 'trigger', 'popover', undefined, ['interaction.settings.enter']),
   ]),
   'user-menu': Object.freeze([
     presentation('account-menu', '账号菜单', 'both', 140, 32),
     // 底栏就地展开成一行账号（头像 + 名字），比收成一个头像入口更省一次点击，所以排在头像之前。
     presentation('account-row', '账号行', 'row', 140, 40),
-    presentation('account-avatar', '账号头像', 'both', 0, 28, 'trigger', 'popover'),
+    presentation('account-avatar', '账号头像', 'both', 28, 28, 'trigger', 'popover'),
   ]),
   overlay: Object.freeze([
     presentation('floating-layer', '浮层', 'both', 0, 0, 'inline', undefined, undefined, ['interaction.overlay.pin']),
@@ -488,7 +494,7 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
     presentation('nav-tree', '导航树', 'column', 168, 120, 'inline', undefined, undefined, ['interaction.navigation.enter', 'interaction.navigation.multi-level']),
     presentation('nav-rail', '图标导航轨', 'column', 48, 120, 'inline', undefined, undefined, ['interaction.navigation.enter']),
     pinned(presentation('nav-bar-icons', '底栏图标导航', 'row', 0, 48, 'inline', undefined, 5, ['interaction.navigation.enter']), 'last'),
-    presentation('nav-entry', '导航入口按钮', 'both', 0, 32, 'trigger', 'popover', undefined, ['interaction.navigation.enter']),
+    presentation('nav-entry', '导航入口按钮', 'both', 32, 32, 'trigger', 'popover', undefined, ['interaction.navigation.enter']),
   ]),
   'secondary-nav': Object.freeze([
     presentation('subnav-list', '二级导航列表', 'column', 120, 96, 'inline', undefined, undefined, ['interaction.navigation.enter']),
@@ -498,7 +504,7 @@ export const SHELL_SLOT_PRESENTATIONS: Readonly<Record<ShellSlotId, readonly She
   ]),
   tabs: Object.freeze([
     presentation('tab-strip', '页签条', 'row', 320, 32, 'inline', undefined, 6, ['interaction.tabs.multi-open']),
-    presentation('tab-trigger', '页签入口', 'row', 0, 32, 'trigger', 'popover'),
+    presentation('tab-trigger', '页签入口', 'row', 32, 32, 'trigger', 'popover'),
   ]),
   'page-header': Object.freeze([
     presentation('page-head', '页头', 'both', 420, 40),
@@ -630,10 +636,16 @@ function fitsOrdinal(definition: ShellPresentationDefinition, position: ShellCon
   return definition.ordinal === 'first' ? position.isFirst : position.isLast;
 }
 
-/** 朝向是几何的派生事实：宽大于高就是横条，否则竖条。声明里的走向只在零空间时兜底。 */
-function axisOf(budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresentationAxis {
-  if (budget.width === 0 && budget.height === 0) return declared as ShellPresentationAxis;
-  return budget.width > budget.height ? 'row' : 'column';
+/**
+ * 槽位的朝向就是它所在区的朝向——朝向是区的事实，不是这一格的宽高比。
+ *
+ * 曾经按 `width > height` 反推，看起来「几何即事实」，实际把两件事搞混了：
+ * 区是横条还是竖条由栅格决定；落在横条里的一枚 24×56 图标按钮仍然是横排里的一格，
+ * 按宽高比判成竖条之后，它就会去竖排形态里找形状，然后报「这个槽位没法往这个方向铺」——
+ * 一个纯粹的误判。所以这里只认声明，几何只用来查尺寸够不够（见 `sizeViolationsOf`）。
+ */
+function axisOf(_budget: ShellSlotBudget, declared: ShellRegionAxis): ShellPresentationAxis {
+  return declared as ShellPresentationAxis;
 }
 
 export type ShellPresentationRejection = 'axis' | 'ordinal' | 'min-size' | 'max-height' | 'shares-with-main' | 'capability';

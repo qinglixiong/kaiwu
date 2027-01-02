@@ -12,6 +12,7 @@ import { buildConsoleShellModel, consoleNavigationModel } from '../../../fronten
 import { createPartitionShellVueBinding, type PartitionSlotContext } from '../../../frontend/shells/implementations/partition/src/bindings/vue.ts';
 import { algorithmOfLayout, partitionLayoutOf, type PartitionLayout } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
 import { minWidthAt } from '../../../frontend/shells/implementations/partition/src/breakpoint.ts';
+import { presentationById } from '../../../public/contracts/shell-slots/src/index.ts';
 
 const consoleVue = createConsoleShellVueBinding();
 const PartitionShell = createPartitionShellVueBinding();
@@ -124,8 +125,15 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
       switch (presentation) {
         case 'nav-rail':
           return el('nav', { class: 'kw-pt-rail', 'aria-label': '主导航' }, ...list.map((item) => navLink(item, facts, 'icon')));
-        case 'nav-bar':
-          return el('nav', { class: 'kw-pt-nav-inline', 'aria-label': '主导航' }, ...list.map((item) => navLink(item, facts, 'both')));
+        case 'nav-bar': {
+          // 与 React 绑定同一口径：明面留到 `overflowItemLimit`，其余进「更多」承载位。
+          const cap = presentationById('nav-bar')?.overflowItemLimit ?? list.length;
+          const head = list.slice(0, cap);
+          const rest = list.slice(cap);
+          return el('nav', { class: 'kw-pt-nav-inline', 'aria-label': '主导航' },
+            ...head.map((item) => navLink(item, facts, 'both')),
+            rest.length === 0 ? null : disclosure('kw-pt-navmenu', el('span', { class: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), el('span', null, '更多')), rest.map((item) => navLink(item, facts, 'both'))));
+        }
         case 'nav-bar-icons': {
           const head = list.slice(0, 5);
           const rest = list.slice(5);

@@ -15,6 +15,7 @@ import { buildConsoleShellModel, consoleNavigationModel } from '../../../fronten
 import { createPartitionShellBinding, type PartitionSlotContext } from '../../../frontend/shells/implementations/partition/src/bindings/react.ts';
 import { algorithmOfLayout, partitionLayoutOf, type PartitionLayout } from '../../../frontend/shells/implementations/partition/src/declaration.ts';
 import { minWidthAt } from '../../../frontend/shells/implementations/partition/src/breakpoint.ts';
+import { presentationById } from '../../../public/contracts/shell-slots/src/index.ts';
 
 const consoleReact = createConsoleShellBinding(React);
 const PartitionShell = createPartitionShellBinding(React as never);
@@ -95,9 +96,16 @@ function slotContent(context: PartitionSlotContext, facts: ShellFacts): unknown 
         case 'nav-rail':
           // 图标轨：竖条只够放图标，标签收进 title 与 aria。
           return h('nav', { className: 'kw-pt-rail', 'aria-label': '主导航' }, ...list.map((item) => navLink(item, facts, 'icon')));
-        case 'nav-bar':
-          // 横排导航：宽而矮的带放得下一排完整导航项。
-          return h('nav', { className: 'kw-pt-nav-inline', 'aria-label': '主导航' }, ...list.map((item) => navLink(item, facts, 'both')));
+        case 'nav-bar': {
+          // 横排导航：明面只留到契约声明的可点区域上限（`overflowItemLimit`），其余收进「更多」。
+          // 不按项数全摊开：带子宽度是声明给的，项数一旦超过上限就会把内容顶出带外，那是撑破而不是排布。
+          const cap = presentationById('nav-bar')?.overflowItemLimit ?? list.length;
+          const head = list.slice(0, cap);
+          const rest = list.slice(cap);
+          return h('nav', { className: 'kw-pt-nav-inline', 'aria-label': '主导航' },
+            ...head.map((item) => navLink(item, facts, 'both')),
+            rest.length === 0 ? null : disclosure('kw-pt-navmenu', h('span', { className: 'kw-pt-nav-summary' }, icon('menu', { size: 'sm' }), h('span', null, '更多')), rest.map((item) => navLink(item, facts, 'both'))));
+        }
         case 'nav-bar-icons': {
           // 底栏明面只放前 5 项，其余收进「更多」：可点区域上限是行业取值，不是各套自定。
           const head = list.slice(0, 5);

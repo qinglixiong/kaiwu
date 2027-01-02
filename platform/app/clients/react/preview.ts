@@ -9,6 +9,13 @@ import { createRoot } from 'react-dom/client';
 import { ReactCascadeDropdown, ReactSelect, ReactTabs } from '../../renderers/react/ui.ts';
 import { createConsoleShellBinding } from '../../../frontend/shells/implementations/console/src/bindings/react.ts';
 import { createTopnavShellBinding } from '../../../frontend/shells/implementations/topnav/src/bindings/react.ts';
+import {
+  attachDrawerA11y,
+  createPartitionShellModelBinding,
+  type PartitionReactApi,
+  type PartitionShellModel,
+  type PartitionSlotContext,
+} from '../../../frontend/shells/implementations/partition/src/index.ts';
 
 interface PreviewTopAction {
   id?: string;
@@ -20,6 +27,10 @@ interface PreviewTopAction {
 
 interface PreviewPayload {
   layout: 'console' | 'topnav' | 'partition';
+  /** 分区外壳的接管载荷：模型 + 槽位标记 + 图标条标记，三者都由服务端同一份求值结果产出。 */
+  shellModel?: PartitionShellModel;
+  slotMarkup?: Record<string, string>;
+  fillMarkup?: Record<string, string>;
   theme: string;
   /** 主题族；每套主题自带浅深模式，data-theme 由主题族与当前明暗派生。 */
   themeFamily?: string;
@@ -134,6 +145,60 @@ const payload = window.__KAIWU_PREVIEW__;
 const container = document.getElementById('preview-root');
 // 分区外壳预览的槽位内容已在服务端按分区注入，首屏标记即成品：
 // 这里不接管容器，避免把成品标记清空重排；主题由预览文档的 data-theme 决定。
-if (payload !== undefined && container !== null && payload.layout !== 'partition') {
-  createRoot(container).render(React.createElement(Preview, { payload }));
+if (payload !== undefined && container !== null) {
+  createRoot(container).render(React.createElement(payload.layout === 'partition' ? PartitionPreview : Preview, { payload }));
+}
+
+/**
+ * 分区外壳的客户端接管：模型与槽位标记都来自服务端同一份求值结果，这里只做两件事——
+ * 把标记塞回原位，把抽屉的开合交给 React 状态（于是 Esc / 焦点归还 / 滚动锁才有地方挂）。
+ * 不重算几何、不重写内容：接管前后是同一个界面，只是它开始响应操作。
+ */
+function PartitionPreview({ payload }: { payload: PreviewPayload }): React.ReactElement {
+  const model = payload.shellModel as PartitionShellModel;
+  const slotMarkup = payload.slotMarkup ?? {};
+  const fillMarkup = payload.fillMarkup ?? {};
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const openRef = React.useRef(drawerOpen);
+  openRef.current = drawerOpen;
+  const handleRef = React.useRef<ReturnType<typeof attachDrawerA11y> | null>(null);
+
+  React.useEffect(() => {
+    const root = rootRef.current;
+    if (root === null) return;
+    const drawer = root.querySelector<HTMLElement>('[data-kw-drawer]');
+    const toggle = root.querySelector<HTMLElement>('[data-kw-drawer-open]');
+    if (drawer === null || toggle === null) return;
+    const handle = attachDrawerA11y({ drawer, toggle, isOpen: () => openRef.current, setOpen: setDrawerOpen });
+    handleRef.current = handle;
+    return () => {
+      handle.detach();
+      handleRef.current = null;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    handleRef.current?.sync(drawerOpen);
+  }, [drawerOpen]);
+
+  const PartitionShellModelView = React.useMemo(() => createPartitionShellModelBinding(React as unknown as PartitionReactApi), []);
+  return React.createElement('div', { ref: rootRef, className: 'kw-preview-partition' },
+    React.createElement(PartitionShellModelView as unknown as React.FC<Record<string, unknown>>, {
+      model,
+      drawer: { open: drawerOpen, onOpenChange: setDrawerOpen },
+      // 接管只在标记外面套一个「不参与布局」的盒子：`display: contents` 让子节点直接成为外壳槽位里的项，
+      // 与首屏（服务端直接渲染同一段内容）是同一棵盒子树。套一个普通 div 会多出一层块级盒子，
+      // 横排的页签、导航条、账号会在接管后各自往下堆——那不是「同一界面开始响应操作」，而是换了一个界面。
+      renderSlot: (context: PartitionSlotContext) => {
+        const html = slotMarkup[context.slot.id];
+        if (html === undefined) return null;
+        return React.createElement('div', { className: 'kw-pt-slot-body', dangerouslySetInnerHTML: { __html: html } });
+      },
+      renderRegionFill: (cell: { readonly regionId: string }) => {
+        const html = fillMarkup[cell.regionId];
+        if (html === undefined) return null;
+        return React.createElement('div', { className: 'kw-pt-slot-body', dangerouslySetInnerHTML: { __html: html } });
+      },
+    }));
 }

@@ -4,7 +4,7 @@
   "bucket": "frontend",
   "kind": "layouts",
   "side": "frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractSurface": "contract.d.ts",
   "title": "分区外壳",
   "publicSurface": [
@@ -14,7 +14,9 @@
     "createPartitionModel(layout, breakpoint)（纯数据模型：格子、被抽屉化的区、浮层槽位）",
     "createPartitionShellBinding(ReactApi)（React 薄绑定：可注入槽位内容与区域样式，不注入则渲染呈现形态标签的骨架态）",
     "regionTrackBudget(grid, regionId, breakpoint)（某区在断点基准视口下能分到的宽高，槽位形态据此定档）",
-    "shells/forms/<id>/form.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源）"
+    "shells/forms/<id>/form.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源）",
+    "appearance/profiles/<profile>.css（外观档：令牌覆盖 + 结构差异，按 data-kw-profile 作用域）",
+    "appearance/densities.css（密度档：comfortable / standard / compact，按 data-kw-density 作用域）"
   ],
   "dependencies": [
     "shell-slots"
@@ -29,6 +31,46 @@
         "url": "/assets/partition-shell.css",
         "file": "appearance/shell.css",
         "order": 250
+      },
+      {
+        "url": "/assets/partition-densities.css",
+        "file": "appearance/densities.css",
+        "order": 260
+      },
+      {
+        "url": "/assets/partition-profile-ant-design.css",
+        "file": "appearance/profiles/ant-design.css",
+        "order": 270
+      },
+      {
+        "url": "/assets/partition-profile-atlassian.css",
+        "file": "appearance/profiles/atlassian.css",
+        "order": 271
+      },
+      {
+        "url": "/assets/partition-profile-carbon.css",
+        "file": "appearance/profiles/carbon.css",
+        "order": 272
+      },
+      {
+        "url": "/assets/partition-profile-github.css",
+        "file": "appearance/profiles/github.css",
+        "order": 273
+      },
+      {
+        "url": "/assets/partition-profile-material.css",
+        "file": "appearance/profiles/material.css",
+        "order": 274
+      },
+      {
+        "url": "/assets/partition-profile-vs-code.css",
+        "file": "appearance/profiles/vs-code.css",
+        "order": 275
+      },
+      {
+        "url": "/assets/partition-profile-kaiwu.css",
+        "file": "appearance/profiles/kaiwu.css",
+        "order": 276
       }
     ],
     "scope": "partition"

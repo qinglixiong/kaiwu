@@ -30,7 +30,12 @@ const DEMO_ROWS: ReadonlyArray<Record<string, string>> = [
  * `anchor` 为真时把 `data-kw-slot="page-header"` 打在标题上（整页样例用），
  * 否则由外壳的槽位容器提供锚点（分区外壳用）。
  */
-export function DemoPageHeader({ title, anchor = false }: { title?: string | undefined; anchor?: boolean | undefined }): React.ReactElement {
+export function DemoPageHeader({ title, anchor = false, compact = false }: { title?: string | undefined; anchor?: boolean | undefined; compact?: boolean | undefined }): React.ReactElement {
+  // 紧凑形（`page-head-compact`）就是一行标题：契约给它的高度是 32，
+  // 再塞卡片外框与动作行就会顶出这条带，被区边界裁掉半截。
+  if (compact) {
+    return React.createElement('div', { className: 'demo-title', ...(anchor ? { 'data-kw-slot': 'page-header' } : {}) }, title ?? '概览');
+  }
   return React.createElement('section', { className: 'kw-card' },
     React.createElement('div', { className: 'demo-title', ...(anchor ? { 'data-kw-slot': 'page-header' } : {}) }, title ?? '概览'),
     React.createElement(ShellDemoActions, {
@@ -43,9 +48,13 @@ export function DemoPageHeader({ title, anchor = false }: { title?: string | und
     }));
 }
 
-/** 主内容块：一张表。 */
-export function DemoMain(): React.ReactElement {
-  return React.createElement(ShellDemoTable, { rows: DEMO_ROWS });
+/**
+ * 主内容块：一张表。
+ * `rows` 由外壳按档注入（每档布局给一套和它对标产品相符的记录），不给则用共享样例；
+ * 表格本身是平台组件，不因为换档换一套表格实现。
+ */
+export function DemoMain({ rows }: { rows?: ReadonlyArray<Record<string, string>> | undefined } = {}): React.ReactElement {
+  return React.createElement(ShellDemoTable, { rows: rows ?? DEMO_ROWS });
 }
 
 /** 单页样例：页头 + 主内容，各自带槽位锚点（侧栏外壳直接把整页交给外壳的 page 通道）。 */

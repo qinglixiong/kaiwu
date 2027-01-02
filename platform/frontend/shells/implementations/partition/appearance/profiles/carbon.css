@@ -1,0 +1,61 @@
+/**
+ * 外观档：IBM Carbon（数据密集型企业工作台）。
+ *
+ * 出处与许可证见资产档 `source`：Apache-2.0（carbon-design-system/carbon），采用时需保留 NOTICE。
+ * 取值依据（Carbon 公开默认值）：
+ * - 圆角：**0**（Carbon 明确不圆角，`border-radius: 0` 是它的设计标志）
+ * - 控件高度：`spacing.layout.03` 40 起，紧凑行 32；列高 48（`2rem` 整数倍）
+ * - 字号：`body-short-01` 14 / 12
+ * - 选中项：`SideNav` 选中态 = **3px 左侧竖条** + 底色层，且无圆角
+ * - 分层：靠 1px solid 边框与灰阶，不靠投影
+ * 我们取的是这些事实：0 圆角、3px 竖条、1px 边框、无投影。
+ */
+
+.kw-pt[data-kw-profile='carbon'] {
+  --kw-s-radius-sm: 0;
+  --kw-s-radius-md: 0;
+  --kw-s-radius-card: 0;
+  --kw-s-radius-panel: 0;
+  --kw-s-size-control-md: 32px;
+  --kw-s-size-control-lg: 40px;
+  --kw-s-font-caption: 12px;
+  --kw-s-font-body: 14px;
+  --kw-s-leading-body: 20px;
+  --kw-s-space-field: 8px;
+  --kw-s-space-inline: 8px;
+  --kw-s-border-hairline: 1px;
+  --kw-s-shadow-1: none;
+  --kw-s-shadow-2: none;
+  --kw-s-shadow-3: none;
+}
+
+/* 选中项：3px 左侧竖条 + 底色层，矩形，不圆角。 */
+.kw-pt[data-kw-profile='carbon'] .kw-pt-subnav-item.is-active {
+  background: var(--kw-s-color-bg-layer-1);
+  color: var(--kw-s-color-label-primary);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--kw-s-color-label-brand, var(--kw-s-color-label-primary));
+  border-radius: 0;
+}
+
+/* Carbon 的所有浮层都不用投影，层次靠 1px 边框；这里把抽屉改回描边。 */
+.kw-pt[data-kw-profile='carbon'] .kw-pt-drawer {
+  width: min(256px, 86%);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 var(--kw-s-border-hairline) var(--kw-s-color-border-l1);
+  transform: translateX(-101%);
+}
+
+/* 搜索是矩形描边控件，高度 40（Carbon `Search` 的默认尺寸）。 */
+.kw-pt[data-kw-profile='carbon'] .kw-pt-search {
+  height: var(--kw-s-size-control-lg);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* 侧栏与内容之间的界线用 1px 实线（Carbon UI Shell 的 `border-right`）。 */
+.kw-pt[data-kw-profile='carbon'] .kw-pt-region[data-kw-region='side'],
+.kw-pt[data-kw-profile='carbon'] .kw-pt-region[data-kw-region='panel'] {
+  box-shadow: inset -1px 0 0 var(--kw-s-color-border-l1);
+}

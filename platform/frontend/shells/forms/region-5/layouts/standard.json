@@ -1,13 +1,18 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "standard",
   "title": "驾驶舱",
   "source": {
     "product": "Kaiwu",
     "kind": "chosen",
-    "basis": "驾驶舱定稿值：侧栏 232 / 顶栏 48 / 页签 40 / 状态栏 24"
+    "basis": "驾驶舱定稿值：侧栏 232 / 顶栏 48 / 页签 40 / 状态栏 24",
+    "license": "proprietary"
   },
-  "description": "侧栏 232 通高，右列从上到下是顶栏、页签、内容、状态栏。",
+  "appearance": {
+    "profile": "kaiwu",
+    "density": "standard"
+  },
+  "description": "桌面侧栏 232 通高，右列顶栏 48、页签 40、内容、状态栏 24；平板侧栏收窄到 200，其余轨道不变；手机顶栏 48、页签单列、内容与 24 状态栏，侧栏进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -25,6 +30,75 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "side header",
+      "side tabstrip",
+      "side content",
+      "side bottom"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 200
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "header",
+      "tabstrip",
+      "content",
+      "bottom"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -127,5 +201,27 @@
       "target": "primary-nav",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "bottom",
+      "kind": "region-resize",
+      "token": "--kw-s-motion-duration-slow"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

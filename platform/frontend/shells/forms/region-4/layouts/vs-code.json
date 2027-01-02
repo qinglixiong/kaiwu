@@ -1,14 +1,19 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "vs-code",
   "title": "VS Code",
   "source": {
     "product": "VS Code",
     "kind": "spec",
     "basis": "Activity Bar 48 / Side Bar 约 300 / Status Bar 22（本平台取 24 以满足 24px 插入单元）",
-    "url": "https://code.visualstudio.com/docs/configure/custom-layout"
+    "url": "https://code.visualstudio.com/docs/configure/custom-layout",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt"
   },
-  "description": "图标条 48、侧栏 300、编辑器，底部状态栏 24（VS Code 原值 22，不足一个 24px 插入单元，本平台抬到 24）。",
+  "appearance": {
+    "profile": "vs-code"
+  },
+  "description": "桌面图标条 48、侧栏 300、编辑器与底部状态栏 24；平板侧栏收窄到 240，手机仅留编辑器与状态栏、图标条与侧栏进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -28,6 +33,59 @@
         "kind": "flex",
         "weight": 1,
         "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "rail side content",
+      "bottom bottom bottom"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 48
+      },
+      {
+        "kind": "fixed",
+        "px": 240
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "content",
+      "bottom"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
       }
     ],
     "rows": [
@@ -112,5 +170,27 @@
       "target": "user-menu",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "rail",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "bottom",
+      "kind": "region-resize",
+      "token": "--kw-s-motion-duration-slow"
+    }
+  ]
 }

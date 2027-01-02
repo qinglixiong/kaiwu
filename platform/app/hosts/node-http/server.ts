@@ -24,6 +24,7 @@ import { ReactToast } from '../../renderers/react/ui.ts';
 import { renderPageHtml } from '../../page-html.ts';
 import { shellFormIds, loadShellLayout, readShellAlgorithms } from '../../shell.ts';
 import { renderShowcasePreview } from '../../showcase/index.ts';
+import { renderDiagnosisIndex, renderShellDiagnosis } from '../../showcase/diagnosis.ts';
 import {
   approveStudioEntries,
   createStudioDraft,
@@ -257,9 +258,25 @@ export function createAppServer(options: AppServerOptions = {}): AppServerHandle
           themeFamily: url.searchParams.get('themeFamily'),
           case: url.searchParams.get('case'),
           algorithm: url.searchParams.get('algorithm'),
-          trail: url.searchParams.get('trail') === '1',
         }, frontendDir);
         sendHtml(res, result.status, result.html);
+        return;
+      }
+
+      // 外壳诊断是预览之外的独立工具：预览只呈现真实界面，审计信息在另一张页面上。
+      if (method === 'GET' && pathname === '/assets/diagnose') {
+        const page = renderDiagnosisIndex(frontendDir);
+        sendHtml(res, page.status, page.html);
+        return;
+      }
+
+      const diagnoseMatch = /^\/assets\/diagnose\/([a-z0-9-]+)$/.exec(pathname);
+      if (method === 'GET' && diagnoseMatch) {
+        const page = renderShellDiagnosis(diagnoseMatch[1] as string, {
+          algorithm: url.searchParams.get('algorithm'),
+          end: url.searchParams.get('end'),
+        }, frontendDir);
+        sendHtml(res, page.status, page.html);
         return;
       }
 

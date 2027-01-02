@@ -1,13 +1,18 @@
 {
-  "schema": "kaiwu.shell-layout/2",
+  "schema": "kaiwu.shell-layout/3",
   "id": "compact",
   "title": "工作台紧凑",
   "source": {
     "product": "Kaiwu",
     "kind": "chosen",
-    "basis": "工作台紧凑定稿值：菜单 32 / 工具条 40 / 页签 36 / 侧栏 192 / 页脚 24"
+    "basis": "工作台紧凑定稿值：菜单 32 / 工具条 40 / 页签 36 / 侧栏 192 / 页脚 24",
+    "license": "proprietary"
   },
-  "description": "同工作台，尺寸整体收一档。",
+  "appearance": {
+    "profile": "kaiwu",
+    "density": "compact"
+  },
+  "description": "桌面菜单 32、工具条 40、页签 36 通宽，侧栏 192 加内容，底部页脚 28；平板侧栏收窄到 168，其余轨道不变；手机菜单带 32、工具条 40、页签 36、内容与 28 页脚单列，侧栏进抽屉。",
   "mainContainer": "content",
   "grid": {
     "areas": [
@@ -48,6 +53,85 @@
       {
         "kind": "fixed",
         "px": 24
+      }
+    ]
+  },
+  "tablet": {
+    "areas": [
+      "menu menu",
+      "toolbar toolbar",
+      "tabstrip tabstrip",
+      "side content",
+      "side footer"
+    ],
+    "columns": [
+      {
+        "kind": "fixed",
+        "px": 168
+      },
+      {
+        "kind": "flex",
+        "weight": 1,
+        "min": 320
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 24
+      }
+    ]
+  },
+  "mobile": {
+    "areas": [
+      "menu",
+      "toolbar",
+      "tabstrip",
+      "content",
+      "footer"
+    ],
+    "columns": [
+      {
+        "kind": "flex",
+        "weight": 1
+      }
+    ],
+    "rows": [
+      {
+        "kind": "fixed",
+        "px": 32
+      },
+      {
+        "kind": "fixed",
+        "px": 40
+      },
+      {
+        "kind": "fixed",
+        "px": 36
+      },
+      {
+        "kind": "flex",
+        "weight": 1
+      },
+      {
+        "kind": "fixed",
+        "px": 28
       }
     ]
   },
@@ -139,5 +223,22 @@
       "target": "primary-nav",
       "mode": "replace"
     }
-  }
+  },
+  "motion": [
+    {
+      "target": "side",
+      "kind": "rail-expand",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "drawer",
+      "kind": "drawer-slide",
+      "token": "--kw-s-motion-duration-normal"
+    },
+    {
+      "target": "overlay",
+      "kind": "overlay-fade",
+      "token": "--kw-s-motion-duration-fast"
+    }
+  ]
 }

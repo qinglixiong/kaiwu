@@ -21,6 +21,7 @@ import {
 import type { PartitionSlotEntry } from '../src/index.ts';
 import { createPartitionShellBinding } from '../src/bindings/react.ts';
 import { presentationChoiceFor } from '../../../../../public/contracts/shell-slots/src/index.ts';
+import { tooShortBand, tooTallBand } from './synthetic-bands.ts';
 
 const FORMS_DIR = path.resolve(import.meta.dirname, '../../../forms');
 const PartitionShell = createPartitionShellBinding(React as never);
@@ -58,29 +59,62 @@ function renderOf(family: string, algorithm: string, breakpoint: 'desktop' | 'ta
   return { html, mounted };
 }
 
-class HostingCase {
-  readonly family: string;
-  readonly algorithm: string;
-  readonly breakpoint: 'desktop' | 'tablet' | 'mobile';
-  readonly slot: string;
-  readonly expectedCode: 'entry-shortfall' | 'unhostable';
-  constructor(family: string, algorithm: string, breakpoint: 'desktop' | 'tablet' | 'mobile', slot: string, expectedCode: 'entry-shortfall' | 'unhostable') {
-    this.family = family;
-    this.algorithm = algorithm;
-    this.breakpoint = breakpoint;
-    this.slot = slot;
-    this.expectedCode = expectedCode;
+/**
+ * 曾经的九处「放不下」：30/28 高的菜单带塞不下 32 高的搜索入口，240/192 高的停靠面板高过横排动作带
+ * 88 的上限。两处根因都按产品真实几何修掉了（topbar 拿到自己的 32 顶带、菜单带抬到 32、
+ * 停靠面板只留 detail-panel），所以现在整份资产里**一处装不下都没有**。
+ *
+ * 判定与挂载这条链路不能因此失去覆盖：用改过一条带高的构造输入继续压（见 synthetic-bands.ts）。
+ */
+test('整份资产里没有一处装不下：每个有落区的槽位都拿到了形态与挂载方式', () => {
+  const broken: string[] = [];
+  for (const family of families()) {
+    const { layout, algorithms } = layoutOf(family);
+    for (const algorithm of algorithms) {
+      for (const breakpoint of ['desktop', 'tablet', 'mobile'] as const) {
+        for (const evaluation of evaluateSlots(layout, breakpoint, algorithm)) {
+          if (evaluation.region === '') continue;
+          if (evaluation.outcome.kind === 'infeasible') broken.push(`${family}/${algorithm}/${breakpoint} ${evaluation.slot}`);
+        }
+        const model = createPartitionModel(layout, breakpoint, algorithm);
+        for (const cell of model.cells) {
+          for (const entry of cell.slots) {
+            if (entry.mount === undefined) broken.push(`${family}/${algorithm}/${breakpoint} ${entry.id} 没有挂载方式`);
+          }
+        }
+      }
+    }
   }
+  assert.deepEqual(broken, [], `这些槽位在新几何下装不下或挂不上：${broken.slice(0, 6).join('；')}`);
+});
+
+function families(): readonly string[] {
+  return readdirSync(FORMS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(path.join(FORMS_DIR, entry.name, 'form.json')))
+    .map((entry) => entry.name)
+    .sort();
 }
 
-const CASES = [
-  // 入口自己就放不下：22 高的底带 vs 28 高的账号入口。
-  // 入口自己就放不下：30 高的菜单条 vs 32 高的搜索入口。
-  new HostingCase('region-6', 'vs-code', 'desktop', 'search', 'entry-shortfall'),
-  // 这里根本没有属于它的形状：240 高的停靠区，动作带上限 88。
-  new HostingCase('region-5', 'vs-code', 'desktop', 'topbar', 'unhostable'),
-  new HostingCase('region-6', 'vs-code', 'mobile', 'topbar', 'unhostable'),
-] as const;
+/** 渲染一份给定布局（可以是构造输入）并记下真的被灌了内容的槽位。 */
+function renderLayout(
+  layout: ReturnType<typeof partitionLayoutOf>,
+  algorithm: string,
+  breakpoint: 'desktop' | 'tablet' | 'mobile',
+): { readonly html: string; readonly mounted: readonly string[] } {
+  const mounted: string[] = [];
+  const html = renderToStaticMarkup(
+    PartitionShell({
+      layout,
+      algorithm,
+      breakpoint,
+      renderSlot: (context: { slot: { id: string } }) => {
+        mounted.push(context.slot.id);
+        return null;
+      },
+    }) as never,
+  );
+  return { html, mounted };
+}
 
 /**
  * 窄屏缺位由承载位接住，不是靠推导补假落区。
@@ -109,32 +143,43 @@ test('region-4/vs-code/mobile user-menu：rail 进抽屉后有位置，拿掉抽
   assert.equal(hit.evidence.reason, 'region-absent-at-breakpoint');
 });
 
-for (const item of CASES) {
-  test(`${item.family}/${item.algorithm}/${item.breakpoint} ${item.slot}：${item.expectedCode} 不许正常挂载`, () => {
-    const { layout } = layoutOf(item.family);
-    const evaluation = evaluateSlots(layout, item.breakpoint, item.algorithm).find((entry) => entry.slot === item.slot);
-    assert.ok(evaluation !== undefined, `${item.slot} 必须仍在求值结果里：放不了不等于不存在`);
-    assert.equal(evaluation!.outcome.kind, 'infeasible');
-    assert.equal(presentedOf(evaluation!), undefined, '装不下就没有可挂载形态');
+test('入口本身放不下：仍然给出标记节点，不冒充正常形态', () => {
+  const layout = tooShortBand();
+  const algorithm = 'band-tight';
+  const evaluation = evaluateSlots(layout, 'desktop', algorithm).find((entry) => entry.slot === 'search');
+  assert.ok(evaluation !== undefined, 'search 必须仍在求值结果里：放不了不等于不存在');
+  assert.equal(evaluation!.outcome.kind, 'infeasible');
+  assert.equal(presentedOf(evaluation!), undefined, '入口自身超尺寸就拿不到形态');
 
-    const entries: readonly PartitionSlotEntry[] = createPartitionModel(layout, item.breakpoint, item.algorithm)
-      .cells.flatMap((cell) => cell.slots)
-      .filter((entry) => entry.id === item.slot);
-    assert.equal(entries.length, 1);
-    assert.equal(entries[0]!.presentation, undefined, '装配不许给装不下的槽位补一个形态名');
-    assert.equal(entries[0]!.mount, undefined, '装配不许给装不下的槽位补一个挂载方式');
+  const entries: readonly PartitionSlotEntry[] = createPartitionModel(layout, 'desktop', algorithm)
+    .cells.flatMap((cell) => cell.slots)
+    .filter((entry) => entry.id === 'search');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0]!.presentation, undefined, '装配不许给装不下的槽位补一个形态名');
+  assert.equal(entries[0]!.mount, undefined, '装配不许给装不下的槽位补一个挂载方式');
 
-    const run = diagnoseRun(layout, item.algorithm, item.breakpoint);
-    const hit = run.items.find((entry) => entry.slot === item.slot && entry.code === item.expectedCode);
-    assert.ok(hit, `${item.slot} 的归因应是 ${item.expectedCode}，实际：${run.items.filter((entry) => entry.slot === item.slot).map((entry) => entry.code).join(' / ')}`);
+  const run = diagnoseRun(layout, algorithm, 'desktop');
+  const hit = run.items.find((entry) => entry.slot === 'search' && entry.code === 'entry-shortfall');
+  assert.ok(hit, `归因应是 entry-shortfall，实际：${run.items.filter((entry) => entry.slot === 'search').map((entry) => entry.code).join(' / ')}`);
 
-    // 运行时：这个槽位不许被当成正常形态灌内容，页面里只能出现「放不了」的标记节点。
-    const rendered = renderOf(item.family, item.algorithm, item.breakpoint);
-    assert.equal(rendered.mounted.includes(item.slot), false, `${item.slot} 放不下却被当成正常形态挂载了`);
-    assert.match(rendered.html, new RegExp(`data-kw-slot="${item.slot}" data-kw-unhostable=""`));
-    assert.doesNotMatch(rendered.html, new RegExp(`data-kw-slot="${item.slot}" data-kw-presentation=`), '标记节点不许同时声称自己有个形态');
-  });
-}
+  const rendered = renderLayout(layout, algorithm, 'desktop');
+  assert.equal(rendered.mounted.includes('search'), false, 'search 放不下却被当成正常形态挂载了');
+  assert.match(rendered.html, /data-kw-slot="search" data-kw-unhostable=""/);
+  assert.doesNotMatch(rendered.html, /data-kw-slot="search" data-kw-presentation=/, '标记节点不许同时声称自己有个形态');
+});
+
+test('容器里没有属于它的形态：同样只给标记节点', () => {
+  const layout = tooTallBand();
+  const algorithm = 'band-tall';
+  const evaluation = evaluateSlots(layout, 'desktop', algorithm).find((entry) => entry.slot === 'topbar');
+  assert.ok(evaluation !== undefined, 'topbar 必须仍在求值结果里');
+  assert.equal(evaluation!.outcome.kind, 'infeasible');
+  const run = diagnoseRun(layout, algorithm, 'desktop');
+  assert.ok(run.items.find((entry) => entry.slot === 'topbar' && entry.code === 'unhostable'));
+  const rendered = renderLayout(layout, algorithm, 'desktop');
+  assert.equal(rendered.mounted.includes('topbar'), false);
+  assert.match(rendered.html, /data-kw-slot="topbar" data-kw-unhostable=""/);
+});
 
 test('放得下的槽位照旧正常挂载：可挂载性只排除装不下的，不会把正常槽位一起砍掉', () => {
   const { layout } = layoutOf('region-5');
@@ -153,10 +198,14 @@ test('契约层：任何一条尺寸硬约束被违反，结论就是不可挂�
   ]);
   assert.equal(entryShort.infeasible, true);
 
-  // 240 高的停靠区里，顶栏动作带上限 88：这不是它的形状。
-  const tooTall = presentationChoiceFor('topbar', 'column', { width: 300, height: 240 });
-  assert.deepEqual(tooTall.violations.map((item) => [item.field, item.required, item.available]), [['maxHeight', 88, 240]]);
-  assert.equal(tooTall.infeasible, true);
+  // 顶栏动作带只有横排形态：塞进竖条区不是「尺寸差一点」，而是这个方向根本铺不出来。
+  // （早前这里断言的是 maxHeight 88 的越界——那是按宽高比反推朝向得出的误判：
+  //  300×240 被判成横条，于是拿横排形态去比高度上限。朝向是区的事实，不是这一格的宽高比。
+  //  所以现在的结论是当场点名：槽位与方向对不上，不返回任何「最接近的形态」。）
+  assert.throws(
+    () => presentationChoiceFor('topbar', 'column', { width: 300, height: 240 }),
+    /槽位 topbar 在「column」走向的区里没有任何形态/,
+  );
 
   // 宽不够同样是装不下：搜索框最小 160 宽，40 宽的竖条连它都放不下。
   const tooNarrow = presentationChoiceFor('search', 'column', { width: 40, height: 760 });
