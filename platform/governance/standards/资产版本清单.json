@@ -1,12 +1,20 @@
 {
   "schema": "kaiwu.asset-version-manifest/1",
-  "note": "平台能力资产版本登记唯一事实源：每条登记 asset/version/semver/source/side/contractSurface/removable；asset+source 唯一命中。与 platform/tools/asset-catalog.ts 生成的能力资产目录一致。",
+  "note": "平台能力资产版本登记唯一事实源：每条登记 asset/version/semver/source/side/contractSurface/removable/maturity；asset+source 唯一命中。与 platform/tools/asset-catalog.ts 生成的能力资产目录一致。maturity 三档与 available/reserved 同一套词汇：research 只做调研、不参与解析；in-progress 可预览可测试、产品不得依赖；production-ready 才允许被消费侧解析（平台自身装配作为 owner 不受此限）。",
   "resolution": {
     "keys": [
       "asset",
       "source"
     ],
-    "unknownVersionNote": "按清单补齐"
+    "unknownVersionNote": "按清单补齐",
+    "maturity": {
+      "values": [
+        "research",
+        "in-progress",
+        "production-ready"
+      ],
+      "rule": "只有 production-ready 允许被消费侧解析；research 不进解析；in-progress 仅预览与测试，不得被产品依赖。"
+    }
   },
   "entries": [
     {
@@ -17,6 +25,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.5.5"
     },
     {
@@ -27,6 +36,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.5.5"
     },
     {
@@ -37,6 +47,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.5.5"
     },
     {
@@ -47,7 +58,8 @@
       "source": "platform/frontend/components/select",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "dialog",
@@ -57,6 +69,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.5.5"
     },
     {
@@ -67,6 +80,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.4.4"
     },
     {
@@ -77,6 +91,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.3.4"
     },
     {
@@ -87,6 +102,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.3.5"
     },
     {
@@ -97,7 +113,8 @@
       "source": "platform/frontend/primitives/trigger-contract",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "toast",
@@ -107,6 +124,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.5.5"
     },
     {
@@ -117,6 +135,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.2.5"
     },
     {
@@ -127,6 +146,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.2.5"
     },
     {
@@ -137,6 +157,7 @@
       "side": "frontend",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "date": "2026-12-30"
     },
     {
@@ -147,7 +168,8 @@
       "source": "platform/frontend/tokens/cockpit-tokens",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "cockpit-theme",
@@ -157,7 +179,8 @@
       "source": "platform/frontend/themes/cockpit-theme",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "console",
@@ -167,7 +190,8 @@
       "source": "platform/frontend/shells/implementations/console",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "research"
     },
     {
       "asset": "topnav",
@@ -177,7 +201,8 @@
       "source": "platform/frontend/shells/implementations/topnav",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "research"
     },
     {
       "asset": "view-bindings",
@@ -187,7 +212,8 @@
       "source": "platform/frontend/bindings/view-bindings",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "svg-icons",
@@ -197,7 +223,8 @@
       "source": "platform/frontend/icons/svg-icons",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "template-list",
@@ -207,7 +234,8 @@
       "source": "platform/frontend/templates/list",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "file-store",
@@ -217,7 +245,8 @@
       "source": "platform/backend/adapters/file-store",
       "side": "backend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "sqlite-store",
@@ -227,7 +256,8 @@
       "source": "platform/backend/adapters/sqlite-store",
       "side": "backend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "shared-types",
@@ -237,7 +267,8 @@
       "source": "platform/public/contracts/shared-types",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "ts-node",
@@ -247,7 +278,8 @@
       "source": "platform/public/build-presets/ts-node",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "project-gate",
@@ -257,7 +289,8 @@
       "source": "platform/public/test-suites/project-gate",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "ai-dev-control-plane",
@@ -267,7 +300,8 @@
       "source": "platform/public/ai-engineering/ai-dev-control-plane",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "contract-helpers",
@@ -277,7 +311,8 @@
       "source": "platform/public/test-suites/contract-helpers",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "storage-port",
@@ -287,7 +322,8 @@
       "source": "platform/public/contracts/storage-port",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "web-store",
@@ -297,7 +333,8 @@
       "source": "platform/backend/adapters/web-store",
       "side": "backend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "host-capability",
@@ -307,7 +344,8 @@
       "source": "platform/public/contracts/host-capability",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "deployment",
@@ -317,7 +355,8 @@
       "source": "platform/public/contracts/deployment",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "deploy-adapter-cloudflare",
@@ -327,7 +366,8 @@
       "source": "platform/public/deploy-adapters/deploy-adapter-cloudflare",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "asset-preview",
@@ -337,7 +377,8 @@
       "source": "platform/public/contracts/asset-preview",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "shell-slots",
@@ -347,6 +388,7 @@
       "side": "public",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.5.0"
     },
     {
@@ -357,7 +399,8 @@
       "source": "platform/public/contracts/layout-tracks",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "navigation",
@@ -367,7 +410,8 @@
       "source": "platform/public/contracts/navigation",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "view-runtime",
@@ -376,7 +420,8 @@
       "source": "platform/frontend/runtime/view-runtime",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "esbuild",
@@ -386,6 +431,7 @@
       "side": "public",
       "contractSurface": true,
       "removable": true,
+      "maturity": "in-progress",
       "semver": "0.2.0"
     },
     {
@@ -396,17 +442,19 @@
       "source": "platform/public/deploy-adapters/deploy-adapter-node-host",
       "side": "public",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     },
     {
       "asset": "partition",
-      "version": "0.1.0",
-      "semver": "0.1.0",
-      "date": "2027-01-01",
+      "version": "0.2.0",
+      "semver": "0.2.0",
+      "date": "2027-01-02",
       "source": "platform/frontend/shells/implementations/partition",
       "side": "frontend",
       "contractSurface": true,
-      "removable": true
+      "removable": true,
+      "maturity": "in-progress"
     }
   ]
 }

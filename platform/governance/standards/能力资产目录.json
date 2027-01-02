@@ -676,7 +676,7 @@
     },
     {
       "asset": "partition",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "platform/frontend/shells/implementations/partition",
       "sourceExists": true,
       "legacySource": false,
@@ -697,7 +697,9 @@
         "createPartitionModel(layout, breakpoint)（纯数据模型：格子、被抽屉化的区、浮层槽位）",
         "createPartitionShellBinding(ReactApi)（React 薄绑定：可注入槽位内容与区域样式，不注入则渲染呈现形态标签的骨架态）",
         "regionTrackBudget(grid, regionId, breakpoint)（某区在断点基准视口下能分到的宽高，槽位形态据此定档）",
-        "shells/forms/<id>/form.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源）"
+        "shells/forms/<id>/form.json（每份形态的 kaiwu.shell-slots/2 声明与 grid，是形态的唯一事实源）",
+        "appearance/profiles/<profile>.css（外观档：令牌覆盖 + 结构差异，按 data-kw-profile 作用域）",
+        "appearance/densities.css（密度档：comfortable / standard / compact，按 data-kw-density 作用域）"
       ],
       "install": "node platform/tools/copy-asset.ts platform/frontend/shells/implementations/partition --project <项目目录>",
       "diff": "node platform/tools/copy-asset.ts --diff <项目目录> partition",
@@ -1132,8 +1134,9 @@
         "kaiwu.shell-slots/5",
         "SHELL_SLOT_IDS / SHELL_SLOT_DEFINITIONS / SHELL_GROUP_DEFINITIONS / BASELINE_SLOTS",
         "SHELL_FEATURES / BASELINE_FEATURES / SHELL_BREAKPOINTS / SHELL_SLOT_SECTIONS",
+        "SHELL_CONTAINER_GEOMETRIES / SHELL_GEOMETRY_RATIO_T / SHELL_AXIS_GEOMETRY / containerGeometryOf",
         "SHELL_DRAWER_BOX / surfaceBudgetOf",
-        "ShellFormDeclaration / ShellLayoutDeclaration / validateShellForm / validateShellLayout",
+        "ShellFormDeclaration / ShellPlacementSource / ShellLayoutDeclaration / validateShellForm / validateShellLayout",
         "placementsFrom / withLayoutPlacements / resolveShellSlot / placementFor / slotsInRegion",
         "ShellProjectProfile / preflightShellSwitch"
       ],
